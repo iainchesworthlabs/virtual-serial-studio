@@ -9,7 +9,7 @@
 mkdocs>=1.6,<2
 mkdocs-material>=9.8.0,<10
 # mkdocs.yml names pymdownx.slugs.slugify directly, so it is listed here and not left to Material.
-pymdown-extensions>=12.3
+pymdown-extensions>=13.1.2
 # certifi: the floor is the version that a sibling repository chose for an advisory on older bundles (GHSA-6q48-6c7w-9gw2); it comes in
 # through requests, which mkdocs uses. It was not looked up again here.
 certifi>=2026.10.23
