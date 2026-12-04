@@ -486,6 +486,18 @@ TEST_CASE(
         REQUIRE_EQ(made.point_name, QStringLiteral("Pulse"));
         // A point the plugin does not declare is not made either.
         backend.add_instance(id, QStringLiteral("nothing"), {});
+        // Switch the plugin off. A plugin that is on starts by itself at the
+        // next start, and then the instance would be running or starting
+        // when the check below looks at it.
+        const plugin_view running = *find_view(backend.snapshot(), id);
+        backend.set_enabled(running.id, running.hash, false);
+        REQUIRE(vss_test::wait_until(
+            [&]
+            {
+                const plugin_view* view = find_view(backend.snapshot(), id);
+                return view != nullptr && view->state == plugin_state::off;
+            },
+            60000));
         backend.shut_down();
     }
     REQUIRE(fs::exists(root / "settings" / "instances.json"));
