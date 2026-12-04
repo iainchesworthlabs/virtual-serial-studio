@@ -64,6 +64,7 @@ python tools/ci/check_site_layout.py --site build/docs
 python tools/ci/check_site_pages.py --site build/docs
 python tools/ci/check_release_data.py --site build/docs
 python tools/ci/check_claims.py               # reads the repository's text, not the built site
+python tools/ci/check_ste.py                  # the same, for the writing rules of docs/writing-style.md
 python -I tools/ci/test_site_checks.py        # their own tests; no MkDocs and no built site needed
 python -I tools/ci/test_site_release.py       # the tests of the release data hook and of the refresh; no network
 python -I tools/ci/test_site_changelog.py     # the tests of the What's new hook
@@ -270,11 +271,30 @@ exception that matches nothing is an error, so the list holds only what the page
 waits, which is how the owner holds a release to a list in which every entry has a name against it. `tools/ci/test_check_claims.py` holds the check, and the real
 repository, to this.
 
+### The writing check
+
+The published pages follow ASD-STE100, Simplified Technical English, with Australian spelling (`docs/writing-style.md` says how the project
+applies it). `tools/ci/check_ste.py` reads each page that `tools/docs/site_layout.json` publishes (the entries with an address). It skips the
+front matter, comments, headings, code and the targets of links, reads the text inside HTML and the alt text of pictures, and fails on:
+
+- a sentence of more than 25 words, or a step (an item of a numbered list) of more than 20 words;
+- a paragraph of more than 6 sentences;
+- a contraction, the progressive or the perfect tense, would, could, might, should, shall or may, a Latin abbreviation or `and/or`;
+- a word of `AVOID` in the script (ensure, begin, prior to and others), which has the word to use beside it.
+
+The two length rules have no exceptions. The other rules have exceptions, which are entries of `tools/docs/ste_exceptions.json`: one file, the
+words around the word (line breaks and case do not matter) and the reason the text has to stay, which is a message that the program shows and
+the page quotes exactly. An exception that matches nothing is an error. `check_ste.py --files PAGE` checks one page of `docs/`.
+
+The dictionary of STE words is a licensed document that is not in this repository, so the script does not test words against it. A person
+checks the other rules of the specification (the words and meanings of the dictionary, the active voice, one instruction in each step).
+`tools/ci/test_check_ste.py` holds the check, and the real repository, to this.
+
 ### In CI
 
 `.github/actions/docs-site` installs MkDocs from the hash-locked `requirements/docs.txt` (`uv pip install --require-hashes --no-build`),
 builds strictly, and runs the checks of this section in order (`check_site_kit.py`, `check_site_address.py`, `check_site_layout.py`,
-`check_site_pages.py`, `check_release_data.py`, `check_claims.py`). Three workflows use it, so they cannot disagree:
+`check_site_pages.py`, `check_release_data.py`, `check_claims.py`, `check_ste.py`). Three workflows use it, so they cannot disagree:
 
 - `ci.yml`, job `Docs build (strict)`: on every run of the workflow: a pull request, draft or ready, a queue entry, a push to `develop` and a run by hand. It has no path filter, because a required
   check that does not run blocks the pull request; `CI Status` waits for it like it does for the other static jobs.
@@ -283,11 +303,11 @@ builds strictly, and runs the checks of this section in order (`check_site_kit.p
 
 The checks' own tests are `tools/ci/test_site_checks.py`: each check passes a good tree and fails, with a reason, on a bad one. The
 release data hook and the refresh have theirs in `tools/ci/test_site_release.py`, which never uses the network, and the What's new hook has
-`tools/ci/test_site_changelog.py`; the claims check has `tools/ci/test_check_claims.py`. The `changelog` job of `ci.yml` runs all four with
-the other tests of `tools/ci`.
+`tools/ci/test_site_changelog.py`; the claims check has `tools/ci/test_check_claims.py` and the writing check has `tools/ci/test_check_ste.py`.
+The `changelog` job of `ci.yml` runs all five with the other tests of `tools/ci`.
 
 A change to the documentation tooling alone (`mkdocs.yml`, `tools/docs/`, `tools/ci/site_*.py`, `tools/ci/check_site_*.py`,
-`tools/ci/check_release_data.py`, `tools/ci/check_claims.py`, `tools/ci/test_check_claims.py`, `tools/ci/test_site_*.py`, `tools/ci/test_publish_site.py`, `requirements/docs.*` and `.github/actions/docs-site/`) is listed under
+`tools/ci/check_release_data.py`, `tools/ci/check_claims.py`, `tools/ci/test_check_claims.py`, `tools/ci/check_ste.py`, `tools/ci/test_check_ste.py`, `tools/ci/test_site_*.py`, `tools/ci/test_publish_site.py`, `requirements/docs.*` and `.github/actions/docs-site/`) is listed under
 `docs` in `.github/ci/plan.json`, so it does not start the build legs. These are also the site paths of
 [Publishing the site between releases](#publishing-the-site-between-releases), which can put such a change live without a release.
 

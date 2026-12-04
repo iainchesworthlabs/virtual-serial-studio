@@ -8,7 +8,7 @@ description: "Make serial ports, send bytes, wait for a reply and keep a JUnit r
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Products</p>
 <h1>Agent and gateway: drive ports from a script</h1>
-<p class="icl-lead">For a test engineer. Let a Python script or a test harness make serial ports, send bytes, wait for the reply and keep a report, with no window and nobody at the keyboard. <span class="vss-chip vss-chip--src">Built from source only</span></p>
+<p class="icl-lead">For a test engineer. A Python script or a test harness can make serial ports, send bytes, wait for the reply and keep a report. It needs no window and nobody at the keyboard. <span class="vss-chip vss-chip--src">Built from source only</span></p>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -17,9 +17,9 @@ description: "Make serial ports, send bytes, wait for a reply and keep a JUnit r
 <h2>What it lets a test do</h2>
 <ul class="vss-ticks">
 <li><strong>Create ports and link them.</strong> A test makes the ports it needs, links them one way or both ways, and removes them when it finishes.</li>
-<li><strong>Send bytes and wait for a reply.</strong> One call sends a request and waits, up to a time you set, for the bytes you expect. The gateway starts listening before it sends, so a fast reply cannot be missed.</li>
+<li><strong>Send bytes and wait for a reply.</strong> One call sends a request and waits for the bytes you expect, up to a time you set. The gateway starts to listen before it sends, so it cannot miss a fast reply.</li>
 <li><strong>Know when nothing came.</strong> A wait that runs out ends with a <code>timeout</code> error, and the connection stays usable for the next step.</li>
-<li><strong>Keep a report.</strong> While a run is open, each wait is noted with how it ended, and you can add checks of your own. The run comes back as JUnit XML for your CI system.</li>
+<li><strong>Keep a report.</strong> While a run is open, the report notes how each wait ended. You can also add checks of your own. The run comes back as JUnit XML for your CI system.</li>
 <li><strong>Watch what happens.</strong> Read the stream of events and traffic on the ports, with or without the bytes.</li>
 </ul>
 <p>It is the same Community edition as Studio, and the gateway, its Python client and the report need no licence.</p>
@@ -84,8 +84,8 @@ with Client.connect() as c:
 <div>
 <h2>What to know before you start</h2>
 <ul class="vss-ticks">
-<li>It controls one computer. Use from another computer needs TLS, which is not built. <span class="vss-chip vss-chip--plan">Planned</span></li>
-<li>The ports a script makes are loopback ports inside the agent. Another program cannot open them, and the agent cannot attach a real device to one yet. They are for testing a script, or a protocol, against bytes you send yourself.</li>
+<li>It controls one computer. A connection from another computer needs TLS, which is not built. <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>The ports a script makes are loopback ports inside the agent. Another program cannot open them, and the agent cannot attach a real device to one yet. Use them to test a script or a protocol against bytes that you send yourself.</li>
 <li>The ports you make in the Studio window belong to Studio, so the gateway does not see them.</li>
 <li>The client is for Python. <span class="vss-chip vss-chip--plan">Other languages: Planned</span></li>
 </ul>
@@ -97,8 +97,8 @@ with Client.connect() as c:
 <div class="vss-two">
 <div>
 <h2>Who may do what</h2>
-<p>Your own programs get the role you gave the gateway when you started it. <code>monitor</code> only looks. <code>control</code> can also read the bytes, make, link and remove ports, and send bytes.</p>
-<p>To let another program in with less, make it a token for the role you choose. A token is shown once and lasts 30 days unless you set a time from 1 to 365 days, and you revoke it whenever you like.</p>
+<p>Your own programs get the role that you gave the gateway when you started it. The <code>monitor</code> role only looks. The <code>control</code> role can also read the bytes, make, link and remove ports, and send bytes.</p>
+<p>To let another program in with less, make it a token for the role that you choose. A token is shown one time. It lasts 30 days, unless you set a time from 1 to 365 days. You can revoke it at any time.</p>
 </div>
 <div>
 <h2>A record of what happened</h2>

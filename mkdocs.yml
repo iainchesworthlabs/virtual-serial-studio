@@ -88,6 +88,7 @@ exclude_docs: |
   /wire-timing-lateness.md
   /wire-timing-plan.md
   /workstreams.md
+  /writing-style.md
 
 hooks:
   # A page that links outside docs/ gets a link to the file on GitHub instead, so the Markdown can keep the relative
