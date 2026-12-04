@@ -3,11 +3,13 @@
 ## Simple and Advanced
 
 The window has a **Simple** level and an **Advanced** level. Simple is the
-default and is built for one job: "I need a serial port, now." It is a list of
-your setups and a page of jobs. Advanced is a diagram you build on, with the
-panes an integrator or a diagnostician needs. Both show the same studio.
-Nothing you have built changes when you switch, and a setup made at one level
-opens at the other.
+default level. It is built for this job: "I need a serial port, now". It is a
+list of your setups and a page of jobs.
+
+Advanced is a diagram that you build on, with the panes that an integrator or a
+diagnostician needs. Both levels show the same studio. When you switch, nothing
+that you built changes. A setup that you make at one level opens at the other
+level.
 
 | | Simple | Advanced |
 |---|---|---|
@@ -19,12 +21,16 @@ opens at the other.
 | Network endpoint and mock fixture | Hidden | Shown |
 | Dialogs | Guided, with defaults | Editable addresses and More options |
 
-Switch with **View → Advanced mode** (`Ctrl+Shift+A`), the **Simple | Advanced**
-switch at the right end of the menu bar, **Settings**, or the **Turn on Advanced
-mode** and **Advanced mode** links in the launcher and the dialogs. The choice is
-remembered and applies to every document. Commands hidden in Simple still appear
-in the command palette, under "Needs Advanced mode", with a button that turns it
-on.
+To switch levels, use one of these:
+
+- **View → Advanced mode** (`Ctrl+Shift+A`).
+- The **Simple | Advanced** switch at the right end of the menu bar.
+- **Settings**.
+- The **Turn on Advanced mode** and **Advanced mode** links in the launcher and the dialogs.
+
+Studio remembers the choice. The choice applies to every document. A command
+that Simple hides still appears in the command palette, under "Needs Advanced
+mode". The entry has a button that turns Advanced mode on.
 
 ## The window at a glance
 
@@ -45,19 +51,19 @@ on.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Your setups** (left): one row per setup, that is, the ports that were built
-  together and the links between them, with the ports it holds underneath. A
-  setup made at the Advanced level that no job describes carries the title "Made
-  in Advanced mode". **New** goes back to the jobs. **Save…**, **Open…** and
-  **Remove all** are below the list.
+- **Your setups** (left): one row for each setup. A setup is the ports that were
+  built together and the links between them. Under each row are the ports that
+  the setup holds. If you make a setup at the Advanced level and no job
+  describes it, the setup has the title "Made in Advanced mode". **New** goes
+  back to the jobs. **Save…**, **Open…** and **Remove all** are below the list.
 - **The page** (right) is one of three things: the job grid, a job form, or the
-  page of the setup you selected (see [Jobs](#jobs-simple)).
-- The status bar shows the port and link counts, the receive and transmit rates,
-  whether the engine is running ("Engine running" or "Engine stopped") and a
-  readiness chip that opens the setup check. With no ports it says "No ports
-  yet" and nothing else on the left. A short message, such as "Copied COM7.",
-  takes the place of those counts for a few seconds and then the counts come
-  back. The chips on the right stay.
+  page of the setup that you selected (see [Jobs](#jobs-simple)).
+- The status bar shows the port and link counts and the receive and transmit
+  rates. It shows the engine state, "Engine running" or "Engine stopped". It
+  also shows a readiness chip that opens the setup check. If there are no ports,
+  the left side says "No ports yet" and nothing else. A short message, such as
+  "Copied COM7.", takes the place of the counts for a few seconds. After that,
+  the counts come back. The chips on the right stay in place.
 
 ### Advanced
 
@@ -78,81 +84,92 @@ on.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Ports** (left): one row per port with its name, what it is for and its
-  path (with a copy button), then its state, RX, TX and Dropped. **Filter
-  ports** narrows the list, and `Esc` clears the filter. The path is what your
-  other program opens. Select a port here, in the topology or in the monitor,
-  and the other two follow. Click a column heading to sort by it, click again to
-  reverse and a third time to go back to the order Studio keeps (`Ctrl+Alt+S`
-  does the same from the keyboard). Drag a heading to move the column, drag its
-  divider (or `Ctrl+Alt+Left` and `Ctrl+Alt+Right`) to resize it, and right-click
-  a heading, or press `Ctrl+Alt+M`, to choose the columns: Kind, Address,
-  Settings, Baud rate, Data bits, Parity, Stop bits, Flow control and Errors can
-  be added, and **Reset columns** puts them back. The order, the columns and
-  their widths are kept for the next start.
-- **Topology** (centre): one box per port and one line per link. Click a box to
-  inspect it and a line to select the link. The row of buttons above it holds
-  **Attach real device**, **Connect ports**, **Mock fixture**, **Share a
-  device**, **Fit**, **Remove port** and **Remove setup**. The toolbox on its
-  left builds on the diagram; see [Building on the diagram](connecting-ports.md#building-on-the-diagram-advanced).
+- **Ports** (left): one row for each port. A row shows the name of the port,
+  what it is for and its path (with a copy button). It also shows the state, RX,
+  TX and Dropped. **Filter ports** narrows the list, and `Esc` clears the
+  filter. The path is what your other program opens. Select a port here, in the
+  topology or in the monitor, and the other two follow. To sort, click a column
+  heading. Click again to reverse the order. Click a third time to go back to
+  the order that Studio keeps. `Ctrl+Alt+S` does the same from the keyboard.
+  Drag a heading to move the column. Drag its divider to resize the column, or
+  press `Ctrl+Alt+Left` and `Ctrl+Alt+Right`. To choose the columns, right-click
+  a heading or press `Ctrl+Alt+M`. You can add these columns: Kind, Address,
+  Settings, Baud rate, Data bits, Parity, Stop bits, Flow control and Errors.
+  **Reset columns** puts the columns back. Studio keeps the order, the columns
+  and their widths for the next start.
+- **Topology** (centre): one box for each port and one line for each link. Click
+  a box to inspect it. Click a line to select the link. The row of buttons above
+  it has **Attach real device**, **Connect ports**, **Mock fixture**, **Share a
+  device**, **Fit**, **Remove port** and **Remove setup**. Use the toolbox on its
+  left to build on the diagram (see [Building on the diagram](connecting-ports.md#building-on-the-diagram-advanced)).
   **View → Panes → Show links as a list** gives the same links as a list that a
-  screen reader can walk.
+  screen reader can read.
 - **Inspector** (right): details for the selected port and its control lines.
-  A port that nothing has opened yet links to "Why is nothing arriving?".
-- **Send** (right): write bytes into an open port.
+  If no program has the port open, the Inspector links to "Why is nothing arriving?".
+- **Send** (right): use it to write bytes into an open port.
 - **Monitor** (bottom): traffic rows with time, port, direction, bytes and a
   preview. **Log** and **Topology JSON** are panes of their own that start in
-  the same tabs at the bottom; show or hide each from **View → Panes**. The
+  the same tabs at the bottom. Show or hide each one from **View → Panes**. The
   **Log** has a port picker, an **Events** menu (**Errors**, **Started**,
   **Stopped** and **Other**), a search box and **Clear**. When the JSON has an
-  error, the editor names the line, marks it, and **Go to line** jumps to it.
-  That covers syntax mistakes, bad names, kinds, modes and links, and invalid
-  serial settings.
-- **Status bar**: port and link counts, receive and transmit rates, whether the
-  engine is running ("Engine running" or "Engine stopped"), a chip that counts
-  bytes dropped when there are any, a readiness chip that opens the setup
-  check, a chip that reads **Reading data** or **Recording** while a plugin does
-  (see [Plugins](plugins.md)), the edition chip (see [Licences](licences.md)),
-  an **Update available** chip when a check has found one (see
-  [Updates](updates.md)) and, while profiling is on, its address. A short message
-  takes the place of the counts on the left until it goes, and then the counts
-  come back. The chips on the right stay.
+  error, the editor names the line and marks it. **Go to line** moves to that
+  line. The editor finds these errors: syntax mistakes, bad names, bad kinds,
+  bad modes, bad links and invalid serial settings.
+- **Status bar**: port and link counts and receive and transmit rates. It also
+  shows the engine state ("Engine running" or "Engine stopped"). If bytes are
+  dropped, a chip counts them. A readiness chip opens the setup check. While a
+  plugin reads data or records, a chip reads **Reading data** or **Recording**
+  (see [Plugins](plugins.md)). The bar also has the edition chip (see
+  [Licences](licences.md)). When a check finds an update, an **Update available**
+  chip appears (see [Updates](updates.md)). While profiling is on, the bar shows
+  the address of the profiling. A short message takes the place of the counts on
+  the left until it goes. After that, the counts come back. The chips on the
+  right stay in place.
 
 ### Moving the panes
 
 **Ports**, **Inspector**, **Send**, **Monitor**, **Log**, **Topology JSON** and
-the links list are panes that you can move; the topology stays in the middle.
-Each has a title bar with a menu and a close button. Drag the title bar, or a
-tab, and drop guides appear: the centre square puts the pane in the same tabs as
-the pane under the pointer, the four squares around it put it left, right, above
-or below that pane, and squares at the edges of the window dock it there. A
-shaded area shows where it will land, and a pane dropped outside the window
-floats. From the keyboard, open the pane's menu and choose **Float** (or
-**Dock**), **Move to the window edge** (**Left**, **Right**, **Top**,
-**Bottom**) or **Beside** another pane (**Tab with**, **Left of**, **Right
-of**, **Above**, **Below**). **View → Panes** lists every pane with a check mark
-for each one that is open, so a pane you closed comes back from there;
-**Next pane** and **Previous pane** (`Ctrl+Tab` and `Ctrl+Shift+Tab`) move
-between them. The arrangement is kept between runs, and **View → Reset layout**
-puts the panes back where they start.
+the links list are panes that you can move. The topology stays in the middle.
+Each pane has a title bar with a menu and a close button.
+
+To move a pane with the pointer, drag the title bar or a tab. Drop guides appear:
+
+- The centre square puts the pane in the same tabs as the pane under the pointer.
+- The four squares around it put the pane left, right, above or below that pane.
+- Squares at the edges of the window dock the pane there.
+
+A shaded area shows where the pane will land. A pane that you drop outside the
+window floats.
+
+To move a pane from the keyboard, open the menu of the pane. Then choose one of these:
+
+- **Float** (or **Dock**).
+- **Move to the window edge** (**Left**, **Right**, **Top**, **Bottom**).
+- **Beside** another pane (**Tab with**, **Left of**, **Right of**, **Above**, **Below**).
+
+**View → Panes** lists every pane with a check mark for each pane that is open.
+A pane that you closed comes back from there. **Next pane** and **Previous
+pane** (`Ctrl+Tab` and `Ctrl+Shift+Tab`) move between the panes. Studio keeps
+the arrangement between runs. **View → Reset layout** puts the panes back where
+they start.
 
 To rename a port, select it and press `F2`, or use **Ports → Rename port** or
 the node's context menu. Links and the saved setup use the new name. A
-pseudo terminal on Linux or macOS moves its stable path to the new name, so
-a program that opened it by that path needs the new one. The path of every
+pseudo terminal on Linux or macOS moves its stable path to the new name. A
+program that opened it by that path needs the new one. The path of every
 other kind stays as it was made.
 
-The window opens at 1280 by 800 and works down to 960 by 640. Pane sizes are
-remembered; **View → Reset layout** puts them back. **Theme** (follow the
-system, light or dark) and **Density** (comfortable or compact) are under
-**View** too.
+The window opens at 1280 by 800 and works at sizes down to 960 by 640. Studio
+remembers the pane sizes. **View → Reset layout** puts them back. **Theme**
+(follow the system, light or dark) and **Density** (comfortable or compact) are
+also under **View**.
 
 ## Jobs (Simple)
 
-At the Simple level the page on the right starts as the job grid. It opens with
-a strip that says whether this PC is ready to create ports other programs can
-open (**Details**, or **Open setup check** when something is missing), then the
-jobs in four groups:
+At the Simple level, the page on the right starts as the job grid. At the top is
+a strip that says if this PC is ready to create ports that other programs can
+open. The strip offers **Details**, or **Open setup check** when this PC lacks
+something. Below the strip are the jobs in four groups:
 
 | Group | Job | What Studio builds |
 |---|---|---|
@@ -164,100 +181,113 @@ jobs in four groups:
 | | **Let other computers use my device** | The device bridged to a network port (default 4001). |
 | Several programs or devices at once | **Put several on one line** | A [shared bus](connecting-ports.md#connecting-ports), like an RS-485 line. |
 | | **Send several into one** | A join: everything the senders write reaches one receiver. |
-| | **Let programs take turns sending to a device** | A split from the device to the programs with an owner, so one program sends at a time and all of them get the device's replies. |
-| Look and check | **See the data on a port** | Nothing new: it opens **Data going through** on a setup you already have, which only looks. |
+| | **Let programs take turns sending to a device** | A split from the device to the programs, with an owner. One program sends at a time, and all programs get the device's replies. |
+| Look and check | **See the data on a port** | Nothing new. It opens **Data going through** on a setup that you already have. That view only looks. |
 | | **Check this PC is ready** | Opens the setup check. |
 
-**Put several on one line** is disabled with "Not available in this build"
-where the engine has no bus, and **Let other computers use my device** where it
-has no network endpoints. Below the jobs, **Open a saved setup…** and **Start
-from an example…** open the file chooser and the [templates](setups.md#saving-opening-and-templates).
+If the engine has no bus, **Put several on one line** is disabled with "Not
+available in this build". If the engine has no network endpoints, **Let other
+computers use my device** is disabled in the same way. Below the jobs, **Open a
+saved setup…** opens the file chooser, and **Start from an example…** opens the
+[templates](setups.md#saving-opening-and-templates).
 
-A job opens a form. Its parts depend on the job:
+A job opens a form. The parts of the form depend on the job:
 
 - **The device**: **Plugged into this PC** (a list with **Refresh**) or **On
   the network** (an address, a port and TCP or RFC 2217).
-- **The programs**: a row for each, with a port name and an optional program
-  name such as PuTTY, which is only a label. **Add a program** adds a row, up to
-  32 (64 for **Put several on one line**), and **Add a device** where a device
-  may take part: on one line, and when sending several into one. With the Studio
-  driver on Windows the port name is a list of the next free COM numbers;
-  elsewhere Studio picks the name.
-- **On the other end** (give my program a port): **I'll type to it from this
-  window**, or **Send everything straight back**, which makes a mock fixture
-  that echoes.
-- **Device speed (baud rate)** and **Other device settings**, **Name (optional)**,
-  and tick boxes such as **Let me type to the device from this window** and
-  **Show me the data going through**.
+- **The programs**: a row for each program, with a port name and an optional
+  program name. A program name such as PuTTY is only a label. **Add a program**
+  adds a row, up to 32 rows (64 rows for **Put several on one line**). **Add a
+  device** adds a device where a device can take part. These are the jobs **Put
+  several on one line** and **Send several into one**. With the Studio driver on
+  Windows, the port name is a list of the next free COM numbers. On other
+  systems, Studio picks the name.
+- **On the other end** (give my program a port): the choice is **I'll type to it
+  from this window** or **Send everything straight back**. The second choice
+  makes a mock fixture that echoes.
+- **Device speed (baud rate)** and **Other device settings**.
+- **Name (optional)**.
+- Tick boxes such as **Let me type to the device from this window** and **Show
+  me the data going through**.
 
-A sentence at the bottom says what will be built. **Create** builds it, and if a
-step fails Studio removes what it made. On Windows each new port can take up to
-a minute to install, so while Studio builds, the button reads **Creating**
-(**Applying** when you change a setup), the rest of the form is off and the
+A sentence at the bottom says what Studio will build. **Create** builds it. If a
+step fails, Studio removes what it made. On Windows, each new port can take up
+to 1 minute to install. While Studio builds, the button reads **Creating**
+(**Applying** when you change a setup). The rest of the form is off, and the
 window stays responsive.
 
 The page of a setup says what to do next:
 
-- **What to do now**: for each program, "In PuTTY, open **COM7** at 115200
-  baud", and a reminder not to open the device itself.
-- **Ports**: each port with its name, a copy button and a chip: **No program
-  yet** until a program opens it, then **Open in a program** (just **Open**
-  where Studio cannot see that). A device row shows **Open at 115200 baud**. A
-  network listener shows how many computers are connected. When a program has
-  set a different baud rate from the device's, a note says so. **Add a
-  program** adds a port without interrupting the others, and the minus button
-  closes one.
-- For programs that take turns, each row has a **Let this one send** button and
-  the program that has the turn shows **Sending now**. The others only listen.
-  Closing the program that has the turn gives it to the first one left.
-- **Type to** a port: a box for what you type and a view of what comes back.
+- **What to do now**: for each program, a line such as "In PuTTY, open **COM7**
+  at 115200 baud". A reminder says not to open the device itself.
+- **Ports**: each port with its name, a copy button and a chip. The chip reads
+  **No program yet** until a program opens the port. After that, it reads **Open
+  in a program**, or **Open** only where Studio cannot see that. A device row
+  shows **Open at 115200 baud**. A network listener shows how many computers are
+  connected. If a program sets a baud rate that is different from the baud rate
+  of the device, a note says so. **Add a program** adds a port and does not
+  interrupt the other ports. The minus button closes one port.
+- For programs that take turns, each row has a **Let this one send** button. The
+  program that has the turn shows **Sending now**. The other programs only
+  listen. If you close the program that has the turn, the first program that is
+  left gets the turn.
+- **Type to** a port: a box where you type and a view of what comes back.
   **Enter adds a line ending** is a switch.
-- **Data going through**: **Show me the data going through** starts a live
-  list of what is sent each way, with **Pause**, **Clear**, **Show as hex** and
-  **Hide**. It only looks.
-- **Change…** reopens the job form for the setup. **Remove setup** closes it,
-  naming the ports it closes. A setup made at the Advanced level has **Change in
-  Advanced mode** instead, and the page ends with **See it on the canvas
-  (Advanced mode)**.
+- **Data going through**: **Show me the data going through** starts a live list
+  of the data that goes each way. The list has **Pause**, **Clear**, **Show as
+  hex** and **Hide**. It only looks.
+- **Change…** opens the job form for the setup again. **Remove setup** closes
+  the setup and names the ports that it closes. A setup that you made at the
+  Advanced level has **Change in Advanced mode** instead. The page of that setup
+  ends with **See it on the canvas (Advanced mode)**.
 
 ## The launcher (Advanced)
 
-At the Advanced level an empty studio shows the empty diagram and its toolbox.
-**View → Show launcher** and **File → New** bring up the launcher, a page like
-the job grid with four jobs:
+At the Advanced level, an empty studio shows the empty diagram and its toolbox.
+**View → Show launcher** and **File → New** show the launcher. The launcher is a
+page like the job grid, with four jobs:
 
-1. **Give my program a serial port.** Creates a virtual port and tells you the
-   name to open.
-2. **Connect two programs.** Creates a linked pair, like a null-modem cable.
-3. **Share one device with several programs.** Opens the share wizard.
-4. **Watch traffic.** Starts a read-only copy of a port's traffic.
+- **Give my program a serial port.** It creates a virtual port and tells you the name to open.
+- **Connect two programs.** It creates a linked pair, like a null-modem cable.
+- **Share one device with several programs.** It opens the share wizard.
+- **Watch traffic.** It starts a read-only copy of the traffic of a port.
 
-It opens with a strip that says whether this PC is ready to create ports other
-programs can open. Below the cards, **Saved setups** shows your most recent file
-with **Open** and **Browse**. The launcher goes away when the first port exists.
+At the top of the launcher is a strip that says if this PC is ready to create
+ports that other programs can open. Below the cards, **Saved setups** shows your
+most recent file with **Open** and **Browse**. When the first port exists, the
+launcher disappears.
 
-<picture><source srcset="../../images/launcher-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/launcher-light.png" width="1280" height="800" alt="The launcher at the Advanced level on Windows: a setup warning strip, four job cards and the Saved setups row, with the Simple | Advanced switch beside Search actions"></picture>
+<picture><source srcset="../../images/launcher-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/launcher-light.png" width="1280" height="800" alt="The launcher at the Advanced level on Windows. It shows a setup warning strip, four job cards and the Saved setups row. The Simple | Advanced switch is beside Search actions."></picture>
 
 The launcher in the compact density at the smallest window size, 960 by 640:
 
-<picture><source srcset="../../images/launcher-compact-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/launcher-compact-light.png" width="960" height="640" alt="The launcher in the compact density at 960 by 640, with the Search actions box and the Simple | Advanced switch at the right of the menu bar"></picture>
+<picture><source srcset="../../images/launcher-compact-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/launcher-compact-light.png" width="960" height="640" alt="The launcher in the compact density at 960 by 640. The Search actions box and the Simple | Advanced switch are at the right of the menu bar."></picture>
 
 ## Quick start
 
-1. Choose **Give my program a serial port**, optionally give the port a name (on
-   Windows with the Studio driver, pick a COM number), and press **Create**. At
-   the Advanced level use **Ports → Add port** (`Ctrl+Shift+N`) and **Create
-   port**; a dialog titled with the name to open (**COM7 is ready**, or the path
-   itself on Linux and macOS) opens instead of a setup page.
-2. Studio shows the name to open, for example `COM7` on Windows or `/dev/pts/3`
-   on Linux. Press the copy button, or **Copy name** in that dialog.
-3. In the other program, choose that port. Whatever it writes appears in the
-   setup's **Type to** view, or in the monitor.
-4. To try the port without another program, choose **I'll type to it from this
-   window** when you create it, then type in **Type to**. At the Advanced level,
-   use the **Send** panel: pick the port, type text, press **Send**, and watch
-   the monitor.
+1. Choose **Give my program a serial port**. At the Advanced level, choose **Ports → Add port** (`Ctrl+Shift+N`) instead.
+2. Optional: give the port a name.
+3. Optional: on Windows with the Studio driver, pick a COM number.
+4. Press **Create**. At the Advanced level, press **Create port**. A dialog opens instead of a setup page.
+5. Read the name that Studio shows, for example `COM7` on Windows or `/dev/pts/3` on Linux.
+   At the Advanced level, the title of the dialog is the name to open.
+   The title is **COM7 is ready**, or the path itself on Linux and macOS.
+6. Press the copy button. At the Advanced level, press **Copy name** in the dialog.
+7. In the other program, choose that port.
+8. Find what the program writes in the **Type to** view of the setup, or in the monitor.
 
-On Linux that dialog, whose title is the path, looks like this:
+To try the port without another program, do these steps:
+
+1. When you create the port, choose **I'll type to it from this window**.
+2. Type in **Type to**.
+
+At the Advanced level, use the **Send** panel instead:
+
+1. Pick the port.
+2. Type text.
+3. Press **Send**.
+4. Watch the monitor.
+
+On Linux, the title of that dialog is the path. The dialog looks like this:
 
 <picture><source srcset="../../images/port-ready-linux-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/port-ready-linux-light.png" width="760" height="720" alt="The Port ready dialog on Linux, with /dev/pts/1 in large type and a Copy name button"></picture>

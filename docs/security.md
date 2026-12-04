@@ -15,9 +15,9 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div>
 <h2 id="report">Report a vulnerability</h2>
 <p>Report it privately, not as a public issue. Use <a href="https://github.com/iainchesworthlabs/virtual-serial-studio/security/advisories/new">GitHub's private vulnerability reporting</a>. It opens an advisory that only you and the maintainer can see.</p>
-<p>If you cannot use the form, for example because you have no GitHub account, open an issue that says only that you have a security matter, with no details. The maintainer will reply there to arrange a private channel.</p>
-<p>Please say what is affected (the version from <strong>Help, About</strong>, your system, and whether it is Studio, the command line or a release file), the smallest setup or steps that show it, and what someone could do with it. Please do not attach traffic captured from equipment that is not yours.</p>
-<p>Studio is maintained by one person. There is no promised response time and no promised schedule for a fix. A report is read and acknowledged in the advisory. A confirmed one is fixed and published with the next release, so please allow time for the fix to ship before you publish details, and agree it in the advisory. Only the newest release receives fixes, because Studio is before version 1.0.</p>
+<p>If you cannot use the form, for example because you have no GitHub account, open an issue. In the issue, say only that you have a security matter. Give no details. The maintainer will reply there to arrange a private channel.</p>
+<p>Say what is affected. Give the version from <strong>Help, About</strong> and your system. Say if the problem is in Studio, the command line or a release file. Give the smallest setup or steps that show the problem, and say what a person can do with it. Do not attach traffic that was captured from equipment that is not yours.</p>
+<p>Studio is maintained by one person. There is no promised response time and no promised schedule for a fix. A report is read and acknowledged in the advisory. A confirmed report is fixed and published with the next release. Wait until the fix ships before you publish details, and agree the time of publication in the advisory. Only the newest release receives fixes, because Studio is before version 1.0.</p>
 <ul class="vss-links"><li><a href="https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/SECURITY.md">The security policy on GitHub</a></li></ul>
 </div>
 <div>
@@ -25,10 +25,10 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <ul class="vss-ticks">
 <li>A crash, hang or memory fault that crafted bytes can cause, from a network port or from a setup file.</li>
 <li>A network port that accepts a peer you did not ask it to, or that exposes a port you did not share.</li>
-<li>Anything that lets one program read or write another program's virtual port without being given it.</li>
+<li>Anything that lets one program read or write the virtual port of another program when no one gave the first program that port.</li>
 <li>A flaw in the Windows driver, or in what a release publishes.</li>
 </ul>
-<p>Network ports do not check who connects or encrypt what they carry, because plain TCP, RFC 2217 and UDP do neither. A hostile network is outside what they defend against, so a report that depends on that is a limit of the protocol and not a vulnerability in Studio.</p>
+<p>Network ports do not check who connects or encrypt what they carry, because plain TCP, RFC 2217 and UDP do neither. A hostile network is outside what they defend against. A report that depends on a hostile network is a limit of the protocol and not a vulnerability in Studio.</p>
 </div>
 </div>
 </div></section>
@@ -41,7 +41,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <li>Every release file has a signature, the file's name with <code>.asc</code> added.</li>
 <li>A checksum file, <code>SHA512SUMS</code>, lists every file, and is signed as well.</li>
 <li>Every release has a software bill of materials, and every package has a GitHub build-provenance attestation.</li>
-<li>The key is <code>Iain Chesworth Labs Releases</code>, Ed25519, created on 22 October 2026 and expiring on 21 October 2028. Its fingerprint is <code>FD13 CB8C AC83 1664 8CD9 74D0 8149 254C 4189 4DBE</code>.</li>
+<li>The key is <code>Iain Chesworth Labs Releases</code>, Ed25519, created on 22 October 2026. It expires on 21 October 2028. Its fingerprint is <code>FD13 CB8C AC83 1664 8CD9 74D0 8149 254C 4189 4DBE</code>.</li>
 <li>Trust the fingerprint you read in the repository, and not a key file that arrives with a download. The key is not on a keyserver.</li>
 </ul>
 <p><a href="../downloads/#verify">How to verify a download</a> has the commands.</p>
@@ -49,7 +49,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div>
 <h2>What is and is not signed</h2>
 <ul class="vss-ticks">
-<li>The Windows driver is signed with a certificate from the certificate authority of Iain Chesworth Labs, so Windows loads it only on a computer where that authority is installed. The installer never adds a certificate and never turns on test signing. A driver signed by Microsoft is <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>The Windows driver is signed with a certificate from the certificate authority of Iain Chesworth Labs. Windows loads it only on a computer where that authority is installed. The installer never adds a certificate and never turns on test signing. A driver signed by Microsoft is <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>The macOS app is not signed or notarised, so macOS asks you to confirm before it opens it. Check the download against the signature and the checksums first.</li>
 <li>A Linux package is protected by the signature on the file and nothing more.</li>
 </ul>
@@ -83,14 +83,14 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <ul class="vss-ticks">
 <li>It listens on a named pipe on Windows or a Unix socket on Linux and macOS that only the user who started it can open. Nothing listens on the network.</li>
 <li>A program of that user can only look, unless the gateway is started to let it control.</li>
-<li>A token lets a program in with the role you choose. It is shown once, it ends after 30 days unless you say otherwise, and each refused attempt goes to an audit log that never holds the token.</li>
+<li>A token lets a program in with the role you choose. It is shown once. It ends after 30 days unless you say otherwise. Each refused attempt goes to an audit log that never holds the token.</li>
 </ul>
 </div>
 <div>
 <h2>Where its protection stops</h2>
 <ul class="vss-ticks">
 <li>There is no TLS, so one computer cannot control another. Controlling one computer from another with TLS is <span class="vss-chip vss-chip--plan">Planned</span></li>
-<li>An optional TCP listener, off unless you ask for it, listens on <code>127.0.0.1</code> and <code>::1</code> and nowhere else. The token crosses that connection in clear, which is acceptable on one computer and is why it cannot be put on a network.</li>
+<li>An optional TCP listener, off unless you ask for it, listens on <code>127.0.0.1</code> and <code>::1</code> and nowhere else. The token crosses that connection in clear text. This is acceptable on one computer. It is the reason the listener cannot be put on a network.</li>
 <li>Any other user of the computer can connect to that port. Without a token they get nothing.</li>
 </ul>
 <ul class="vss-links"><li><a href="../guide/control-from-a-script/">Controlling Studio from a script</a></li></ul>
@@ -101,7 +101,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
 <h2 id="bridges">Ports you put on a network</h2>
-<p>An RFC 2217 server has no password, and nothing it carries is encrypted. The <code>?allow=</code> list keeps strangers on the same network away, but an address can be forged, and the data crosses the network as it is. Choose how far it goes:</p>
+<p>An RFC 2217 server has no password, and nothing it carries is encrypted. The <code>?allow=</code> list keeps strangers on the same network away. An address can be forged. The data crosses the network as it is. Choose how far the port goes:</p>
 </div>
 <ol class="vss-steps">
 <li><h3>The same computer</h3><p>Listen on <code>127.0.0.1</code>. Nothing else can reach it.</p></li>
@@ -109,7 +109,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <li><h3>A VPN</h3><p>Listen on the address the VPN gives the computer, and add <code>?allow=</code> with the VPN's range.</p></li>
 <li><h3>A network you control</h3><p>Listen on the interface they can reach, add <code>?allow=</code>, and allow only that port through the firewall.</p></li>
 </ol>
-<p>Do not listen on <code>0.0.0.0</code> on a network you do not control, and do not make the port reachable from the Internet. Studio warns you when a server can be reached from another computer and has no <code>allow=</code> list.</p>
+<p>Do not listen on <code>0.0.0.0</code> on a network you do not control. Do not make the port reachable from the Internet. Studio warns you when a server can be reached from another computer and has no <code>allow=</code> list.</p>
 <ul class="vss-links"><li><a href="../guide/network/#keeping-it-safe">Keeping it safe, in the guide</a></li><li><a href="../solutions/sharing-and-bridging-ports/">Share a device and put it on the network</a></li></ul>
 </div></section>
 

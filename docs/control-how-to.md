@@ -1,8 +1,14 @@
 # Controlling Studio from a script
 
-This page shows how to drive Virtual Serial Studio's ports from the command line or from a Python test script, on one
-computer. It covers starting the control gateway, making ports, sending and waiting for bytes, watching what happens,
-keeping a test report, and letting another program in with a token.
+This page shows how to drive the ports of Virtual Serial Studio from the command line or from a Python test script, on
+one computer. It covers these topics:
+
+- How to start the control gateway.
+- How to make ports.
+- How to send bytes and wait for bytes.
+- How to watch what happens.
+- How to keep a test report.
+- How to let another program in with a token.
 
 The design, the threat model and the full table of operations are in [remote-control.md](remote-control.md). The agent
 that owns the ports is described in [agent.md](agent.md).
@@ -11,41 +17,41 @@ that owns the ports is described in [agent.md](agent.md).
 
 - **Community edition.** The control gateway on this computer, its tokens, the Python client and the JUnit report need
   no licence.
-- **One computer.** The gateway listens on a pipe or socket that only your user account can open, and, if you ask, on
-  TCP at `127.0.0.1` and `::1`. It cannot listen on any other address. Controlling one computer from another is planned
-  and not built: it is designed as a Pro plugin ([remote-control.md](remote-control.md)), and no such plugin exists. It
-  is not part of this page.
-- **Loopback ports only.** A port made through the gateway is an in-process loopback port in the agent. Another
-  program cannot open it, and the agent cannot attach a serial device to it yet. Use it to test a script or a
-  protocol against bytes you send yourself. The ports you make in Studio's window are not the agent's, so the gateway
-  does not see them.
+- **One computer.** The gateway listens on a pipe or socket that only your user account can open. If you ask, it also
+  listens on TCP at `127.0.0.1` and `::1`. It cannot listen on any other address. A way to control one computer from
+  another is planned but not built. The design is a Pro plugin ([remote-control.md](remote-control.md)). No such
+  plugin exists, and this page does not cover it.
+- **Loopback ports only.** A port that you make through the gateway is an in-process loopback port in the agent.
+  Another program cannot open it, and the agent cannot attach a serial device to it yet. Use it to test a script or a
+  protocol against bytes that you send yourself. The ports that you make in Studio's window are not the agent's, so
+  the gateway does not see them.
 - **Built from source.** `vss_agent`, `vss_gate` and the Python client are not in the installers yet. Build them as
-  [building.md](building.md) describes. An installed `vss_cli` has the `control` commands and nothing to talk to
-  until the other two programs run.
+  [building.md](building.md) describes. An installed `vss_cli` has the `control` commands, but it has nothing to talk
+  to until the other two programs run.
 
 ## Start the two programs
 
-The agent owns the ports. The gateway serves the control API to your programs. Start both and leave them running:
+The agent owns the ports. The gateway serves the control API to your programs. Start both programs and let them run:
 
 ```bash
 vss_agent &
 vss_gate --local-role=control &
 ```
 
-Without `--local-role=control`, your programs may look but not change anything. Then check that the gateway answers:
+Without `--local-role=control`, your programs can look but cannot change anything. Then check that the gateway answers:
 
 ```bash
 vss_cli control ping
 vss_cli control status
 ```
 
-`status` says who you are to the gateway, what you may do, whether the agent is running and which edition is in
-force. `vss_gate` reads the licence folders of this computer as it starts and once a minute after that, so the edition
-line agrees with `vss_cli licence`. It only reads them, and no command of the gateway needs a licence.
-An exit code of 3 from any `control` command means no gateway is running.
+`status` says who you are to the gateway, what you can do, whether the agent runs and which edition is in force.
+`vss_gate` reads the licence folders of this computer when it starts and then one time each minute, so the edition line
+agrees with `vss_cli licence`. It only reads them, and no command of the gateway needs a licence. An exit code of 3
+from any `control` command means that no gateway runs.
 
-To stop the gateway, press Ctrl-C in its terminal or run `vss_cli control stop`. Stopping it closes no port; the ports
-live in the agent.
+To stop the gateway, press Ctrl-C in its terminal or run `vss_cli control stop`. This does not close a port, because
+the ports are in the agent.
 
 ## What you may do: roles and scopes
 
@@ -56,8 +62,8 @@ Every operation needs a scope. A role is a set of scopes.
 | `monitor` | `monitor` | Read ports, links and counters, read the event stream without the bytes, keep a test run |
 | `control` | `monitor`, `monitor.data`, `control.ports`, `control.data`, `control.faults`, `record` | Also read the bytes, make, remove and link ports, and send bytes. `control.faults` and `record` allow nothing yet |
 
-Your own programs get the role you gave `vss_gate` with `--local-role`. A token gets the role or scopes you made it
-with. A command that needs a scope you do not have ends with `(forbidden)`. The table in
+Your own programs get the role that you gave `vss_gate` with `--local-role`. A token gets the role or the scopes that
+you gave it when you made it. A command that needs a scope that you do not have ends with `(forbidden)`. The table in
 [section 9 of remote-control.md](remote-control.md#operations-and-scopes) lists the scope of each operation.
 
 ## Make ports, link them and send bytes
@@ -70,7 +76,7 @@ vss_cli control send p_1 --hex=68690d0a
 ```
 
 Ids are `p_<number>` for a port and `l_<number>` for a link. They stay the same for the life of the port or link.
-`send` takes the bytes as hex digits, two for each byte and no spaces, and sends 64 KiB at most. `link` with
+`send` takes the bytes as hex digits, two for each byte and no spaces. It sends 64 KiB at most. `link` with
 `--one-way` joins the first port to the second only.
 
 Look at what exists:
@@ -81,7 +87,7 @@ vss_cli control links
 vss_cli control link show l_1
 ```
 
-Remove a port when you are done. Its links go with it:
+Remove a port when you finish. The links of the port are also removed:
 
 ```bash
 vss_cli control port remove p_1
@@ -91,22 +97,23 @@ When the engine refuses something, the line ends with the name of its error, as 
 
 ## Wait for bytes
 
-`expect` waits for a pattern to go by on a port. This is the building block of a test step: send a request and check
-that the answer comes in time.
+`expect` waits for a pattern to arrive on a port. A test step sends a request and checks that the answer comes in
+time. `expect` does this.
 
 ```bash
 vss_cli control expect p_2 --pattern=4f4b0d0a --timeout=2000 --send-to=p_1 --send=41540d0a4f4b0d0a
 ```
 
-That listens on `p_2`, then sends `AT\r\nOK\r\n` to `p_1`, and waits up to two seconds for `OK\r\n` to arrive on
-`p_2`. Because the gateway starts listening before it sends, a fast reply cannot be missed.
+That command listens on `p_2`. Then it sends `AT\r\nOK\r\n` to `p_1`. It waits up to 2 seconds for `OK\r\n` to arrive
+on `p_2`. The gateway starts to listen before it sends, so it cannot miss a fast reply.
 
-- The pattern is 1 to 256 bytes. The timeout is 1 to 60000 ms and is 1000 ms when you leave it out.
-- When the pattern came, the command prints `matched`, the number of bytes that went by before it, the time in
-  nanoseconds on the computer's steady clock, and the number of events lost.
-- When it did not come, the line ends with `(timeout)` and the exit code is 1.
-- `--tx` waits for what the port sent instead of what it received.
-- It needs the scope `monitor.data`, and `control.data` as well to send.
+- The pattern is 1 to 256 bytes. The timeout is 1 to 60000 ms. If you leave it out, the timeout is 1000 ms.
+- When the pattern arrives, the command prints `matched`. It also prints the number of bytes that arrived before the
+  pattern. It prints the time in nanoseconds on the steady clock of the computer, and the number of events that were
+  lost.
+- When the pattern does not arrive, the line ends with `(timeout)` and the exit code is 1.
+- `--tx` waits for the bytes that the port sent, not the bytes that it received.
+- It needs the scope `monitor.data`. To send, it also needs `control.data`.
 
 ## Watch what happens
 
@@ -115,13 +122,15 @@ vss_cli control watch --count=20           # 20 events, without the bytes
 vss_cli control watch --data --seconds=10  # with the bytes, for ten seconds
 ```
 
-Each line is one event: batch number, time, kind, port id, direction, size and, with `--data`, the bytes in hex.
-`--ports=p_1,p_2` limits it to those ports. A line that starts with `#` says how many events were lost before a
-batch; that happens when a program reads more slowly than the ports talk. `--data` needs the scope `monitor.data`.
+Each line is one event. It has the batch number, time, kind, port id, direction and size. With `--data`, it also has
+the bytes in hex. `--ports=p_1,p_2` limits the output to those ports. `--data` needs the scope `monitor.data`.
+
+A line that starts with `#` says how many events were lost before a batch. This happens when a program reads more
+slowly than the ports send data.
 
 ## Keep a test report
 
-A run collects the checks of a test and gives them back as JUnit XML, which a CI system can read.
+A run collects the checks of a test and gives them back as JUnit XML. A CI system can read this.
 
 ```bash
 vss_cli control run begin smoke
@@ -131,10 +140,12 @@ vss_cli control run end
 vss_cli control run report --out=smoke.xml
 ```
 
-While a run is open, each `expect` you make is noted with how it ended; `--label` is its name in the report.
-`run record` adds a check you made yourself, with the outcome `passed`, `failed`, `error` or `skipped`. `run end`
-prints the counts. One run is open at a time for a user or a token, it stays open across commands, and only whoever
-opened it can read its report. The gateway keeps the eight newest runs in memory, with up to 1000 checks each, and
+While a run is open, the run notes each `expect` that you make, with how it ended. `--label` is the name of the check
+in the report. `run record` adds a check that you made yourself, with the outcome `passed`, `failed`, `error` or
+`skipped`. `run end` prints the counts.
+
+A user or a token can have one open run at a time. The run stays open across commands. Only the user or token that
+opened the run can read its report. The gateway keeps the eight newest runs in memory, with up to 1000 checks each. It
 loses them when it stops.
 
 ## From Python
@@ -163,15 +174,16 @@ with Client.connect() as c:
     c.remove_port(b)
 ```
 
-Before it sends anything, the client checks that the pipe or socket is served by your own user account, and refuses
-to connect when it cannot check. An error from the gateway is a `ControlError` with the code the gateway gave, and an
-`EngineError` when the code starts with `engine.`. The calls are listed in
-[the client's README](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/adapters/python/README.md).
+Before the client sends anything, it checks that your own user account serves the pipe or socket. It refuses to
+connect when it cannot check. An error from the gateway is a `ControlError` with the code that the gateway gave. It is
+an `EngineError` when the code starts with `engine.`.
+[The README of the client](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/adapters/python/README.md)
+lists the calls.
 
 ## Let another program in with a token
 
-By default only programs running as you can connect, and they are you to the gateway. A token lets a program connect
-as something else, with only the scopes you choose.
+By default, only programs that run as you can connect. To the gateway, they are you. A token lets a program connect as
+something else, with only the scopes that you choose.
 
 ```bash
 vss_cli control token create --label=rig --role=monitor --out=rig.token
@@ -180,10 +192,10 @@ vss_cli control token list
 vss_cli control token revoke <id>
 ```
 
-- A token is shown once, on the screen or in the `--out` file. The gateway keeps only a hash of it. Keep the file
-  like a password.
-- A token lives 30 days unless you give `--days` (1 to 365).
-- A token is never given on a command line, where other programs can read it. Commands take `--token-file`.
+- The gateway shows a token one time, on the screen or in the `--out` file. It keeps only a hash of the token. Keep the
+  file like a password.
+- A token is valid for 30 days unless you give `--days` (1 to 365).
+- Never give a token on a command line, because other programs can read it. Commands take `--token-file`.
 - `revoke` ends the token and closes its sessions.
 
 ## Use TCP on this computer
@@ -197,15 +209,16 @@ vss_cli control token create --label=rig --role=control --transport=loopback --o
 vss_cli control status --loopback-port=5800 --token-file=rig.token
 ```
 
-- It is off unless you give `--loopback-port`, and it listens at `127.0.0.1` and `::1` and nowhere else.
-- The system does not say who is at the other end of a TCP connection, so every TCP connection needs a token, and
-  the token must have been made with `--transport=loopback`. A token made for the pipe or socket is refused over TCP,
-  and the other way round. Give `--transport` twice for a token that is good on both.
-- The token crosses the connection in clear. That is acceptable on the loopback address of one computer and is the
-  reason this listener cannot be put on a network.
-- Any other user of the computer can connect to the port. Without a token they get nothing, and repeated wrong
-  tokens are slowed down.
-- The token commands, `sessions`, `kick` and `stop` cannot be used over TCP.
+- It is off unless you give `--loopback-port`. It listens at `127.0.0.1` and `::1` and nowhere else.
+- The system does not say who is at the other end of a TCP connection, so every TCP connection needs a token. You must
+  make the token with `--transport=loopback`. The gateway refuses a token that you made for the pipe or socket over
+  TCP. It also refuses a TCP token over the pipe or socket. To make a token that is valid on both, give `--transport`
+  twice.
+- The token crosses the connection in clear text. That is acceptable on the loopback address of one computer. It is the
+  reason that you cannot put this listener on a network.
+- Any other user of the computer can connect to the port. Without a token, they get nothing. The gateway slows down
+  repeated wrong tokens.
+- You cannot use the token commands, `sessions`, `kick` and `stop` over TCP.
 
 In Python: `Client.connect(loopback_port=5800, token_file="rig.token")`.
 
@@ -216,18 +229,18 @@ vss_cli control sessions      # one line for each session
 vss_cli control kick 4        # close session number 4
 ```
 
-The gateway also writes an audit log: every connection, every refusal and every change to a port, with who made it,
-and never the bytes or a token. `vss_gate --audit-dir=<path>` puts the log in a directory of your choice.
+The gateway also writes an audit log. The log has every connection, every refusal and every change to a port, with who
+made it. It never has the bytes or a token. `vss_gate --audit-dir=<path>` puts the log in a directory that you choose.
 
 ## When something does not work
 
 | What you see | What it means |
 |---|---|
-| Exit code 3 | No gateway is running for your user. Start `vss_gate` |
+| Exit code 3 | No gateway runs for your user. Start `vss_gate` |
 | `(unavailable)` | The gateway runs and the agent does not. Start `vss_agent` |
-| `(forbidden)` | You do not hold the scope the command needs. Start `vss_gate` with `--local-role=control`, or make a token with the role or scope |
+| `(forbidden)` | You do not have the scope that the command needs. Start `vss_gate` with `--local-role=control`, or make a token with the role or scope |
 | `(unauthenticated)` | The token is wrong, expired, revoked, or was made for the other transport |
 | `(not_found)` | No port or link has that id. `vss_cli control links` and `port show` say what exists |
-| `(timeout)` from `expect` | The pattern did not come in time |
-| `(engine.<name>)` | The engine refused; the name is its error, such as `engine.not_found` or `engine.unsupported` |
-| `(busy)` | The gateway has as many sessions as it takes. Close one with `kick` |
+| `(timeout)` from `expect` | The pattern did not arrive in time |
+| `(engine.<name>)` | The engine refused. The name is its error, such as `engine.not_found` or `engine.unsupported` |
+| `(busy)` | The gateway has as many sessions as it can take. Close one with `kick` |

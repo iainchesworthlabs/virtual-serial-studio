@@ -21,7 +21,7 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <li><strong>A decoder</strong> reads the traffic of a port and shows the frames and events it finds in a window of its own, <strong>Tools, Decoded traffic...</strong>. Choose <strong>Decode as...</strong> on a port, pick the protocol, and the decoder starts. It only reads, and it never changes or delays your data.</li>
 <li><strong>A generator</strong> sends traffic of its own onto a port.</li>
 <li><strong>Recording and replay.</strong> A plugin you allow can record the data of the ports and links you name, and play one of its own recordings onto a port. While it does, the status bar says <strong>Reading data</strong> or <strong>Recording</strong>.</li>
-<li><strong>Remote control.</strong> A plugin can ask to let another computer use this computer's ports. Studio asks you each time, shows what the session could do and how long it would last, and starts on <strong>Refuse</strong>.</li>
+<li><strong>Remote control.</strong> A plugin can ask to let another computer use this computer's ports. Studio asks you each time. It shows what the session can do and how long it will last. The question starts on <strong>Refuse</strong>.</li>
 </ul>
 <p>The plugin interface also has fixtures, link behaviours and connections to other tools. Studio does not run those yet. <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
@@ -30,7 +30,9 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <ol>
 <li>Get the plugin's folder from its author. Studio never downloads a plugin.</li>
 <li>Open <strong>Tools, Plugins...</strong> and choose <strong>Add a plugin...</strong>. Studio looks into the folder and shows who made it and what its signature says. It copies nothing until you choose <strong>Add plugin</strong>.</li>
-<li>If the author signed it and you have their public key, choose <strong>More options</strong>, then <strong>Import a key...</strong>, and compare the fingerprint with the one the author published.</li>
+<li>If the author signed the plugin and you have their public key, choose <strong>More options</strong>.</li>
+<li>Choose <strong>Import a key...</strong>.</li>
+<li>Compare the fingerprint with the one that the author published.</li>
 <li>Switch the plugin on. Studio asks first. The question lists the plugin's name, version, what it adds and each permission it asks for. It starts on <strong>Cancel</strong>.</li>
 <li>Use what it adds, such as <strong>Decode as...</strong> on a port, or <strong>Add...</strong> in the plugin's own page.</li>
 </ol>
@@ -44,15 +46,15 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <div class="vss-two">
 <div>
 <h2>You stay in charge</h2>
-<p>A plugin runs as a program of its own, apart from Studio, and only after you have decided to trust that version of it. A signed plugin shows who made it, and Studio asks again if its files change.</p>
-<p>The list in <strong>Tools, Plugins...</strong> shows, for each plugin, who stands behind it, what it adds, what it may do and how far Studio keeps it apart from your files.</p>
+<p>A plugin runs as a program of its own, apart from Studio. It runs only after you decide to trust that version of it. A signed plugin shows who made it, and Studio asks again if its files change.</p>
+<p>The list in <strong>Tools, Plugins...</strong> has a row for each plugin. The row shows who stands behind the plugin and what it adds. It also shows what the plugin is allowed to do and how far Studio keeps it apart from your files.</p>
 </div>
 <div>
 <h2>Who made it</h2>
 <ul class="vss-ticks">
 <li><strong>Official:</strong> signed by Virtual Serial Studio, and the only plugins that show its badge.</li>
 <li><strong>Signed by an author:</strong> signed with a key that you or your administrator accepted.</li>
-<li><strong>Signed with an unknown key:</strong> the author's key is not on this computer, so the signature could not be checked.</li>
+<li><strong>Signed with an unknown key:</strong> the author's key is not on this computer, so Studio cannot check the signature.</li>
 <li><strong>Unsigned:</strong> nobody signed it, so Studio cannot tell who made it or whether it was changed.</li>
 </ul>
 </div>
@@ -67,7 +69,7 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">What it does for you</th><th scope="col">Edition</th></tr></thead>
 <tbody>
-<tr><th scope="row">Diagnostics and replay</th><td>Records the traffic of the ports and links you choose. It adds the recording to a support bundle only after you have seen it and removed what you do not want to share. It plays a recording back with its original timing or a scaled one.</td><td>Pro</td></tr>
+<tr><th scope="row">Diagnostics and replay</th><td>Records the traffic of the ports and links you choose. It adds the recording to a support bundle only after you see it and remove what you do not want to share. It plays a recording back with its original timing or a scaled one.</td><td>Pro</td></tr>
 <tr><th scope="row">Protocol decoding and triggers</th><td>Reads the traffic of a port or link and decodes Modbus RTU, Modbus ASCII and NMEA 0183. It also decodes a protocol you write down in a description file, and Jandy AquaLink serial messages. It reports what does not fit the protocol and turns each finding into a trigger.</td><td>Pro</td></tr>
 <tr><th scope="row">Remote control and monitoring</th><td>Controls or watches Studio on one other, paired computer, over an encrypted TLS 1.3 connection that both computers check.</td><td>Pro</td></tr>
 </tbody></table></div>
@@ -77,10 +79,10 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <div class="vss-intro">
 <h2>How plugins are kept safe</h2>
-<p>A signature shows who made a plugin and that its files are unchanged. It does not show that the plugin is safe, so a plugin runs only after you decide, and the host also runs it apart from your files where the computer allows.</p>
+<p>A signature shows who made a plugin and that its files are unchanged. It does not show that the plugin is safe. A plugin runs only after you decide. The host also runs it apart from your files where the computer allows it.</p>
 </div>
 <ul class="vss-ticks">
-<li><strong>Windows:</strong> a plugin runs in a sandbox of its own. It can read its own folder and write its own data folder and no other file of yours, and it has no network unless you allowed that permission.</li>
+<li><strong>Windows:</strong> a plugin runs in a sandbox of its own. It can read its own folder. It can write its own data folder and no other file of yours. It has no network unless you allow that permission.</li>
 <li><strong>Linux and macOS:</strong> Studio does not keep a plugin apart yet, and the Plugins page says so. An official plugin runs without that. Any other plugin runs only if you choose <strong>Run without isolation...</strong> for that version, where your administrator allows it.</li>
 </ul>
 <p>If you write plugins, the messages between a plugin and Studio are in the plugin API reference.</p>
