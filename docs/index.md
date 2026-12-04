@@ -13,7 +13,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <div class="icl-actions"><a class="icl-button" href="downloads/">Download</a><a class="icl-button icl-button--ghost" href="guide/">Read the guide</a></div>
 <ul class="icl-tags"><li>Windows, Linux and macOS</li></ul>
 </div>
-<figure class="vss-hero-shot"><picture><source srcset="images/site/advanced-diagram-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/advanced-diagram-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. A Ports list on the left shows console, logger and modem. The diagram shows console linked two-way to logger, with a modem fixture not yet linked. An Inspector and a Send panel are on the right, and the Monitor below lists RX and TX rows of an AT command."></picture></figure>
+<figure class="vss-hero-shot"><picture><source srcset="images/site/advanced-diagram-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/advanced-diagram-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. A Ports list on the left shows console, logger and modem. The diagram shows console linked two-way to logger, with a modem fixture that has no link yet. An Inspector and a Send panel are on the right. The Monitor below lists RX and TX rows of an AT command."></picture></figure>
 </div></div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -27,7 +27,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <li><article class="icl-card"><p class="vss-kicker">Traffic monitor</p><h3><a href="solutions/capture-and-analysis/">Watch and record traffic</a></h3><p>See every byte on every port, in text or hex, record it with its time, export it, and play a recording back.</p></article></li>
 <li><article class="icl-card"><p class="vss-kicker">Device emulation</p><h3><a href="solutions/develop-and-test-without-hardware/">Answer like a device</a></h3><p>Make a port reply from a script, or poll like a master, and replay what a device sent, with a delay you choose.</p></article></li>
 <li><article class="icl-card"><p class="vss-kicker">Test automation</p><h3><a href="solutions/test-automation-and-ci/">Run tests with no window</a></h3><p>Run a saved setup from a terminal or a CI job, drive ports from a script, wait for a reply and keep a test report.</p></article></li>
-<li><article class="icl-card"><p class="vss-kicker">Test benches</p><h3><a href="solutions/test-automation-and-ci/">Build a bench and keep it</a></h3><p>Lay out your ports and links in a diagram, add delay and faults, and save the whole bench as a file you can open again.</p></article></li>
+<li><article class="icl-card"><p class="vss-kicker">Test benches</p><h3><a href="solutions/test-automation-and-ci/">Build a bench and keep it</a></h3><p>Draw your ports and links in a diagram, add delay and faults, and save the whole bench as a file that you can open again.</p></article></li>
 </ul>
 <ul class="vss-links"><li><a href="products/studio/">Studio</a></li><li><a href="solutions/features/">Everything it can do</a></li><li><a href="solutions/">What people use it for</a></li></ul>
 </div></section>
@@ -40,7 +40,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <div class="vss-two">
 <div>
 <h3>An engineer at a bench</h3>
-<p>You have a device on a serial port and a program that needs it, or a program that needs a port with nothing on the other end. Studio opens the device once and gives each program its own port, shows you what each one sent, and records it. This is the Community edition, and it is free.</p>
+<p>You have a device on a serial port and a program that needs it. Or you have a program that needs a port with nothing on the other end. Studio opens the device one time. It gives each program its own port. It shows what each program sent and records it. This is the Community edition, and it is free.</p>
 <ul class="vss-links"><li><a href="products/studio/">Studio</a></li><li><a href="pricing/">Community edition</a></li></ul>
 </div>
 <div>
@@ -58,8 +58,8 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 </div>
 <ul class="vss-plans">
 <li class="vss-plan"><h3>Community</h3><p class="vss-plan__price">Free<small>GPL-3.0-or-later</small></p><p class="vss-plan__for">Studio and the source, with help on GitHub.</p><a class="icl-button icl-button--ghost" href="downloads/">Download</a></li>
-<li class="vss-plan"><h3>Pro</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">For labs that depend on Studio: a licence file and support.</p><a class="icl-button icl-button--ghost" href="pricing/">See Pro</a></li>
-<li class="vss-plan"><h3>Enterprise</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">For organisations: terms written for you, with seats, computers and a support agreement.</p><a class="icl-button icl-button--ghost" href="pricing/">See Enterprise</a></li>
+<li class="vss-plan"><h3>Pro</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">A licence file and support, for labs that depend on Studio.</p><a class="icl-button icl-button--ghost" href="pricing/">See Pro</a></li>
+<li class="vss-plan"><h3>Enterprise</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">Terms written for your organisation, with seats, computers and a support agreement.</p><a class="icl-button icl-button--ghost" href="pricing/">See Enterprise</a></li>
 </ul>
 <ul class="vss-links"><li><a href="pricing/">Compare the editions</a></li><li><a href="licensing/">Licensing</a></li></ul>
 </div></section>
@@ -67,7 +67,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <div class="vss-intro">
 <h2>Quality and security</h2>
-<p>What is done to keep Studio reliable, and what you can check for yourself.</p>
+<p>What we do to keep Studio reliable, and what you can check for yourself.</p>
 </div>
 <div class="vss-two">
 <ul class="vss-ticks">

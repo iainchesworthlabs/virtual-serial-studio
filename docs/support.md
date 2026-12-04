@@ -14,36 +14,38 @@ How to get help, how to report a problem, and how to talk to us about Pro or Ent
 
 ## Get help
 
-- The [guide](user-guide/index.md) is organised by what you want to do. [Troubleshooting](user-guide/troubleshooting.md#troubleshooting) lists what Studio shows when something is wrong and what to check, starting with the most common.
+- The [guide](user-guide/index.md) is organised by what you want to do. [Troubleshooting](user-guide/troubleshooting.md#troubleshooting) lists what Studio shows when something is wrong and what to check. The list starts with the most common problem.
 - The [FAQ](faq.md) answers the questions that come up first.
 - [What this build cannot do](user-guide/limits.md) lists the known gaps, so you can tell whether your problem is one of them.
 
-In Studio, **Help, Why is nothing arriving?** walks through a port that is open and silent. **Tools, Setup check** tells you what your computer is missing for ports that other programs can open.
+In Studio, **Help, Why is nothing arriving?** shows the steps to check a port that is open and silent. **Tools, Setup check** lists what your computer lacks for ports that other programs can open.
 
 ## Report a problem
 
-Open an issue on the project's [GitHub issues](https://github.com/iainchesworthlabs/virtual-serial-studio/issues) page. Please include:
+Open an issue on the project's [GitHub issues](https://github.com/iainchesworthlabs/virtual-serial-studio/issues) page. In the issue, include:
 
-- the version, which **Help, About** shows, and your system;
-- what happened and what you expected;
-- the steps to repeat it;
-- the text of any message.
+- The version, which **Help, About** shows, and your system.
+- What happened and what you expected.
+- The steps to repeat it.
+- The text of any message.
 
-The smallest setup or command that shows the problem helps most. **File, Support bundle** saves a ZIP with the version, the driver state, your setup, the event log and the serial ports on your computer. It never holds the bytes your ports sent or received, and you can read each file before you save it. Nothing is sent: you attach it yourself if you want to.
+The smallest setup or command that shows the problem helps most. **File, Support bundle** saves a ZIP with the version, the driver state, your setup, the event log and the serial ports on your computer. It never holds the bytes your ports sent or received, and you can read each file before you save it. Studio sends nothing. You attach it yourself if you want to.
 
 **Do not attach a capture or any data taken from a customer's equipment, or from equipment that is not yours.** Make a small one that shows the problem.
 
-Studio is maintained by one person, so there is no promised response time and no promised schedule for a fix.
+One person maintains Studio, so there is no promised response time and no promised schedule for a fix.
 
 ## Report a security problem
 
-Report it privately, not as a public issue. Use [GitHub's private vulnerability reporting](https://github.com/iainchesworthlabs/virtual-serial-studio/security/advisories/new). If you cannot, open an issue that says only that you have a security matter, with no details, and the maintainer will arrange a private channel. [Security](security.md) says what counts, and what the program sends over a network.
+Report it privately, not as a public issue. Use [GitHub's private vulnerability reporting](https://github.com/iainchesworthlabs/virtual-serial-studio/security/advisories/new). If you cannot, open an issue that says only that you have a security matter. Put no details in it. The maintainer will arrange a private channel. [Security](security.md) says what is a security problem and what the program sends over a network.
 
 ## Talk to us { #talk-to-us }
 
-For Pro, Enterprise, a trial, plugins or anything that is not a fault in the program, use the form below or write to support@virtual-serial-studio.com. Tell us what you want to do, which edition you are asking about, how many people and computers will use it, and which systems you run.
+For Pro, Enterprise, a trial, plugins or anything that is not a fault in the program, use the form below or write to support@virtual-serial-studio.com. Tell us what you want to do and which edition you ask about. Tell us how many people and computers will use it and which systems you run.
 
-The form goes to one person and to no one else. Nothing you write is published, and there is no automatic reply: we answer by email, from our own address. Please put nothing confidential in it, and do not send a capture or any data from a customer's equipment. <a href="/privacy/#contact-form">What the form keeps, and for how long</a>.
+The form goes to one person and to no one else. Nothing you write is published. There is no automatic reply. We answer by email from our own address.
+
+Put nothing confidential in the form. Do not send a capture or any data from a customer's equipment. <a href="/privacy/#contact-form">What the form keeps, and for how long</a>.
 
 <form id="contact-form" class="vss-form" method="post" action="/api/contact">
 <input type="hidden" name="source" value="virtual-serial-studio">
@@ -83,7 +85,7 @@ The form goes to one person and to no one else. Nothing you write is published, 
 </div>
 <div class="vss-form__consent">
 <input id="cf-consent" name="consent" type="checkbox" value="yes" required>
-<label for="cf-consent">I agree that Iain Chesworth Labs may use what I send here to answer me. <a href="/privacy/#contact-form">What is kept, and for how long</a>.</label>
+<label for="cf-consent">I agree that Iain Chesworth Labs can use what I send here to answer me. <a href="/privacy/#contact-form">What is kept, and for how long</a>.</label>
 </div>
 <button class="icl-button" type="submit">Send message</button>
 </form>

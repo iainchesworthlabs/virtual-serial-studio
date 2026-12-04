@@ -14,7 +14,7 @@ description: "Download Virtual Serial Studio for Windows, macOS and Linux. Every
 Pick the file for your system below. Every file comes from the project's releases on GitHub, and each link goes straight to the file. Every file has a signature, and a checksum file lists them all, so you can [check what you downloaded](#verify).
 
 The newest release is version <!-- releases:version -->, published on <!-- releases:date -->. It is a <!-- releases:kind -->.
-A release candidate or other pre-release is for trying out and for finding faults, so do not rely on one for work that matters.
+Use a release candidate or other pre-release to try Studio and to find faults. Do not rely on one for work that matters.
 [Every file of <!-- releases:tag -->, and earlier releases, on GitHub](<!-- releases:url -->).
 
 <!-- releases:downloads -->
@@ -23,22 +23,27 @@ A release candidate or other pre-release is for trying out and for finding fault
 
 Virtual Serial Studio runs on Windows, Linux and macOS.
 
-- **Windows:** x86-64 only. There is no Arm build. The virtual COM port driver is test-signed with a certificate from Iain Chesworth Labs' own certificate authority, so Windows accepts it only on a computer where that authority is installed. On any other computer the installer installs Studio and leaves the driver out.
+- **Windows:** x86-64 only. There is no Arm build. The virtual COM port driver is test-signed with a certificate from the certificate authority of Iain Chesworth Labs. Windows accepts it only on a computer where that authority is installed. On any other computer the installer installs Studio but not the driver.
 - **macOS:** Apple silicon only. The files are not signed or notarised, so macOS asks you to confirm before it opens Studio.
-- **Linux:** x86-64, with glibc 2.42 or newer and the C++ library from GCC 16, which is Ubuntu 26.04 or later. On Ubuntu 24.04 the packages refuse to install and the archive does not start.
+- **Linux:** x86-64, with glibc 2.42 or newer and the C++ library from GCC 16. This is Ubuntu 26.04 or later. On Ubuntu 24.04 the packages do not install and the archive does not start.
 
 The guide has the steps for [getting started](user-guide/getting-started.md) and [what this build cannot do](user-guide/limits.md).
 
 ## How to verify a download { #verify }
 
-Each file has a signature beside it, with the same name and `.asc` added. `SHA512SUMS` lists a checksum for every file and is signed as
+Each file has a signature beside it. The signature has the same name with `.asc` added. `SHA512SUMS` lists a checksum for every file. It is signed as
 well. Each package also has a GitHub build-provenance attestation, and each release has a software bill of materials.
 
-1. **Get the release key.** Download [the public key](signing-key.asc) from this site and import it. Then compare its fingerprint with
-   the one below and with the one in [`SECURITY.md`](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/SECURITY.md)
-   on GitHub. The key is not on a keyserver, and a key that arrives with a download proves nothing by itself.
-2. **Check the signature.** Put the file and its `.asc` in one folder and ask GnuPG to check them.
-3. **Or check the checksums.** Check `SHA512SUMS` with its signature, then check your file against it.
+The key is not on a keyserver. A key that arrives with a download proves nothing by itself.
+
+1. **Get the release key.** Download [the public key](signing-key.asc) from this site.
+2. Import the key into GnuPG.
+3. Compare its fingerprint with the one below and with the one in [`SECURITY.md`](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/SECURITY.md)
+   on GitHub.
+4. **Check the signature.** Put the file and its `.asc` file in one folder.
+5. Ask GnuPG to check the file against its signature.
+6. **Or check the checksums.** Check `SHA512SUMS` with its signature.
+7. Check your file against `SHA512SUMS`.
 
 ```sh
 gpg --import signing-key.asc
@@ -50,6 +55,6 @@ sha512sum --check --ignore-missing SHA512SUMS
 gh attestation verify FILE --repo iainchesworthlabs/virtual-serial-studio
 ```
 
-Put the name of the file you downloaded in place of `FILE`. The release key is `Iain Chesworth Labs Releases`, Ed25519, and it
+Put the name of the file you downloaded in place of `FILE`. The release key is `Iain Chesworth Labs Releases`. It is an Ed25519 key, and it
 expires on 21 October 2028. Its fingerprint is `FD13 CB8C AC83 1664 8CD9 74D0 8149 254C 4189 4DBE`. If the fingerprint is different, the
 key did not sign a release of this project.

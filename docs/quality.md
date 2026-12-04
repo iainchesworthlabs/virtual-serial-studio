@@ -27,8 +27,8 @@ description: "How Virtual Serial Studio is tested and released: tests on Windows
 <h2 id="platforms-tested">Where it is tested</h2>
 <ul class="vss-ticks">
 <li>Ubuntu 24.04 and 26.04, Windows Server 2025, and macOS 15 and 26 on Apple silicon and Intel, as hosted runs on GitHub.</li>
-<li>The Windows driver is also tested in Windows 10 and Windows 11 virtual machines, and Studio on Ubuntu 26.04 in a virtual machine, on the maintainer's own computer.</li>
-<li>A hosted run shows that Studio builds and passes its tests on a real installation of that system. It does not show that anyone has watched it on a real screen.</li>
+<li>The Windows driver is also tested in Windows 10 and Windows 11 virtual machines. Studio is also tested on Ubuntu 26.04 in a virtual machine. These tests run on the maintainer's own computer.</li>
+<li>A hosted run shows that Studio builds and passes its tests on a real installation of that system. It does not show that anyone watched it on a real screen.</li>
 <li>Every run, and its result, is public on GitHub.</li>
 </ul>
 <ul class="vss-links"><li><a href="https://github.com/iainchesworthlabs/virtual-serial-studio/actions">The runs on GitHub</a></li><li><a href="../guide/limits/">What this build cannot do</a></li></ul>
@@ -52,7 +52,7 @@ description: "How Virtual Serial Studio is tested and released: tests on Windows
 <li>Every file in a release has a signature, and a checksum file lists every file.</li>
 <li>Every release has a software bill of materials that lists Qt, Boost, Boost.VirtualSerial, Monocypher and the bundled fonts.</li>
 <li>Every package has a GitHub build-provenance attestation, which ties it to the build that made it.</li>
-<li>A release is not created if a file is missing from the checksum list, a checksum is wrong, a file has no signature or there is no bill of materials.</li>
+<li>A release is not created if a file is not in the checksum list or a checksum is wrong. It is also not created if a file has no signature or there is no bill of materials.</li>
 <li>You check against a key whose fingerprint you read in the repository, and not against one that arrives with the download.</li>
 </ul>
 <ul class="vss-links"><li><a href="../downloads/#verify">How to verify a download</a></li><li><a href="../security/#releases">How releases are signed</a></li></ul>
@@ -75,7 +75,7 @@ description: "How Virtual Serial Studio is tested and released: tests on Windows
 <div>
 <h2 id="accessibility">Accessibility</h2>
 <ul class="vss-ticks">
-<li>Every control has a name and a role for screen readers, can be reached from the keyboard, shows where the focus is, and is at least 24 by 24 pixels.</li>
+<li>Every control has a name and a role for screen readers. Every control can be reached from the keyboard and shows where the focus is. Every control is at least 24 by 24 pixels.</li>
 <li>Every dialog works at 200 percent text, in both the light and the dark theme.</li>
 <li>A test fails the build if a control breaks these rules, and the colours are checked for contrast on every pull request.</li>
 </ul>
