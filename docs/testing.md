@@ -345,7 +345,8 @@ debug assertion prints the journey and its steps in the same way.
 Each journey has a budget in `apps/vss_gui/ui-tests/perf_budgets.json`. The default is 150 ms, unless the file lists an
 entry for the journey. A journey that runs several cases and names each case after a colon shares the entry of the
 journey. The budget is for a release build. CMake multiplies it by 12 for a debug build, by 6 under AddressSanitizer, by
-25 under ThreadSanitizer and by 60 for a coverage build (`VSS_UI_BUDGET_SCALE`).
+25 under ThreadSanitizer and by 60 for a coverage build (`VSS_UI_BUDGET_SCALE`). On an Intel Mac the number is
+multiplied by 3 again, because the CI runners for it are about twice as slow as the machine the table was measured on.
 
 `VSS_UI_BUDGET_MS` replaces the table with one number. `VSS_UI_BUDGETS_FILE` names another table. `VSS_UI_TRACE=1` prints
 each step as it starts. `VSS_UI_PERF_REPORT=file.csv` appends a line for each journey (time, steps, worst wall and CPU

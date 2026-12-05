@@ -618,6 +618,12 @@ if(TARGET vss_gui_ui_tests)
   else()
     set(VSS_UI_BUDGET_SCALE 12)
   endif()
+  # An Intel Mac on a CI runner is about twice as slow as the machine the
+  # budgets were measured on, and the journey that goes over is a different one
+  # on each run. The factor is on top of the one above.
+  if(APPLE AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+    math(EXPR VSS_UI_BUDGET_SCALE "${VSS_UI_BUDGET_SCALE} * 3")
+  endif()
   set(VSS_UI_ENV "${VSS_UI_ENV};VSS_UI_BUDGET_SCALE=${VSS_UI_BUDGET_SCALE}")
   foreach(group simple advanced edge actions engine setup)
     add_test(NAME ui_${group}
