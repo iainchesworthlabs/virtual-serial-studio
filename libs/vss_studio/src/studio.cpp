@@ -1581,6 +1581,22 @@ result<void> studio::set_address(endpoint_id id, const std::string& uri,
         record.settings_given ? &record.serial : nullptr;
     boost::system::error_code ec;
     std::shared_ptr<transport> fresh = open_address(uri, settings, ec);
+    // The shutdown above returns before the old listener has let go of its
+    // address: a transport closes on its own strand, a moment later. When the
+    // old one was listening, a first bind that finds its address held is
+    // tried again for a short time, and only then is the address in use.
+    if (was_listening)
+    {
+        const auto since = std::chrono::steady_clock::now();
+        while (ec == boost::asio::error::address_in_use &&
+               std::chrono::steady_clock::now() - since <
+                   std::chrono::seconds(2))
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            ec = {};
+            fresh = open_address(uri, settings, ec);
+        }
+    }
     bool waiting = false;
     if (ec && keep_trying && !is_listen_uri(uri) &&
         (*kind == endpoint_kind::tcp || *kind == endpoint_kind::rfc2217))
