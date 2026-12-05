@@ -141,7 +141,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@7343cae74fb2028b995b39cdec14a58b0f37f2e8 # v0.1.30
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
     with:
       prefix: virtual-serial-studio
       production-ref: refs/heads/site
@@ -185,7 +185,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@7343cae74fb2028b995b39cdec14a58b0f37f2e8 # v0.1.30
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
     with:
       prefix: virtual-serial-studio
       preview: true
@@ -206,7 +206,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@7343cae74fb2028b995b39cdec14a58b0f37f2e8 # v0.1.30
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
     with:
       mode: remove-preview
       prefix: virtual-serial-studio
