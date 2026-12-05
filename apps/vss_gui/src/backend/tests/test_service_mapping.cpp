@@ -495,6 +495,40 @@ TEST_CASE("service mapping: what a plugin said of its licence check")
     REQUIRE(one(plugin).licence_report_reason == vss::license::reason::ok);
 }
 
+TEST_CASE("service mapping: an instance is not running while its plugin does "
+          "not run")
+{
+    host::service_plugin plugin = make_entry("org.example.thing");
+    plugin.enabled = true;
+    host::instance_view made;
+    made.spec.instance = 1;
+    made.spec.type = "pulse";
+    made.spec.kind = plug::extension_kind::generator;
+    made.state = host::instance_state::running;
+    plugin.instances.push_back(made);
+
+    // The plugin has no run yet, or its run stopped or was quarantined: the
+    // instance is kept and shown as not running, whatever it was last.
+    plugin_view view = one(plugin);
+    REQUIRE_EQ(view.instances.size(), std::size_t{1});
+    REQUIRE_EQ(view.instances.front().number, quint64{1});
+    REQUIRE(view.instances.front().state == plugin_instance_state::not_running);
+    plugin.run = run_in(plug::run_state::stopped);
+    REQUIRE(one(plugin).instances.front().state ==
+            plugin_instance_state::not_running);
+    plugin.run = run_in(plug::run_state::quarantined);
+    REQUIRE(one(plugin).instances.front().state ==
+            plugin_instance_state::not_running);
+
+    // While the plugin runs, the instance has its own state.
+    plugin.run = run_in(plug::run_state::ready);
+    REQUIRE(one(plugin).instances.front().state ==
+            plugin_instance_state::running);
+    plugin.instances.front().state = host::instance_state::creating;
+    REQUIRE(one(plugin).instances.front().state ==
+            plugin_instance_state::starting);
+}
+
 TEST_CASE("service mapping: what a decoder found, newest first, with counts")
 {
     host::decode_store store;
