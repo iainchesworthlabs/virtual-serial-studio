@@ -162,7 +162,6 @@ def blocks_of(text: str) -> list[Block]:
             if "-->" in raw:
                 in_comment = False
                 raw = raw.split("-->", 1)[1]
-                line = raw.strip()
             else:
                 continue
         while "<!--" in raw:
