@@ -1687,13 +1687,15 @@ std::optional<bool> studio::held_as(endpoint_id id,
     {
         std::lock_guard lock(record_mutex_);
         const auto it = records_.find(id);
-        known = it != records_.end() &&
-                stoppable_record(it->second.kind, it->second.uri);
-        if (known)
+        if (it != records_.end())
+        {
+            known = stoppable_record(it->second.kind, it->second.uri);
             flagged = it->second.run == wanted;
+        }
     }
-    // No return while the lock is held: the analyser cannot follow a scoped
-    // lock through an early return.
+    // No return while the lock is held, and the lookup is an `if`, not a `&&`
+    // chain that a later `if (known)` reads again: the analyser loses the
+    // scoped lock on that shape and reports it as released while unheld.
     if (!known)
         return std::nullopt;
     const auto found = hub_->find_endpoint(id);
@@ -1839,9 +1841,11 @@ studio::connection(endpoint_id id) const
     {
         std::lock_guard lock(record_mutex_);
         const auto it = records_.find(id);
-        known = it != records_.end() && !it->second.uri.empty();
-        if (known)
+        if (it != records_.end())
+        {
             out.uri = it->second.uri;
+            known = !out.uri.empty();
+        }
     }
     // No return while the lock is held, as in `held_as`.
     if (!known)
