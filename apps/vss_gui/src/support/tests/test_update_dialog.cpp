@@ -1289,17 +1289,20 @@ struct announcement_log
     int other = 0;
 };
 
-announcement_log* g_announcements = nullptr;
+/// What the handler has seen, and whether it is counting. Qt's handler is a
+/// plain function, so what it writes to lives here.
+announcement_log g_announcements;
+bool g_counting = false;
 
 void count_announcement(QAccessibleEvent* event)
 {
-    if (g_announcements == nullptr)
+    if (!g_counting)
         return;
     if (event->type() == QAccessible::Announcement)
-        g_announcements->texts
+        g_announcements.texts
             << static_cast<QAccessibleAnnouncementEvent*>(event)->message();
     else
-        ++g_announcements->other;
+        ++g_announcements.other;
 }
 
 /// Counts the announcements while it lives, and puts the old handler back.
@@ -1308,17 +1311,18 @@ struct announcement_watch
     announcement_watch()
         : previous(QAccessible::installUpdateHandler(&count_announcement))
     {
-        g_announcements = &log;
+        g_announcements = announcement_log{};
+        g_counting = true;
     }
     ~announcement_watch()
     {
         QAccessible::installUpdateHandler(previous);
-        g_announcements = nullptr;
+        g_counting = false;
     }
     announcement_watch(const announcement_watch&) = delete;
     announcement_watch& operator=(const announcement_watch&) = delete;
 
-    announcement_log log;
+    const announcement_log& log = g_announcements;
     QAccessible::UpdateHandler previous;
 };
 

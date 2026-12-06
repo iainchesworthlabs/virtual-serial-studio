@@ -23,6 +23,7 @@
 #include <iterator>
 #include <memory>
 #include <string>
+#include <vector>
 
 using namespace vss::gui;
 namespace plug = vss::plugin;
@@ -89,6 +90,19 @@ std::string bidi_mark()
     // U+202E, the right-to-left override, as its bytes.
     return std::string{static_cast<char>(0xe2), static_cast<char>(0x80),
                        static_cast<char>(0xae)};
+}
+
+/// A required permission and an optional one, the two a test plugin asks for.
+std::vector<plug::permission_request> asked_permissions()
+{
+    plug::permission_request needed;
+    needed.name = plug::permission::ports_read;
+    needed.required = true;
+    needed.reason = "To read.";
+    plug::permission_request optional_one;
+    optional_one.name = plug::permission::ports_write;
+    optional_one.required = false;
+    return {needed, optional_one};
 }
 
 } // namespace
@@ -326,18 +340,10 @@ TEST_CASE("service mapping: the sandbox shown is the one the run reached, or "
     REQUIRE(one(idle).isolation == plugin_isolation::none);
 }
 
-TEST_CASE("service mapping: permissions, manifest, decisions, shadowing and "
-          "the notes at the top")
+TEST_CASE("service mapping: permissions, manifest and the key of a plugin")
 {
     host::service_plugin plugin = make_entry("org.example.thing");
-    plug::permission_request needed;
-    needed.name = plug::permission::ports_read;
-    needed.required = true;
-    needed.reason = "To read.";
-    plug::permission_request optional_one;
-    optional_one.name = plug::permission::ports_write;
-    optional_one.required = false;
-    plugin.asked = {needed, optional_one};
+    plugin.asked = asked_permissions();
     plugin.granted = {plug::permission::ports_read};
     plugin.withheld = {plug::permission::ports_write};
     plugin.level = plug::trust_level::third_party_signed;
@@ -378,7 +384,11 @@ TEST_CASE("service mapping: permissions, manifest, decisions, shadowing and "
     REQUIRE_EQ(view.fingerprint.size(), 16);
     REQUIRE_EQ(view.hash.size(), 128);
     REQUIRE(view.installed_for == plugin_installed_for::you_only);
+}
 
+TEST_CASE("service mapping: a shadowed copy names the copy that is used, and a "
+          "changed one says its decision changed")
+{
     // A plugin with the same id that another copy shadows names the copy
     // that is used.
     host::service_snapshot snapshot;
@@ -399,7 +409,7 @@ TEST_CASE("service mapping: permissions, manifest, decisions, shadowing and "
     // A copy whose files changed since it was decided about is "changed".
     host::service_plugin again =
         with_problem("org.example.thing", plug::plugin_errc::changed);
-    again.asked = {needed, optional_one};
+    again.asked = asked_permissions();
     const plugin_view revised = one(again);
     REQUIRE(revised.note == plugin_note::decision_changed);
     REQUIRE(revised.differs_from_approved);
@@ -415,7 +425,7 @@ TEST_CASE("service mapping: permissions, manifest, decisions, shadowing and "
     before.decided_on = day(2026, 11, 1);
     host::service_plugin later =
         with_problem("org.example.thing", plug::plugin_errc::signature_missing);
-    later.asked = {needed, optional_one};
+    later.asked = asked_permissions();
     later.earlier_decision = before;
     const plugin_view later_view = one(later);
     REQUIRE(later_view.note == plugin_note::decision_changed);
@@ -427,8 +437,10 @@ TEST_CASE("service mapping: permissions, manifest, decisions, shadowing and "
     const plugin_view first_view = one(later);
     REQUIRE(first_view.note == plugin_note::decision_first);
     REQUIRE(!first_view.differs_from_approved);
+}
 
-    // The notes at the top.
+TEST_CASE("service mapping: the notes at the top and the first scan")
+{
     host::service_snapshot noted;
     noted.notes = {"The policy file could not be used: others can write it."};
     REQUIRE(map_service_snapshot(noted, {}).banner ==

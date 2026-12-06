@@ -661,6 +661,8 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     {
         QListWidgetItem* item = list_->item(static_cast<int>(index));
         auto* widget = static_cast<Row*>(list_->itemWidget(item));
+        if (item == nullptr || widget == nullptr)
+            continue;
         widget->update_from(*rows[index].plugin, snapshot.can_run_plugins);
         const QString name = row_accessible_name(*rows[index].plugin);
         item->setData(Qt::AccessibleTextRole, name);

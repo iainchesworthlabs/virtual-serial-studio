@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 
 namespace vss
 {
@@ -53,7 +54,11 @@ public:
     /// studio that was not given means debug access is not available (the
     /// gallery and the tests that make no studio).
     void attach(vss::studio& engine, PluginBackend* plugins);
-    bool available() const noexcept { return engine_ != nullptr; }
+    /// Turns debug access off and lets go of the studio and the plugin host,
+    /// for a studio that ends before the program does.  For a test, whose
+    /// studio is gone when it returns.
+    void detach();
+    bool available() const noexcept { return attached_.has_value(); }
     /// Where the audit log and the instance file go, in place of the user's
     /// state folder.  For a test, which must not write there.
     void use_directories(std::filesystem::path audit,
@@ -97,8 +102,14 @@ private:
                     quint64 process, unsigned wanted,
                     std::function<void(unsigned, bool)> answer);
 
-    vss::studio* engine_ = nullptr;
-    PluginBackend* plugins_ = nullptr;
+    /// What the answers come from.
+    struct attachment
+    {
+        vss::studio* engine;
+        PluginBackend* plugins;
+    };
+
+    std::optional<attachment> attached_;
     std::unique_ptr<vss::debug::server> server_;
     QString error_;
     std::filesystem::path audit_directory_;

@@ -82,6 +82,16 @@ struct asking_client
     std::thread worker;
 };
 
+/// Lets the debug access go of its studio when a test ends, which is before the
+/// studio does: debug access outlives every test.
+struct detach_at_end
+{
+    detach_at_end() = default;
+    detach_at_end(const detach_at_end&) = delete;
+    detach_at_end& operator=(const detach_at_end&) = delete;
+    ~detach_at_end() { support::DebugAccess::instance().detach(); }
+};
+
 QPushButton* approval_button(int index)
 {
     for (QWidget* top : QApplication::topLevelWidgets())
@@ -135,6 +145,7 @@ TEST_CASE(
         std::filesystem::path(base.toStdString()) / "instances";
 
     vss::studio engine;
+    const detach_at_end detach;
     auto& access = support::DebugAccess::instance();
     access.attach(engine, nullptr);
     access.use_directories(audit, instances);
@@ -181,6 +192,7 @@ TEST_CASE("debug access: Don't allow refuses the program")
     const auto base = std::filesystem::path(folder.path().toStdString());
 
     vss::studio engine;
+    const detach_at_end detach;
     auto& access = support::DebugAccess::instance();
     access.attach(engine, nullptr);
     access.use_directories(base / "audit", base / "instances");
