@@ -333,8 +333,8 @@ docs/response-timing.md. That document also says what is built.
 
 Only the tests call `studio::install_rules` and the calls beside it (the fuzz targets reach `vss_rules` alone). The
 window, `vss_cli`, the agent, the control gateway and the setup file have no way to install a set yet. The owner decided
-that the next release candidate will give a setup file a way to install a set (a port names a rule-set file). That is
-not built yet.
+that a setup file will get a way to install a set (a port names a rule-set file). That is
+not built yet, and the release for it is not named.
 
 A set is installed on a port with `studio::install_rules` and removed with `remove_rules`. This build installs a `peer`
 set whose rules match `bytes`, `quiet_us` or a signal. The build refuses each of these with `unsupported`:
