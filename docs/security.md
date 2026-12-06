@@ -69,6 +69,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <tr><th scope="row">A <code>tcp</code>, <code>udp</code> or <code>rfc2217</code> port</th><td>Only when you make one, as a client that connects out or a listener that waits.</td><td>The bytes of that port, to the address you gave. A listener accepts only the addresses on its <code>?allow=</code> list, when it has one.</td></tr>
 <tr><th scope="row">The update check</th><td>Off until you turn it on, when Studio asks at the first start or in Settings. When it is on, Studio asks once a day. You can also ask at any time with <strong>Help, Check for updates</strong>. A build that has no key to check the file makes no request. An administrator can turn the check off with <code>"update_check": false</code> in the policy file.</td><td>One HTTPS request for one signed file, with no query, no cookie and no body. The <code>User-Agent</code> is the fixed text <code>VirtualSerialStudio</code>. Studio chooses the version for itself, so the site is never told which one you have.</td></tr>
 <tr><th scope="row">An update download</th><td>Only after you say yes.</td><td>A request for the package to the project's releases on GitHub, which sees it as it sees any download.</td></tr>
+<tr><th scope="row">The official plugin Remote control and monitoring</th><td>Only when you allow its network permission, give it a role and pair one other computer.</td><td>The control API of Studio, over TLS 1.3, to that one computer. The plugin is in the Pro release 1.0.0-beta.1.</td></tr>
 <tr><th scope="row">The command line</th><td>Never by itself.</td><td>It makes no update check. It opens only the ports you give it.</td></tr>
 </tbody></table></div>
 <p>There is no telemetry, no usage data, no crash report and no account. A licence is checked on your computer and never sent anywhere, because there is no activation server. A support bundle is a file you save and send yourself, and it never holds the bytes of your traffic.</p>
@@ -89,7 +90,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div>
 <h2>Where its protection stops</h2>
 <ul class="vss-ticks">
-<li>There is no TLS, so one computer cannot control another. Controlling one computer from another with TLS is <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>The gateway has no TLS, so it cannot serve another computer. The official plugin Remote control and monitoring does that over TLS 1.3 for one paired computer. It is in the Pro release 1.0.0-beta.1, and it does nothing until you set it up. A control in Studio to use it is <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>An optional TCP listener, off unless you ask for it, listens on <code>127.0.0.1</code> and <code>::1</code> and nowhere else. The token crosses that connection in clear text. This is acceptable on one computer. It is the reason the listener cannot be put on a network.</li>
 <li>Any other user of the computer can connect to that port. Without a token they get nothing.</li>
 </ul>

@@ -40,9 +40,9 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <li>Everything in Community</li>
 <li>A licence file that you import into Studio. It is checked on your computer, with no server and no activation</li>
 <li>Support, details on request</li>
-<li>Official plugins <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>Three official plugins, in the beta Pro release 1.0.0-beta.1. <a href="../products/plugins/#official-plugins">What they do</a></li>
 <li>A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></li>
-<li>Control or a view of Studio from another computer, with TLS <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>Control or a view of Studio from another computer, with TLS. The plugin is in the beta. A way to use it in Studio is <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
 <a class="icl-button" href="../support/#talk-to-us">Contact sales</a>
 </li>
@@ -75,10 +75,11 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr><th scope="row">Control from a Python script and JUnit reports, on one computer (built from source)</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Plugins that you choose to trust</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">The source, and signed releases with a bill of materials</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
+<tr class="vss-group"><th scope="colgroup" colspan="4">In the beta</th></tr>
+<tr><th scope="row">Three official plugins, in the beta Pro release 1.0.0-beta.1</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr class="vss-group"><th scope="colgroup" colspan="4">Planned</th></tr>
-<tr><th scope="row">Official plugins <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
-<tr><th scope="row">Control or a view of Studio from another computer, with TLS <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
+<tr><th scope="row">Control or a view of another computer from Studio, with TLS <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr class="vss-group"><th scope="colgroup" colspan="4">Licence and support</th></tr>
 <tr><th scope="row">GNU General Public License, version 3 or later</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Licence file</th><td>None needed</td><td>Imported in Studio</td><td>Imported in Studio</td></tr>
@@ -87,13 +88,13 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr><th scope="row">Support</th><td>Help on GitHub, with no promised response time</td><td>Details on request</td><td>Details on request</td></tr>
 <tr><th scope="row">Fixes for</th><td>The newest release only</td><td>Details on request</td><td>Details on request</td></tr>
 </tbody></table></div>
-<p>The Planned rows are not available. Nothing on this site describes them as if they were.</p>
+<p>The rows in the beta are in a pre-release. The Planned rows are not available. Nothing on this site describes them as if they were.</p>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <h2>Questions about the editions</h2>
 <div class="icl-faq">
-<details><summary>Does a licence change what Studio does?</summary><p>No. A licence never limits ports, setups, capture or files, and nothing in Studio is switched on or off by it today. Studio reads the licence file, shows your edition and says what the licence covers.</p></details>
+<details><summary>Does a licence change what Studio does?</summary><p>Only for the official plugins. A licence never limits ports, setups, capture or files. Studio reads the licence file, shows your edition and says what the licence covers. An official plugin does not start unless your licence covers it.</p></details>
 <details><summary>Can I use the Community edition at work?</summary><p>Yes. The GNU General Public License lets anyone use, change and share the code. <a href="../licensing/">Licensing</a> has the detail. Get your own advice for your case.</p></details>
 <details><summary>What happens when a licence ends?</summary><p>Studio becomes the Community edition and tells you once. Your ports, setups and files are not lost or locked.</p></details>
 <details><summary>Can I try Pro first?</summary><p>Ask us. Community is the whole application, so you can try the software itself today. <a href="../support/#talk-to-us">Talk to us</a>.</p></details>
