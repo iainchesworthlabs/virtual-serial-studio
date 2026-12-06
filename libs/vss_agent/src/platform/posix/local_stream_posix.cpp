@@ -12,7 +12,9 @@
 //              every use: a directory that is a link, belongs to someone
 //              else or is open to others is refused.  The uid is in the name
 //              of the fallback only, so that another user's directory in a
-//              shared /tmp cannot keep this user out.
+//              shared /tmp cannot keep this user out.  Links in the part
+//              the environment names are followed once, when the address is
+//              made; the directory itself is never followed.
 //   socket     agent.sock, mode 0600, or agent-<instance>.sock; the gateway's
 //              two endpoints are control.sock and admin.sock
 //   lock       agent.lock or agent-<instance>.lock, held with flock for as
@@ -117,17 +119,37 @@ bool is_plain_absolute(const std::filesystem::path& path)
     return true;
 }
 
-std::filesystem::path runtime_directory()
+/// `base` with every link in it followed, once, here.  The directory that the
+/// agent makes below it is not: it is looked at with `lstat` and a link in its
+/// place is refused (`check_private_directory`).
+result<std::filesystem::path> resolve_base(const std::string& base)
+{
+    std::error_code failed;
+    std::filesystem::path resolved =
+        std::filesystem::weakly_canonical(base, failed);
+    if (failed)
+        return system_error(failed.value());
+    return resolved;
+}
+
+result<std::filesystem::path> runtime_directory()
 {
     const std::string runtime = environment("XDG_RUNTIME_DIR");
     if (!runtime.empty() && is_plain_absolute(runtime))
-        return std::filesystem::path(runtime) / "virtual-serial-studio";
-    std::string base = environment("TMPDIR");
-    if (base.empty() || !is_plain_absolute(base))
-        base = "/tmp";
-    return std::filesystem::path(base) /
-           ("virtual-serial-studio-" +
-            std::to_string(static_cast<std::uint32_t>(::geteuid())));
+    {
+        auto base = resolve_base(runtime);
+        if (!base)
+            return base.error();
+        return *base / "virtual-serial-studio";
+    }
+    std::string tmp = environment("TMPDIR");
+    if (tmp.empty() || !is_plain_absolute(tmp))
+        tmp = "/tmp";
+    auto base = resolve_base(tmp);
+    if (!base)
+        return base.error();
+    return *base / ("virtual-serial-studio-" +
+                    std::to_string(static_cast<std::uint32_t>(::geteuid())));
 }
 
 /// `agent<extension>` or `agent-<instance><extension>` in `directory`, with
@@ -399,14 +421,20 @@ result<descriptor_owner> take_lock(const std::string& path)
 result<std::string> local_address(local_endpoint endpoint,
                                   std::string_view instance)
 {
-    return file_path(runtime_directory(), endpoint, instance, ".sock");
+    const auto directory = runtime_directory();
+    if (!directory)
+        return directory.error();
+    return file_path(*directory, endpoint, instance, ".sock");
 }
 
 result<std::unique_ptr<local_listener>>
 listen_local(const boost::asio::any_io_executor& executor, local_endpoint which,
              std::string_view instance)
 {
-    const std::filesystem::path directory = runtime_directory();
+    const auto base = runtime_directory();
+    if (!base)
+        return base.error();
+    const std::filesystem::path& directory = *base;
     if (const error_code failed = ensure_private_directory(directory))
         return failed;
 
@@ -433,7 +461,10 @@ result<std::unique_ptr<local_stream>>
 connect_local(const boost::asio::any_io_executor& executor,
               local_endpoint which, std::string_view instance)
 {
-    const std::filesystem::path directory = runtime_directory();
+    const auto base = runtime_directory();
+    if (!base)
+        return base.error();
+    const std::filesystem::path& directory = *base;
     if (const error_code checked = check_private_directory(directory))
     {
         if (checked.category() == boost::system::system_category() &&

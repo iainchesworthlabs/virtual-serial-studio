@@ -253,7 +253,12 @@ public:
         std::string made = "/tmp/vssxu.XXXXXX";
         if (::mkdtemp(made.data()) == nullptr)
             return;
-        base_ = made;
+        // The transport follows the links in the directory it is given, so
+        // the path it reports is the resolved one (/tmp is a link on macOS).
+        std::error_code resolved;
+        const std::filesystem::path real =
+            std::filesystem::canonical(made, resolved);
+        base_ = resolved ? made : real.string();
         // Anybody may pass through; the transport's own directory inside it
         // is what is private.
         static_cast<void>(::chmod(base_.c_str(), 0755));
@@ -401,6 +406,28 @@ TEST_CASE("agent transport: a file in the way of the socket is replaced")
     REQUIRE(after.has_value());
     REQUIRE(S_ISSOCK(after->st_mode));
     REQUIRE(accepts_a_connection(io, **listener, instance.name()));
+}
+
+TEST_CASE("agent transport: a link in the base directory is followed")
+{
+    const scoped_runtime_base base;
+    REQUIRE(base.made());
+    const scoped_instance instance;
+
+    const std::filesystem::path real =
+        std::filesystem::path(base.path()) / "real";
+    const std::filesystem::path link =
+        std::filesystem::path(base.path()) / "link";
+    REQUIRE(std::filesystem::create_directory(real));
+    std::error_code made;
+    std::filesystem::create_directory_symlink(real, link, made);
+    REQUIRE(!made);
+    REQUIRE_EQ(::setenv("TMPDIR", link.c_str(), 1), 0);
+
+    const auto address = agent::local_address(instance.name());
+    REQUIRE(address);
+    const std::filesystem::path socket(*address);
+    REQUIRE(socket.parent_path().parent_path() == real);
 }
 
 TEST_CASE("agent transport: a connection of another user is closed unseen")
