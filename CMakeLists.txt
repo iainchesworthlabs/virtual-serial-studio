@@ -31,7 +31,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
   virtual_serial_studio
-  VERSION 0.1.0
+  VERSION 1.0.0
   DESCRIPTION "Tool for real, virtual and networked serial ports"
   HOMEPAGE_URL "https://github.com/iainchesworthlabs/virtual-serial-studio"
   LANGUAGES CXX)
