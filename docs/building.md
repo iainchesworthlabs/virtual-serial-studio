@@ -115,7 +115,7 @@ profiling on, what it costs and how to capture a trace.
 ## The version a build reports
 
 About and `vss_gui --version` show one string, for example
-`v0.1.0-rc.5+18.g7d42b4e.build.6083`. The string has these parts:
+`v1.0.0-beta.1+18.g7d42b4e.build.6083`. The string has these parts:
 
 - The semantic version of the nearest release tag.
 - The number of commits after that tag.
@@ -125,7 +125,7 @@ About and `vss_gui --version` show one string, for example
 
 The string is what `git describe --long --dirty` says, written so that it is still a valid Semantic
 Version. Everything after the plus sign is build metadata and does not change the order. So that
-build is "0.1.0-rc.5" to anything that compares versions. `+18.g7d42b4e` separates two builds of that version.
+build is "1.0.0-beta.1" to anything that compares versions. `+18.g7d42b4e` separates two builds of that version.
 
 `cmake/VssBuildStamp.cmake` calculates the string before every build. `cmake/VssVersion.cmake` writes
 the string, and a generated source file carries it. A new commit shows without a reconfigure, and
@@ -135,10 +135,10 @@ of the bundle keeps the plain semantic version in `studio_version`. A replay com
 
 | Example | Means |
 |---|---|
-| `v0.1.0-rc.6+0.g1a2b3c4.build.6112` | The build is on the tag `v0.1.0-rc.6` |
-| `v0.1.0-rc.6+18.g7d42b4e` | 18 commits after the tag, built outside CI |
-| `v0.1.0-rc.6+18.g7d42b4e.dirty` | The same, and the tree differed from the commit |
-| `v0.1.0-dev+g7d42b4e` | No tag was visible (a shallow CI clone), so the number of commits is not known. The string leaves it out |
+| `v1.0.0-beta.1+0.g1a2b3c4.build.6112` | The build is on the tag `v1.0.0-beta.1` |
+| `v1.0.0-beta.1+18.g7d42b4e` | 18 commits after the tag, built outside CI |
+| `v1.0.0-beta.1+18.g7d42b4e.dirty` | The same, and the tree differed from the commit |
+| `v1.0.0-dev+g7d42b4e` | No tag was visible (a shallow CI clone), so the number of commits is not known. The string leaves it out |
 
 | Part | Where it comes from |
 |---|---|
@@ -186,7 +186,7 @@ The project has two deliberate deviations from what a new C++23 codebase usually
 `cmake/VssPackage.cmake`, it also provides the CPack settings of each system (`cmake/packaging/VssPackage-<system>.cmake`).
 
 `VSS_PACKAGE=ON` configures the Linux `.deb` and `.rpm`. `VSS_PACKAGE_PRERELEASE` names the pre-release
-part of the version, such as `rc.1`. The steps are in [Releasing](releasing.md).
+part of the version, such as `beta.1`. The steps are in [Releasing](releasing.md).
 
 Build the Windows virtual COM port driver separately with
 `drivers/windows/build.ps1`. See [the driver page](windows-com-driver.md).

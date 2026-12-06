@@ -11,8 +11,9 @@ repeat them.
 Studio runs plugins. The checks that come before a plugin runs are a library, `libs/vss_plugin`. The plugin host,
 `libs/vss_plugin_host`, starts each installed plugin that may run as a process of its own, keeps it running and stops
 it. The window has a Plugins page (**Tools, Plugins...**), and `vss_cli plugin run <id>` runs one plugin from a command
-line. Each of these has tests. **No official plugin exists yet**, so what runs today is a plugin that someone installs
-and decides about, and the test plugin of the test suite.
+line. Each of these has tests. **The three official plugins are in the Pro release 1.0.0-beta.1**, a pre-release that
+has files for Windows and Linux. They are Diagnostics and replay (section 19), Protocol decoding and triggers (section
+20) and Remote control and monitoring ([remote control](remote-control.md)). A plugin that someone else writes runs the same way, after the user decides about it.
 
 The ways in for a user:
 
@@ -66,8 +67,8 @@ The ways in for a user:
 
 Not built, as the design describes it: a separate launcher program (`apps/vss_plugin_launcher`; the host starts the
 process itself), the sandbox on Linux and macOS, fixtures that the engine runs as a device, behaviour modifiers on the
-route stage, automation adapters beyond the capture the host offers, the pattern generator, any official plugin, and
-the plugin host in the agent (it lives in Studio's own process today). Section 14 says which part of the code layout
+route stage, automation adapters beyond the capture the host offers, the pattern generator, official plugin files for
+macOS, and the plugin host in the agent (it lives in Studio's own process today). Section 14 says which part of the code layout
 is built, and the sections below mark what is designed and not built.
 
 `vss_cli plugin list` and `vss_cli plugin verify` check the signature, run `verify` and, for an official plugin that
@@ -1850,6 +1851,12 @@ The owner chose this as the first plugin to frame the API with. It is an officia
 what it does, derives what the API must offer, and lists what the earlier sections lacked. It designs the plugin
 only as far as the API needs.
 
+**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.1. It records the places the user chooses,
+and it plays a recording with the timing of the recording or a scaled timing. It has a bundle section for traffic and
+one for notes. Studio does not use them yet, because the support bundle dialog does not ask a plugin for a section.
+The plugin also has the `recorded-device` fixture, and Studio does not run fixtures yet. The rest of this section is
+the design.
+
 ### 19.1 What it does
 
 1. **Record.** A Pro user with a problem records it in their own Studio: the bytes in and out at every port and
@@ -2095,6 +2102,13 @@ with read-only proxy calls. It needs no behaviour modifier and is never in the p
 The owner chose this as the second plugin to frame the API with. It is an official Pro plugin for people who use
 Studio as automated test equipment. As in section 19, this section says what the plugin does, derives what the API
 must offer, and lists what the earlier sections lacked.
+
+**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.1. It has decoders for Modbus RTU, Modbus
+ASCII and NMEA 0183, a decoder that reads a protocol description file, and a decoder for Jandy AquaLink that is not
+checked against a controller. It reads the trigger rules file of section 20.8, and it has a bundle section for
+triggers that Studio does not use yet. The description reader does not carry out `framing.length` and refuses the
+field type `bits`. The corpus of a description and `vss_cli protocol check` are not built. The rest of this section is
+the design.
 
 ### 20.1 What it does
 

@@ -10,8 +10,8 @@ What is built today:
   not installed), and the Licence and Support pages in the window. A licence
   is read and shown. The control gateway reads it to report the edition, and the
   plugin host asks whether it covers an official plugin before it starts one.
-  Nothing a user can use is gated by it yet, because no official plugin exists
-  ([licensing](licensing.md)).
+  The three official plugins in the Pro release 1.0.0-beta.1 are what it gates,
+  and each one checks the licence itself ([licensing](licensing.md)).
 * **The support bundle.**
 * **Plugins.** The checks (the manifest, the hashes, the signature, the key and
   revocation lists, the policy file, the licence check, the messages, the
@@ -22,22 +22,24 @@ What is built today:
   command line. What the host serves so far is generators, decoders, capture,
   replay of a recording, the licence file, codes shown to the user and a session
   with the control gateway. Fixtures run by the engine, behaviour modifiers and
-  automation adapters are not built, and no official plugin exists, so what
-  runs today is a plugin someone installs and decides about
-  ([plugins](plugins.md)).
+  automation adapters beyond these are not built. The three official plugins are
+  in the Pro release 1.0.0-beta.1, a pre-release that has Windows and Linux
+  files. A plugin someone else writes runs the same way, after the user
+  decides about it ([plugins](plugins.md)).
 * **The control endpoint.** The per-user agent and the control gateway, with
   tokens and the local and loopback levels, are built from source and are not
   in the installers yet; the owner has decided that `vss_agent` and `vss_gate`
-  will be. There is no TLS, so no remote use of one computer from another
-  ([agent](agent.md), [remote control](remote-control.md)).
+  will be. The gateway has no TLS. The Pro plugin Remote control and monitoring
+  carries the API to one paired computer over TLS 1.3, and Studio has no
+  control yet to use it ([agent](agent.md), [remote control](remote-control.md)).
 * **Response timing rules.** A library with no way in from the window, the
   command line, the agent or a setup file, so nothing a user runs applies them.
   A way in through a setup file is planned and not built ([response
   timing](response-timing.md)).
 
-Planned and not built: the official plugins, the Microsoft-signed driver, support
-as a service, remote use of one computer from another, and the language bindings
-other than Python.
+Planned and not built: the Microsoft-signed driver, support as a service, a
+control in Studio for remote use of one computer from another, the official
+plugin files for macOS, and the language bindings other than Python.
 
 ## Who each edition is for
 
@@ -55,9 +57,9 @@ other than Python.
 
 The base application and the test-signed driver are the Community edition. Pro
 and Enterprise add plugins (connectivity, automation, monitoring), the Microsoft-signed driver and support.
-This is the design. None of these additions exists yet: there is no official
-plugin, no Microsoft-signed driver and no support offer, and no licence unlocks
-anything in the application today.
+This is the design. The three official plugins exist, in the Pro release
+1.0.0-beta.1, and a licence is what lets them run. There is no Microsoft-signed
+driver and no support offer yet.
 
 | | Community | Pro | Enterprise |
 |---|---|---|---|
@@ -132,7 +134,7 @@ for every edition and sends no licence.
 | Annual | 1 year | Renewed by sending a new file |
 | Enterprise | Negotiated | The same plugins as Pro. What it covers, how long it runs and the price are negotiated with each customer |
 
-When a licence expires (the design; there is no Pro feature to switch off yet),
+When a licence expires (the official plugins are the Pro features that switch off),
 the Pro features switch off with a visible "licence
 expired" notice and a renew link, and Studio falls back to Community. It keeps
 every port, topology and file. A grace period of 28 days follows expiry before the plugins switch off. Studio
@@ -185,9 +187,10 @@ owner approves.
 
 ### Automation and test harness plugins (Pro)
 
-Planned for the first version, and not built: none of these plugins exists. The
-Python client of the control endpoint is built and is in the Community edition
-(see below).
+Planned for the first version. Of these plugins, only Remote control and
+monitoring exists. It is in the Pro release 1.0.0-beta.1, and the rest are not
+built. The Python client of the control endpoint is built and is in the
+Community edition (see below).
 
 | Plugin | Purpose |
 |---|---|
@@ -226,8 +229,10 @@ more setup than the last:
 
 Remote control and monitoring between the two computers of a seat (one
 controlling or watching a running Studio on the other) use the same endpoint and
-the same access levels, and are planned as a Pro plugin. Neither the plugin nor
-TLS is built.
+the same access levels, as the Pro plugin Remote control and monitoring. The
+plugin and its TLS 1.3 connection are built, and they are in the Pro release
+1.0.0-beta.1. Studio has no control yet to control or watch another computer
+through it.
 
 ### Controlling responses and timing (Pro)
 

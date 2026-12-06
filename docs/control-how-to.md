@@ -18,9 +18,9 @@ that owns the ports is described in [agent.md](agent.md).
 - **Community edition.** The control gateway on this computer, its tokens, the Python client and the JUnit report need
   no licence.
 - **One computer.** The gateway listens on a pipe or socket that only your user account can open. If you ask, it also
-  listens on TCP at `127.0.0.1` and `::1`. It cannot listen on any other address. A way to control one computer from
-  another is planned but not built. The design is a Pro plugin ([remote-control.md](remote-control.md)). No such
-  plugin exists, and this page does not cover it.
+  listens on TCP at `127.0.0.1` and `::1`. It cannot listen on any other address. A Pro plugin, Remote control and
+  monitoring, carries the same API to one paired computer over TLS ([remote-control.md](remote-control.md)). It is in the
+  Pro release 1.0.0-beta.1. Studio has no control yet to use it, and this page does not cover it.
 - **Loopback ports only.** A port that you make through the gateway is an in-process loopback port in the agent.
   Another program cannot open it, and the agent cannot attach a serial device to it yet. Use it to test a script or a
   protocol against bytes that you send yourself. The ports that you make in Studio's window are not the agent's, so

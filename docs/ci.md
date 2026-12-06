@@ -206,7 +206,7 @@ not publish the files as they are.
 
 - It replaces `<!-- releases:downloads -->` in a page's Markdown with the table of files: one table for each system, with the size of each
   file and a link to its `.asc` signature. Every address is a link to github.com, and the hook refuses any other. It also replaces
-  `<!-- releases:version -->` (`0.1.0-rc.5`), `<!-- releases:tag -->` (`v0.1.0-rc.5`), `<!-- releases:date -->` (`15 November 2026`),
+  `<!-- releases:version -->` (`1.0.0-beta.1`), `<!-- releases:tag -->` (`v1.0.0-beta.1`), `<!-- releases:date -->` (`15 November 2026`),
   `<!-- releases:kind -->` (`final release`, `release candidate` or `pre-release`) and `<!-- releases:url -->` (the release on GitHub).
   Any other `releases:` marker stops the build. The same values are in `config.extra.release` for the templates.
 - If `update-feed.json` exists it copies that file, byte for byte, to `updates/v1/feed.json` of the built site. The file is not read as text

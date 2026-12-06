@@ -59,10 +59,17 @@ At the moment, these cases apply:
 These are not built in this version. Pages and the licence table can name some
 of these as things that a licence adds.
 
-- **Official plugins.** The plugin host, the **Plugins** page and `vss_cli
-  plugin run` work. They run any plugin you add. But there is no official plugin
-  yet. A Pro or Enterprise licence names official plugins. There are none for it
-  to cover.
+- **Parts of the official plugins.** The plugin host, the **Plugins** page and
+  `vss_cli plugin run` work. They run any plugin you add. The Pro release
+  1.0.0-beta.1 has three official plugins (see [Installing the official
+  plugins](plugins.md#installing-the-official-plugins)). Studio does not run some
+  parts of them yet:
+    - The support bundle window does not ask a plugin for a section. The bundle
+      sections of the Diagnostics and Protocol decoding plugins are not used.
+    - Studio does not run the Recorded device fixture of the Diagnostics plugin.
+    - Studio has no control yet to control or watch another computer through
+      the Remote control and monitoring plugin.
+    - There are no official plugin files for macOS.
 - **A driver signed by Microsoft.** The Windows driver is not production-signed.
   Windows loads it when test signing is on. Windows also loads it after
   `drivers/windows/trust/install-trust.ps1` makes the computer trust the
@@ -74,7 +81,9 @@ of these as things that a licence adds.
   [Keeping it safe](network.md#keeping-it-safe). The control gateway listens on
   a local pipe or socket. It listens on `127.0.0.1` and `::1` only when it is
   started with `--loopback-port`. Nothing in Studio makes a TLS connection for
-  your data.
+  your data. The plugin Remote control and monitoring of the Pro release makes a
+  TLS 1.3 connection between two computers for the control endpoint. It does not
+  cover a network port.
 - **Bindings other than Python.** The client for the control endpoint is a
   Python module (`adapters/python`). There is no other client.
 - **Response timing rules, and fault injection from a script.** The rules that
