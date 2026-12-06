@@ -47,6 +47,8 @@
 
 #include <cstdlib>
 #include <functional>
+#include <utility>
+#include <vector>
 
 using namespace vss::gui;
 using namespace vss::gui::support;
@@ -819,6 +821,58 @@ TEST_CASE("plugins page: Add a plugin looks first, shows what it found, and "
     REQUIRE_EQ(static_cast<int>(env.backend.inspected().size()), looked);
 }
 
+namespace
+{
+
+/// The inspections the install dialog refuses, each with the sentence it
+/// shows. The list is on the heap: an inspection is large, and a function that
+/// held them all on its stack would be too.
+std::vector<std::pair<plugin_inspection_view, QString>>
+refused_inspections(const QString& folder)
+{
+    std::vector<std::pair<plugin_inspection_view, QString>> refused;
+    const auto refuse = [&](plugin_inspection_view found, QString text)
+    { refused.emplace_back(std::move(found), std::move(text)); };
+    const auto cannot_install = [&](plugin_inspection_view::problem why)
+    {
+        plugin_inspection_view found =
+            inspection_of("org.example.noise", folder);
+        found.failure = why;
+        found.can_install = false;
+        return found;
+    };
+
+    refuse(inspection_of("org.example.broken", folder),
+           QStringLiteral("Studio cannot add this plugin.\nIts signature "
+                          "does not match its files. They may have been "
+                          "changed. Get the plugin again from its "
+                          "author."));
+    refuse(cannot_install(plugin_inspection_view::problem::already_installed),
+           QStringLiteral("Line noise is already installed for you. Its files "
+                          "are the same as the ones in this folder."));
+    plugin_inspection_view nothing;
+    nothing.folder = folder;
+    refuse(std::move(nothing),
+           QStringLiteral("That folder is not a plugin. A plugin's "
+                          "folder holds a file named plugin.json."));
+    refuse(cannot_install(plugin_inspection_view::problem::cannot_write),
+           QStringLiteral("Your administrator installs the plugins on "
+                          "this computer."));
+    refuse(
+        cannot_install(plugin_inspection_view::problem::installed_for_everyone),
+        QStringLiteral("Line noise is already installed for everyone on this "
+                       "computer, and that copy runs. A copy added for you "
+                       "only would not run. Ask your administrator to change "
+                       "it."));
+    refuse(cannot_install(plugin_inspection_view::problem::came_with_studio),
+           QStringLiteral("Line noise came with Studio, and that copy "
+                          "runs. A copy added for you only would not "
+                          "run."));
+    return refused;
+}
+
+} // namespace
+
 TEST_CASE("install dialog: it shows the verdict, a plugin that cannot be used "
           "or is installed cannot be confirmed, and the command for everyone "
           "is text to copy")
@@ -863,45 +917,7 @@ TEST_CASE("install dialog: it shows the verdict, a plugin that cannot be used "
 
     // Refused ones: the button is off and a request is never sent.
     backend.clear_requests();
-    plugin_inspection_view broken = inspection_of("org.example.broken", folder);
-    plugin_inspection_view twice = inspection_of("org.example.noise", folder);
-    twice.failure = plugin_inspection_view::problem::already_installed;
-    twice.can_install = false;
-    plugin_inspection_view nothing;
-    nothing.folder = folder;
-    plugin_inspection_view admin = inspection_of("org.example.noise", folder);
-    admin.failure = plugin_inspection_view::problem::cannot_write;
-    admin.can_install = false;
-    plugin_inspection_view everyone =
-        inspection_of("org.example.noise", folder);
-    everyone.failure = plugin_inspection_view::problem::installed_for_everyone;
-    everyone.can_install = false;
-    plugin_inspection_view bundled =
-        inspection_of("org.example.noise", folder);
-    bundled.failure = plugin_inspection_view::problem::came_with_studio;
-    bundled.can_install = false;
-    const std::pair<plugin_inspection_view, QString> refused[] = {
-        {broken, QStringLiteral("Studio cannot add this plugin.\nIts signature "
-                                "does not match its files. They may have been "
-                                "changed. Get the plugin again from its "
-                                "author.")},
-        {twice,
-         QStringLiteral("Line noise is already installed for you. Its files "
-                        "are the same as the ones in this folder.")},
-        {nothing, QStringLiteral("That folder is not a plugin. A plugin's "
-                                 "folder holds a file named plugin.json.")},
-        {admin, QStringLiteral("Your administrator installs the plugins on "
-                               "this computer.")},
-        {everyone,
-         QStringLiteral("Line noise is already installed for everyone on this "
-                        "computer, and that copy runs. A copy added for you "
-                        "only would not run. Ask your administrator to change "
-                        "it.")},
-        {bundled, QStringLiteral("Line noise came with Studio, and that copy "
-                                 "runs. A copy added for you only would not "
-                                 "run.")},
-    };
-    for (const auto& [found, text] : refused)
+    for (const auto& [found, text] : refused_inspections(folder))
     {
         PluginInstallDialog dialog(backend, found);
         dialog.show();
