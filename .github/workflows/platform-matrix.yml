@@ -168,7 +168,7 @@ jobs:
       # failure() is false for a job that runs out of time, which GitHub cancels; cancelled() covers it.
       - name: Open the nightly issue
         if: ${{ (failure() || (cancelled() && github.event_name == 'schedule')) && github.event_name == 'schedule' }}
-        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@ac3ee29b71f27ff63b1e0db61cb335764ed56940 # v0.1.23
+        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
         with:
           engine: Platform matrix
           detail: A hosted cell of the platform matrix failed a test or did not run one. The run summary has the table and the artifacts have the logs.

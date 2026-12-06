@@ -88,10 +88,14 @@ run cannot name a commit, so a commit whose CI push run was replaced while it wa
 burst of merges keeps one waiting run) cannot meet the CI condition: merge or push
 something after it, or tag a later commit.
 
-Make the first release a release candidate, `v0.1.0-rc.1`. It runs the whole publish
-path (checksums, signing, attestation, the GitHub Release) as a pre-release, takes its
-notes from the pending fragments, needs no change to `CHANGELOG.md` and does not move
-`main`. Tag `v0.1.0` after the candidate has been unpacked and tried on each system.
+Make the first release of a new version a pre-release, such as `v1.0.0-beta.1`. It runs
+the whole publish path (checksums, signing, attestation, the GitHub Release) as a
+pre-release, takes its notes from the pending fragments, needs no change to
+`CHANGELOG.md` and does not move `main`. The `1.0.0` line goes `v1.0.0-beta.1`, then
+release candidates (`v1.0.0-rc.1`), then `v1.0.0`. Tag the final release after the last
+pre-release has been unpacked and tried on each system. The private Pro repository
+releases the plugins as a numbered release that names the public tag it was built
+against (`PUBLISHING.md` there), so tag the public release first.
 
 ## Making a release
 

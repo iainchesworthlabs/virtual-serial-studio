@@ -513,9 +513,12 @@ TEST_CASE(
         const plugin_view* view = find_view(backend.snapshot(), id);
         REQUIRE(view != nullptr);
         REQUIRE_EQ(view->instances.size(), std::size_t{1});
-        // The plugin is not running, so the instance is not either.
-        REQUIRE(view->instances.front().state ==
-                plugin_instance_state::not_running);
+        // It is the same instance. What state it is in depends on how far
+        // the plugin has started by now, which this test does not decide: the
+        // plugin was switched on, so it starts by itself. That an instance is
+        // not running while its plugin does not run is a test of the mapping.
+        REQUIRE_EQ(view->instances.front().number, quint64{1});
+        REQUIRE_EQ(view->instances.front().point_id, QStringLiteral("pulse"));
         // Taking it away is kept too.
         backend.remove_instance(id, view->instances.front().number);
         REQUIRE(vss_test::wait_until(

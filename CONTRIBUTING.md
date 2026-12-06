@@ -67,6 +67,13 @@ python tools/changelog.py --check
 python tools/changelog.py --dry-run
 ```
 
+## Writing
+
+The pages of the website follow ASD-STE100 (Simplified Technical English), in Australian
+spelling. [docs/writing-style.md](docs/writing-style.md) lists the rules and how the project
+applies them. `python3 tools/ci/check_ste.py` tests the rules that a script can test, and CI
+runs it.
+
 ## Style
 
 * C++23, four spaces, no tabs, `snake_case` for functions and types.

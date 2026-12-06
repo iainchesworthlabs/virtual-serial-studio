@@ -59,14 +59,13 @@ class MonitorCellDelegate final : public QStyledItemDelegate
 {
 public:
     /// `long_text_column` is the column whose text is cut; -1 for none.
-    explicit MonitorCellDelegate(int long_text_column,
-                                 QObject* parent = nullptr);
-
-    /// Takes the fonts from `style`, which must outlive the delegate: the
+    /// The fonts come from `style`, which must outlive the delegate: the
     /// port names (column 1) in its caption font and every other cell in its
-    /// data font, whatever the model answers for the font role. With none,
-    /// which is the start, a cell has the font its model gives it.
-    void set_style(const monitor_cell_style* style) noexcept { style_ = style; }
+    /// data font, whatever the model answers for the font role. With none, a
+    /// cell has the font its model gives it.
+    explicit MonitorCellDelegate(int long_text_column,
+                                 const monitor_cell_style* style = nullptr,
+                                 QObject* parent = nullptr);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override;

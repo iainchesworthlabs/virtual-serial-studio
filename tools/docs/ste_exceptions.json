@@ -1,0 +1,180 @@
+{
+  "comment": "Exceptions to the word rules of tools/ci/check_ste.py (docs/writing-style.md). One file, the words around the word (case and line breaks do not matter) and the reason the text has to stay. Sentence length and paragraph length have no exceptions.",
+  "exceptions": [
+    {
+      "file": "docs/press.md",
+      "phrase": "What's new",
+      "reason": "The name of the page What's new, as the link to it reads."
+    },
+    {
+      "file": "docs/solutions/develop-and-test-without-hardware.md",
+      "phrase": "I'll type to it from this window",
+      "reason": "A choice that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/licences.md",
+      "phrase": "Could not import the licence",
+      "reason": "The title of a dialog of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/troubleshooting.md",
+      "phrase": "Windows would not make the port",
+      "reason": "The title of a message of the application (apps/vss_gui/src/backend/driver_error.cpp), quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/setups.md",
+      "phrase": "Started the ports that were running before",
+      "reason": "A message of the status bar of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/plugins.md",
+      "phrase": "Can't be used",
+      "reason": "The name of a plugin state in the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/plugins.md",
+      "phrase": "could not be trusted",
+      "reason": "A note that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/plugins.md",
+      "phrase": "you have not approved",
+      "reason": "The trust line that the application and vss_cli show, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/plugins.md",
+      "phrase": "what it may do",
+      "reason": "A section label and a button label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/plugins.md",
+      "phrase": "is not keeping this plugin apart",
+      "reason": "The label of a check box of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/plugins.md",
+      "phrase": "May run",
+      "reason": "A label in the output of vss_cli plugin list and plugin verify, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/getting-started.md",
+      "phrase": "I'll type to it from this window",
+      "reason": "A choice that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/adding-ports.md",
+      "phrase": "Could not connect to tcp://192.168.1.50:4001",
+      "reason": "A message that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/connecting-ports.md",
+      "phrase": "That link would create a loop",
+      "reason": "A message that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/sharing-a-device.md",
+      "phrase": "That link would create a loop",
+      "reason": "A message that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/timing-and-control-lines.md",
+      "phrase": "That link would create a loop",
+      "reason": "A message that the application shows, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/timing-and-control-lines.md",
+      "phrase": "link would create a cycle",
+      "reason": "A message of vss_cli, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/timing-and-control-lines.md",
+      "phrase": "device-2 sent 6 bytes while device-1 was sending",
+      "reason": "A line of the Monitor and the log, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/when-the-system-asks.md",
+      "phrase": "The Virtual Serial Studio helper is not running",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/when-the-system-asks.md",
+      "phrase": "Don't Allow",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/when-the-system-asks.md",
+      "phrase": "You may open the serial devices Studio found",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/settings-and-help.md",
+      "phrase": "The device is sending",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/settings-and-help.md",
+      "phrase": "A program has opened",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/settings-and-help.md",
+      "phrase": "Don't allow",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/settings-and-help.md",
+      "phrase": "Let programs on this computer read what Studio is doing",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "Once a day Studio would ask",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "Studio could not reach the update server",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "The update information could not be trusted",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "3 ports are running",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "The package could not be installed",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "Could not download the update",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "Studio could not save the download",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "Could not start the installer",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/user-guide/updates.md",
+      "phrase": "Studio could not start",
+      "reason": "A message or label of the application, quoted exactly."
+    },
+    {
+      "file": "docs/platforms.md",
+      "phrase": "Don't Allow",
+      "reason": "The text of a button of the macOS firewall dialog, quoted exactly."
+    }
+  ]
+}

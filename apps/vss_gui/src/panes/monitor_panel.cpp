@@ -411,8 +411,7 @@ void MonitorPanel::build()
         header->setSectionResizeMode(column, QHeaderView::Interactive);
     header->setSectionResizeMode(4, QHeaderView::Stretch);
     measure_model_ = new QStandardItemModel(1, 5, this);
-    cell_delegate_ = new MonitorCellDelegate(4, table_);
-    cell_delegate_->set_style(&cell_style_);
+    cell_delegate_ = new MonitorCellDelegate(4, &cell_style_, table_);
     table_->setItemDelegate(cell_delegate_);
     table_->setItemDelegateForColumn(
         2, new DirectionDelegate(&cell_style_, table_));

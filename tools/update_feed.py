@@ -77,15 +77,26 @@ import sys
 import urllib.request
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple, Union
 
-import plugin_sign as ps
 from plugin_sign import (
-    EXIT_FAILED,
     EXIT_OK,
     EXIT_USAGE,
     MAX_ENVELOPE_SIZE,
     Refusal,
+    check_key_id,
+    check_output,
+    find_openssl,
+    is_key_id,
+    is_whole_number,
+    load_strict,
+    parse_envelope,
     quoted,
+    read_file,
+    require_key_file,
     shown_path,
+    sign_envelope,
+    signed_message,
+    verify_bytes,
+    write_text,
 )
 
 EXIT_NO_KEYS = 3
@@ -388,7 +399,7 @@ def _check_file(
         _check_text(problems, where + ".url", url_problem(entry["url"]))
     if "size" in entry:
         size = entry["size"]
-        if not ps.is_whole_number(size) or not 1 <= size <= MAX_SIZE:
+        if not is_whole_number(size) or not 1 <= size <= MAX_SIZE:
             problems.append(
                 "%s.size: must be a whole number from 1 to %d" % (where, MAX_SIZE)
             )
@@ -544,7 +555,7 @@ def check_payload(text: Union[str, bytes]) -> List[str]:
     except UnicodeEncodeError:
         return ["payload: is not valid UTF-8"]
     try:
-        document = ps.load_strict(data)
+        document = load_strict(data)
     except ValueError as error:
         return ["payload: %s" % error]
 
@@ -555,12 +566,12 @@ def check_payload(text: Union[str, bytes]) -> List[str]:
     if root is None:
         return problems
     if "feed_version" in root and (
-        not ps.is_whole_number(root["feed_version"])
+        not is_whole_number(root["feed_version"])
         or root["feed_version"] != FEED_VERSION
     ):
         problems.append("feed_version: must be the whole number %d" % FEED_VERSION)
     if "serial" in root and (
-        not ps.is_whole_number(root["serial"])
+        not is_whole_number(root["serial"])
         or not 1 <= root["serial"] <= MAX_FEED_SERIAL
     ):
         problems.append(
@@ -674,7 +685,7 @@ def load_release(folder: str, channel: str) -> Release:
     where = "the %s release" % channel
 
     try:
-        document = ps.load_strict(ps.read_file(json_path, "the release file"))
+        document = load_strict(read_file(json_path, "the release file"))
     except ValueError as error:
         raise Refusal("%s %s" % (shown_path(json_path), error)) from None
     if not isinstance(document, dict):
@@ -715,7 +726,7 @@ def load_release(folder: str, channel: str) -> Release:
     summary: Optional[str] = None
     if os.path.isfile(summary_path):
         try:
-            text = ps.read_file(summary_path, "the summary").decode("utf-8")
+            text = read_file(summary_path, "the summary").decode("utf-8")
         except UnicodeDecodeError:
             raise Refusal("%s is not valid UTF-8" % shown_path(summary_path)) from None
         # Line ends of the platform are not part of the text, and neither is
@@ -723,7 +734,7 @@ def load_release(folder: str, channel: str) -> Release:
         text = text.replace("\r\n", "\n").rstrip("\n")
         summary = text if text else None
 
-    sums = parse_sums(ps.read_file(sums_path, "the checksum file"), "SHA512SUMS of " + where)
+    sums = parse_sums(read_file(sums_path, "the checksum file"), "SHA512SUMS of " + where)
 
     found: Dict[Tuple[str, str], Tuple[int, str]] = {}
     files: List[Tuple[int, Dict[str, Any]]] = []
@@ -916,7 +927,7 @@ def read_feed_keys(path: str) -> List[FeedKey]:
     another shape.
     """
     where = shown_path(path)
-    data = ps.read_file(path, "the key file")
+    data = read_file(path, "the key file")
     if len(data) > KEYS_FILE_LIMIT:
         raise Refusal("%s is larger than %d bytes" % (where, KEYS_FILE_LIMIT), EXIT_USAGE)
     try:
@@ -967,7 +978,7 @@ def read_feed_keys(path: str) -> List[FeedKey]:
                 EXIT_USAGE,
             )
         key_id, name = entry.group(1), entry.group(2)
-        if not ps.is_key_id(key_id):
+        if not is_key_id(key_id):
             raise Refusal(
                 "%s has the key id %s: 1 to 64 lower-case letters, digits and "
                 "hyphens" % (where, quoted(key_id)),
@@ -1307,7 +1318,7 @@ def command_collect(args: argparse.Namespace) -> int:
         raise Refusal("--repo must be written owner/name", EXIT_USAGE)
     if args.releases_json is not None:
         try:
-            entries = ps.load_strict(ps.read_file(args.releases_json, "the releases file"))
+            entries = load_strict(read_file(args.releases_json, "the releases file"))
         except ValueError as error:
             raise Refusal("%s %s" % (shown_path(args.releases_json), error)) from None
         if not isinstance(entries, list):
@@ -1329,7 +1340,7 @@ def command_payload(args: argparse.Namespace) -> int:
     plugins: Any = []
     if args.plugins is not None:
         try:
-            plugins = ps.load_strict(ps.read_file(args.plugins, "the plugins file"))
+            plugins = load_strict(read_file(args.plugins, "the plugins file"))
         except ValueError as error:
             raise Refusal("%s %s" % (shown_path(args.plugins), error)) from None
         if not isinstance(plugins, list):
@@ -1337,7 +1348,7 @@ def command_payload(args: argparse.Namespace) -> int:
                 "%s must hold the plugins array, as a JSON list" % shown_path(args.plugins)
             )
     protected = [args.plugins] if args.plugins is not None else []
-    ps.check_output(args.out, protected)
+    check_output(args.out, protected)
 
     stable = load_release(args.stable, "stable") if args.stable is not None else None
     preview = load_release(args.preview, "preview") if args.preview is not None else None
@@ -1370,14 +1381,14 @@ def command_payload(args: argparse.Namespace) -> int:
 
 
 def command_sign(args: argparse.Namespace) -> int:
-    ps.check_key_id(args.key_id)
-    ps.require_key_file(args.key)
-    payload = ps.read_file(args.payload, "the payload file")
+    check_key_id(args.key_id)
+    require_key_file(args.key)
+    payload = read_file(args.payload, "the payload file")
     refuse_problems(check_payload(payload), "payload")
-    ps.check_output(args.out, [args.key, args.payload])
-    openssl = ps.find_openssl(args.openssl)
-    text = ps.sign_envelope(openssl, args.key, PURPOSE, args.key_id, payload)
-    ps.write_text(args.out, text)
+    check_output(args.out, [args.key, args.payload])
+    openssl = find_openssl(args.openssl)
+    text = sign_envelope(openssl, args.key, PURPOSE, args.key_id, payload)
+    write_text(args.out, text)
     print("wrote %s" % args.out)
     return EXIT_OK
 
@@ -1402,7 +1413,7 @@ def verify_feed(
             % (shown_path(name), MAX_ENVELOPE_SIZE)
         )
     try:
-        found = ps.parse_envelope(data)
+        found = parse_envelope(data)
     except ValueError as error:
         raise Refusal("%s %s" % (shown_path(name), error)) from None
     if found.purpose != PURPOSE:
@@ -1416,9 +1427,9 @@ def verify_feed(
             "the file names the key %s, not %s" % (quoted(found.key_id), quoted(key_id))
         )
     public_key = find_key(found.key_id)
-    openssl = ps.find_openssl(openssl_override)
-    message = ps.signed_message(found.purpose, found.payload)
-    if not ps.verify_bytes(openssl, public_key, message, found.signature):
+    openssl = find_openssl(openssl_override)
+    message = signed_message(found.purpose, found.payload)
+    if not verify_bytes(openssl, public_key, message, found.signature):
         raise Refusal("the signature does not hold")
     problems = check_payload(found.payload)
     if problems:
@@ -1427,7 +1438,7 @@ def verify_feed(
             "the signature holds, but the payload is not valid: %s%s"
             % (problems[0], more)
         )
-    serial = ps.load_strict(found.payload)["serial"]
+    serial = load_strict(found.payload)["serial"]
     if min_serial is not None and serial < min_serial:
         raise Refusal(
             "the serial %d is lower than the lowest allowed, %d" % (serial, min_serial)
@@ -1493,7 +1504,7 @@ def command_verify(args: argparse.Namespace) -> int:
         # The keys come first: a build with none is not a bad signature, and
         # that is the answer whether or not the feed file is there.
         find_key = key_finder(trusted_keys(args.keys_from))
-    data = ps.read_file(args.file, "the update feed")
+    data = read_file(args.file, "the update feed")
     serial = verify_feed(
         data, args.file, find_key, args.key_id, args.min_serial, args.openssl
     )

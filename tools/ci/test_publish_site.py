@@ -83,7 +83,9 @@ class Matching(unittest.TestCase):
             "tools/ci/check_site_pages.py",
             "tools/ci/check_release_data.py",
             "tools/ci/check_claims.py",
+            "tools/ci/check_ste.py",
             "tools/ci/test_check_claims.py",
+            "tools/ci/test_check_ste.py",
             "tools/ci/test_site_checks.py",
             "tools/ci/test_publish_site.py",
         ):

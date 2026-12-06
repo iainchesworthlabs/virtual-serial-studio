@@ -89,25 +89,29 @@ class machine::gate_scope
 {
 public:
     gate_scope(machine& owner, firing_gate* gate, time_point when)
-        : owner_(owner), gate_(owner.gate_), time_(owner.call_time_)
+        : owner_(owner), gate_(gate), time_(when)
     {
-        owner_.gate_ = gate;
-        owner_.call_time_ = when;
+        swap_with_owner();
     }
 
     gate_scope(const gate_scope&) = delete;
     gate_scope& operator=(const gate_scope&) = delete;
 
-    ~gate_scope()
-    {
-        owner_.gate_ = gate_;
-        owner_.call_time_ = time_;
-    }
+    ~gate_scope() { swap_with_owner(); }
 
 private:
+    /// Trades what the owner has for what this holds: on the way in the owner
+    /// gets the new gate and time and this holds the old ones, and on the way
+    /// out it is the other way round.
+    void swap_with_owner() noexcept
+    {
+        std::swap(owner_.gate_, gate_);
+        std::swap(owner_.call_time_, time_);
+    }
+
     machine& owner_;
-    firing_gate* const gate_;
-    const time_point time_;
+    firing_gate* gate_;
+    time_point time_;
 };
 
 void append_check(check_kind kind, bytes_view over, byte_buffer& to)

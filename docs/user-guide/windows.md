@@ -8,18 +8,21 @@ Studio has to meet. This is what to set up, and what to expect.
 
 ### 32-bit programs
 
-The driver is 64-bit (x64 and ARM64); there is no 32-bit Windows driver, and the
-Windows release is for x86-64. A 32-bit program on 64-bit Windows reaches it as
-it reaches any COM port, and Windows passes the serial requests through
-unchanged, because they carry no pointers. A small 32-bit test program and a
-script that runs it against the driver (tests W1 to W5 and T1 to T7 in
-[drivers/windows/README.md](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/drivers/windows/README.md))
-pass in the project's Windows 10 and Windows 11 test machines, on both drivers
-(T7, which restarts the helper service while a program is attached, is for the
-user-mode driver only). There is no 32-bit Windows test machine: the 32-bit
-program runs under the 32-bit layer of 64-bit Windows, which is what an old
-program does on a current PC. Your program may do something these tests do not,
-so try it.
+The driver is 64-bit (x64 and ARM64). There is no 32-bit Windows driver, and the
+Windows release is for x86-64. A 32-bit program on 64-bit Windows reaches the
+driver as it reaches any COM port. Windows passes the serial requests through
+unchanged, because they carry no pointers.
+
+A small 32-bit test program and a script run it against the driver. The tests
+pass in the project's Windows 10 and Windows 11 test machines, on both drivers.
+The tests are W1 to W5 and T1 to T7 in
+[drivers/windows/README.md](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/drivers/windows/README.md).
+T7 restarts the helper service while a program is attached, and is for the
+user-mode driver only.
+
+There is no 32-bit Windows test machine. The 32-bit program runs under the
+32-bit layer of 64-bit Windows. An old program does the same on a current PC.
+Your program can do something that these tests do not do, so try it.
 
 ### The name a program opens
 
@@ -28,56 +31,59 @@ A program opens a port by name, and there are two spellings:
 - `COM3`, and the other names up to `COM9`, work in every program.
 - `\\.\COM12` is the form that works for every number. A program that builds the
   name as `"COM%d"`, and not as the C string `"\\\\.\\COM%d"`, cannot open
-  `COM10` or above, because
-  Windows reads the short form only up to 9.
+  `COM10` or above. Windows reads the short form only up to 9.
 
-For an old program choose a number from 1 to 9 and keep it. Pick it in **Add
-port** (the **COM number** field) or with `vss_cli virtual --com=3`; see [Choosing a
-COM number (Windows)](#choosing-a-com-number-windows). A program that keeps its
-port in a setting file (for example `CommPort=3`) then finds the same port in
-every run, and a program that lists only `COM1` to `COM4` can be given a number in
-that range if the real ports on the PC leave one free.
+For an old program, choose a number from 1 to 9 and keep it. Pick it in **Add
+port** (the **COM number** field) or with `vss_cli virtual --com=3`. See [Choosing a
+COM number (Windows)](#choosing-a-com-number-windows).
 
-Make the ports before you start the program, with the numbers it expects. Many
-old programs fill their list of ports once, when they start. A port that is made,
-or that comes back, later is not in the list until the program is started again.
+A program can keep its port in a setting file, for example `CommPort=3`. It then
+finds the same port in every run. A program that lists only `COM1` to `COM4`
+needs a number in that range. You can give it a number in that range if the real
+ports on the PC leave one free.
+
+Make the ports with the numbers that the program expects, before you start the
+program. Many old programs fill their list of ports one time, when they start. A
+port that is made later, or that comes back later, is not in the list until you
+start the program again.
 
 ### Programs that try every port
 
-Some programs look for their equipment by opening `COM1`, `COM2` and so on up to
-`COM16` in turn when they start. Studio's driver ports behave like real ones here:
+Some programs look for their equipment when they start. They open `COM1`,
+`COM2` and so on up to `COM16`, one after the other. Studio's driver ports
+behave like real ports here:
 
 - **One program has a port at a time.** A second open of a port that a program
-  holds fails with "access denied", as it would on real hardware. A probe that
-  meets a port held by another program moves on to the next.
-- **A probe that finds your port may keep it.** If the first program to start
-  probes all sixteen and keeps what it finds, it can take a port meant for
-  another. Start the programs one at a time, in the order they should claim their
-  ports, and watch the Ports list: **Waiting for program** becomes **Program
-  connected** when a program opens the port.
-- **Fixed numbers make probing predictable.** With the ports at `COM3`, `COM4` and
-  `COM5`, a program that probes finds them where it expects them, in the same
-  order, every run.
+  holds fails with "access denied". The same happens on real hardware. A probe
+  that meets a port held by another program moves on to the next port.
+- **A probe that finds your port can keep it.** If the first program to start
+  probes all 16 ports and keeps what it finds, it can take a port for another
+  program. Start the programs one at a time, in the order in which they must
+  claim their ports. Watch the Ports list. **Waiting for program** becomes
+  **Program connected** when a program opens the port.
+- **Fixed numbers give the same result each time.** If the ports are at `COM3`,
+  `COM4` and `COM5`, a program that probes finds them where it expects them. It
+  finds them in the same order in every run.
 
 ### What stops when Studio does
 
-Studio's driver ports belong to Studio and are removed when it quits, or if it
-stops without warning. A running program loses its port at that moment and may
-stop or show an error. Closing the window is not quitting: see
-[When the window is closed](setups.md#when-the-window-is-closed).
+Studio's driver ports belong to Studio. Studio removes them when it quits, or if
+it stops without warning. A running program loses its port at that moment. The
+program can stop or show an error. If you close the window, Studio does not
+quit. See [When the window is closed](setups.md#when-the-window-is-closed).
 
-If the helper service or the driver restarts, it removes the ports your programs
-had open. Studio then shows a banner, "Some COM ports were lost. The helper
-service or the driver was restarted and removed the ports your programs had
-open.", and **Recreate ports** makes them again with the COM numbers they asked
-for. A program has to open its port again.
+If the helper service or the driver restarts, it removes the ports that your
+programs had open. Studio then shows a banner. **Recreate ports** makes the
+ports again with the COM numbers that they asked for. A program must open its
+port again. The banner says "Some COM ports were lost. The helper service or the
+driver was restarted and removed the ports your programs had open."
 
 ## Choosing a COM number (Windows)
 
-Many older programs open one fixed port, `COM3` for example, and keep it in a
-setting file, or list only `COM1` to `COM4`. A port from the Studio driver can
-be given the number you choose, as in Device Manager's *Advanced > COM Port
-Number*, so the program always finds it.
+Many older programs open one fixed port, for example `COM3`. Some keep the port
+in a setting file. Some list only `COM1` to `COM4`. You can give a port from the
+Studio driver the number that you choose, as in Device Manager's *Advanced > COM
+Port Number*. The program then always finds the port.
 
 From the command line:
 
@@ -91,50 +97,56 @@ or in a saved topology, as an optional field on a virtual port (1 to 255):
 { "name": "master", "kind": "virtual", "virtual_kind": "windows-driver", "com_number": 3 }
 ```
 
-Studio also remembers the number it was asked for and saves it with the topology.
-A port made from the command line or a setup file with no `com_number` gets the
-number Windows gives it: the lowest one free in its COM name database. The same
-slot keeps its number from one run to the next, but a different order of
-creation can give a different one. The window's *Automatic* in **Add port**
-chooses differently (see [Virtual port](adding-ports.md#virtual-port)): it prefers a number
-Windows has kept that nothing uses.
+Studio also remembers the number that it was asked for and saves it with the
+topology. If you make a port from the command line or a setup file with no
+`com_number`, the port gets the number that Windows gives it. This is the lowest
+number that is free in the COM name database of Windows. The same slot keeps its
+number from one run to the next. A different order of creation can give a
+different number.
+
+The window's *Automatic* in **Add port** chooses differently. It prefers a number
+that Windows keeps and that nothing uses. See
+[Virtual port](adding-ports.md#virtual-port).
 
 In the window, choose the number in **Add port** (the **COM number** field,
-*Automatic* by default), or select a driver port and press **Change...** beside
-its **COM number** in the Inspector. The change restarts the port, so the window
-tells you when a program has it open and refuses until the program lets go; use
-[Release port](connecting-ports.md#when-a-program-will-not-let-go-of-a-port-advanced) if it will
-not. The library does the same (`set_driver_com_number`, `studio::set_com_number`).
+*Automatic* by default). You can also select a driver port and press **Change...**
+beside its **COM number** in the Inspector. The change restarts the port. If a
+program has the port open, the window tells you and refuses until the program
+lets go. If the program will not let go, use
+[Release port](connecting-ports.md#when-a-program-will-not-let-go-of-a-port-advanced).
+The library does the same (`set_driver_com_number`, `studio::set_com_number`).
 
 What to know:
 
 - **The helper service is needed.** A COM number is held in Windows' COM name
-  database, which only an administrator may change. The service
+  database, which only an administrator can change. The service
   `vsscom_helper` does what Device Manager does for you. The Windows installer
   and **Set up Virtual Serial Studio** (see [Installing and removing Studio on
-  Windows](#installing-and-removing-studio-on-windows)) install it. Without it, a
-  port without a number is made as before, and a request for a number fails with
-  a message that says so.
-- **A number that another device has is refused.** A real port, a com0com port
-  or an unplugged device of another kind that keeps its number for when it comes
-  back, are all "taken". A number that only a removed Studio port used is free
-  again, and Studio clears it when you ask for it. Studio makes no port and says
-  which number was refused, and the number stays free.
-- **Automatic takes a number the computer has had.** A new port on *Automatic*
-  takes the lowest COM number that Windows has kept and nothing is using, never
-  below `COM3`, so deleting `COM17` and making a port again gives `COM17`. A
-  number Windows has had is made in a fraction of a second; one it has never had
-  takes about 30 seconds while Windows installs a device for it, and the window
-  shows that it is working. Right after you delete a port, Windows counts its
-  number as taken for about 45 seconds.
-- **To change the number of a port that exists, close the program using it
-  first.** The port restarts, which takes a second or two. For that moment it
-  loops back, and bytes that are waiting carry on afterwards. If a program
-  opens the port at that instant, Windows will not restart it again until the
-  port is removed and made again.
-- Names above `COM9` must be written `\\.\COM12` by programs that open ports by
-  name, which most do not. A program that opens `"COM%d"` fails above 9, so
-  choose a number from 1 to 9 for such a program.
+  Windows](#installing-and-removing-studio-on-windows)) install it. Without the
+  service, a port without a number is made as before. A request for a number
+  fails with a message that says so.
+- **A number that another device has is refused.** The number of a real port, a
+  com0com port or an unplugged device of another kind is "taken". Such a device
+  keeps its number for when it comes back. A number that only a removed Studio
+  port used is free again. Studio clears the number when you ask for it. If a
+  number is refused, Studio makes no port and says which number it refused. The
+  number stays free.
+- **Automatic takes a number that the computer had before.** A new port on
+  *Automatic* takes the lowest COM number that Windows kept and that no port uses.
+  It never takes a number below `COM3`. If you delete `COM17` and make a port
+  again, the port gets `COM17`. Windows makes a number that it had before in a
+  fraction of a second. A number that it never had takes about 30 seconds, while
+  Windows installs a device for it. The window shows that Studio is busy. Right
+  after you delete a port, Windows counts its number as taken for about 45
+  seconds.
+- **To change the number of a port that exists, first close the program that uses
+  it.** The port restarts. This takes a second or two. For that time the port
+  loops back. Bytes that wait continue afterwards. If a program opens the port at
+  that instant, Windows will not restart the port again until the port is removed
+  and made again.
+- Programs that open ports by name must write names above `COM9` as `\\.\COM12`.
+  Most programs do not do this. A program that opens `"COM%d"` fails above 9. For
+  such a program, choose a number from 1 to 9.
 
 ## Installing and removing Studio on Windows
 
@@ -144,41 +156,53 @@ administrator rights. It also carries the driver files in `bin\driver`, so
 **Set up Virtual Serial Studio** works from it.
 
 The installer puts Studio and `vss_cli` in `Program Files\Virtual Serial Studio`
-for all users, and asks Windows for administrator rights once, when it starts. It
-adds a Start menu entry and an uninstaller in Apps & features. Installing over an
-earlier version replaces it. If Studio or `vss_cli` is running from the install
-folder, the installer closes it first, which stops its ports; they start again the
-next time Studio is opened. If it cannot close it, it says so and stops.
+for all users. It asks Windows one time for administrator rights, when it starts.
+It adds a Start menu entry and an uninstaller in Apps & features. If you install
+over an earlier version, the installer replaces the earlier version.
 
-- **PATH.** One page offers to add the folder of `vss_cli.exe` to the system PATH,
-  so that `vss_cli` runs from any terminal opened afterwards. The box is not
-  ticked. In a silent install, `/S /ADDTOPATH=1` adds it. It works however long
-  the PATH already is, and the uninstaller takes it out again.
+If Studio or `vss_cli` runs from the install folder, the installer closes the
+program first. This stops the ports of the program. The ports start again the
+next time you open Studio. If the installer cannot close the program, it says so
+and stops.
+
+- **PATH.** One page offers to add the folder of `vss_cli.exe` to the system PATH.
+  Then `vss_cli` runs from any terminal that you open afterwards. The box is not
+  ticked. In a silent install, `/S /ADDTOPATH=1` adds the folder. This works for a
+  PATH of any length. The uninstaller takes the folder out again.
 - **The driver.** Another page, with its box ticked, installs the user-mode virtual
   COM port driver and its helper service. If a Virtual Serial Studio driver is
-  already installed, the page says which version. It offers to update an older
-  one, leaves a driver of the same version as it is (with an unticked box,
-  *Install the driver again (repair)*) and leaves a newer one alone. Updating
-  restarts the helper, so ports that are open are closed, and Windows may ask for
-  a restart. In a silent install, `/S` updates the driver only when the
-  installer's is newer, `/DRIVER=0` leaves the driver and the helper alone, and
+  already installed, the page says which version. The page offers to update an
+  older driver. It leaves a driver of the same version as it is, with an unticked
+  box, *Install the driver again (repair)*. It leaves a newer driver alone. An
+  update restarts the helper, so ports that are open are closed. Windows can ask
+  for a restart. In a silent install, `/S` updates the driver only when the driver
+  in the installer is newer. `/DRIVER=0` leaves the driver and the helper alone.
   `/REPAIRDRIVER=1` installs the driver again.
-- **When Windows does not trust the driver files.** Studio is installed anyway,
-  the driver is not, and the installer says why. The installer adds no
-  certificate and does not turn on test signing. To install the driver later, run
-  `bin\driver\trust\install-trust.ps1` as administrator on a machine you own (or
-  turn on Windows test signing on a test machine and restart), then choose
-  **Set up Virtual Serial Studio** in Studio. What happened is in
-  `driver-setup.log` in the install folder.
+- **When Windows does not trust the driver files.** The installer installs Studio
+  anyway. The driver is not installed, and the installer says why. The installer
+  adds no certificate and does not turn on test signing. To install the driver
+  later, run `bin\driver\trust\install-trust.ps1` as administrator on a machine
+  that you own. On a test machine, you can instead turn on Windows test signing
+  and restart. Then choose **Set up Virtual Serial Studio** in Studio. The file
+  `driver-setup.log` in the install folder says what happened.
 
-To remove Studio, use Apps & features or `Uninstall.exe`. If Studio is running it
-asks first, because closing it stops its ports. The uninstaller removes the
-programs, the helper service, the COM ports Studio made, every Virtual Serial
-Studio driver package in the driver store (older versions included) and the PATH
-entry. It also removes the **Start when I sign in** entry of every signed-in user
-and notes in each user's running setup that the ports were stopped, so a Studio
-that is installed again offers them with **Start again** and does not start them
-by itself. If the helper service cannot be removed, the rest is still removed, the
-uninstaller says that the helper stays, and `driver-remove.log` stays in the
-install folder. An uninstall run as `Uninstall.exe /S _?=<folder>` removes the
+To remove Studio, use Apps & features or `Uninstall.exe`. If Studio runs, the
+uninstaller asks first, because closing Studio stops its ports. The uninstaller
+removes these items:
+
+- the programs
+- the helper service
+- the COM ports that Studio made
+- every Virtual Serial Studio driver package in the driver store, older versions
+  included
+- the PATH entry
+
+The uninstaller also removes the **Start when I sign in** entry of every
+signed-in user. It notes in the running setup of each user that the ports were
+stopped. A Studio that you install again then offers the ports with **Start
+again** and does not start them by itself.
+
+If the uninstaller cannot remove the helper service, it still removes the rest.
+It says that the helper stays, and `driver-remove.log` stays in the install
+folder. An uninstall that you run as `Uninstall.exe /S _?=<folder>` removes the
 same things but leaves `Uninstall.exe` and the folder.

@@ -14,10 +14,10 @@ description: "The facts a writer needs about Virtual Serial Studio: what it does
 <div class="vss-two">
 <div>
 <h2>In two sentences</h2>
-<p>Virtual Serial Studio makes virtual serial ports, shares one serial device with several programs, links ports to each other and shows the traffic on every port. It has a desktop application, a command line for scripts and test jobs, and a Python client for test scripts.</p>
+<p>Virtual Serial Studio makes virtual serial ports, shares one serial device with several programs, links ports and shows the traffic on every port. It has a desktop application, a command line for scripts and test jobs, and a Python client for test scripts.</p>
 <h2>The icon</h2>
-<p><img src="../icon.svg" width="128" height="128" alt="The Virtual Serial Studio icon: two white serial connectors facing each other on a blue rounded square."></p>
-<p><a href="../icon.svg">The icon as an SVG file</a>. It is part of the program and under the same licence.</p>
+<p><img src="../icon.svg" width="128" height="128" alt="The Virtual Serial Studio icon. It shows two white serial connectors that face each other on a blue rounded square."></p>
+<p><a href="../icon.svg">The icon as an SVG file</a>. It is part of the program. It has the same licence.</p>
 </div>
 <div>
 <h2>The facts</h2>

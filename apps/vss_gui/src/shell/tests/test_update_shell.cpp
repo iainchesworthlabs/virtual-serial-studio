@@ -31,6 +31,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QPushButton>
 #include <QSettings>
 #include <QTimer>
@@ -152,7 +153,7 @@ template <class Trigger> about_seen about_opened_by(Trigger&& trigger)
 }
 
 /// Counts the name changes of one widget, which is how a banner is announced.
-QObject* watched_object = nullptr;
+QPointer<QObject> watched_object;
 int name_change_count = 0;
 
 void count_name_changes(QAccessibleEvent* event)
@@ -173,7 +174,7 @@ public:
     }
     ~name_listener()
     {
-        watched_object = nullptr;
+        watched_object.clear();
         QAccessible::installUpdateHandler(previous_);
     }
     name_listener(const name_listener&) = delete;
