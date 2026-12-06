@@ -12,4 +12,4 @@ mkdocs-material>=9.8.2,<10
 pymdown-extensions>=12.3
 # certifi: the floor is the version that a sibling repository chose for an advisory on older bundles (GHSA-6q48-6c7w-9gw2); it comes in
 # through requests, which mkdocs uses. It was not looked up again here.
-certifi>=2026.10.23
+certifi>=2026.11.20
