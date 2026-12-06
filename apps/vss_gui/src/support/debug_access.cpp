@@ -448,8 +448,13 @@ DebugAccess& DebugAccess::instance()
 
 void DebugAccess::attach(vss::studio& engine, PluginBackend* plugins)
 {
-    engine_ = &engine;
-    plugins_ = plugins;
+    attached_.emplace(attachment{&engine, plugins});
+}
+
+void DebugAccess::detach()
+{
+    disable();
+    attached_.reset();
 }
 
 void DebugAccess::use_directories(std::filesystem::path audit,
@@ -461,12 +466,12 @@ void DebugAccess::use_directories(std::filesystem::path audit,
 
 bool DebugAccess::enable()
 {
-    if (engine_ == nullptr || server_)
+    if (!attached_ || server_)
         return server_ != nullptr;
 
     dbg::server_options options;
     options.source = std::make_shared<window_provider>(
-        *engine_, QPointer<PluginBackend>(plugins_));
+        *attached_->engine, QPointer<PluginBackend>(attached_->plugins));
     if (!audit_directory_.empty())
     {
         options.audit_directory = audit_directory_;

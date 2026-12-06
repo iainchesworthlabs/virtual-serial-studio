@@ -1908,16 +1908,15 @@ TEST_CASE("plugins page: a state change updates the open page, is announced "
     settle();
     REQUIRE_EQ(detail_chip(dialog)->text(), QStringLiteral("Starting"));
 
-    QStringList announced;
-    static QStringList* sink = nullptr;
-    sink = &announced;
+    static QStringList announced;
+    announced.clear();
     QAccessible::installUpdateHandler(
         [](QAccessibleEvent* event)
         {
-            if (event->type() == QAccessible::Announcement && sink != nullptr)
+            if (event->type() == QAccessible::Announcement)
             {
-                *sink << static_cast<QAccessibleAnnouncementEvent*>(event)
-                             ->message();
+                announced << static_cast<QAccessibleAnnouncementEvent*>(event)
+                                 ->message();
             }
         });
     QAccessible::setActive(true);
@@ -1943,7 +1942,6 @@ TEST_CASE("plugins page: a state change updates the open page, is announced "
     settle();
     REQUIRE_EQ(announced.size(), 1);
     QAccessible::installUpdateHandler(nullptr);
-    sink = nullptr;
 }
 
 TEST_CASE("plugins page: Copy details holds the plugin's facts and nothing "
