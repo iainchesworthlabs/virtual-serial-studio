@@ -14,10 +14,12 @@ description: "Download Virtual Serial Studio for Windows, macOS and Linux. Every
 Pick the file for your system below. Every file comes from the project's releases on GitHub, and each link goes straight to the file. Every file has a signature, and a checksum file lists them all, so you can [check what you downloaded](#verify).
 
 The newest release is version <!-- releases:version -->, published on <!-- releases:date -->. It is a <!-- releases:kind -->.
-Use a release candidate or other pre-release to try Studio and to find faults. Do not rely on one for work that matters.
+Use a beta, a release candidate or another pre-release to try Studio and to find faults. Do not rely on one for work that matters.
 [Every file of <!-- releases:tag -->, and earlier releases, on GitHub](<!-- releases:url -->).
 
 <!-- releases:downloads -->
+
+The official plugins are not on this page. They are in the Pro release, and [Plugins](products/plugins.md#official-plugins) says how to get them.
 
 ## What your system needs
 

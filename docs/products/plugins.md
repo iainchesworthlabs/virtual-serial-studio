@@ -63,17 +63,18 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
-<h2>Official plugins</h2>
-<p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support. Three are in development. <span class="vss-chip vss-chip--plan">Planned</span></p>
+<h2 id="official-plugins">Official plugins</h2>
+<p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support.</p>
+<p>Three official plugins are in the Pro release 1.0.0-beta.1. It is a pre-release, and it goes with Studio v1.0.0-beta.1. We send the files to Pro customers, and they are not on the Downloads page. The release has a plugin folder, a Windows installer, a <code>.deb</code> package and a <code>.rpm</code> package for each plugin. These are for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">What it does for you</th><th scope="col">Edition</th></tr></thead>
 <tbody>
-<tr><th scope="row">Diagnostics and replay</th><td>Records the traffic of the ports and links you choose. It adds the recording to a support bundle only after you see it and remove what you do not want to share. It plays a recording back with its original timing or a scaled one.</td><td>Pro</td></tr>
-<tr><th scope="row">Protocol decoding and triggers</th><td>Reads the traffic of a port or link and decodes Modbus RTU, Modbus ASCII and NMEA 0183. It also decodes a protocol you write down in a description file, and Jandy AquaLink serial messages. It reports what does not fit the protocol and turns each finding into a trigger.</td><td>Pro</td></tr>
-<tr><th scope="row">Remote control and monitoring</th><td>Controls or watches Studio on one other, paired computer, over an encrypted TLS 1.3 connection that both computers check.</td><td>Pro</td></tr>
+<tr><th scope="row">Diagnostics and replay</th><td>Records the traffic of the ports and links you choose. It plays a recording back with its original timing or a scaled one. It can add a recording to a support bundle after you see it and remove what you do not want to share. The support bundle window of Studio does not ask a plugin for a section yet, and Studio does not run a Recorded device fixture yet. <span class="vss-chip vss-chip--plan">Planned</span></td><td>Pro</td></tr>
+<tr><th scope="row">Protocol decoding and triggers</th><td>Reads the traffic of a port or link and decodes Modbus RTU, Modbus ASCII and NMEA 0183. It also decodes a protocol you write down in a description file, and Jandy AquaLink serial messages. It reports what does not fit the protocol and turns each finding into a trigger. The AquaLink decoder is not checked against a controller yet.</td><td>Pro</td></tr>
+<tr><th scope="row">Remote control and monitoring</th><td>Lets one other, paired computer use this computer's ports over a TLS 1.3 connection that both computers check. Studio shows the pairing code and asks you before each session. You cannot yet control or watch another computer from this one in Studio. <span class="vss-chip vss-chip--plan">Planned</span></td><td>Pro</td></tr>
 </tbody></table></div>
-<ul class="vss-links"><li><a href="../../pricing/">Pricing</a></li><li><a href="../../guide/licences/">Licences in the guide</a></li></ul>
+<ul class="vss-links"><li><a href="../../guide/plugins/#installing-the-official-plugins">Installing the official plugins</a></li><li><a href="../../pricing/">Pricing</a></li><li><a href="../../guide/licences/">Licences in the guide</a></li></ul>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
