@@ -45,7 +45,7 @@ vss_cli control run report --out=smoke.xml</code></pre>
 
 <h2>Things to know</h2>
 <ul>
-<li>The gateway controls one computer. Control of another computer is not built. <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>The gateway controls one computer. The official plugin Remote control and monitoring connects one paired computer over TLS. It is in the Pro release 1.0.0-beta.1. A control in Studio to use it is <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>Client libraries other than Python are not built. <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>To check a plugin in CI, use <code>vss_cli plugin run</code>. It exits with 0 when every instance ran. It exits with 1 when the plugin or an instance never ran.</li>
 </ul>

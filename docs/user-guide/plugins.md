@@ -301,6 +301,51 @@ or **Recording**.
 
     A warning marks the sentences that let the other side see or send data. The dialog also says that Studio asks you again each time. The dialog starts on **Refuse**. If you close the dialog, the answer is Refuse. **Allow** lets the session start. Studio remembers nothing.
 
+## Installing the official plugins
+
+The official plugins are in the Pro release, which has a version number of its own.
+The Pro release 1.0.0-beta.1 goes with Studio v1.0.0-beta.1. It is a pre-release. It has
+three plugins: Diagnostics and replay, Protocol decoding and triggers, and Remote
+control and monitoring.
+
+We send the files to Pro customers. They are not on the Downloads page. To ask for
+them, use [Support](../support.md#talk-to-us).
+
+Each plugin comes in these files, for Windows and for Linux on x86-64:
+
+- A zip file for each system. It holds the signed plugin folder.
+- A Windows installer, with a name that ends in `-windows-x64-setup.exe`.
+- A `.deb` package and a `.rpm` package for Linux.
+
+Each file has a second file with the same name and the ending `.sha256`. The second file holds the checksum.
+There is no file for macOS yet.
+
+To install and switch on a plugin:
+
+1. Install the plugin. Use the installer, the package or the folder from the zip file.
+2. Import your licence file. Choose **Help → Licence...**, then **Import licence...**.
+3. Open **Tools → Plugins...**. If the plugin is not in the list, choose **More options**, then **Check again**.
+4. Choose the plugin and switch it on.
+5. Read the question **Switch on** *name*? Choose **Switch on** if the permissions are the ones that you expect.
+
+The three ways to install a plugin:
+
+- **The Windows installer.** It asks for administrator rights one time. It installs the plugin for everyone on the computer, in `%ProgramData%\VirtualSerialStudio\plugins`. The entry in Apps and features removes the plugin folder and does not remove the plugin's data.
+- **The package on Linux.** Install the `.deb` or the `.rpm` with the package tool of your system. It installs the plugin for everyone on the computer, in `/usr/local/share/virtual-serial-studio/plugins`.
+- **The folder from the zip file.** Unzip the file. Run `vss_cli plugin verify <folder>`, then `vss_cli plugin install <folder>`. You can also choose **Add a plugin...** in the window. This installs the plugin for you only. Add `--for-everyone` to the command to install it for everyone. The sections below describe these steps.
+
+You can also import the licence file with `vss_cli licence import <file>`. A plugin
+that your licence does not include shows **Needs a licence**. The plugin does not
+start until the licence covers it. Studio does not trust a plugin because of its
+installer. It checks the signature in the plugin folder when it loads the plugin.
+
+The Windows installers do not carry a signature that Windows trusts. Windows can
+show that the publisher is unknown. An installer that a signing service signs is
+planned and not built.
+
+On Linux and macOS, Studio does not keep an official plugin apart from your files.
+The Plugins page says so.
+
 ## Adding and removing a plugin
 
 **Add a plugin...** asks for the folder of a plugin (**Choose a plugin's folder**).

@@ -5,12 +5,12 @@ them, what happens when one expires, and how the owner issues and tracks them.
 It follows the decisions in [Editions, licensing and plugins](editions.md).
 The owner has reviewed it, and the decisions are recorded at the end. The
 library, the tool and the screens are built (see [What is built, and in what
-order](#what-is-built-and-in-what-order)). The check gates nothing a user can
-use in this build. The Licence page and the Support page ask what a licence
-grants, the control gateway reads the licence to say which edition is in force,
-and the plugin host asks whether a licence covers an official plugin before it
-starts one. No official plugin exists yet, so a licence shows a state and
-unlocks nothing.
+order](#what-is-built-and-in-what-order)). The check gates the official
+plugins and nothing else. The Licence page and the Support page ask what a
+licence grants, the control gateway reads the licence to say which edition is in
+force, and the plugin host asks whether a licence covers an official plugin
+before it starts one. The three official plugins are in the Pro release
+1.0.0-beta.1, and each one checks the licence itself.
 
 The screens are specified in
 `docs/gui-design/docs/screens/09-licence-and-support.md`.
@@ -21,7 +21,8 @@ Studio is GPL software. Anyone may build a copy with the check removed, and the
 GPL gives them that right. So the check in Studio is not the lock. It tells an
 honest customer where they stand, and it tells Studio what to offer.
 
-What is sold is what a patched Studio cannot give. None of these exists yet:
+What is sold is what a patched Studio cannot give. Of these, only the official
+plugins exist, in the Pro release 1.0.0-beta.1:
 
 * official plugins, which are commercial programs in their own processes and
   check the licence themselves;
@@ -714,8 +715,8 @@ the gateway needs a licence.
 
 What is not built: any use of `check(feature)` that changes what Studio offers
 to a user (the Licence page and the Support page ask it, to say what the
-licence grants, the plugin host asks it for an official plugin, and no official
-plugin exists), a licence service in the agent, and `vss_cli plugin run`
+licence grants, and the plugin host asks it for an official plugin), a licence
+service in the agent, and `vss_cli plugin run`
 reading the licence, which it does not. `vss_license` is built with the tools
 and is not installed.
 
@@ -779,8 +780,8 @@ The owner settled the gaps found in the licence review on 16 November 2026:
     it never takes the host's word. A third-party plugin may do the same to
     protect itself. Two checks of one licence are fine when each is quick. The
     host's side is built: it reads the licence and answers `licence.get` with
-    the licence file. The plugin's side is not, because no official plugin
-    exists.
+    the licence file. The plugin's side is built in each of the three official
+    plugins.
 16. **A patched Studio is accepted.** Studio is GPL, so someone can build a copy
     that skips the host's check. That is the limit of a deterrent and the
     design accepts it. The check in the plugin is a second, separate check, and
@@ -788,7 +789,8 @@ The owner settled the gaps found in the licence review on 16 November 2026:
 17. **Pairing compares licence ids.** When the two remote plugins connect, each
     sends the id of the licence it verified, and a pair with different ids is
     refused with one plain sentence. This needs no server and counts nothing.
-    Not built yet.
+    Built in the Remote control and monitoring plugin of the Pro release
+    1.0.0-beta.1.
 18. **Trust the customer.** There is no hardware fingerprint, no MAC address and
     no count of installations. A customer who bought a licence is trusted to
     keep to the terms. A check is meant to tell an honest customer where they

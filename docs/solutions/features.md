@@ -53,7 +53,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <li><strong>Watch traffic</strong>, a read-only copy of a port that never drives its control lines.</li>
 <li><strong>Export capture</strong> and <code>vss_cli capture</code> save every byte with its time, as <code>.cap</code>, <code>.csv</code> or <code>.jsonl</code>.</li>
 <li><code>vss_cli play</code> sends a recording back into a port at the times that it was made. It can do this once or in a loop, at a speed that you set.</li>
-<li>A decoder for a protocol, from an official plugin. <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>A decoder for a protocol, from the official plugin Protocol decoding and triggers. It is in the Pro release 1.0.0-beta.1, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
 </ul>
 
 <h2>Automate</h2>
@@ -61,7 +61,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <li>Setups saved as files, and run with no window by <code>vss_cli run</code>. <a href="../test-automation-and-ci/">Automate tests in a lab</a></li>
 <li><strong>Export as command</strong>, which shows the command that builds the setup that you have open.</li>
 <li>A test script that makes ports, sends bytes, waits for a reply and keeps a JUnit report, in Python or from the command line. <span class="vss-chip vss-chip--src">Built from source only</span></li>
-<li>Control of another computer, TLS for network ports, and client libraries other than Python. <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>A control in Studio for another computer, TLS for network ports, and client libraries other than Python. <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
 
 <h2>More</h2>

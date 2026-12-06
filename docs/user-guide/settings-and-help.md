@@ -209,7 +209,7 @@ settings from builds that used an earlier name.
     - *Fonts* lists IBM Plex Mono, Noto Sans Arabic and Noto Sans Hebrew, each
       with its version and licence. The fonts are built into the program.
 
-    The version has the form `v0.1.0-rc.5+18.gabc1234.build.123`. It has the
+    The version has the form `v1.0.0-beta.1+18.gabc1234.build.123`. It has the
     release, the number of commits after the release, the short commit and the CI
     run number. When the tree was modified, the version ends with `.dirty`. A
     plugin's version is written the same way, so a build of a plugin shows which

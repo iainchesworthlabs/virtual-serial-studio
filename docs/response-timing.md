@@ -19,11 +19,13 @@ call it (`tests/unit/test_studio_rules.cpp`, the `test_rules_*.cpp` files and
 `libs/vss_rules/fuzz`). `vss_cli respond` still runs the older `vss::responder`
 and does not use it. There is no capability flag for it.
 
-The owner has decided that the next release candidate gives rule sets a way in:
+The owner has decided that rule sets get a way in:
 a port in a setup file names a rule-set file, and `vss_cli` and the window
 honour it. This supersedes decision 8 (see [Decisions for the
-owner](#decisions-for-the-owner)). It is not built yet. Operations on rules
-through the control gateway and the agent are not planned for that candidate.
+owner](#decisions-for-the-owner)). It is not built yet. The owner decided it
+for the next release candidate in November 2026, and no release candidate
+carried it. The release for it is not named. Operations on rules
+through the control gateway and the agent are not planned for it.
 
 | Part of the design | State |
 |---|---|
@@ -43,7 +45,7 @@ through the control gateway and the agent are not planned for that candidate.
 | The `compile_rules`, `update_rules` and `set_slot` operations on a set that is running | Not built on `vss::studio`. Compiling a text (`rules::compile_rule_set`) is built in `vss_rules`. The matcher can change a slot, and nothing calls it |
 | The agent and control operations, and the capability names `engine_rules`, `rules_link`, `rules_microseconds`, `rules_ask`, `rules_signal` and `rules_bus_fault` | Not built. No capability flag of this design is in `capabilities.hpp` or in the agent's `hello` |
 | The scripted-reply fixture, `vss_cli respond` on rule sets, and the read-only view in the window (slice 3) | Not built |
-| A port in a setup file that names a rule-set file, honoured by `vss_cli` and the window | Not built. Decided for the next release candidate (see above) |
+| A port in a setup file that names a rule-set file, honoured by `vss_cli` and the window | Not built. Decided in November 2026, with no release named since (see above) |
 | `inline` sets, `ask`, the run log, replayed runs and the plugin side (slice 4) | Not built |
 
 A saved setup cannot hold a rule set yet. Decision 8 kept rule sets out of the
@@ -946,7 +948,7 @@ list is open.
    own, named by the harness. Saving a fixture's rules with a topology would
    change the JSON schema and is left for a separate request. *Superseded on 15
    November 2026.* The owner decided that the next release candidate gives rule
-   sets a way in: a port in a setup file names a rule-set file, and `vss_cli`
+   sets a way in (no release candidate carried it, and the release for it is not named): a port in a setup file names a rule-set file, and `vss_cli`
    and the window honour it. That is the separate request. It adds a field to
    the setup file, so "does not hold rule sets" and "would change the JSON
    schema" no longer stand. The text above is kept as history. It is not built

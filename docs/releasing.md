@@ -1,7 +1,7 @@
 # Releasing
 
-A release is a `vMAJOR.MINOR.PATCH` tag on a `develop` commit, such as `v0.1.0`
-or `v0.1.0-rc.1`. A tag with a suffix is a pre-release. The standard that this
+A release is a `vMAJOR.MINOR.PATCH` tag on a `develop` commit, such as `v1.0.0`
+or `v1.0.0-beta.1`. A tag with a suffix is a pre-release. The standard that this
 follows is section 13 of `docs/standard.md` in `icl-common-infra`.
 
 ## What a release holds
@@ -48,8 +48,8 @@ changes such a character in the name of a release asset (a `~` becomes a `.`) an
 `sha512sum -c SHA512SUMS` would then not find the file; when `SHA512SUMS` lacks a
 file, names one that is not there or has a wrong sum; when a file has no `.asc`; or
 when there is no SBOM. For the same reason the deb of a pre-release is named
-`virtual-serial-studio_0.1.0.rc.1-1_amd64.deb`, with a `.` where the package version
-`0.1.0~rc.1-1` has the tilde.
+`virtual-serial-studio_1.0.0.beta.1-1_amd64.deb`, with a `.` where the package version
+`1.0.0~beta.1-1` has the tilde.
 
 ## Signing
 
@@ -64,7 +64,7 @@ certificate authority installed. The release notes say so.
 
 ## Before you tag
 
-`python3 tools/release_preflight.py --tag v0.1.0-rc.1` reads these conditions from
+`python3 tools/release_preflight.py --tag v1.0.0-beta.1` reads these conditions from
 GitHub and the working tree and lists the ones that are not met. It judges the commit at
 the tip of `develop`; `--commit <sha>` names another. It changes nothing
 and exits with 1 until all are met, so run it again after each fix.
@@ -290,13 +290,13 @@ version from `project(VERSION)`. The tag decides the rest:
 
 | Tag | deb version | rpm version and release |
 |---|---|---|
-| `v0.1.0` | `0.1.0-1` | `0.1.0-1` |
-| `v0.1.0-rc.1` | `0.1.0~rc.1-1` | `0.1.0-0.rc.1` |
+| `v1.0.0` | `1.0.0-1` | `1.0.0-1` |
+| `v1.0.0-beta.1` | `1.0.0~beta.1-1` | `1.0.0-0.beta.1` |
 
-A tilde sorts before everything, so `0.1.0~rc.1` upgrades to `0.1.0`; an rpm release
+A tilde sorts before everything, so `1.0.0~beta.1` upgrades to `1.0.0`; an rpm release
 that starts with 0 sorts before the 1 of the final release. The workflow passes the
-label as `-DVSS_PACKAGE_PRERELEASE=rc.1`. The deb's file name has a `.` where the
-version has the `~` (`virtual-serial-studio_0.1.0.rc.1-1_amd64.deb`), because GitHub
+label as `-DVSS_PACKAGE_PRERELEASE=beta.1`. The deb's file name has a `.` where the
+version has the `~` (`virtual-serial-studio_1.0.0.beta.1-1_amd64.deb`), because GitHub
 would make that change to the name of a release asset and `SHA512SUMS` would name
 a file that is not there.
 
@@ -346,7 +346,7 @@ entry, starts `vss_gui --version` under Xvfb (which loads the `xcb` plug-in), ru
 for updates does, and makes no connection), and removes the package. Run it on a machine with docker:
 
 ```
-tools/ci/check_linux_packages.sh <directory with the .deb and .rpm> v0.1.0-rc.1
+tools/ci/check_linux_packages.sh <directory with the .deb and .rpm> v1.0.0-beta.1
 ```
 
 ## Known gaps
