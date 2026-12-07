@@ -1581,6 +1581,22 @@ result<void> studio::set_address(endpoint_id id, const std::string& uri,
         record.settings_given ? &record.serial : nullptr;
     boost::system::error_code ec;
     std::shared_ptr<transport> fresh = open_address(uri, settings, ec);
+    // The shutdown above returns before the old listener has let go of its
+    // address: a transport closes on its own strand, a moment later. When the
+    // old one was listening, a first bind that finds its address held is
+    // tried again for a short time, and only then is the address in use.
+    if (was_listening)
+    {
+        const auto since = std::chrono::steady_clock::now();
+        while (ec == boost::asio::error::address_in_use &&
+               std::chrono::steady_clock::now() - since <
+                   std::chrono::seconds(2))
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            ec = {};
+            fresh = open_address(uri, settings, ec);
+        }
+    }
     bool waiting = false;
     if (ec && keep_trying && !is_listen_uri(uri) &&
         (*kind == endpoint_kind::tcp || *kind == endpoint_kind::rfc2217))
@@ -1666,15 +1682,22 @@ std::optional<bool> studio::port_paused(endpoint_id id) const
 std::optional<bool> studio::held_as(endpoint_id id,
                                     port_record::run_state wanted) const
 {
+    bool known = false;
     bool flagged = false;
     {
         std::lock_guard lock(record_mutex_);
         const auto it = records_.find(id);
-        if (it == records_.end() ||
-            !stoppable_record(it->second.kind, it->second.uri))
-            return std::nullopt;
-        flagged = it->second.run == wanted;
+        if (it != records_.end())
+        {
+            known = stoppable_record(it->second.kind, it->second.uri);
+            flagged = it->second.run == wanted;
+        }
     }
+    // No return while the lock is held, and the lookup is an `if`, not a `&&`
+    // chain that a later `if (known)` reads again: the analyser loses the
+    // scoped lock on that shape and reports it as released while unheld.
+    if (!known)
+        return std::nullopt;
     const auto found = hub_->find_endpoint(id);
     return flagged && found && !found->is_open();
 }
@@ -1814,13 +1837,19 @@ std::optional<studio::connection_status>
 studio::connection(endpoint_id id) const
 {
     connection_status out;
+    bool known = false;
     {
         std::lock_guard lock(record_mutex_);
         const auto it = records_.find(id);
-        if (it == records_.end() || it->second.uri.empty())
-            return std::nullopt;
-        out.uri = it->second.uri;
+        if (it != records_.end())
+        {
+            out.uri = it->second.uri;
+            known = !out.uri.empty();
+        }
     }
+    // No return while the lock is held, as in `held_as`.
+    if (!known)
+        return std::nullopt;
     const auto progress = reconnector_->status(id);
     out.retrying = progress.retrying;
     out.attempts = progress.attempts;
@@ -2013,7 +2042,7 @@ result<link_id> studio::monitor_untraced(std::string_view from,
 }
 
 result<link_id> studio::bus(const std::vector<std::string>& members,
-                            link_options options)
+                            const link_options& options)
 {
     VSS_PROFILE_ZONE("studio.bus");
     error_code ec;

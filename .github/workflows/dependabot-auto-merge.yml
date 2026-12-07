@@ -14,11 +14,11 @@ permissions: {}
 jobs:
   auto-merge:
     name: Enable auto-merge
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     permissions:
       contents: read
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/dependabot-auto-merge.yml@ac3ee29b71f27ff63b1e0db61cb335764ed56940 # v0.1.23
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/dependabot-auto-merge.yml@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
     with:
       ecosystems: github_actions
       merge-method: ""

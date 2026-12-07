@@ -47,6 +47,8 @@
 
 #include <cstdlib>
 #include <functional>
+#include <utility>
+#include <vector>
 
 using namespace vss::gui;
 using namespace vss::gui::support;
@@ -200,13 +202,19 @@ QString removed_characters()
 TEST_CASE("plugins page: every state shows its chip, its sentence and its "
           "action, as the spec words them")
 {
+    // The fixture has one plugin in each state the page can show. Open the
+    // page and let it lay out before reading anything from it.
     fixture env;
     PluginsDialog dialog(env.backend);
     dialog.show();
     settle();
 
+    // The date in the "expired" sentence is written in the local format, so
+    // the expected text is built the same way.
     const QString date =
         QLocale().toString(QDate(2026, 6, 30), QLocale::LongFormat);
+    // What a row of the table below expects to see in the detail pane: the
+    // chip, the note (empty when there is none) and the action buttons.
     struct row
     {
         const char* id;
@@ -215,11 +223,19 @@ TEST_CASE("plugins page: every state shows its chip, its sentence and its "
         QString note;
         QStringList actions;
     };
+    // The sentence for a plugin that needs a licence is the reason from the
+    // licence module followed by what happens to the plugin's settings.
     const QString licence_note =
         reason_sentence(vss::license::reason::no_licence,
                         vss::license::no_licence()) +
         QStringLiteral(" Its settings are kept, and it runs again when a "
                        "licence allows it.");
+    // The table follows the states in order: running or starting, off,
+    // waiting for a decision, blocked by policy or by a lack of isolation,
+    // needing a licence, stopped, and the plugins that cannot be used. The
+    // words are the ones the spec gives for each. The first row names its
+    // folder, as two plugins share this identifier and the folder tells
+    // them apart.
     const std::vector<row> rows = {
         {"com.virtualserialstudio.modbus", "Modbus fixture", "On", {}, {}},
         {"org.example.replay",
@@ -332,13 +348,17 @@ TEST_CASE("plugins page: every state shows its chip, its sentence and its "
                         "this computer. Its parts of the setup are kept."),
          {}},
     };
+    // Select each plugin in turn and compare what the detail pane shows.
     for (const row& each : rows)
     {
         REQUIRE(dialog.select(QString::fromLatin1(each.id)));
         settle();
+        // Every state has a chip.
         StatusChip* chip = detail_chip(dialog);
         REQUIRE(chip != nullptr);
         REQUIRE_EQ(chip->text(), QString::fromLatin1(each.chip));
+        // A note is shown only when the row has words for it. Without one
+        // there must be no banner at all, not an empty one.
         NoteBanner* note = detail_note(dialog);
         if (each.note.isEmpty())
         {
@@ -349,6 +369,7 @@ TEST_CASE("plugins page: every state shows its chip, its sentence and its "
             REQUIRE(note != nullptr);
             REQUIRE_EQ(note->text(), each.note);
         }
+        // The buttons must match in text and in order, with none extra.
         REQUIRE_EQ(action_texts(dialog), each.actions);
     }
 
@@ -358,11 +379,14 @@ TEST_CASE("plugins page: every state shows its chip, its sentence and its "
                           QStringLiteral("C:/Users/you/Studio/plugins/Modbus "
                                          "fixture (your copy)")));
     settle();
+    // The copy that is not used has the chip and the sentence that say so,
+    // and the note names the kind of each copy.
     REQUIRE_EQ(detail_chip(dialog)->text(), QStringLiteral("Not used"));
     REQUIRE_EQ(detail_note(dialog)->text(),
                QStringLiteral("Another plugin with the same identifier is "
                               "installed, Official. This one, Unsigned, is "
                               "not used. They are not the same plugin."));
+    // Its first action leads to the copy that is used.
     REQUIRE_EQ(action_texts(dialog),
                (QStringList{QStringLiteral("Show the copy that is used"),
                             QStringLiteral("Copy details")}));
@@ -736,19 +760,13 @@ plugin_inspection_view inspection_of(const char* id, const QString& folder)
 
 } // namespace
 
-TEST_CASE("plugins page: Add a plugin looks first, shows what it found, and "
-          "copies only when the person confirms")
+namespace
 {
-    fixture env;
-    PluginsDialog dialog(env.backend);
-    QString chosen = QStringLiteral("C:/somewhere/plugin");
-    dialog.set_folder_picker([&chosen] { return chosen; });
-    dialog.show();
-    settle();
-    env.backend.set_inspection(chosen,
-                               inspection_of("org.hobby.scanner", chosen));
 
-    // Cancel: the folder was looked at and nothing was copied.
+/// Cancels the install dialog: the folder was looked at and nothing was
+/// copied.
+void cancel_the_add(fixture& env, PluginsDialog& dialog)
+{
     when_shown<PluginInstallDialog>([](PluginInstallDialog& each)
                                     { each.cancel_button()->click(); });
     env.backend.clear_requests();
@@ -762,8 +780,11 @@ TEST_CASE("plugins page: Add a plugin looks first, shows what it found, and "
     }
     REQUIRE_EQ(env.backend.inspected().size(), 1);
     REQUIRE(env.backend.requests().empty());
+}
 
-    // Confirm: the host is asked to add exactly that folder.
+/// Confirms the install dialog: the host is asked to add exactly that folder.
+void confirm_the_add(fixture& env, PluginsDialog& dialog, const QString& chosen)
+{
     when_shown<PluginInstallDialog>([](PluginInstallDialog& each)
                                     { each.add_button()->click(); });
     dialog.add_button()->click();
@@ -773,6 +794,24 @@ TEST_CASE("plugins page: Add a plugin looks first, shows what it found, and "
             return env.backend.count_of(plugin_request_kind::add_plugin) == 1;
         }));
     REQUIRE_EQ(env.backend.requests()[0].path, chosen);
+}
+
+} // namespace
+
+TEST_CASE("plugins page: Add a plugin looks first, shows what it found, and "
+          "copies only when the person confirms")
+{
+    fixture env;
+    PluginsDialog dialog(env.backend);
+    QString chosen = QStringLiteral("C:/somewhere/plugin");
+    dialog.set_folder_picker([&chosen] { return chosen; });
+    dialog.show();
+    settle();
+    env.backend.set_inspection(chosen,
+                               inspection_of("org.hobby.scanner", chosen));
+
+    cancel_the_add(env, dialog);
+    confirm_the_add(env, dialog, chosen);
 
     // A person who chose no folder looks at nothing.
     chosen.clear();
@@ -781,6 +820,58 @@ TEST_CASE("plugins page: Add a plugin looks first, shows what it found, and "
     dialog.add_button()->click();
     REQUIRE_EQ(static_cast<int>(env.backend.inspected().size()), looked);
 }
+
+namespace
+{
+
+/// The inspections the install dialog refuses, each with the sentence it
+/// shows. The list is on the heap: an inspection is large, and a function that
+/// held them all on its stack would be too.
+std::vector<std::pair<plugin_inspection_view, QString>>
+refused_inspections(const QString& folder)
+{
+    std::vector<std::pair<plugin_inspection_view, QString>> refused;
+    const auto refuse = [&](plugin_inspection_view found, QString text)
+    { refused.emplace_back(std::move(found), std::move(text)); };
+    const auto cannot_install = [&](plugin_inspection_view::problem why)
+    {
+        plugin_inspection_view found =
+            inspection_of("org.example.noise", folder);
+        found.failure = why;
+        found.can_install = false;
+        return found;
+    };
+
+    refuse(inspection_of("org.example.broken", folder),
+           QStringLiteral("Studio cannot add this plugin.\nIts signature "
+                          "does not match its files. They may have been "
+                          "changed. Get the plugin again from its "
+                          "author."));
+    refuse(cannot_install(plugin_inspection_view::problem::already_installed),
+           QStringLiteral("Line noise is already installed for you. Its files "
+                          "are the same as the ones in this folder."));
+    plugin_inspection_view nothing;
+    nothing.folder = folder;
+    refuse(std::move(nothing),
+           QStringLiteral("That folder is not a plugin. A plugin's "
+                          "folder holds a file named plugin.json."));
+    refuse(cannot_install(plugin_inspection_view::problem::cannot_write),
+           QStringLiteral("Your administrator installs the plugins on "
+                          "this computer."));
+    refuse(
+        cannot_install(plugin_inspection_view::problem::installed_for_everyone),
+        QStringLiteral("Line noise is already installed for everyone on this "
+                       "computer, and that copy runs. A copy added for you "
+                       "only would not run. Ask your administrator to change "
+                       "it."));
+    refuse(cannot_install(plugin_inspection_view::problem::came_with_studio),
+           QStringLiteral("Line noise came with Studio, and that copy "
+                          "runs. A copy added for you only would not "
+                          "run."));
+    return refused;
+}
+
+} // namespace
 
 TEST_CASE("install dialog: it shows the verdict, a plugin that cannot be used "
           "or is installed cannot be confirmed, and the command for everyone "
@@ -826,45 +917,7 @@ TEST_CASE("install dialog: it shows the verdict, a plugin that cannot be used "
 
     // Refused ones: the button is off and a request is never sent.
     backend.clear_requests();
-    plugin_inspection_view broken = inspection_of("org.example.broken", folder);
-    plugin_inspection_view twice = inspection_of("org.example.noise", folder);
-    twice.failure = plugin_inspection_view::problem::already_installed;
-    twice.can_install = false;
-    plugin_inspection_view nothing;
-    nothing.folder = folder;
-    plugin_inspection_view admin = inspection_of("org.example.noise", folder);
-    admin.failure = plugin_inspection_view::problem::cannot_write;
-    admin.can_install = false;
-    plugin_inspection_view everyone =
-        inspection_of("org.example.noise", folder);
-    everyone.failure = plugin_inspection_view::problem::installed_for_everyone;
-    everyone.can_install = false;
-    plugin_inspection_view bundled =
-        inspection_of("org.example.noise", folder);
-    bundled.failure = plugin_inspection_view::problem::came_with_studio;
-    bundled.can_install = false;
-    const std::pair<plugin_inspection_view, QString> refused[] = {
-        {broken, QStringLiteral("Studio cannot add this plugin.\nIts signature "
-                                "does not match its files. They may have been "
-                                "changed. Get the plugin again from its "
-                                "author.")},
-        {twice,
-         QStringLiteral("Line noise is already installed for you. Its files "
-                        "are the same as the ones in this folder.")},
-        {nothing, QStringLiteral("That folder is not a plugin. A plugin's "
-                                 "folder holds a file named plugin.json.")},
-        {admin, QStringLiteral("Your administrator installs the plugins on "
-                               "this computer.")},
-        {everyone,
-         QStringLiteral("Line noise is already installed for everyone on this "
-                        "computer, and that copy runs. A copy added for you "
-                        "only would not run. Ask your administrator to change "
-                        "it.")},
-        {bundled, QStringLiteral("Line noise came with Studio, and that copy "
-                                 "runs. A copy added for you only would not "
-                                 "run.")},
-    };
-    for (const auto& [found, text] : refused)
+    for (const auto& [found, text] : refused_inspections(folder))
     {
         PluginInstallDialog dialog(backend, found);
         dialog.show();
@@ -1871,16 +1924,15 @@ TEST_CASE("plugins page: a state change updates the open page, is announced "
     settle();
     REQUIRE_EQ(detail_chip(dialog)->text(), QStringLiteral("Starting"));
 
-    QStringList announced;
-    static QStringList* sink = nullptr;
-    sink = &announced;
+    static QStringList announced;
+    announced.clear();
     QAccessible::installUpdateHandler(
         [](QAccessibleEvent* event)
         {
-            if (event->type() == QAccessible::Announcement && sink != nullptr)
+            if (event->type() == QAccessible::Announcement)
             {
-                *sink << static_cast<QAccessibleAnnouncementEvent*>(event)
-                             ->message();
+                announced << static_cast<QAccessibleAnnouncementEvent*>(event)
+                                 ->message();
             }
         });
     QAccessible::setActive(true);
@@ -1906,7 +1958,6 @@ TEST_CASE("plugins page: a state change updates the open page, is announced "
     settle();
     REQUIRE_EQ(announced.size(), 1);
     QAccessible::installUpdateHandler(nullptr);
-    sink = nullptr;
 }
 
 TEST_CASE("plugins page: Copy details holds the plugin's facts and nothing "

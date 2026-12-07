@@ -1,0 +1,1 @@
+**The Plugins window no longer fails when a row has no widget.** When Studio refreshed the list, a row whose widget was missing could stop the refresh. The refresh now skips that row and updates the others.

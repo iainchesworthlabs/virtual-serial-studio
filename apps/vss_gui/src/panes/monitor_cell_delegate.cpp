@@ -39,8 +39,11 @@ QSize monitor_cell_style::tag_size(const QString& text) const
     return {metrics.horizontalAdvance(text) + 12, metrics.height() + 2};
 }
 
-MonitorCellDelegate::MonitorCellDelegate(int long_text_column, QObject* parent)
-    : QStyledItemDelegate(parent), long_text_column_(long_text_column)
+MonitorCellDelegate::MonitorCellDelegate(int long_text_column,
+                                         const monitor_cell_style* style,
+                                         QObject* parent)
+    : QStyledItemDelegate(parent), long_text_column_(long_text_column),
+      style_(style)
 {
 }
 
