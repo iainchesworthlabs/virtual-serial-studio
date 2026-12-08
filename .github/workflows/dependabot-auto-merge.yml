@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/dependabot-auto-merge.yml@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/dependabot-auto-merge.yml@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
     with:
       ecosystems: github_actions
       merge-method: ""
