@@ -287,6 +287,19 @@ public:
     /// port that is not a fixture.
     result<void> inject_data(endpoint_id id, bytes_view data);
 
+    /// Sends a serial break of `length` (1 microsecond to 10 seconds) from the
+    /// port.  A mock fixture speaks it, as `inject_data` does for bytes: one
+    /// break arrives on the fixture and the hub carries it along its links.
+    /// Any other port is sent a `begin` now and an `end` when `length` has
+    /// passed, in order with the bytes written to it, so a port that holds the
+    /// line while a break lasts holds it for `length`.  The length on a real
+    /// wire is as accurate as the system's timer, about a millisecond on
+    /// Windows.  `errc::not_found` for an unknown endpoint, `errc::not_open`
+    /// for one that is not open, `errc::invalid_argument` for a length out of
+    /// range, and `errc::unsupported` for a port that cannot show a break
+    /// (`endpoint_info::can_show_break`).
+    result<void> send_break(endpoint_id id, std::chrono::microseconds length);
+
     /// Makes a mock fixture answer every byte the hub writes to it with the
     /// same byte, as if the device had sent it back, or stops that.  The
     /// same errors as `inject_data`.  Two echoing fixtures linked to each

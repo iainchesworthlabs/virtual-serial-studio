@@ -2005,6 +2005,117 @@ TEST_CASE("send: a repeat stops when its port goes away")
     REQUIRE(backend.sent().empty());
 }
 
+TEST_CASE(
+    "send: a break is advanced, has a length of 1 to 10000000 microseconds")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.show();
+    QPushButton* button = find_button(panel, QStringLiteral("Break"));
+    REQUIRE(button != nullptr);
+    // Simple view has no break row.
+    REQUIRE(!button->isVisibleTo(&panel));
+    panel.set_advanced(true);
+    REQUIRE(button->isVisibleTo(&panel));
+    REQUIRE_EQ(button->accessibleName(), QStringLiteral("Send break"));
+
+    // The length starts at a millisecond and is held in range.
+    REQUIRE_EQ(panel.break_length(), 1000);
+    panel.set_break_length(0);
+    REQUIRE_EQ(panel.break_length(), 1);
+    panel.set_break_length(20'000'000);
+    REQUIRE_EQ(panel.break_length(), 10'000'000);
+    panel.set_break_length(88);
+
+    // A loopback port can show a break; the button sends it with the length.
+    panel.set_selected_port(*loop);
+    REQUIRE(panel.break_enabled());
+    REQUIRE(panel.break_reason().isEmpty());
+    QString status;
+    QObject::connect(&panel, &vss::gui::SendPanel::status_message,
+                     [&status](const QString& message) { status = message; });
+    button->click();
+    REQUIRE_EQ(backend.breaks_sent().size(), std::size_t{1});
+    REQUIRE_EQ(backend.breaks_sent().back().first, *loop);
+    REQUIRE_EQ(backend.breaks_sent().back().second, 88);
+    REQUIRE(status.contains(QStringLiteral("88")));
+    // A loopback port is not a wire: no note about the timer.
+    REQUIRE(panel.break_note().isEmpty());
+}
+
+TEST_CASE("send: the break button is off, with a reason, for a port that "
+          "cannot show one")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto port = backend.attach_serial(QStringLiteral("device"),
+                                            QStringLiteral("serial://COM9"),
+                                            vss::serial_settings{}, false);
+    REQUIRE(port.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*port);
+    REQUIRE(!panel.break_enabled());
+    REQUIRE_EQ(panel.break_reason(),
+               QStringLiteral("This port cannot show a break."));
+    REQUIRE(panel.break_note().isEmpty());
+    panel.send_break_now();
+    REQUIRE(backend.breaks_sent().empty());
+
+    // A real serial port that can: on, and it says how exact the length is.
+    backend.set_can_send_break(*port, true);
+    QApplication::processEvents();
+    panel.set_selected_port(*port);
+    REQUIRE(panel.break_enabled());
+    REQUIRE(panel.break_note().contains(QStringLiteral("about a millisecond")));
+    panel.send_break_now();
+    REQUIRE_EQ(backend.breaks_sent().size(), std::size_t{1});
+}
+
+TEST_CASE("send: a refused break is reported and nothing else happens")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*loop);
+    QString error;
+    QObject::connect(&panel, &vss::gui::SendPanel::error_message,
+                     [&error](const QString& message) { error = message; });
+    backend.fail_next(vss::make_error_code(vss::errc::not_open));
+    panel.send_break_now();
+    REQUIRE(!error.isEmpty());
+    REQUIRE(backend.breaks_sent().empty());
+}
+
+TEST_CASE("inspector: breaks are counted beside the bytes once there is one")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::InspectorPanel panel(backend);
+    panel.set_selected_port(*loop);
+    QApplication::processEvents();
+    const auto traffic = [&panel]
+    {
+        for (QLabel* label : panel.findChildren<QLabel*>())
+        {
+            if (label->text().startsWith(QStringLiteral("RX ")))
+                return label->text();
+        }
+        return QStringLiteral("<missing>");
+    };
+    REQUIRE(!traffic().contains(QStringLiteral("breaks")));
+    REQUIRE(backend.send_break(*loop, 100).has_value());
+    QApplication::processEvents();
+    REQUIRE(traffic().contains(QStringLiteral("breaks: 0 in, 1 out")));
+}
+
 TEST_CASE("send: the heading follows the selected port")
 {
     vss::gui::FakeStudioBackend backend;

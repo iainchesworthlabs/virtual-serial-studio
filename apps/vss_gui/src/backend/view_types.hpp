@@ -173,6 +173,11 @@ struct port_view
     /// A port the Windows driver made for this studio.  Its COM number can be
     /// changed, and a program that holds it can be made to let go.
     bool driver_port = false;
+    /// The engine can show a break to what is on the port's far side, so Send
+    /// may send one.  A mock fixture speaks one, a real serial port holds its
+    /// line low, and an RFC 2217 listener notifies a client.  False for any
+    /// other port, and then no break is sent.
+    bool can_send_break = false;
     /// The number in the COM name of a driver port, or 0.
     unsigned com_number = 0;
 };

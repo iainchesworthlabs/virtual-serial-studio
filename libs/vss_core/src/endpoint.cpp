@@ -1030,6 +1030,7 @@ endpoint_info endpoint::info() const
     {
         out.peer_format = current->peer_format();
         out.clients = current->client_count();
+        out.can_show_break = current->can_deliver_break();
     }
     return out;
 }

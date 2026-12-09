@@ -21,6 +21,7 @@
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ip/udp.hpp>
 #include <boost/asio/post.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/system/errc.hpp>
 
 #include <algorithm>
@@ -971,6 +972,58 @@ result<void> studio::inject_data(endpoint_id id, bytes_view data)
     if (!target)
         return make_error_code(errc::not_found);
     post_inject(target, *fixture, byte_buffer(data.begin(), data.end()));
+    return {};
+}
+
+result<void> studio::send_break(endpoint_id id,
+                                std::chrono::microseconds length)
+{
+    VSS_PROFILE_ZONE("studio.send_break");
+    using namespace std::chrono_literals;
+    if (length < 1us || length > 10s)
+        return make_error_code(errc::invalid_argument);
+    const auto target = hub_->find_endpoint(id);
+    if (!target)
+        return make_error_code(errc::not_found);
+    if (!target->is_open())
+        return make_error_code(errc::not_open);
+
+    const std::chrono::nanoseconds span = length;
+    // A fixture is a pretend device: the break arrives on it, as bytes do.
+    if (fixture_for(id))
+    {
+        line_break item;
+        item.phase = break_phase::complete;
+        item.start = hub_->now();
+        item.duration = span;
+        item.measured = true;
+        target->receive_break(item);
+        return {};
+    }
+    if (!target->info().can_show_break)
+        return make_error_code(errc::unsupported);
+
+    line_break begin;
+    begin.phase = break_phase::begin;
+    begin.start = hub_->now();
+    begin.measured = true;
+    target->write_break(begin);
+    // The end is queued when the length has passed.  The timer holds the
+    // endpoint, so a port that was removed meanwhile just refuses it.
+    auto timer =
+        std::make_shared<boost::asio::steady_timer>(hub_->executor(), span);
+    timer->async_wait(
+        [timer, target, start = begin.start, span](boost::system::error_code ec)
+        {
+            if (ec)
+                return;
+            line_break end;
+            end.phase = break_phase::end;
+            end.start = start;
+            end.duration = span;
+            end.measured = true;
+            target->write_break(end);
+        });
     return {};
 }
 

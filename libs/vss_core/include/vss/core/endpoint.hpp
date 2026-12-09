@@ -76,6 +76,9 @@ struct endpoint_info
     endpoint_stats stats;
     bool supports_control_lines = false;
     bool open = false;
+    /// The transport can show a break to what is on its far side
+    /// (#transport::can_deliver_break).
+    bool can_show_break = false;
     /// The baud rate and framing the program on the other side has set, where
     /// the transport can tell (see #transport::peer_format).
     std::optional<line_format> peer_format;

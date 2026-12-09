@@ -94,6 +94,13 @@ To send text, type it. To send hexadecimal, tick **Hex** and type the bytes.
 Studio checks the hexadecimal as you type. Leave **Add CRLF** ticked to end the
 line. Press **Send**.
 
+In the advanced view, **Break** sends a serial break from the port. The box beside it
+sets the length in microseconds, from 1 to 10,000,000. A fixture speaks the break as
+if the device sent it. A real serial port holds its line low for that time, with an
+accuracy of about 1 ms. A port that cannot show a break turns **Break** off, and the
+tooltip says why. The Inspector shows the breaks that a port received and sent next
+to its byte counts.
+
 **Repeat** sends every 50 to 5000 ms until you press **Stop repeat**. **Saved
 sends** keeps your favourites. Engine errors appear as a message and in the log.
 At the Simple level, **Type to** on a setup's page does the same for its port.
