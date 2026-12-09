@@ -300,6 +300,7 @@ FakeStudioBackend::create_virtual_port(const QString& name,
     view.path = path_for(kind, view.name, view.id);
     view.description = QStringLiteral("Virtual port %1").arg(view.name);
     view.studio_only = kind == vss::virtual_port_kind::loopback;
+    view.can_send_break = view.studio_only;
     const vss::endpoint_id id = view.id;
     ports_.push_back(std::move(view));
     refresh();
@@ -1008,6 +1009,34 @@ vss::result<void> FakeStudioBackend::set_echo(vss::endpoint_id id, bool on)
 bool FakeStudioBackend::echo(vss::endpoint_id id) const
 {
     return std::find(echoing_.begin(), echoing_.end(), id) != echoing_.end();
+}
+
+vss::result<void> FakeStudioBackend::send_break(vss::endpoint_id id,
+                                                int length_us)
+{
+    if (const auto error = take_error())
+        return *error;
+    port_view* view = find_port(id);
+    if (view == nullptr)
+        return vss::make_error_code(vss::errc::not_found);
+    if (length_us < 1 || length_us > 10'000'000)
+        return vss::make_error_code(vss::errc::invalid_argument);
+    if (!view->can_send_break && view->kind != vss::endpoint_kind::mock)
+        return vss::make_error_code(vss::errc::unsupported);
+    breaks_sent_.emplace_back(id, length_us);
+    view->stats.breaks_tx += 1;
+    view->stats.last_activity = vss::clock_type::now();
+    refresh();
+    return {};
+}
+
+void FakeStudioBackend::set_can_send_break(vss::endpoint_id id, bool can)
+{
+    if (port_view* view = find_port(id); view != nullptr)
+    {
+        view->can_send_break = can;
+        refresh();
+    }
 }
 
 vss::result<void> FakeStudioBackend::inject_fault(vss::endpoint_id id,

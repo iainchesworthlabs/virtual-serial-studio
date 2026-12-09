@@ -728,8 +728,16 @@ before it.
 * **Out of the engine.** A break written to an endpoint is queued with the bytes (`endpoint::write_break`). It is shown
   to the transport in its turn with `transport::async_write_break`. A transport that cannot show one
   (`can_deliver_break()` false, the default) is not asked. The endpoint logs "break not delivered" once for the port and
-  counts it in `dropped`. The loopback transport and the scripted fixture take a break and say nothing. The Windows
-  driver, a real serial port, the RFC 2217 listener and a POSIX pseudo terminal do not deliver one yet.
+  counts it in `dropped`. The loopback transport and the scripted fixture take a break and say nothing. A real serial
+  port holds its line low. A `begin` sets the break, and an `end` clears it. A `complete` item holds it for its
+  length. The length is as accurate as the system timer (about 1 ms on Windows). An RFC 2217 listener tells a client
+  that asked for it (SET-LINESTATE-MASK with bit 0x10). It sends one NOTIFY-LINESTATE when a break ends, after the
+  bytes sent before it. The notice has no length, because RFC 2217 has no field for one. The Windows driver and a
+  POSIX pseudo terminal do not deliver one yet.
+* **From a real device.** The serial library reports a break from a device or an RFC 2217 server as the read fault
+  `break_detected`. The endpoint still counts the fault. It also makes one `complete` break, in order with the bytes it
+  read before. The length is one character time of the port's format, and it is not measured. The library does not
+  report a break from the serial ports of the operating system. For those ports no break is made.
 * **Links.** A delay line holds a break for the link's delay with the bytes. A link counts breaks in
   `link_stats::breaks`, once for each port that receives one. Breaks add nothing to `bytes` or `messages`. A `monitor`
   copies a break by its `direction`, with modem lines on or off.

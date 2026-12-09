@@ -3196,6 +3196,11 @@ Networks: %5</source>
             <source>Resume %1</source>
             <translation>%1 ווידער אָנהייבן</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks: %1 באַקומען, %2 געשיקט</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7079,6 +7084,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>איבערחזרן יעדע %1 ms פֿון %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>לענג פֿון break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>שיקן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>הערה וועגן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>דער פּאָרט קען נישט ווייזן קיין break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>דער פּאָרט איז נישט אָפֿען.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>שיקט אַ break מיט דער לענג לעבן דעם קנעפּל.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>די לענג אויפֿן דראָט איז גענאו ביז אויף אַ מיליּסעקונדע.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>געשיקט אַ break פֿון %1 µs פֿון %2.</translation>
         </message>
     </context>
     <context>
@@ -14370,6 +14425,11 @@ Networks: %5</source>
             <source>%1, %2</source>
             <translation>%1, %2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks: %1 באַקומען, %2 געשיקט</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16217,6 +16277,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>איבערחזרן יעדע %1 ms פֿון %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>לענג פֿון break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>שיקן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>הערה וועגן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>דער פּאָרט קען נישט ווייזן קיין break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>דער פּאָרט איז נישט אָפֿען.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>שיקט אַ break מיט דער לענג לעבן דעם קנעפּל.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>די לענג אויפֿן דראָט איז גענאו ביז אויף אַ מיליּסעקונדע.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>געשיקט אַ break פֿון %1 µs פֿון %2.</translation>
         </message>
     </context>
     <context>

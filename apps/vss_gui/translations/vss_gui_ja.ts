@@ -3194,6 +3194,11 @@ Networks: %5</source>
             <source>Resume %1</source>
             <translation>%1 を再開</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>、BREAK: 受信 %1、送信 %2</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7074,6 +7079,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>%2 から %1 ミリ秒ごとに繰り返し送信しています。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>BREAKの長さ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>BREAK</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>BREAKを送信</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>BREAKに関する注記</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>このポートはBREAKを出せません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>このポートは開いていません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>このボタンの横の長さのBREAKを送信します。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>回線上の長さは約1ミリ秒の精度です。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>%2 から %1 µs のBREAKを送信しました。</translation>
         </message>
     </context>
     <context>
@@ -14361,6 +14416,11 @@ Networks: %5</source>
             <source>%1, %2</source>
             <translation>%1、%2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>、BREAK: 受信 %1、送信 %2</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16206,6 +16266,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>%2 から %1 ミリ秒ごとに繰り返し送信しています。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>BREAKの長さ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>BREAK</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>BREAKを送信</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>BREAKに関する注記</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>このポートはBREAKを出せません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>このポートは開いていません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>このボタンの横の長さのBREAKを送信します。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>回線上の長さは約1ミリ秒の精度です。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>%2 から %1 µs のBREAKを送信しました。</translation>
         </message>
     </context>
     <context>

@@ -151,6 +151,36 @@ void SendPanel::build()
     options->addStretch(1);
     layout->addLayout(options);
 
+    // A break: a button and a length in microseconds. It is advanced-only. The
+    // button is off, with the reason in its tooltip, for a port that cannot
+    // show a break. A real port holds its line for the length with the
+    // accuracy of the system's timer, and the note says so.
+    break_row_ = new QWidget(this);
+    auto* break_layout = new QVBoxLayout(break_row_);
+    break_layout->setContentsMargins(0, 0, 0, 0);
+    break_layout->setSpacing(4);
+    auto* break_line = new QHBoxLayout();
+    break_line->setSpacing(8);
+    break_length_ = new QSpinBox(break_row_);
+    break_length_->setRange(1, 10'000'000);
+    break_length_->setValue(1000);
+    break_length_->setSuffix(tr(" µs"));
+    break_length_->setAccessibleName(tr("Break length"));
+    break_ = new QPushButton(tr("Break"), break_row_);
+    break_->setAccessibleName(tr("Send break"));
+    break_line->addWidget(break_);
+    break_line->addWidget(break_length_);
+    break_line->addStretch(1);
+    break_layout->addLayout(break_line);
+    break_note_ = new QLabel(break_row_);
+    break_note_->setFont(Theme::instance().font(text_style::caption));
+    break_note_->setWordWrap(true);
+    break_note_->setProperty("muted", true);
+    break_note_->setAccessibleName(tr("Break note"));
+    polish(break_note_);
+    break_layout->addWidget(break_note_);
+    layout->addWidget(break_row_);
+
     // A status row for a running repeat, with a button to stop it. It is
     // hidden until a repeat starts (see update_repeat_status).
     repeat_row_ = new QWidget(this);
@@ -191,6 +221,7 @@ void SendPanel::build()
     // Wiring. Anything that changes what would be sent re-validates the hex
     // and recomputes whether Send may be pressed.
     connect(send_, &QPushButton::clicked, this, [this] { send_now(); });
+    connect(break_, &QPushButton::clicked, this, [this] { send_break_now(); });
     connect(input_, &QLineEdit::textChanged, this,
             [this]
             {
@@ -243,6 +274,7 @@ void SendPanel::set_advanced(bool advanced)
 {
     advanced_ = advanced;
     repeat_->setVisible(advanced);
+    break_row_->setVisible(advanced);
     interval_->setVisible(advanced && repeat_->isChecked());
     saved_label_->setVisible(advanced);
     saved_->setVisible(advanced);
@@ -360,6 +392,77 @@ void SendPanel::update_send_enabled()
     const bool has_text = !input_->text().isEmpty();
     send_->setEnabled(has_port && has_text && error_->isHidden());
     send_->setToolTip(has_port ? QString() : tr("Select a port to send to."));
+    update_break();
+}
+
+void SendPanel::update_break()
+{
+    if (break_ == nullptr)
+        return;
+    const vss::endpoint_id id = selected_port();
+    const auto port = id != 0 ? backend_.port(id) : std::nullopt;
+    const bool can = port && port->can_send_break && port->open;
+    break_->setEnabled(can);
+    if (!port)
+        break_->setToolTip(tr("Select a port to send to."));
+    else if (!port->can_send_break)
+        break_->setToolTip(tr("This port cannot show a break."));
+    else if (!port->open)
+        break_->setToolTip(tr("This port is not open."));
+    else
+        break_->setToolTip(
+            tr("Send a break of the length beside this button."));
+    break_->setAccessibleDescription(break_->toolTip());
+    // A real serial port holds its line for the length with the accuracy of
+    // the system's timer.
+    break_note_->setText(
+        can && port->kind == vss::endpoint_kind::physical
+            ? tr("The length on the wire is accurate to about a millisecond.")
+            : QString());
+    break_note_->setVisible(!break_note_->text().isEmpty());
+}
+
+void SendPanel::send_break_now()
+{
+    if (refreshing_ || !break_->isEnabled())
+        return;
+    const vss::endpoint_id id = selected_port();
+    if (id == 0)
+        return;
+    const int length = break_length_->value();
+    const auto sent_result = backend_.send_break(id, length);
+    if (!sent_result)
+    {
+        Q_EMIT error_message(error_text(sent_result.error()));
+        return;
+    }
+    Q_EMIT status_message(
+        tr("Sent a break of %1 µs from %2.").arg(length).arg(port_label(id)));
+}
+
+void SendPanel::set_break_length(int length_us)
+{
+    break_length_->setValue(length_us);
+}
+
+int SendPanel::break_length() const
+{
+    return break_length_->value();
+}
+
+bool SendPanel::break_enabled() const
+{
+    return break_->isEnabled();
+}
+
+QString SendPanel::break_reason() const
+{
+    return break_->isEnabled() ? QString() : break_->toolTip();
+}
+
+QString SendPanel::break_note() const
+{
+    return break_note_->text();
 }
 
 QByteArray SendPanel::payload(bool& ok) const
