@@ -422,12 +422,12 @@ TEST_CASE("plugin api: fixture.break has the limits of its members")
                std::uint64_t{10'000'000});
     // The delay is 0 to 60000000, as for fixture.reply.
     REQUIRE_EQ(
-        *accepted<message_type>(head + R"(,"duration_us":5,"after_us":0})")
-             .after_us,
+        accepted<message_type>(head + R"(,"duration_us":5,"after_us":0})")
+            .after_us.value(),
         std::uint64_t{0});
-    REQUIRE_EQ(*accepted<message_type>(
-                    head + R"(,"duration_us":5,"after_us":60000000})")
-                    .after_us,
+    REQUIRE_EQ(accepted<message_type>(
+                   head + R"(,"duration_us":5,"after_us":60000000})")
+                   .after_us.value(),
                std::uint64_t{60'000'000});
     require_refused<message_type>(
         head + R"(,"duration_us":5,"after_us":60000001})",

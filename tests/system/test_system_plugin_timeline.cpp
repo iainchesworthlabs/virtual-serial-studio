@@ -213,10 +213,10 @@ struct rig
     explicit rig(std::vector<permission> granted = {permission::ports_write})
         : hub(start_hub()), first(add_mock(*hub, std::string(port_name))),
           loop(add_loopback(*hub, std::string(loop_name))),
-          deaf_transport_(std::make_shared<deaf_transport>(hub->executor())),
+          deaf_wire(std::make_shared<deaf_transport>(hub->executor())),
           deaf(*hub->add_endpoint(std::string(deaf_name),
                                   vss::endpoint_kind::virtual_port,
-                                  deaf_transport_)),
+                                  deaf_wire)),
           data(scratch.path() / "data"),
           instances(std::make_shared<plugin_instances>(
               std::vector<extension_point>{
@@ -339,7 +339,7 @@ struct rig
     std::shared_ptr<vss::hub> hub;
     mock_endpoint first;
     std::shared_ptr<vss::endpoint> loop;
-    std::shared_ptr<deaf_transport> deaf_transport_;
+    std::shared_ptr<deaf_transport> deaf_wire;
     std::shared_ptr<vss::endpoint> deaf;
     fs::path data;
     struct created
@@ -735,10 +735,10 @@ TEST_CASE(
             r.pump();
             return r.handler->counts().breaks_not_played >= 1 &&
                    r.handler->counts().finished == 1 &&
-                   r.deaf_transport_->written().size() >= 4;
+                   r.deaf_wire->written().size() >= 4;
         },
         20000ms));
-    REQUIRE_EQ(r.deaf_transport_->written(), std::string("ABCD"));
+    REQUIRE_EQ(r.deaf_wire->written(), std::string("ABCD"));
     REQUIRE_EQ(r.handler->counts().breaks, std::uint64_t{1});
     REQUIRE_EQ(r.handler->counts().breaks_not_played, std::uint64_t{1});
 }
