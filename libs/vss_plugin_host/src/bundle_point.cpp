@@ -14,7 +14,9 @@
 #include <vss/plugin/protocol.hpp>
 
 #include <boost/asio/post.hpp>
+#include <boost/asio/steady_timer.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -37,7 +39,6 @@ using namespace std::chrono_literals;
 
 /// The number a request is encoded with; the runner gives it its own.
 constexpr std::uint64_t placeholder_id = 1;
-constexpr auto prepare_timeout = 30'000ms;
 /// How many sections one plugin may be asked for at the same time.
 constexpr std::size_t most_pending = 8;
 
@@ -100,8 +101,8 @@ class bundle_point_impl final : public bundle_point
 public:
     bundle_point_impl(extension_context context,
                       boost::asio::any_io_executor slow,
-                      std::vector<std::string> reserved_ids)
-        : context_(std::move(context)), slow_(std::move(slow)),
+                      std::vector<std::string> reserved_ids, bundle_waits waits)
+        : context_(std::move(context)), slow_(std::move(slow)), waits_(waits),
           alive_(std::make_shared<bool>(true))
     {
         rules_.plugin_id = context_.plugin_id;
@@ -114,11 +115,38 @@ public:
         complete_all("the plugin's host is closing");
     }
 
-    bool take(const api_message&) override { return false; }
+    bool take(const api_message& message) override
+    {
+        if (message.op != bundle_progress_message::op())
+            return false;
+        progressed(message);
+        return true;
+    }
 
     void plugin_gone() override { complete_all("the plugin has stopped"); }
 
-    void prepare(bundle_ask ask, bundle_done done) override
+    bool cancel(std::string_view section) override
+    {
+        std::vector<std::uint64_t> found;
+        for (const auto& [token, wait] : pending_)
+        {
+            if (wait.section == section)
+                found.push_back(token);
+        }
+        if (found.empty())
+            return false;
+        tell_to_stop(section);
+        for (const std::uint64_t token : found)
+        {
+            bundle_outcome out = refused("the section was cancelled");
+            out.cancelled = true;
+            complete(token, std::move(out));
+        }
+        return true;
+    }
+
+    void prepare(bundle_ask ask, bundle_done done,
+                 bundle_progress progress) override
     {
         if (!context_.may(permission::bundle_section))
         {
@@ -151,24 +179,103 @@ public:
             return;
         }
         const std::uint64_t token = ++tokens_;
-        pending_.emplace(token, std::move(done));
+        waiting wait;
+        wait.done = std::move(done);
+        wait.progress = std::move(progress);
+        wait.section = ask.section;
+        wait.started = clock_type::now();
+        wait.timer =
+            std::make_shared<boost::asio::steady_timer>(context_.executor);
+        pending_.emplace(token, std::move(wait));
+        arm(token);
+        // The runner times the request out after the longest it may take;
+        // what the host waits for is `arm`'s own.
         context_.link.request(
             std::move(*encoded),
-            [alive = alive_, this, token, ask = std::move(ask)](
-                error_code failure, const api_message& reply)
+            [alive = alive_, this, token,
+             ask = std::move(ask)](error_code failure, const api_message& reply)
             {
                 if (*alive)
                     answered(token, ask, failure, reply);
             },
-            prepare_timeout);
+            waits_.total + 5s);
     }
 
 private:
+    using clock_type = std::chrono::steady_clock;
+
+    /// A request that has been sent and not completed.
+    struct waiting
+    {
+        bundle_done done;
+        bundle_progress progress;
+        std::string section;
+        clock_type::time_point started{};
+        std::shared_ptr<boost::asio::steady_timer> timer;
+    };
+
+    /// Waits for the quiet time, or what is left of the total, whichever is
+    /// less, from now.
+    void arm(std::uint64_t token)
+    {
+        const auto found = pending_.find(token);
+        if (found == pending_.end())
+            return;
+        const auto left = waits_.total -
+                          std::chrono::duration_cast<std::chrono::milliseconds>(
+                              clock_type::now() - found->second.started);
+        const auto wait = std::max(std::chrono::milliseconds{0},
+                                   std::min(waits_.quiet, left));
+        found->second.timer->expires_after(wait);
+        found->second.timer->async_wait(
+            [alive = alive_, this, token](const boost::system::error_code& why)
+            {
+                if (why || !*alive)
+                    return;
+                gave_up(token);
+            });
+    }
+
+    void gave_up(std::uint64_t token)
+    {
+        const auto found = pending_.find(token);
+        if (found == pending_.end())
+            return;
+        tell_to_stop(found->second.section);
+        complete(token, refused("the plugin did not answer in time"));
+    }
+
+    void tell_to_stop(std::string_view section)
+    {
+        bundle_cancel_message message;
+        message.section = std::string(section);
+        if (auto encoded = encode_as(message, 0);
+            encoded && context_.link.notify)
+            context_.link.notify(std::move(*encoded));
+    }
+
+    void progressed(const api_message& message)
+    {
+        const auto said = decode_as<bundle_progress_message>(message);
+        if (!said)
+            return;
+        // One sign of life is for every request for that section.
+        for (auto& [token, wait] : pending_)
+        {
+            if (wait.section != said->section)
+                continue;
+            if (wait.progress)
+                wait.progress(said->done, said->total);
+            arm(token);
+        }
+    }
+
     void answered(std::uint64_t token, const bundle_ask& ask,
                   error_code failure, const api_message& reply)
     {
         if (!pending_.contains(token))
             return;
+        // A "timeout" of the runner means the longest wait has passed.
         if (failure)
         {
             complete(token, refused("the plugin did not prepare the section"));
@@ -204,7 +311,8 @@ private:
         const auto found = pending_.find(token);
         if (found == pending_.end())
             return;
-        bundle_done done = std::move(found->second);
+        bundle_done done = std::move(found->second.done);
+        found->second.timer->cancel();
         pending_.erase(found);
         done(std::move(outcome));
     }
@@ -213,17 +321,21 @@ private:
     {
         auto waiting = std::move(pending_);
         pending_.clear();
-        for (auto& [token, done] : waiting)
-            done(refused(why));
+        for (auto& [token, wait] : waiting)
+        {
+            wait.timer->cancel();
+            wait.done(refused(why));
+        }
     }
 
     extension_context context_;
     boost::asio::any_io_executor slow_;
     section_rules rules_;
+    bundle_waits waits_;
     /// False once this object has gone.  Read and written on the service's
     /// strand only.
     std::shared_ptr<bool> alive_;
-    std::map<std::uint64_t, bundle_done> pending_;
+    std::map<std::uint64_t, waiting> pending_;
     std::uint64_t tokens_ = 0;
 };
 
@@ -232,10 +344,10 @@ private:
 std::unique_ptr<bundle_point>
 make_bundle_point(const extension_context& context,
                   boost::asio::any_io_executor slow,
-                  std::vector<std::string> reserved_ids)
+                  std::vector<std::string> reserved_ids, bundle_waits waits)
 {
     return std::make_unique<bundle_point_impl>(context, std::move(slow),
-                                               std::move(reserved_ids));
+                                               std::move(reserved_ids), waits);
 }
 
 } // namespace vss::plugin::host

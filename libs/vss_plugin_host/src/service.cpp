@@ -769,6 +769,17 @@ plugin_service::create(const boost::asio::any_io_executor& executor,
                        const boost::asio::any_io_executor& slow,
                        service_options options)
 {
+    // One base for the run: the same for every plugin and every start.
+    if (!options.plan.clock_epoch_ns.has_value())
+    {
+        // Only the low 53 bits, so that any JSON reader has it exactly.
+        options.plan.clock_epoch_ns =
+            static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count()) &
+            std::uint64_t{(std::uint64_t{1} << 53) - 1};
+    }
     return std::shared_ptr<plugin_service>(new plugin_service(
         std::make_shared<impl>(executor, slow, std::move(options))));
 }

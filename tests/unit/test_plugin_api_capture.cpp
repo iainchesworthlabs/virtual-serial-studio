@@ -1345,3 +1345,64 @@ TEST_CASE("plugin api: capture.result names the recording")
     body.recording = "a/../b";
     require_not_written(body, 3);
 }
+
+// -- bundle.progress and bundle.cancel
+
+TEST_CASE("plugin api: bundle.progress says how far the plugin is")
+{
+    bundle_progress_message body;
+    body.section = "traffic";
+    body.done = 3;
+    body.total = 10;
+    const auto read = round_trip(body);
+    REQUIRE_EQ(read.done, std::uint64_t{3});
+    REQUIRE_EQ(read.total, std::uint64_t{10});
+    const auto written = encode_as(body, 0);
+    REQUIRE(written.has_value());
+    REQUIRE_EQ(std::get<other_message>(written.value().body).header,
+               std::string(R"({"op":"bundle.progress","section":"traffic",)"
+                           R"("done":3,"total":10})"));
+    REQUIRE(bundle_progress_message::from() == api_side::plugin);
+    REQUIRE(bundle_progress_message::role() == api_role::notification);
+
+    using message_type = bundle_progress_message;
+    (void)accepted<message_type>(
+        R"({"op":"bundle.progress","section":"t","done":0,"total":1})");
+    require_refused<message_type>(
+        R"({"op":"bundle.progress","section":"t","done":2,"total":1})",
+        "done: is more than total");
+    require_refused<message_type>(
+        R"({"op":"bundle.progress","section":"t","done":0,"total":0})",
+        "bundle.progress.total");
+    require_refused<message_type>(
+        R"({"op":"bundle.progress","section":"t","done":0})",
+        "bundle.progress.total: is required");
+    require_refused<message_type>(
+        R"({"op":"bundle.progress","done":0,"total":1})",
+        "bundle.progress.section: is required");
+    require_refused<message_type>(
+        R"({"op":"bundle.progress","id":1,"section":"t","done":0,"total":1})",
+        "has neither an id nor a re");
+    body.done = 11;
+    require_not_written(body, 0);
+    body.done = 1;
+    require_not_written(body, 4);
+}
+
+TEST_CASE("plugin api: bundle.cancel names the section")
+{
+    bundle_cancel_message body;
+    body.section = "com.example.diag.log";
+    const auto read = round_trip(body);
+    REQUIRE_EQ(read.section, std::string("com.example.diag.log"));
+    REQUIRE(bundle_cancel_message::from() == api_side::host);
+    REQUIRE(bundle_cancel_message::role() == api_role::notification);
+
+    using message_type = bundle_cancel_message;
+    require_refused<message_type>(R"({"op":"bundle.cancel"})",
+                                  "bundle.cancel.section: is required");
+    require_refused<message_type>(R"({"op":"bundle.cancel","section":"A b"})",
+                                  "bundle.cancel.section");
+    body.section.clear();
+    require_not_written(body, 0);
+}

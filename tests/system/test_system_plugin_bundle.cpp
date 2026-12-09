@@ -38,6 +38,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -123,7 +124,8 @@ api_message error_reply()
 struct rig
 {
     explicit rig(std::vector<permission> granted = {permission::bundle_section},
-                 std::vector<std::string> reserved = {"traffic"})
+                 std::vector<std::string> reserved = {"traffic"},
+                 vss::plugin::host::bundle_waits waits = {})
         : data(scratch.path() / "data")
     {
         std::error_code made;
@@ -140,8 +142,10 @@ struct rig
                    vss::plugin::host::plugin_link::answer_handler reply,
                    std::chrono::milliseconds)
         { requests.push_back({std::move(message), std::move(reply)}); };
+        context.link.notify = [this](api_message message)
+        { notices.push_back(std::move(message)); };
         handler = make_bundle_point(context, pool.get_executor(),
-                                    std::move(reserved));
+                                    std::move(reserved), waits);
     }
 
     rig(const rig&) = delete;
@@ -154,9 +158,40 @@ struct rig
         request.section = std::move(section);
         request.title = std::move(title);
         request.sensitive = true;
-        handler->prepare(std::move(request),
-                         [this](bundle_outcome outcome)
-                         { outcomes.push_back(std::move(outcome)); });
+        handler->prepare(
+            std::move(request),
+            [this](bundle_outcome outcome)
+            { outcomes.push_back(std::move(outcome)); },
+            [this](std::uint64_t done, std::uint64_t total)
+            { progress.emplace_back(done, total); });
+    }
+
+    /// A `bundle.progress` of the plugin, offered to the handler.  True
+    /// when the handler took it.
+    bool says_progress(std::string section, std::uint64_t done,
+                       std::uint64_t total)
+    {
+        vss::plugin::bundle_progress_message body;
+        body.section = std::move(section);
+        body.done = done;
+        body.total = total;
+        auto encoded = encode_as(body, 0);
+        REQUIRE(encoded.has_value());
+        return handler->take(encoded.value());
+    }
+
+    /// The sections that the handler told the plugin to stop.
+    std::vector<std::string> cancelled_sections() const
+    {
+        std::vector<std::string> out;
+        for (const api_message& notice : notices)
+        {
+            const auto read =
+                decode_as<vss::plugin::bundle_cancel_message>(notice);
+            if (read)
+                out.push_back(read->section);
+        }
+        return out;
     }
 
     void answer(std::size_t index, const api_message& reply)
@@ -184,6 +219,8 @@ struct rig
     boost::asio::thread_pool pool{2};
     std::vector<asked> requests{};
     std::vector<bundle_outcome> outcomes{};
+    std::vector<api_message> notices{};
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> progress{};
     std::unique_ptr<bundle_point> handler{};
 };
 
@@ -432,4 +469,104 @@ TEST_CASE("plugin bundle: too many sections at once are refused")
     REQUIRE_EQ(fixture.requests.size(), std::size_t{8});
     REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
     REQUIRE(!fixture.outcomes[0].prepared.has_value());
+}
+
+TEST_CASE("plugin bundle: progress is passed on, for the section it names")
+{
+    rig fixture;
+    fixture.ask(std::string(section_id));
+    REQUIRE(fixture.says_progress(std::string(section_id), 3, 10));
+    REQUIRE(fixture.says_progress("other.section", 9, 9));
+    REQUIRE(fixture.says_progress(std::string(section_id), 10, 10));
+    const std::vector<std::pair<std::uint64_t, std::uint64_t>> expected{
+        {3, 10}, {10, 10}};
+    REQUIRE(fixture.progress == expected);
+    REQUIRE(fixture.outcomes.empty());
+
+    // A progress message that is not written as it must be is not taken as
+    // news, and does no harm.
+    api_message odd;
+    odd.op = "bundle.progress";
+    odd.body = vss::plugin::other_message{
+        R"({"op":"bundle.progress","section":"x","done":5,"total":2})"};
+    REQUIRE(fixture.handler->take(odd));
+    REQUIRE_EQ(fixture.progress.size(), std::size_t{2});
+}
+
+TEST_CASE("plugin bundle: a plugin that goes quiet is given up on and told")
+{
+    rig fixture({permission::bundle_section}, {"traffic"},
+                {.quiet = 100ms, .total = 5000ms});
+    fixture.ask(std::string(section_id));
+    REQUIRE(fixture.until(1));
+    REQUIRE(!fixture.outcomes[0].prepared);
+    REQUIRE(!fixture.outcomes[0].cancelled);
+    REQUIRE(!fixture.outcomes[0].reason.empty());
+    const std::vector<std::string> told{std::string(section_id)};
+    REQUIRE(fixture.cancelled_sections() == told);
+    // The late answer is dropped.
+    fixture.answer(0, result_reply({}));
+    fixture.io.poll();
+    REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
+}
+
+TEST_CASE("plugin bundle: progress starts the wait again, up to the total")
+{
+    {
+        rig fixture({permission::bundle_section}, {"traffic"},
+                    {.quiet = 250ms, .total = 20000ms});
+        fixture.ask(std::string(section_id));
+        // Six signs of life 100 ms apart outlast the 250 ms of quiet.
+        for (int i = 0; i < 6; ++i)
+        {
+            const auto until = std::chrono::steady_clock::now() + 100ms;
+            while (std::chrono::steady_clock::now() < until)
+            {
+                fixture.io.poll();
+                fixture.io.restart();
+                std::this_thread::sleep_for(5ms);
+            }
+            REQUIRE(fixture.says_progress(std::string(section_id), 1, 10));
+        }
+        REQUIRE(fixture.outcomes.empty());
+        fixture.answer(0, result_reply({}));
+        REQUIRE(fixture.until(1));
+        REQUIRE(fixture.outcomes[0].prepared.has_value());
+    }
+    {
+        // The same signs of life cannot keep a request for longer than the
+        // total.
+        rig fixture({permission::bundle_section}, {"traffic"},
+                    {.quiet = 250ms, .total = 400ms});
+        fixture.ask(std::string(section_id));
+        const auto stop = std::chrono::steady_clock::now() + 5000ms;
+        while (fixture.outcomes.empty() &&
+               std::chrono::steady_clock::now() < stop)
+        {
+            fixture.io.poll();
+            fixture.io.restart();
+            std::this_thread::sleep_for(20ms);
+            (void)fixture.says_progress(std::string(section_id), 1, 10);
+        }
+        REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
+        REQUIRE(!fixture.outcomes[0].prepared);
+    }
+}
+
+TEST_CASE("plugin bundle: cancel ends the request at once and tells the plugin")
+{
+    rig fixture;
+    fixture.ask(std::string(section_id));
+    REQUIRE(!fixture.handler->cancel("other.section"));
+    REQUIRE(fixture.handler->cancel(std::string(section_id)));
+    REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
+    REQUIRE(fixture.outcomes[0].cancelled);
+    REQUIRE(!fixture.outcomes[0].prepared);
+    const std::vector<std::string> told{std::string(section_id)};
+    REQUIRE(fixture.cancelled_sections() == told);
+    REQUIRE(!fixture.handler->cancel(std::string(section_id)));
+    // The plugin answers anyway, and nobody is told twice.
+    fixture.answer(0, result_reply({}));
+    fixture.io.poll();
+    REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
 }

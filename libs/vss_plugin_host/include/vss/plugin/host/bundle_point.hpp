@@ -15,7 +15,12 @@
 // - refuses at once when the plugin was not granted `bundle.section`, or the
 //   section's id or title are not as `check_sections` wants;
 // - sends `bundle.prepare` and waits for `bundle.result` for at most 30
-//   seconds;
+//   seconds from the last sign of life.  A `bundle.progress` of the plugin is
+//   one, and starts the 30 seconds again, up to ten minutes in all.  A plugin
+//   that goes quiet is given up on and told `bundle.cancel`;
+// - tells the dialog how far the plugin is (`bundle_progress`), and cancels on
+//   its asking (`cancel`): the plugin is sent `bundle.cancel`, the request
+//   ends with `cancelled` set, and a late answer is dropped;
 // - reads the files the plugin lists, from `bundles/<section id>/` in the
 //   plugin's data directory, on the executor it was given for slow work and
 //   never on the service's strand: it takes each file's size and SHA-512 from
@@ -30,9 +35,6 @@
 // when the handler goes too, so that nothing waits for it for ever.  What the
 // plugin wrote stays where it is.
 //
-// The progress and the cancelling of `bundle.prepare` are not built (the API
-// reference lists them).
-//
 
 #pragma once
 
@@ -41,10 +43,13 @@
 
 #include <boost/asio/any_io_executor.hpp>
 
+#include <chrono>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vss::plugin::host
@@ -77,24 +82,53 @@ struct bundle_outcome
 {
     std::optional<bundle_prepared> prepared;
     std::string reason;
+    /// The user cancelled it (`cancel`).  `reason` says so, as plain text.
+    bool cancelled = false;
     /// The check that failed, when a check did.
     std::optional<bundle_failure> failure;
 };
 
 using bundle_done = std::function<void(bundle_outcome)>;
 
+/// The plugin said how far it is: `done` of `total`, from 0 to `total`.
+/// Called on the service's strand, for as long as the request waits.
+using bundle_progress =
+    std::function<void(std::uint64_t done, std::uint64_t total)>;
+
+/// How long the host waits for a section.
+struct bundle_waits
+{
+    /// From the request, and from each `bundle.progress`.
+    std::chrono::milliseconds quiet{30'000};
+    /// The most that one request may take, with all its progress.
+    std::chrono::milliseconds total{600'000};
+};
+
 class bundle_point : public extension_handler
 {
 public:
     /// Asks the plugin for a section.  Called on the service's strand.
-    virtual void prepare(bundle_ask ask, bundle_done done) = 0;
+    /// `progress`, when it is set, is called for each `bundle.progress` of
+    /// the plugin for this section.  `done` is called exactly once.
+    virtual void prepare(bundle_ask ask, bundle_done done,
+                         bundle_progress progress) = 0;
+
+    /// Asks the plugin for a section, with no wish to know how far it is.
+    void prepare(bundle_ask ask, bundle_done done)
+    {
+        prepare(std::move(ask), std::move(done), bundle_progress{});
+    }
+
+    /// Cancels the requests for `section`: the plugin is sent
+    /// `bundle.cancel`, and each request is completed at once with
+    /// `cancelled` set.  True when there was one.
+    virtual bool cancel(std::string_view section) = 0;
 };
 
 /// The extension point for one plugin.  `slow` is where the files are read.
 /// `reserved_ids` are the ids besides its own that the plugin may use.
-std::unique_ptr<bundle_point>
-make_bundle_point(const extension_context& context,
-                  boost::asio::any_io_executor slow,
-                  std::vector<std::string> reserved_ids = {});
+std::unique_ptr<bundle_point> make_bundle_point(
+    const extension_context& context, boost::asio::any_io_executor slow,
+    std::vector<std::string> reserved_ids = {}, bundle_waits waits = {});
 
 } // namespace vss::plugin::host

@@ -76,6 +76,9 @@ inline constexpr std::size_t max_recording_path = max_path_length;
 
 /// The most files in one bundle section (section 19.5).
 inline constexpr std::size_t max_bundle_files = 16;
+/// The longest a `bundle.prepare` may take in all, with progress: ten
+/// minutes.  Without progress the plugin has 30 seconds.
+inline constexpr std::uint64_t max_bundle_prepare_s = 600;
 /// The longest name of a file of a bundle section, in bytes.  A choice.
 inline constexpr std::size_t max_bundle_file_name = 128;
 /// The most bytes of all the files of one bundle section: 256 MiB
@@ -221,7 +224,8 @@ struct timeline_load_message
 };
 
 /// Asks the plugin to write the files of one section of a support bundle.  The
-/// plugin answers `bundle.result`, or an error, within 30 seconds.
+/// plugin answers `bundle.result`, or an error, within 30 seconds of the request or of its
+/// last `bundle.progress`, and within `max_bundle_prepare_s` in all.
 struct bundle_prepare_message
 {
     static constexpr std::string_view op() noexcept { return "bundle.prepare"; }
@@ -268,6 +272,63 @@ struct bundle_result_message
                            const bundle_result_message&) = default;
 };
 
+/// How far the plugin is with a `bundle.prepare`.  The host starts its wait
+/// again at each one, up to `max_bundle_prepare_s` seconds in all.
+struct bundle_progress_message
+{
+    static constexpr std::string_view op() noexcept
+    {
+        return "bundle.progress";
+    }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept
+    {
+        return api_role::notification;
+    }
+
+    /// The section that the plugin was asked for, as in `bundle.prepare`.
+    std::string section;
+    /// What is done of what must be done, in units of the plugin's own
+    /// choice (files, records, bytes): `done` is 0 to `total`, and `total`
+    /// is 1 to `max_api_number`.  The host shows `done` over `total`.
+    std::uint64_t done = 0;
+    std::uint64_t total = 1;
+
+    friend bool operator==(const bundle_progress_message&,
+                           const bundle_progress_message&) = default;
+};
+
+/// The user cancelled a section, or the host gave up on it.  The plugin
+/// stops, removes what it began, and answers the `bundle.prepare` with
+/// any answer, which the host drops.
+struct bundle_cancel_message
+{
+    static constexpr std::string_view op() noexcept { return "bundle.cancel"; }
+    static constexpr api_side from() noexcept { return api_side::host; }
+    static constexpr api_role role() noexcept
+    {
+        return api_role::notification;
+    }
+
+    std::string section;
+
+    friend bool operator==(const bundle_cancel_message&,
+                           const bundle_cancel_message&) = default;
+};
+
+template <>
+result<bundle_progress_message>
+decode_as<bundle_progress_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<bundle_progress_message>(const bundle_progress_message&,
+                                   std::uint64_t);
+template <>
+result<bundle_cancel_message>
+decode_as<bundle_cancel_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<bundle_cancel_message>(const bundle_cancel_message&, std::uint64_t);
 template <>
 result<capture_start_message>
 decode_as<capture_start_message>(const api_message&, std::string*);

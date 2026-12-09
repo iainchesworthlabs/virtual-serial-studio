@@ -63,6 +63,7 @@ constexpr std::array ops{
     entry<capture_stop_message>(),      entry<capture_status_message>(),
     entry<capture_result_message>(),    entry<timeline_load_message>(),
     entry<bundle_prepare_message>(),    entry<bundle_result_message>(),
+    entry<bundle_progress_message>(),   entry<bundle_cancel_message>(),
     entry<decoder_create_message>(),    entry<decoder_data_message>(),
     entry<decoder_ack_message>(),       entry<decoder_frame_message>(),
     entry<trigger_publish_message>(),   entry<decoder_stop_message>(),
