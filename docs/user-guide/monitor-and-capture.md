@@ -62,8 +62,8 @@ that the engine read when the bytes moved. That is a single clock for every port
 including a port whose other end is on another computer. The engine never uses
 the clock of the remote machine.
 
-Each record has an offset in milliseconds from the start of the capture, the
-port, a direction and the bytes of one transfer. The direction is from the
+Each record has an offset from the start of the capture, the port, a direction
+and the bytes of one transfer. The direction is from the
 port's point of view:
 
 - **R** is bytes that the port *received*, from whatever is attached to it: the
@@ -78,13 +78,32 @@ first, because the export writes the rows that pass the filters.
 
 | Format | What it holds |
 |---|---|
-| `.cap` | Text: `[         142] R 0x10\|0x02\|0x50`, one line per transfer. The offset is right aligned in ten columns, the bytes are lower-case hexadecimal, and lines that start with `#` are comments. The file has no port names, so capture one port per file. |
-| `.csv` | A header row, then `time_utc,offset_ms,port,direction,bytes,hex` for each transfer. These are the absolute time, the offset, the port name, `R` or `W`, the length, and the bytes as `10 02 50`. |
-| `.jsonl` | One JSON object per line. The first has `started_utc`, the wall clock at offset zero. Each later one has `offset_ms`, `time_utc`, `port`, `direction`, `bytes` and `hex`. |
+| `.cap` | Text: `[         142] R 0x10\|0x02\|0x50`, one line per transfer. The offset is right aligned in ten columns, the bytes are lower-case hexadecimal, and lines that start with `#` are comments. The file has no port names, so capture one port per file. A break is a comment line (see below). |
+| `.csv` | A header row, then `time_utc,offset_ms,port,direction,bytes,hex,offset_ns,duration_ns` for each transfer. These are the absolute time, the offset, the port name, `R` or `W`, the length, the bytes as `10 02 50` and the offset in nanoseconds. The last column is the length of a break in nanoseconds. |
+| `.jsonl` | One JSON object per line. The first has `started_utc`, the wall clock at offset zero, and `version`, which is 2. Each later one has `offset_ms`, `offset_ns`, `time_utc`, `port`, `direction`, `bytes` and `hex`. |
 
-Offsets are whole milliseconds, so two transfers in the same millisecond have
-the same offset. The order of the lines is the order in which the engine
-delivered them.
+The offset in `.cap` is whole milliseconds, so two transfers in the same
+millisecond have the same offset. `.csv` and `.jsonl` also have the offset in
+nanoseconds. The order of the lines is the order in which the engine delivered
+them.
+
+**A break is a record of its own**, in the same file as the bytes around it. A
+serial break has no bytes. It has a time and a length. The record is written
+when the break ends, and its offset is the time the break began.
+
+| Format | The record of a break |
+|---|---|
+| `.cap` | A comment line: `# break 12.345678901 R 88000 ns`. The numbers are the offset in seconds, the direction and the length. `at-least` after `ns` means that the length was not measured. `open` means that the break was still on when the capture stopped. Other programs that read `.cap` skip the line. |
+| `.csv` | A row with direction `B`, no bytes, and `offset_ns` and `duration_ns` filled in. |
+| `.jsonl` | `{"type":"break","offset_ms":...,"offset_ns":...,"port":...,"direction":"R","phase":"complete","duration_ns":...,"measured":true}`. The line has no `hex`. `"open":true` is added for a break that was still on at the end. A reader for version 1 skips the line and counts it. |
+
+`R` is a break that the port received, from a device or a remote client. `W` is
+a break that was sent out through the port. A device that reports a break does
+not report its length. Studio then writes one character time at the rate of the
+port, and `measured` is false. Read that length as "at least".
+
+A break that started before the capture is not written. A break that is still on
+when the capture stops is written with the length it had at that time.
 
 **Send** writes bytes into an open port. The line above it says "Sending from"
 the selected port. The list beside **Send** can change the port. **Pin** keeps

@@ -34,6 +34,9 @@
 namespace vss::plugin
 {
 
+/// The engine capability that a decoder needs to get `break` items (API 1.2).
+inline constexpr std::string_view events_break_capability = "events_break";
+
 /// The most places one decoder reads.
 inline constexpr std::size_t max_decoder_places = 64;
 /// The fastest line rate of a place, in bits per second.
@@ -222,6 +225,37 @@ struct decoder_time_item
                            const decoder_time_item&) = default;
 };
 
+/// A serial break at a place, in order with the `data` items around it.  One
+/// item is one break: Studio sends it when the break has ended, so a decoder
+/// does not pair a begin with an end.  Only a decoder whose manifest needs the
+/// capability `events_break` gets it (API 1.2); the others get a `line_error`
+/// of kind `break` at the start time.
+struct decoder_break_item
+{
+    std::string place;
+    /// `rx` for a break that the place received (a device, a client), `tx` for
+    /// one that was sent out through it.
+    decoder_direction direction = decoder_direction::rx;
+    /// The count of bytes at this place and direction before the break, so the
+    /// decoder puts it in the byte stream.
+    std::uint64_t offset = 0;
+    /// When the break began.
+    std::uint64_t t_ns = 0;
+    /// When it ended, not before `t_ns`.  Not given for a break that has not
+    /// ended; Studio sends a break when it has ended, so it always has it.
+    std::optional<std::uint64_t> end_ns;
+    /// How long it lasted.  When `measured` is false this is one character
+    /// time of the place's format, and the break is at least that long.
+    std::uint64_t duration_ns = 0;
+    /// False when `duration_ns` is not a measurement.  A decoder must not
+    /// check a length (88 microseconds for DMX512, 13 bit times for LIN)
+    /// against a length that was not measured.
+    bool measured = false;
+
+    friend bool operator==(const decoder_break_item&,
+                           const decoder_break_item&) = default;
+};
+
 /// The decoder was too slow, and this much was not sent.
 struct decoder_lost_item
 {
@@ -241,7 +275,7 @@ struct decoder_lost_item
 using decoder_item =
     std::variant<decoder_data_item, decoder_line_item, decoder_line_error_item,
                  decoder_bus_fault_item, decoder_rule_item, decoder_time_item,
-                 decoder_lost_item>;
+                 decoder_lost_item, decoder_break_item>;
 
 /// Creates a decoder on its places.  The plugin answers "ok".
 struct decoder_create_message

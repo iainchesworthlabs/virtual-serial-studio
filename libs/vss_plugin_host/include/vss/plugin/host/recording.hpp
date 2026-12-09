@@ -18,6 +18,10 @@
 //            `changed`, which of them changed
 //   fault    `fault`, text of 1 to 64 bytes
 //   dropped  `bytes`, how many bytes of traffic were lost at this point
+//   break    `direction` ("R" or "W"), `duration_ns` (how long the break
+//            lasted) and `measured` (false when the length is the character
+//            time of a device that does not report one).  `t_ns` is when
+//            the break began.  Only in `recording_format` 2
 //
 // The writer keeps each place file open, hashes what it writes, and writes
 // the index last, so a folder without an index is never taken for a whole
@@ -91,8 +95,13 @@ std::string_view to_string(recording_errc value) noexcept;
 /// The index file's name.
 inline constexpr std::string_view recording_index_name = "recording.json";
 
-/// The highest `recording_format` this code reads and the one it writes.
-inline constexpr std::uint64_t recording_format_number = 1;
+/// The highest `recording_format` this code reads.  The writer writes
+/// `recording_format_plain` for a recording that has no `break` line, so an
+/// older reader can read it, and this number when it has one.
+inline constexpr std::uint64_t recording_format_number = 2;
+
+/// The `recording_format` of a recording that has no `break` line.
+inline constexpr std::uint64_t recording_format_plain = 1;
 
 /// The highest time, count or seed the format holds: 2^53 - 1, the largest
 /// whole number every JSON reader keeps exactly.
@@ -270,6 +279,14 @@ public:
     result<add_outcome> add_fault(std::size_t place, std::uint64_t t_ns,
                                   std::string_view fault);
 
+    /// `add_break`: a serial break that began at `t_ns` and lasted
+    /// `duration_ns`, at most `recording_max_number`.  `direction` is as for
+    /// `add_data`.  `measured` is false when the length is not a measurement.
+    /// The recording then has `recording_format` 2.
+    result<add_outcome> add_break(std::size_t place, std::uint64_t t_ns,
+                                  data_direction direction,
+                                  std::uint64_t duration_ns, bool measured);
+
     /// `add_dropped`: `bytes`, one or more, is how much traffic was lost at
     /// this point.
     result<add_outcome> add_dropped(std::size_t place, std::uint64_t t_ns,
@@ -337,7 +354,9 @@ enum class recording_event_kind
     data,
     line,
     fault,
-    dropped
+    dropped,
+    /// Only in a recording of format 2.
+    line_break
 };
 
 /// One line of a place file.  Which members count depends on `kind`.
@@ -356,6 +375,10 @@ struct recording_event
     std::string fault;
     /// `dropped`.
     std::uint64_t lost = 0;
+    /// `line_break`: `direction` says which way, `t_ns` is when the break
+    /// began.
+    std::uint64_t duration_ns = 0;
+    bool measured = true;
 };
 
 /// Walks the lines of one place file, one at a time, in memory of a line's

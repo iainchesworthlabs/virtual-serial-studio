@@ -179,6 +179,30 @@ bool write_fault(json::object& header, const fixture_fault_message& body)
     return true;
 }
 
+// -- fixture.break
+// -------------------------------------------------------------
+
+void read_break(reading& state, const json::object& object,
+                fixture_break_message& out)
+{
+    constexpr auto where = fixture_break_message::op();
+    out.instance = instance_of(state, object, where);
+    out.duration_us = number_of(state, object, where, "duration_us", 1,
+                                max_fixture_break_us, true)
+                          .value_or(0);
+    out.after_us =
+        number_of(state, object, where, "after_us", 0, max_api_delay_us, false);
+}
+
+bool write_break(json::object& header, const fixture_break_message& body)
+{
+    header.emplace("instance", body.instance);
+    header.emplace("duration_us", body.duration_us);
+    if (body.after_us.has_value())
+        header.emplace("after_us", *body.after_us);
+    return true;
+}
+
 // -- rules.set
 // -----------------------------------------------------------------
 
@@ -450,6 +474,23 @@ encode_as<fixture_fault_message>(const fixture_fault_message& body,
                                  std::uint64_t number)
 {
     return detail::encode_with(body, number, write_fault);
+}
+
+template <>
+result<fixture_break_message>
+decode_as<fixture_break_message>(const api_message& message,
+                                 std::string* explain)
+{
+    return detail::decode_with<fixture_break_message>(message, explain,
+                                                      read_break);
+}
+
+template <>
+result<api_message>
+encode_as<fixture_break_message>(const fixture_break_message& body,
+                                 std::uint64_t number)
+{
+    return detail::encode_with(body, number, write_break);
 }
 
 template <>
