@@ -319,9 +319,9 @@ private:
 
     void complete_all(const std::string& why)
     {
-        auto waiting = std::move(pending_);
+        auto ending = std::move(pending_);
         pending_.clear();
-        for (auto& [token, wait] : waiting)
+        for (auto& [token, wait] : ending)
         {
             wait.timer->cancel();
             wait.done(refused(why));
