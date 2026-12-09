@@ -445,6 +445,20 @@ void format_fault(std::string& out, std::uint64_t t_ns, std::string_view fault)
     end_line(out);
 }
 
+void format_break(std::string& out, std::uint64_t t_ns,
+                  data_direction direction, std::uint64_t duration_ns,
+                  bool measured)
+{
+    begin_line(out, t_ns, "break");
+    out.append(",\"direction\":\"");
+    out.push_back(direction_letter(direction));
+    out.append("\",\"duration_ns\":");
+    append_number(out, duration_ns);
+    out.append(",\"measured\":");
+    out.append(measured ? "true" : "false");
+    end_line(out);
+}
+
 void format_dropped(std::string& out, std::uint64_t t_ns, std::uint64_t lost)
 {
     begin_line(out, t_ns, "dropped");
@@ -491,11 +505,14 @@ std::string origin_text(std::chrono::sys_seconds origin)
 /// no spaces, and a line feed at the end.
 std::string render_index(const recording_options& options,
                          std::uint64_t duration_ns, std::uint64_t dropped,
-                         const std::vector<place_totals>& totals)
+                         const std::vector<place_totals>& totals,
+                         bool has_breaks)
 {
     std::string out;
+    // A recording without a break line is format 1, which every reader reads.
     out.append("{\"recording_format\":");
-    append_number(out, recording_format_number);
+    append_number(out, has_breaks ? recording_format_number
+                                  : recording_format_plain);
     out.append(",\"origin_utc\":\"");
     out.append(origin_text(options.origin_utc));
     out.append("\",\"time_unit\":\"ns\",\"duration_ns\":");
@@ -623,7 +640,7 @@ std::string problem_with(const recording_options& options)
         total.sha256.assign(64, 'f');
     }
     if (render_index(options, recording_max_number, recording_max_number,
-                     largest)
+                     largest, true)
             .size() > recording_max_index_bytes)
         return "the index would be larger than 1 MiB";
     return {};
@@ -681,6 +698,8 @@ struct recording_writer::state
     bool full = false;
     bool failed = false;
     bool finished = false;
+    /// A `break` line was written, so the recording is format 2.
+    bool has_breaks = false;
     std::string detail;
     /// The line being written.
     std::string line;
@@ -1090,6 +1109,27 @@ result<add_outcome> recording_writer::add_fault(std::size_t place,
     return add_outcome::written;
 }
 
+result<add_outcome> recording_writer::add_break(std::size_t place,
+                                                std::uint64_t t_ns,
+                                                data_direction direction,
+                                                std::uint64_t duration_ns,
+                                                bool measured)
+{
+    state& s = *state_;
+    if (const error_code bad = s.check_ready(place, t_ns); bad)
+        return bad;
+    if (duration_ns > recording_max_number)
+        return s.refuse(recording_errc::invalid_argument,
+                        "duration_ns is above 2^53 - 1");
+    if (const auto held = s.hold_back(t_ns); held.has_value())
+        return *held;
+    format_break(s.line, t_ns, direction, duration_ns, measured);
+    if (const error_code bad = s.put(place, t_ns, 0, 0); bad)
+        return bad;
+    s.has_breaks = true;
+    return add_outcome::written;
+}
+
 result<add_outcome> recording_writer::add_dropped(std::size_t place,
                                                   std::uint64_t t_ns,
                                                   std::uint64_t bytes)
@@ -1164,7 +1204,7 @@ result<recording_summary> recording_writer::finish()
         totals[i].sha256 = sha256_text(s.places[i].hasher);
     }
     const std::string index =
-        render_index(s.options, s.duration_ns, s.dropped, totals);
+        render_index(s.options, s.duration_ns, s.dropped, totals, s.has_breaks);
     // The index goes last, so a folder without one is not a recording.
     if (const error_code bad = s.write_index(index); bad)
         return bad;
@@ -1285,11 +1325,11 @@ public:
         {
             why_ = "recording_format is ";
             append_number(why_, *format);
-            why_.append(", and this reader reads up to 1");
+            why_.append(", and this reader reads up to 2");
             return make_error_code(recording_errc::format_unsupported);
         }
-        if (*format != recording_format_number)
-            return fail("recording_format is not 1");
+        if (*format < recording_format_plain)
+            return fail("recording_format is not 1 or 2");
 
         recording_index index;
         index.format = *format;
@@ -1522,8 +1562,8 @@ private:
 };
 
 /// One line of a place file as an event, or the words for what is wrong.
-std::optional<recording_event> parse_event(std::string_view line,
-                                           std::string& why)
+std::optional<recording_event>
+parse_event(std::string_view line, std::uint64_t format, std::string& why)
 {
     // Each line is parsed strictly on its own and must be a JSON object.
     std::string what;
@@ -1671,6 +1711,36 @@ std::optional<recording_event> parse_event(std::string_view line,
         event.lost = *count;
         return event;
     }
+    // Break: which way, how long and whether the length is a measurement.
+    // Format 2 has it, and format 1 does not.
+    if (*kind == "break" && format >= recording_format_number)
+    {
+        event.kind = recording_event_kind::line_break;
+        const auto direction = text_of(object.if_contains("direction"));
+        if (!direction || (*direction != "R" && *direction != "W"))
+        {
+            why = "has a direction that is not \"R\" or \"W\"";
+            return std::nullopt;
+        }
+        event.direction =
+            *direction == "R" ? data_direction::rx : data_direction::tx;
+        const auto length = whole_number(object.if_contains("duration_ns"));
+        if (!length || *length > recording_max_number)
+        {
+            why = "has a duration_ns that is not a whole number of 0 to "
+                  "2^53 - 1";
+            return std::nullopt;
+        }
+        event.duration_ns = *length;
+        const json::value* measured = object.if_contains("measured");
+        if (measured == nullptr || !measured->is_bool())
+        {
+            why = "has a measured that is not true or false";
+            return std::nullopt;
+        }
+        event.measured = measured->get_bool();
+        return event;
+    }
     // Any other kind is refused, not skipped, so a newer file is not read
     // as if it were complete.
     why = words({"has the kind ", plugin::detail::quoted(*kind),
@@ -1686,6 +1756,8 @@ struct place_reader::state
     std::string file;
     recording_place place;
     std::uint64_t duration_ns = 0;
+    /// The `recording_format` of the index this file belongs to.
+    std::uint64_t format = recording_format_plain;
     std::vector<char> block;
     std::size_t begin = 0;
     std::size_t end = 0;
@@ -1802,7 +1874,7 @@ struct place_reader::state
             return fail_line(recording_errc::place_invalid,
                              "has a carriage return");
         std::string why;
-        std::optional<recording_event> event = parse_event(text, why);
+        std::optional<recording_event> event = parse_event(text, format, why);
         if (!event)
             return fail_line(recording_errc::place_invalid, why);
         if (event->t_ns < last_t_ns)
@@ -1867,6 +1939,7 @@ result<place_reader> recording::open_place(std::size_t place) const
     impl->file = listed.file;
     impl->place = listed;
     impl->duration_ns = index.duration_ns;
+    impl->format = index.format;
     impl->block.resize(read_block_bytes);
     return place_reader(std::move(impl));
 }

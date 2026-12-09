@@ -371,6 +371,77 @@ TEST_CASE("plugin api: fixture.fault has the spellings of the rule parser")
     require_not_written(bad);
 }
 
+TEST_CASE("plugin api: fixture.break is written and read")
+{
+    fixture_break_message body;
+    body.instance = 3;
+    body.duration_us = 88;
+    const fixture_break_message now = round_trip(body);
+    REQUIRE_EQ(now.duration_us, std::uint64_t{88});
+    REQUIRE(!now.after_us.has_value());
+    const auto written = encode_as(body);
+    REQUIRE(written.has_value());
+    REQUIRE_EQ(header_of(written.value()),
+               std::string(R"({"op":"fixture.break","instance":3,)"
+                           R"("duration_us":88})"));
+
+    body.after_us = 1500;
+    const fixture_break_message later = round_trip(body);
+    REQUIRE(later.after_us.has_value());
+    REQUIRE_EQ(*later.after_us, std::uint64_t{1500});
+    REQUIRE_EQ(header_of(encode_as(body).value()),
+               std::string(R"({"op":"fixture.break","instance":3,)"
+                           R"("duration_us":88,"after_us":1500})"));
+    // It is a notification from the plugin and holds no bytes.
+    REQUIRE(fixture_break_message::from() == api_side::plugin);
+    REQUIRE(fixture_break_message::role() == api_role::notification);
+}
+
+TEST_CASE("plugin api: fixture.break has the limits of its members")
+{
+    using message_type = fixture_break_message;
+    const std::string head = R"({"op":"fixture.break","instance":1)";
+    // The length is 1 to 10000000 microseconds, and is required.
+    require_refused<message_type>(head + "}",
+                                  "fixture.break.duration_us: is required");
+    require_refused<message_type>(
+        head + R"(,"duration_us":0})",
+        "fixture.break.duration_us: must be a whole number from 1");
+    require_refused<message_type>(
+        head + R"(,"duration_us":10000001})",
+        "fixture.break.duration_us: must be a whole number from 1");
+    require_refused<message_type>(head + R"(,"duration_us":1.5})",
+                                  "fixture.break.duration_us: must");
+    require_refused<message_type>(head + R"(,"duration_us":"88"})",
+                                  "fixture.break.duration_us: must");
+    REQUIRE_EQ(
+        accepted<message_type>(head + R"(,"duration_us":1})").duration_us,
+        std::uint64_t{1});
+    REQUIRE_EQ(accepted<message_type>(head + R"(,"duration_us":10000000})")
+                   .duration_us,
+               std::uint64_t{10'000'000});
+    // The delay is 0 to 60000000, as for fixture.reply.
+    REQUIRE_EQ(
+        *accepted<message_type>(head + R"(,"duration_us":5,"after_us":0})")
+             .after_us,
+        std::uint64_t{0});
+    REQUIRE_EQ(*accepted<message_type>(
+                    head + R"(,"duration_us":5,"after_us":60000000})")
+                    .after_us,
+               std::uint64_t{60'000'000});
+    require_refused<message_type>(
+        head + R"(,"duration_us":5,"after_us":60000001})",
+        "fixture.break.after_us: must be a whole number from 0");
+    require_refused<message_type>(head + R"(,"duration_us":5})", "has no bytes",
+                                  {1});
+    fixture_break_message bad;
+    bad.instance = 1;
+    bad.duration_us = 0;
+    require_not_written(bad);
+    bad.duration_us = max_fixture_break_us + 1;
+    require_not_written(bad);
+}
+
 TEST_CASE("plugin api: rules.set keeps the rule set in the blob")
 {
     rules_set_message body;

@@ -81,6 +81,10 @@ struct timeline_counts
     std::uint64_t faults_skipped = 0;
     std::uint64_t lines_skipped = 0;
     std::uint64_t sent_skipped = 0;
+    /// Breaks played, and breaks that a port could not show to its program
+    /// (it logs that once; they are not counted as faults).
+    std::uint64_t breaks = 0;
+    std::uint64_t breaks_not_played = 0;
     /// Writes an endpoint failed, and replays that ended on a read error.
     std::uint64_t write_errors = 0;
     std::uint64_t read_errors = 0;

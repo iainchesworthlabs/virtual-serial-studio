@@ -43,6 +43,8 @@ namespace vss::plugin
 
 /// The most bytes one `fixture.data` carries (section 7.5: up to 8 KiB).
 inline constexpr std::size_t max_fixture_data = std::size_t{8} * 1024;
+/// The longest break a fixture can make, in microseconds.
+inline constexpr std::uint64_t max_fixture_break_us = 10'000'000;
 /// The most bytes one `fixture.reply` carries.  It is
 /// `vss::rules::max_reply_bytes`, and api_fixture.cpp keeps it so.
 inline constexpr std::size_t max_fixture_reply = std::size_t{4} * 1024;
@@ -186,6 +188,26 @@ struct fixture_fault_message
                            const fixture_fault_message&) = default;
 };
 
+/// Sends a serial break out of the fixture's endpoint (API 1.2).  The engine
+/// makes a break of `duration_us` and puts it in order with the `fixture.reply`
+/// messages of the same instance, so a reply, a break and a reply go out in
+/// that order.  `fixture.fault` with `break` is a break of one character time.
+struct fixture_break_message
+{
+    static constexpr std::string_view op() noexcept { return "fixture.break"; }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept { return api_role::notification; }
+
+    std::uint64_t instance = 0;
+    /// The length in microseconds, 1 to `max_fixture_break_us`.
+    std::uint64_t duration_us = 0;
+    /// The delay in microseconds, 0 to `max_api_delay_us`.  Absent is now.
+    std::optional<std::uint64_t> after_us;
+
+    friend bool operator==(const fixture_break_message&,
+                           const fixture_break_message&) = default;
+};
+
 /// Replaces the rule set of an instance, all at once.  The rule set is the
 /// blob: a UTF-8 JSON document of 1 to `max_api_blob` bytes.  The host
 /// answers with a `rules.result`.
@@ -291,6 +313,12 @@ decode_as<fixture_fault_message>(const api_message&, std::string*);
 template <>
 result<api_message>
 encode_as<fixture_fault_message>(const fixture_fault_message&, std::uint64_t);
+template <>
+result<fixture_break_message>
+decode_as<fixture_break_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<fixture_break_message>(const fixture_break_message&, std::uint64_t);
 template <>
 result<rules_set_message> decode_as<rules_set_message>(const api_message&,
                                                        std::string*);

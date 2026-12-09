@@ -13,6 +13,7 @@
 #include "support/test_support.hpp"
 
 #include <vss/core/error.hpp>
+#include <vss/core/transport.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/host/extension.hpp>
@@ -34,6 +35,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -57,6 +59,7 @@ using vss::plugin::host::recording_options;
 using vss::plugin::host::recording_writer;
 using vss::plugin::host::timeline_point;
 using vss::testkit::wait_until;
+using vss_test_support::add_loopback;
 using vss_test_support::add_mock;
 using vss_test_support::mock_endpoint;
 using vss_test_support::scratch_directory;
@@ -69,7 +72,73 @@ namespace
 namespace fs = std::filesystem;
 
 constexpr std::string_view port_name = "port-a";
+/// A loopback port, which can show a break to its program.
+constexpr std::string_view loop_name = "port-b";
+/// A port that cannot show a break to its program.
+constexpr std::string_view deaf_name = "port-c";
 constexpr std::uint64_t instance_number = 3;
+
+/// A transport with the default of every optional part: it takes bytes, and it
+/// has no way to show a break.
+class deaf_transport final : public vss::transport
+{
+public:
+    explicit deaf_transport(const vss::transport::executor_type& executor)
+        : executor_(executor)
+    {
+    }
+
+    std::string describe() const override { return "deaf transport"; }
+    bool is_open() const override { return open_; }
+
+    void async_read_some(boost::asio::mutable_buffer,
+                         io_handler handler) override
+    {
+        parked_ = std::move(handler);
+    }
+
+    void async_write_some(boost::asio::const_buffer buffer,
+                          io_handler handler) override
+    {
+        const std::size_t size = buffer.size();
+        {
+            std::lock_guard lock(mutex_);
+            written_.append(static_cast<const char*>(buffer.data()), size);
+        }
+        boost::asio::post(executor_, [handler = std::move(handler), size]
+                          { handler({}, size); });
+    }
+
+    void close() override
+    {
+        open_ = false;
+        abort_read();
+    }
+    void cancel() override { abort_read(); }
+
+    std::string written() const
+    {
+        std::lock_guard lock(mutex_);
+        return written_;
+    }
+
+private:
+    void abort_read()
+    {
+        if (!parked_)
+            return;
+        boost::asio::post(
+            executor_, [handler = std::move(parked_)]
+            { handler(boost::asio::error::operation_aborted, 0); });
+        parked_ = nullptr;
+    }
+
+    vss::transport::executor_type executor_;
+    io_handler parked_;
+    mutable std::mutex mutex_;
+    std::string written_;
+    bool open_ = true;
+};
 
 api_message ok_reply()
 {
@@ -143,6 +212,11 @@ struct rig
 {
     explicit rig(std::vector<permission> granted = {permission::ports_write})
         : hub(start_hub()), first(add_mock(*hub, std::string(port_name))),
+          loop(add_loopback(*hub, std::string(loop_name))),
+          deaf_transport_(std::make_shared<deaf_transport>(hub->executor())),
+          deaf(*hub->add_endpoint(std::string(deaf_name),
+                                  vss::endpoint_kind::virtual_port,
+                                  deaf_transport_)),
           data(scratch.path() / "data"),
           instances(std::make_shared<plugin_instances>(
               std::vector<extension_point>{
@@ -173,7 +247,13 @@ struct rig
         handler = make_timeline_point(
             context,
             [this](std::string_view name) -> std::shared_ptr<vss::endpoint>
-            { return name == port_name ? first.endpoint : nullptr; },
+            {
+                if (name == port_name)
+                    return first.endpoint;
+                if (name == deaf_name)
+                    return deaf;
+                return name == loop_name ? loop : nullptr;
+            },
             slow.get_executor());
     }
 
@@ -258,6 +338,9 @@ struct rig
     scratch_directory scratch{};
     std::shared_ptr<vss::hub> hub;
     mock_endpoint first;
+    std::shared_ptr<vss::endpoint> loop;
+    std::shared_ptr<deaf_transport> deaf_transport_;
+    std::shared_ptr<vss::endpoint> deaf;
     fs::path data;
     struct created
     {
@@ -549,4 +632,164 @@ TEST_CASE("a replay counts what it does not play")
     // The line change is played where the port follows lines and counted as
     // skipped where it does not: either way it is counted.
     REQUIRE_EQ(counts.line_changes + counts.lines_skipped, std::uint64_t{1});
+}
+
+namespace
+{
+
+/// A recording of one place: "AB", a break of `length_ns` received at 5 ms,
+/// and "CD" at 40 ms.
+fs::path write_break_recording(const fs::path& folder, std::string place,
+                               std::uint64_t length_ns, bool measured,
+                               vss::data_direction break_direction)
+{
+    recording_options options;
+    options.origin_utc = std::chrono::floor<std::chrono::seconds>(
+        std::chrono::system_clock::now());
+    vss::plugin::host::place_spec spec;
+    spec.name = std::move(place);
+    options.places.push_back(std::move(spec));
+    options.made_by.plugin = "com.example.replay";
+    options.made_by.version = "1.0.0";
+    auto writer = recording_writer::open(folder, std::move(options));
+    REQUIRE(writer.has_value());
+    const std::string first = "AB";
+    const std::string last = "CD";
+    REQUIRE(writer->add_data(0, 0, vss::data_direction::rx,
+                             vss::byte_buffer(first.begin(), first.end())));
+    REQUIRE(
+        writer->add_break(0, 5'000'000, break_direction, length_ns, measured));
+    REQUIRE(writer->add_data(0, 40'000'000, vss::data_direction::rx,
+                             vss::byte_buffer(last.begin(), last.end())));
+    REQUIRE(writer->finish().has_value());
+    return folder;
+}
+
+std::vector<vss::endpoint_event>
+breaks_seen(const vss_test_support::event_recorder& events)
+{
+    std::vector<vss::endpoint_event> out;
+    for (const auto& event : events.snapshot())
+        if (event.kind == vss::event_kind::line_break)
+            out.push_back(event);
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("a replay begins a break at its time and ends it after its length")
+{
+    rig r;
+    vss_test_support::event_recorder events;
+    r.hub->subscribe({}, [events](const vss::endpoint_event& e)
+                     { events.record(e); });
+    write_break_recording(r.data / "recordings" / "dmx", std::string(loop_name),
+                          20'000'000, true, vss::data_direction::rx);
+    r.have(rig::replay_instance());
+    const auto start = std::chrono::steady_clock::now();
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/dmx", std::string(loop_name), 1.0))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return breaks_seen(events).size() >= 2;
+        },
+        20000ms));
+    const auto seen = breaks_seen(events);
+    REQUIRE_EQ(seen.size(), std::size_t{2});
+    REQUIRE(seen[0].phase == vss::break_phase::begin);
+    REQUIRE(seen[1].phase == vss::break_phase::end);
+    REQUIRE_EQ(seen[1].duration.count(), std::int64_t{20'000'000});
+    REQUIRE(seen[1].measured);
+    // Never early: it begins at 5 ms and ends 20 ms after that.
+    const auto ended = seen[1].when - start;
+    REQUIRE(ended >= 24ms);
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    REQUIRE_EQ(r.handler->counts().breaks, std::uint64_t{1});
+    REQUIRE_EQ(r.handler->counts().breaks_not_played, std::uint64_t{0});
+    REQUIRE_EQ(r.handler->counts().faults_skipped, std::uint64_t{0});
+}
+
+TEST_CASE(
+    "a replay counts a break that a port cannot show, and keeps the bytes")
+{
+    rig r;
+    write_break_recording(r.data / "recordings" / "dmx2",
+                          std::string(deaf_name), 20'000'000, true,
+                          vss::data_direction::rx);
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/dmx2", std::string(deaf_name), 1.0))));
+    // The port has no way to show a break, so the begin is refused and
+    // counted, and the bytes around it are still written.
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().breaks_not_played >= 1 &&
+                   r.handler->counts().finished == 1 &&
+                   r.deaf_transport_->written().size() >= 4;
+        },
+        20000ms));
+    REQUIRE_EQ(r.deaf_transport_->written(), std::string("ABCD"));
+    REQUIRE_EQ(r.handler->counts().breaks, std::uint64_t{1});
+    REQUIRE_EQ(r.handler->counts().breaks_not_played, std::uint64_t{1});
+}
+
+TEST_CASE(
+    "a replay plays a break that was not measured for one character at least")
+{
+    rig r;
+    vss_test_support::event_recorder events;
+    r.hub->subscribe({}, [events](const vss::endpoint_event& e)
+                     { events.record(e); });
+    // One nanosecond, which no port could hold: the replay makes it one
+    // character of the port's format, 115200 8N1 by default (about 87 us).
+    write_break_recording(r.data / "recordings" / "short",
+                          std::string(loop_name), 1, false,
+                          vss::data_direction::rx);
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/short", std::string(loop_name), 1.0))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return breaks_seen(events).size() >= 2;
+        },
+        20000ms));
+    const auto seen = breaks_seen(events);
+    REQUIRE(!seen[1].measured);
+    REQUIRE(seen[1].duration.count() >= 80'000);
+}
+
+TEST_CASE("a replay plays the breaks the place sent only when asked to")
+{
+    rig r;
+    vss_test_support::event_recorder events;
+    r.hub->subscribe({}, [events](const vss::endpoint_event& e)
+                     { events.record(e); });
+    write_break_recording(r.data / "recordings" / "sent",
+                          std::string(loop_name), 1'000'000, true,
+                          vss::data_direction::tx);
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/sent", std::string(loop_name), 1.0))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    REQUIRE(breaks_seen(events).empty());
+    REQUIRE_EQ(r.handler->counts().sent_skipped, std::uint64_t{1});
+    REQUIRE_EQ(r.handler->counts().breaks, std::uint64_t{0});
 }

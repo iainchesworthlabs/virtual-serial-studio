@@ -54,7 +54,7 @@ namespace vss::plugin
 // -- limits ------------------------------------------------------------------
 
 /// The version of the plugin API this code speaks.
-inline constexpr api_version plugin_api_version{1, 1};
+inline constexpr api_version plugin_api_version{1, 2};
 
 /// The lowest version of the plugin API this code still speaks.  A new minor
 /// version only adds messages, so a plugin of the first one still works.

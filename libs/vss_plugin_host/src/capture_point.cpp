@@ -321,10 +321,12 @@ private:
             const auto index =
                 static_cast<std::size_t>(found - run.names.begin());
             // Times never go back within a place, whatever the order two
-            // threads handed their events over in.
-            const std::uint64_t when =
-                std::max(nanoseconds_between(run.started, item.when),
-                         run.last_ns[index]);
+            // threads handed their events over in.  A break is written at
+            // the time it began, and it is in the queue when it ended.
+            const time_point stamp =
+                item.kind == tap_item_kind::line_break ? item.start : item.when;
+            const std::uint64_t when = std::max(
+                nanoseconds_between(run.started, stamp), run.last_ns[index]);
             run.last_ns[index] = when;
             if (!write(run, index, when, item))
                 break;
@@ -370,7 +372,8 @@ private:
                                                   *item.bytes));
         case tap_item_kind::lines:
         {
-            // The break signal has no place in a recording.
+            // The break signal has no place in a `line` change: a break is
+            // written as a `break` line of its own (`line_break` below).
             control_lines now;
             now.bits = item.lines.bits & recorded_lines;
             control_lines changed;
@@ -380,6 +383,13 @@ private:
                 return true;
             return took(run, run.writer->add_line(index, when, now, changed));
         }
+        case tap_item_kind::line_break:
+            return took(
+                run, run.writer->add_break(
+                         index, when, item.direction,
+                         static_cast<std::uint64_t>(
+                             std::max<std::int64_t>(item.duration.count(), 0)),
+                         item.measured));
         case tap_item_kind::error:
             return took(run, run.writer->add_fault(index, when, "error"));
         case tap_item_kind::bus_fault:
