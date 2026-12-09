@@ -21,6 +21,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -112,7 +113,15 @@ public:
     ~bundle_point_impl() override
     {
         *alive_ = false;
-        complete_all("the plugin's host is closing");
+        try
+        {
+            complete_all("the plugin's host is closing");
+        }
+        catch (const std::exception& error)
+        {
+            // Nothing may leave a destructor.
+            static_cast<void>(error);
+        }
     }
 
     bool take(const api_message& message) override

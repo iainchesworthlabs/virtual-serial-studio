@@ -558,13 +558,13 @@ TEST_CASE("plugin bundle: cancel ends the request at once and tells the plugin")
     rig fixture;
     fixture.ask(std::string(section_id));
     REQUIRE(!fixture.handler->cancel("other.section"));
-    REQUIRE(fixture.handler->cancel(std::string(section_id)));
+    REQUIRE(fixture.handler->cancel(section_id));
     REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
     REQUIRE(fixture.outcomes[0].cancelled);
     REQUIRE(!fixture.outcomes[0].prepared);
     const std::vector<std::string> told{std::string(section_id)};
     REQUIRE(fixture.cancelled_sections() == told);
-    REQUIRE(!fixture.handler->cancel(std::string(section_id)));
+    REQUIRE(!fixture.handler->cancel(section_id));
     // The plugin answers anyway, and nobody is told twice.
     fixture.answer(0, result_reply({}));
     fixture.io.poll();

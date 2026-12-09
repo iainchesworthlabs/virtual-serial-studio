@@ -462,6 +462,7 @@ private:
             return std::nullopt;
         }
         namespace fs = std::filesystem;
+        const std::string name = options_.bundle_name.value_or("section.txt");
         const fs::path folder = fs::path("bundles") / asked->section;
         std::error_code ignored;
         fs::create_directories(folder, ignored);
@@ -469,7 +470,7 @@ private:
         text.push_back('\n');
         text.append(asked->settings);
         {
-            std::ofstream out(folder / *options_.bundle_name, std::ios::binary);
+            std::ofstream out(folder / name, std::ios::binary);
             out.write(text.data(), static_cast<std::streamsize>(text.size()));
         }
         if (options_.bundle_progress)
@@ -484,7 +485,7 @@ private:
         }
         vss::plugin::bundle_result_message result;
         vss::plugin::bundle_file file;
-        file.name = *options_.bundle_name;
+        file.name = name;
         file.size = text.size();
         result.files.push_back(std::move(file));
         auto encoded = vss::plugin::encode_as(result, message.id);

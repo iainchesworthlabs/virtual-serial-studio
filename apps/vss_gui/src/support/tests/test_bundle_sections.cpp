@@ -41,9 +41,9 @@ using vss::gui::support::SupportBundleDialog;
 namespace
 {
 
-const QString kDiagnostics = QStringLiteral("com.virtualserialstudio."
-                                            "diagnostics");
-const QString kProtocol = QStringLiteral("com.virtualserialstudio.protocol");
+constexpr QLatin1StringView kDiagnostics("com.virtualserialstudio."
+                                         "diagnostics");
+constexpr QLatin1StringView kProtocol("com.virtualserialstudio.protocol");
 
 plugin_setting_view text_setting(const QString& id, const QString& label,
                                  int max_length = 0)
@@ -516,7 +516,9 @@ TEST_CASE("bundle sections: a section that fails says why on its row, is not "
         dialog.plugin_check(kDiagnostics, QStringLiteral("notes"));
     QCheckBox* traffic =
         dialog.plugin_check(kDiagnostics, QStringLiteral("traffic"));
-    const QVector<support::bundle_file> before = dialog.files();
+    // A copy: the list the dialog holds changes as sections arrive.
+    const QVector<support::bundle_file> before(dialog.files().cbegin(),
+                                               dialog.files().cend());
 
     notes->setChecked(true);
     traffic->setChecked(true);

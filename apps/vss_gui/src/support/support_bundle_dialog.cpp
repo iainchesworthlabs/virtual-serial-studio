@@ -198,16 +198,16 @@ QString preview_text(const QByteArray& bytes)
 {
     QStringDecoder decoder(QStringDecoder::Utf8,
                            QStringConverter::Flag::Stateless);
-    const QString text = decoder(bytes);
+    QString text = decoder(bytes);
     if (!decoder.hasError() && !bytes.contains('\0'))
         return text;
     QString dump;
-    constexpr qsizetype row = 16;
-    for (qsizetype start = 0; start < bytes.size(); start += row)
+    constexpr qsizetype kRowBytes = 16;
+    for (qsizetype start = 0; start < bytes.size(); start += kRowBytes)
     {
         QString hex;
         QString chars;
-        for (qsizetype at = start; at < start + row; ++at)
+        for (qsizetype at = start; at < start + kRowBytes; ++at)
         {
             if (at >= bytes.size())
             {
