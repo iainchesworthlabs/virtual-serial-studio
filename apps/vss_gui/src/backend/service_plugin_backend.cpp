@@ -259,6 +259,8 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
         service.plan.capabilities.push_back(
             std::string(plug::timeline_capability));
     }
+    // The host takes `remote.call` and `remote.event` for the Remote plugin.
+    service.plan.capabilities.push_back(std::string(host::remote_capability));
     // Studio's other engine capabilities are not offered to plugins yet.
     service.licence = [this]
     {
@@ -704,7 +706,89 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         context, [this](const host::control_approval_request& request,
                         std::function<void(bool)> done)
         { ask_control(request, std::move(done)); }));
+    // What an adapter says it listens on, for the plugin's page.
+    handlers.push_back(host::make_adapter_point(context));
+    // The other computer of a seat: only the official Remote plugin may be
+    // asked to send a request there, and only it may hand back what the
+    // other computer sends.
+    if (host::remote_point_allowed(context))
+    {
+        host::remote_hooks hooks;
+        hooks.attached = [this](std::shared_ptr<host::remote_relay> relay)
+        {
+            {
+                const std::scoped_lock lock(mutex_);
+                remote_relay_ = std::move(relay);
+            }
+            notify_remote_state_changed();
+        };
+        hooks.event = [this](host::remote_event_in event)
+        {
+            plugin_remote_event out;
+            out.event = QByteArray::fromStdString(event.event);
+            out.data =
+                QByteArray(reinterpret_cast<const char*>(event.data.data()),
+                           static_cast<qsizetype>(event.data.size()));
+            notify_remote_event(std::move(out));
+        };
+        handlers.push_back(host::make_remote_point(context, std::move(hooks)));
+    }
     return handlers;
+}
+
+bool ServicePluginBackend::remote_ready() const
+{
+    std::shared_ptr<host::remote_relay> relay;
+    {
+        const std::scoped_lock lock(mutex_);
+        relay = remote_relay_;
+    }
+    return relay != nullptr && relay->ready();
+}
+
+quint64 ServicePluginBackend::remote_call(const QString& call,
+                                          const QByteArray& args,
+                                          const QByteArray& data,
+                                          int timeout_ms)
+{
+    if (down_.load())
+        return 0;
+    std::shared_ptr<host::remote_relay> relay;
+    {
+        const std::scoped_lock lock(mutex_);
+        relay = remote_relay_;
+    }
+    const quint64 number = next_remote_call_.fetch_add(1);
+    host::remote_ask ask;
+    ask.call = call.toStdString();
+    ask.args = args.isEmpty() ? std::string("{}") : args.toStdString();
+    const auto* const first =
+        reinterpret_cast<const std::uint8_t*>(data.constData());
+    ask.data.assign(first, first + data.size());
+    ask.timeout = std::chrono::milliseconds(timeout_ms);
+    const auto finish = [this, number](host::remote_outcome outcome)
+    {
+        plugin_remote_answer answer;
+        answer.request = number;
+        answer.answered = outcome.answered;
+        answer.error_value = QString::fromStdString(outcome.value);
+        answer.message = QString::fromStdString(outcome.message);
+        answer.result = QByteArray::fromStdString(outcome.result);
+        answer.data =
+            QByteArray(reinterpret_cast<const char*>(outcome.data.data()),
+                       static_cast<qsizetype>(outcome.data.size()));
+        notify_remote_answered(answer);
+    };
+    if (!relay)
+    {
+        host::remote_outcome none;
+        none.value = "plugin_unavailable";
+        none.message = "the Remote plugin is not running";
+        finish(std::move(none));
+        return number;
+    }
+    relay->call(std::move(ask), finish);
+    return number;
 }
 
 void ServicePluginBackend::ask_secret(const host::secret_to_show& secret,
@@ -995,6 +1079,8 @@ void ServicePluginBackend::after_change()
                 }
             }
             notify_snapshot_changed();
+            // Whether the Remote plugin is ready follows the plugin's run.
+            notify_remote_state_changed();
         });
 }
 

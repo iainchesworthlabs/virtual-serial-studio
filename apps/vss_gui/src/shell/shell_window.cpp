@@ -60,6 +60,7 @@
 #include "support/plugin_parts.hpp"
 #include "support/plugin_prompts.hpp"
 #include "support/plugins_dialog.hpp"
+#include "support/remote_dialog.hpp"
 #include "support/running_setup.hpp"
 #include "support/settings.hpp"
 #include "support/settings_dialog.hpp"
@@ -512,6 +513,11 @@ void ShellWindow::build_actions()
         tr("decode decoder frames triggers protocol plugin"), {}, {},
         action_level::advanced, [this] { show_decoded(); }, false,
         [this] { return backend_.caps().plugins; });
+    add(
+        QStringLiteral("tools.remote"), tr("Remote computer..."),
+        tr("remote control watch pair seat other computer plugin"), {}, {},
+        action_level::simple, [this] { show_remote(); }, false,
+        [this] { return backend_.caps().plugins; });
     add(QStringLiteral("tools.benchmark"), tr("Benchmark"),
         tr("throughput speed"), {}, {}, action_level::advanced,
         [this] { open_benchmark(); });
@@ -788,6 +794,7 @@ void ShellWindow::build_menus()
     add(tools, QStringLiteral("tools.setupCheck"));
     add(tools, QStringLiteral("tools.plugins"));
     add(tools, QStringLiteral("tools.decoded"));
+    add(tools, QStringLiteral("tools.remote"));
     add(tools, QStringLiteral("tools.benchmark"));
     tools->addSeparator();
     add(tools, QStringLiteral("tools.refresh"));
@@ -2587,6 +2594,25 @@ void ShellWindow::show_decoded()
     decoded_dialog_->show();
     decoded_dialog_->raise();
     decoded_dialog_->activateWindow();
+}
+
+void ShellWindow::show_remote()
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    // One window, kept: a second request brings it forward.
+    if (remote_dialog_ == nullptr)
+    {
+        remote_dialog_ = new support::RemoteDialog(*host, this);
+        remote_dialog_->setAttribute(Qt::WA_DeleteOnClose);
+        connect(remote_dialog_, &support::RemoteDialog::plugins_requested, this,
+                [this](const QString& plugin_id) { open_plugins(plugin_id); });
+    }
+    remote_dialog_->refresh_availability();
+    remote_dialog_->show();
+    remote_dialog_->raise();
+    remote_dialog_->activateWindow();
 }
 
 void ShellWindow::run_port_action(vss::endpoint_id id, port_menu_action action)

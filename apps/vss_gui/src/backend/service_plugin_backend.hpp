@@ -22,12 +22,14 @@
 #include <vss/core/hub.hpp>
 #include <vss/license/license.hpp>
 #include <vss/plugin/discover.hpp>
+#include <vss/plugin/host/adapter_point.hpp>
 #include <vss/plugin/host/capture_point.hpp>
 #include <vss/plugin/host/control_point.hpp>
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/host/decoder_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/licence_point.hpp>
+#include <vss/plugin/host/remote_point.hpp>
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
 
@@ -152,6 +154,10 @@ public:
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
+    bool remote_supported() const override { return true; }
+    bool remote_ready() const override;
+    quint64 remote_call(const QString& call, const QByteArray& args,
+                        const QByteArray& data, int timeout_ms) override;
 
     /// Publishes the places a plugin may record. Call it from the GUI thread
     /// whenever the ports or links change; the service reads the table it
@@ -238,6 +244,10 @@ private:
     std::map<quint64, std::function<void(bool)>> secret_done_;
     std::map<quint64, std::function<void(bool)>> control_done_;
     std::atomic<quint64> next_prompt_{1};
+    std::atomic<quint64> next_remote_call_{1};
+    /// The way to the Remote plugin, while one that may have it runs. Null
+    /// otherwise. Set and read under `mutex_`.
+    std::shared_ptr<vss::plugin::host::remote_relay> remote_relay_;
     /// What the user asked of each plugin, by plugin id. Read and changed on
     /// the slow thread only, after the constructor.
     struct kept_instances

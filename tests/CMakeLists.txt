@@ -326,6 +326,7 @@ list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_licence_point.cpp
   system/test_system_plugin_process.cpp
   system/test_system_plugin_recording.cpp
+  system/test_system_plugin_remote.cpp
   system/test_system_plugin_runner.cpp
   system/test_system_plugin_timeline.cpp
   system/test_system_plugin_secret.cpp

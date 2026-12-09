@@ -287,6 +287,8 @@ private:
         std::vector<permission> granted;
         /// What the plugin last reported of the licence in this run.
         std::optional<plugin_licence_report> licence_report;
+        /// What the plugin last said it listens on in this run.
+        std::optional<adapter_report> adapter;
     };
 
     /// On the worker thread: everything that reads a disk.
@@ -505,6 +507,19 @@ private:
                         reporting->second.licence_report = std::move(said);
                         self->publish_soon();
                     };
+                    context.adapter_reported =
+                        [weak = weak_from_this(), id](adapter_report said)
+                    {
+                        const auto self = weak.lock();
+                        if (!self)
+                            return;
+                        const auto reporting = self->running_.find(id);
+                        if (reporting == self->running_.end() ||
+                            reporting->second.adapter == said)
+                            return;
+                        reporting->second.adapter = std::move(said);
+                        self->publish_soon();
+                    };
                     context.data_directory = data_directory;
                     context.instances = entry.instances;
                     context.executor = boost::asio::any_io_executor(strand_);
@@ -631,6 +646,8 @@ private:
                 (!ready || now->starts != entry.ready_start))
             {
                 entry.ready_start = 0;
+                // A plugin that has gone listens on nothing.
+                entry.adapter.reset();
                 entry.instances->plugin_gone();
                 for (const auto& handler : *entry.handlers)
                     handler->plugin_gone();
@@ -723,6 +740,7 @@ private:
                 plugin.run = found->second.runner->snapshot();
                 plugin.instances = found->second.instances->views();
                 plugin.licence_report = found->second.licence_report;
+                plugin.adapter = found->second.adapter;
             }
         }
         next->notes = notes_;

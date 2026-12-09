@@ -45,6 +45,7 @@ namespace support
 {
 class PluginPromptQueue;
 class DecodedDialog;
+class RemoteDialog;
 }
 class FixtureBehaviours;
 struct setup_group;
@@ -216,6 +217,9 @@ private:
     void show_decode(vss::endpoint_id id);
     /// "Decoded traffic": what every running decoder has found.
     void show_decoded();
+    /// "Remote computer": watch or control the other computer of a seat
+    /// through the Remote plugin.
+    void show_remote();
     port_menu_state port_menu_state_for(vss::endpoint_id id) const;
     void run_port_action(vss::endpoint_id id, port_menu_action action);
     void run_job(const QString& job);
@@ -393,6 +397,8 @@ private:
     /// The Decoded traffic window, made when first asked for and deleted when
     /// closed.
     QPointer<support::DecodedDialog> decoded_dialog_;
+    /// The Remote computer window, kept in the same way.
+    QPointer<support::RemoteDialog> remote_dialog_;
     UpdateNotice* update_notice_ = nullptr;
     updates::UpdateService* update_service_ = nullptr;
     QThread* recreate_thread_ = nullptr;

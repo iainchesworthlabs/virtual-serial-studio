@@ -26,11 +26,14 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
 - the licence file (`licence.*`)
 - codes shown to the user (`secret.show`)
 - the control session (`control.*`)
+- what an adapter listens on (`adapter.state`)
+- the other computer of a seat (`remote.call`, `remote.result`, `remote.event`). Only the official Remote plugin has
+  these.
 
 The host has no handler for the messages of fixtures (`fixture.*`), rule sets (`rules.*`), modifiers (`modifier.*`) and
-automation adapters (`agent.*`, `adapter.state`). The codec reads and writes them, and the tests cover them. If a plugin
-sends one, the host answers as for a message that it does not know. The support bundle dialog does not yet ask a plugin
-for its sections.
+the agent messages of automation adapters (`agent.*`). The codec reads and writes them, and the tests cover them. If a
+plugin sends one, the host answers as for a message that it does not know. The support bundle dialog does not yet ask a
+plugin for its sections.
 
 ## How a message looks
 
@@ -183,6 +186,11 @@ Design: 7.7, 9.1. If a plugin does not run, the host answers a request for it wi
 | `agent.event` | host | notification | none | `subscription` (the `id` of the `agent.subscribe`). `kind` (token of 1 to 64 bytes). `place` (a name). `t_ns`. The bytes of the event are in the blob, 0 to 65536 bytes. | 7.7 |
 | `adapter.state` | plugin | notification | none | `listening` (true or false). `address` (plain text of 1 to 256 bytes, given only if `listening` is true). `protocol` (plain text of 1 to 64 bytes). | 7.7 |
 
+Studio keeps the last `adapter.state` of each plugin for the Plugins page and for the Remote computer window, and acts
+on nothing in it. The address and the protocol are the plugin's own words, so Studio shows them as plain text. A plugin
+that starts again has no state until it sends one. A plugin that sends `adapter.state` as a request is answered
+`bad_request`.
+
 ## Recordings, timelines and bundle sections
 
 Design: 19.4, 19.5, 19.6, 20.8. The host names a recording. `capture.start` can give a `name`. `capture.result` says the
@@ -261,6 +269,53 @@ its own and keeps it nowhere.
 |---|---|---|---|---|---|
 | `secret.show` | plugin | request | `ok` | `label` (what the secret is, plain text of 1 to 64 bytes, such as `Pairing code`). `text` (the secret, 1 to 512 printable characters of ASCII, space to tilde). `expires_s` (how long it is valid, 1 to 3600). The host answers `ok` after the user sees it. The errors are `bad_request`, `not_granted` and `busy`. `not_granted` means that the user closed the dialog and did not look at it, or that the program cannot show it. `busy` means one at a time for each plugin. | 7.7 |
 
+## The other computer
+
+Design: `editions.md` (Seats) and `remote-control.md`. One Pro licence is one seat, and a seat is two computers. The
+official Remote plugin (`com.virtualserialstudio.remote`) reaches the other one over TLS 1.3.
+
+Studio on the computer that watches or controls uses these messages. It asks the plugin to send one request of the
+control API to the other computer. The plugin hands back the reply, and what the other computer sends on its own. The
+computer that is watched needs none of these. It uses the control session of the section "Control sessions".
+
+Only the Remote plugin has these messages, and only a copy signed with an official key. For any other plugin the host
+does not make them. It answers `remote.event` as for a message that it does not know. A host that makes them offers the
+capability `remote_relay`. The plugin checks the list in `hello_ack.capabilities`. Without the capability, the plugin
+says that it cannot show the other computer.
+
+| Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
+|---|---|---|---|---|---|
+| `remote.call` | host | request | `remote.result` | `call` (token of 1 to 64 bytes, starting with a letter: the operation of the control API, such as `status`, `ports.list` or `ports.send`; never `hello`). `args` (JSON object, default `{}`: the other members of the request, without `id` and `op`). `timeout_ms` (100 to 120000, default 10000: how long the plugin waits for the other computer). The bytes of the request are in the blob, 0 to 65536 bytes. The host has at most 16 of these open at once. | remote-control 9 |
+| `remote.result` | plugin | answer | none | `result` (JSON object, default `{}`: the reply of the other computer, its header unchanged). The bytes of the reply are in the blob, 0 to 1047552 bytes. | remote-control 9 |
+| `remote.event` | plugin | notification | none | `event` (JSON object: one frame that the other computer sent on its own, such as an event batch, its header unchanged). The bytes of the frame are in the blob, 0 to 1047552 bytes. | remote-control 10 |
+
+**Errors.** The plugin answers a `remote.call` that it cannot carry out with `error`. When the other computer or the
+connection to it is the cause, the category is `vss.remote`. The value is one of the codes of the control API, such as
+`unauthenticated`, `forbidden`, `unavailable` or `timeout`. Section 9 of `remote-control.md` has the others.
+
+In every other case the category is `vss.plugin.api`. The value is `refused` when this computer is not paired to connect.
+It is `unsupported` when the plugin does not carry that operation. It can also be `bad_request` or `busy`.
+
+The host has its own answers for its caller. It answers `plugin_unavailable` when the plugin does not run or is not
+ready. It answers `timeout` when the plugin does not answer within `timeout_ms` and 3 seconds. It answers `busy` when 16
+calls wait.
+
+**What the host checks.** The host refuses a `call` that is not a token or that says `hello`. It refuses `args` that is
+not an object, a `timeout_ms` out of range, and a blob over 65536 bytes. It does not look at the operation. The plugin
+keeps the list of operations that it carries. The other computer decides what its scopes allow.
+
+The words in `result`, in `event` and in an `error` come from the other computer and the plugin. Studio shows them as
+plain text. It reads no member beyond the ones of the control API that it uses. A `remote.event` that has an `id` is
+answered `bad_request`. A `remote.event` whose `event` is not an object is dropped.
+
+**Back-pressure.** Studio keeps at most 512 events and 4 MiB of event bytes for its window. When the window does not
+keep up, the oldest go. Studio counts them, and the window says how many. The plugin keeps its own queue towards the
+host and counts what it drops.
+
+**Recordings.** The operations `record.start`, `record.stop` and `record.fetch` are not served. The gateway does not have
+them (section 9 of `remote-control.md`, "Not built"). The plugin's relay answers `unsupported` for them. Studio shows
+recording as not available in this build.
+
 ## Licence
 
 Design: `plugins.md` 8.7 and `licensing.md`. An official plugin checks the licence itself and never trusts the host. The
@@ -299,6 +354,7 @@ with an `error` whose value is `unsupported`. These are the names:
 | `events_bus_fault_detail` | A bus fault event has its value, link and time | 20.4 |
 | `timeline` | The engine plays a recording as a timeline (`timeline.load`) | 19.4 |
 | `licence_file` | The host sends the licence file to an official plugin, or to one that has the permission `licence.read`, when it asks (`licence.get`) | 8.7 |
+| `remote_relay` | The host sends `remote.call` to the official Remote plugin and takes its `remote.result` and `remote.event` | Seats |
 
 Studio offers `timeline` from release candidate 7. A host without it answers `timeline.load` with an `error` whose value
 is `unsupported`. A plugin that replays a recording checks for the capability. If the capability is not there, the plugin

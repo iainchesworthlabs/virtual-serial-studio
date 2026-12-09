@@ -10390,6 +10390,16 @@ Networks: %5</source>
             <source>Resumed %1.</source>
             <translation>%1 חודש.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="517" />
+            <source>Remote computer...</source>
+            <translation>מחשב מרוחק...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="518" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>מרחוק שליטה צפייה זיווג מושב מחשב שני תוסף</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -24042,6 +24052,26 @@ Networks: %5</source>
             <source>%1 is already installed for you.</source>
             <translation>%1 כבר מותקן עבורכם.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1245" />
+            <source>Not waiting for a connection</source>
+            <translation>לא ממתין לחיבור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1248" />
+            <source>Waiting for a connection at %1</source>
+            <translation>ממתין לחיבור ב-%1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1252" />
+            <source>Waiting for a connection at %1 (%2)</source>
+            <translation>ממתין לחיבור ב-%1 (%2)</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1256" />
+            <source>Listening</source>
+            <translation>מאזין</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -24990,6 +25020,422 @@ Program: %4</source>
         <message>
             <source>Allow this program to use debug access?</source>
             <translation>לאפשר לתוכנה זו להשתמש בגישת ניפוי השגיאות?</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>מחשב מרוחק</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="182" />
+            <source>Remove port</source>
+            <translation>הסרת יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>להסיר את %1 במחשב השני? כל מה שמקושר אליו יפסיק לפעול.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>צפו ב-Studio או שלטו בו במחשב השני של המושב שלכם. תחילה זווגו את שני המחשבים באמצעות תוסף Remote. מה שמותר לכם לעשות שם נקבע באותו מחשב.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>המחשב הזה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="122" />
+            <source>Plugins...</source>
+            <translation>תוספים...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>פותח את דף התוספים בתוסף Remote, שבו מזווגים את המחשבים וקובעים מה המחשב השני רשאי לעשות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>המחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="139" />
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Connect</source>
+            <translation>חיבור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="147" />
+            <source>Result of the last request</source>
+            <translation>תוצאת הבקשה האחרונה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Port</source>
+            <translation>יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Kind</source>
+            <translation>סוג</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>State</source>
+            <translation>מצב</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Received</source>
+            <translation>התקבל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Sent</source>
+            <translation>נשלח</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="157" />
+            <source>Ports on the other computer</source>
+            <translation>יציאות במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="165" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>בייטים לשליחה, בהקסדצימלי</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="169" />
+            <source>Send</source>
+            <translation>שליחה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="171" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>שולח את הבייטים ליציאה שנבחרה במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="175" />
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <source>Name of a new port</source>
+            <translation>שם של יציאה חדשה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="179" />
+            <source>Make port</source>
+            <translation>יצירת יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="185" />
+            <source>Link ports</source>
+            <translation>קישור יציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="187" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>מקשר את שתי היציאות שנבחרו במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="192" />
+            <source>Record on the other computer</source>
+            <translation>הקלטה במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="196" />
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="339" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <source>Not available in this build</source>
+            <translation>לא זמין בגרסה זו</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="199" />
+            <location filename="../src/support/remote_dialog.cpp" line="201" />
+            <source>Show the bytes of the traffic</source>
+            <translation>הצגת הבייטים של התעבורה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Time</source>
+            <translation>שעה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Event</source>
+            <translation>אירוע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>What</source>
+            <translation>מה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="211" />
+            <source>What the other computer reports</source>
+            <translation>מה שהמחשב השני מדווח</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="219" />
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <source>Close</source>
+            <translation>סגירה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="284" />
+            <location filename="../src/support/remote_dialog.cpp" line="385" />
+            <source>Not available in this build.</source>
+            <translation>לא זמין בגרסה זו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="286" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>תוסף Remote אינו מותקן. הוא חלק ממהדורת Pro.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>Remote plugin: %1.</source>
+            <translation>תוסף Remote: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="295" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>המחשב הזה ממתין למחשב השני ב-%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>המחשב הזה אינו ממתין למחשב השני.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>The plugin says: %1</source>
+            <translation>התוסף מדווח: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="306" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>הוא אינו פועל, ולכן החלון הזה אינו יכול להגיע למחשב השני. הפעילו אותו בתוספים.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="316" />
+            <location filename="../src/support/remote_dialog.cpp" line="320" />
+            <location filename="../src/support/remote_dialog.cpp" line="429" />
+            <location filename="../src/support/remote_dialog.cpp" line="450" />
+            <location filename="../src/support/remote_dialog.cpp" line="479" />
+            <source>Not connected.</source>
+            <translation>לא מחובר.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Disconnect</source>
+            <translation>התנתקות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="340" />
+            <source>Connect to the other computer first</source>
+            <translation>יש להתחבר תחילה למחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="346" />
+            <source>The Remote plugin is not running</source>
+            <translation>תוסף Remote אינו פועל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="410" />
+            <source>Connecting...</source>
+            <translation>מתחבר...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="430" />
+            <source>Disconnected.</source>
+            <translation>מנותק.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="480" />
+            <location filename="../src/support/remote_dialog.cpp" line="498" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>המחשב השני שלח משהו ש-Studio אינו מבין.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="505" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>מחובר. מה שהמחשב השני מדווח מופיע למטה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>נשלחו %1 בייטים אל %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Made the port %1.</source>
+            <translation>היציאה %1 נוצרה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="515" />
+            <source>Removed %1.</source>
+            <translation>%1 הוסר.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="519" />
+            <source>Linked %1.</source>
+            <translation>קושר: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="523" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>הבייטים של התעבורה מוצגים.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="604" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>%1 דיווחים הושמטו כדי לעמוד בקצב.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="653" />
+            <source>%1 and %2</source>
+            <translation>%1 ו-%2</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteModel</name>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="182" />
+            <source>Sent %1 bytes</source>
+            <translation>נשלחו %1 בייטים</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="183" />
+            <source>Received %1 bytes</source>
+            <translation>התקבלו %1 בייטים</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="187" />
+            <source>%1 bytes</source>
+            <translation>%1 בייטים</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="212" />
+            <source>The other computer does not allow this. Change what it allows in the Remote plugin on that computer.</source>
+            <translation>המחשב השני אינו מתיר זאת. שנו מה שהוא מתיר בתוסף Remote באותו מחשב.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="215" />
+            <source>The other computer does not know this computer. Pair them again.</source>
+            <translation>המחשב השני אינו מכיר את המחשב הזה. זווגו אותם מחדש.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="218" />
+            <source>Studio on the other computer is not running.</source>
+            <translation>Studio אינו פועל במחשב השני.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="220" />
+            <source>The Remote plugin is not running on this computer.</source>
+            <translation>תוסף Remote אינו פועל במחשב הזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="222" />
+            <source>The other computer did not answer in time.</source>
+            <translation>המחשב השני לא ענה בזמן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="224" />
+            <source>This computer is not paired to connect. Pair it with the other computer in the Remote plugin.</source>
+            <translation>המחשב הזה אינו מזווג לצורך חיבור. זווגו אותו עם המחשב השני בתוסף Remote.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="227" />
+            <source>The other computer, or the plugin, does not do this.</source>
+            <translation>המחשב השני, או התוסף, אינו תומך בזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="229" />
+            <source>Too many requests are waiting. Try again in a moment.</source>
+            <translation>יותר מדי בקשות ממתינות. נסו שוב בעוד רגע.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="231" />
+            <source>The other computer has no such port or link any more.</source>
+            <translation>במחשב השני אין יותר יציאה או קישור כאלה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="234" />
+            <source>The other computer did not accept the request.</source>
+            <translation>המחשב השני לא קיבל את הבקשה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="236" />
+            <source>The other computer already has something with that name.</source>
+            <translation>במחשב השני כבר יש משהו בשם הזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="239" />
+            <source>The other computer is at a limit and refused the request.</source>
+            <translation>המחשב השני הגיע למגבלה ודחה את הבקשה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="240" />
+            <source>The request failed.</source>
+            <translation>הבקשה נכשלה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="247" />
+            <source>Studio %1</source>
+            <translation>Studio %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="248" />
+            <source>Studio is not running</source>
+            <translation>Studio אינו פועל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="250" />
+            <source>Pro edition</source>
+            <translation>מהדורת Pro</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="252" />
+            <source>Enterprise edition</source>
+            <translation>מהדורת Enterprise</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="254" />
+            <source>Community edition</source>
+            <translation>מהדורת Community</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="258" />
+            <source>licence in force</source>
+            <translation>רישיון בתוקף</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="260" />
+            <source>up %1 h %2 min</source>
+            <translation>פועל %1 שעות %2 דקות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="261" />
+            <source>up %1 min</source>
+            <translation>פועל %1 דקות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="262" />
+            <source>sessions: %1</source>
+            <translation>הפעלות: %1</translation>
         </message>
     </context>
 </TS>

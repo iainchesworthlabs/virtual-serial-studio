@@ -426,6 +426,13 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
             view.has_licence_report = true;
             view.licence_report_reason = plugin.licence_report->reason;
         }
+        if (plugin.adapter.has_value())
+        {
+            view.has_adapter_state = true;
+            view.adapter_listening = plugin.adapter->listening;
+            view.adapter_address = from_std(plugin.adapter->address);
+            view.adapter_protocol = from_std(plugin.adapter->protocol);
+        }
 
         // What Studio runs of this plugin. A plugin that is not running keeps
         // its instances, shown as not running.

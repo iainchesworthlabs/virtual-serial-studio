@@ -14,6 +14,7 @@
 
 #include <vss/license/license.hpp>
 
+#include <QByteArray>
 #include <QDate>
 #include <QDateTime>
 #include <QMetaType>
@@ -311,6 +312,12 @@ struct plugin_view
     /// (`licence.report`). Only a reason other than `ok` is shown.
     bool has_licence_report = false;
     vss::license::reason licence_report_reason = vss::license::reason::ok;
+    /// An adapter plugin said what it listens on (`adapter.state`). The
+    /// address and the protocol are the plugin's words, untrusted.
+    bool has_adapter_state = false;
+    bool adapter_listening = false;
+    QString adapter_address;
+    QString adapter_protocol;
     plugin_trust used_copy_trust = plugin_trust::unsigned_plugin;
     /// Where the copy that runs instead of this one is installed.
     plugin_installed_for used_copy_installed_for =
@@ -540,8 +547,36 @@ struct plugin_control_request
     int life_seconds = 0;
 };
 
+/// What came back for one request to the other computer (`remote_call`).
+/// Every text is the other computer's or the plugin's, and untrusted.
+struct plugin_remote_answer
+{
+    /// Names the request, as `remote_call` returned it.
+    quint64 request = 0;
+    /// The other computer answered; `result` is its reply.
+    bool answered = false;
+    /// When it did not: the code of the control API (`forbidden`,
+    /// `unauthenticated`, `unavailable`), or of the plugin API
+    /// (`plugin_unavailable`, `busy`, `timeout`, `refused`).
+    QString error_value;
+    /// The plugin's one line.
+    QString message;
+    /// The reply, as one JSON object.
+    QByteArray result;
+    QByteArray data;
+};
+
+/// One frame that the other computer sent on its own, as one JSON object.
+struct plugin_remote_event
+{
+    QByteArray event;
+    QByteArray data;
+};
+
 } // namespace vss::gui
 
+Q_DECLARE_METATYPE(vss::gui::plugin_remote_answer)
+Q_DECLARE_METATYPE(vss::gui::plugin_remote_event)
 Q_DECLARE_METATYPE(vss::gui::plugin_secret_request)
 Q_DECLARE_METATYPE(vss::gui::plugin_control_request)
 Q_DECLARE_METATYPE(vss::gui::plugin_request_result)

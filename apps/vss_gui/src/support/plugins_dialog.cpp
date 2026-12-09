@@ -879,7 +879,10 @@ QString PluginsDialog::detail_signature(const plugin_view& plugin,
           << plugin.used_copy_folder << plugin.used_copy_author
           << plugin.used_copy_id << plugin.isolation_missing
           << plugin.override_on.toString(Qt::ISODate) << plugin.runtime_name
-          << plugin.status_text;
+          << plugin.status_text << plugin.adapter_address
+          << plugin.adapter_protocol
+          << QString::number(plugin.has_adapter_state)
+          << QString::number(plugin.adapter_listening);
     parts << QString::number(static_cast<int>(plugin.state))
           << QString::number(static_cast<int>(plugin.note))
           << QString::number(static_cast<int>(plugin.trust))
@@ -1231,6 +1234,28 @@ void PluginsDialog::refresh_detail()
         row(QCoreApplication::translate("PluginsDialog", "Status"),
             make_plain_label(view.status_text, root, text_style::body, true),
             QStringLiteral("pluginDetailStatus"));
+    }
+    // What an adapter said it listens on, as the plugin's own words.
+    if (view.has_adapter_state)
+    {
+        const QString address = plain_text(view.adapter_address);
+        const QString protocol = plain_text(view.adapter_protocol);
+        QString text;
+        if (!view.adapter_listening)
+            text = QCoreApplication::translate("PluginsDialog",
+                                               "Not waiting for a connection");
+        else if (protocol.isEmpty())
+            text = QCoreApplication::translate("PluginsDialog",
+                                               "Waiting for a connection at %1")
+                       .arg(address);
+        else
+            text = QCoreApplication::translate("PluginsDialog",
+                                               "Waiting for a connection at "
+                                               "%1 (%2)")
+                       .arg(address, protocol);
+        row(QCoreApplication::translate("PluginsDialog", "Listening"),
+            make_plain_label(text, root, text_style::body, true),
+            QStringLiteral("pluginDetailListening"));
     }
 
     // Signature, with the badge for an official plugin only.
