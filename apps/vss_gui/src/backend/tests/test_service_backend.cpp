@@ -1022,6 +1022,26 @@ std::string bundle_permission()
            "\"reason\": \"To add a section to a support bundle.\" }";
 }
 
+/// Waits until the plugin runs, and gives a copy of what the page shows of
+/// it. Where there is no sandbox, `run_the_plugin` returns before it runs.
+plugin_view wait_for_the_plugin(ServicePluginBackend& backend,
+                                const QString& id)
+{
+    plugin_view found;
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_snapshot_ptr shot = backend.snapshot();
+            const plugin_view* now = find_view(shot, id);
+            if (now == nullptr || now->state != plugin_state::available)
+                return false;
+            found = *now;
+            return true;
+        },
+        60000));
+    return found;
+}
+
 } // namespace
 
 TEST_CASE("service backend: a section of a support bundle is asked of the "
@@ -1052,14 +1072,13 @@ TEST_CASE("service backend: a section of a support bundle is asked of the "
         {QStringLiteral("ports.read"), QStringLiteral("bundle.section")});
 
     // The page knows what the plugin can add, by the id the host knows.
-    const plugin_view* view = find_view(backend.snapshot(), id);
-    REQUIRE(view != nullptr);
-    REQUIRE(view->bundle_granted);
-    REQUIRE_EQ(view->bundle_sections.size(), std::size_t{1});
-    const QString section = view->bundle_sections[0].id;
+    const plugin_view view = wait_for_the_plugin(backend, id);
+    REQUIRE(view.bundle_granted);
+    REQUIRE_EQ(view.bundle_sections.size(), std::size_t{1});
+    const QString section = view.bundle_sections[0].id;
     REQUIRE_EQ(section, id + QStringLiteral(".log"));
-    REQUIRE_EQ(view->bundle_sections[0].title, QStringLiteral("Served log"));
-    REQUIRE_EQ(view->bundle_sections[0].settings.size(), std::size_t{1});
+    REQUIRE_EQ(view.bundle_sections[0].title, QStringLiteral("Served log"));
+    REQUIRE_EQ(view.bundle_sections[0].settings.size(), std::size_t{1});
 
     // Asked: the call returns at once, and the answer comes as a signal with
     // the bytes the plugin wrote and the settings it was sent.
@@ -1113,7 +1132,7 @@ TEST_CASE("service backend: a section of a support bundle is asked of the "
     backend.cancel_bundle_section(9999);
 
     // The plugin is switched off: its section is asked for no more.
-    backend.set_enabled(view->id, view->hash, false);
+    backend.set_enabled(view.id, view.hash, false);
     REQUIRE(vss_test::wait_until(
         [&]
         {
@@ -1139,9 +1158,8 @@ TEST_CASE("service backend: a plugin that was not granted bundle.section has "
     ServicePluginBackend backend(options_for(root, plugins));
     const QString id = QString::fromLatin1(kPluginId);
     run_the_plugin(backend, id);
-    const plugin_view* view = find_view(backend.snapshot(), id);
-    REQUIRE(view != nullptr);
-    REQUIRE(!view->bundle_granted);
+    const plugin_view view = wait_for_the_plugin(backend, id);
+    REQUIRE(!view.bundle_granted);
 
     std::vector<plugin_bundle_result> results;
     QObject::connect(&backend, &PluginBackend::bundle_section_prepared,
@@ -1150,7 +1168,7 @@ TEST_CASE("service backend: a plugin that was not granted bundle.section has "
     plugin_bundle_request request;
     request.plugin_id = id;
     request.section =
-        view->bundle_sections.empty() ? QString() : view->bundle_sections[0].id;
+        view.bundle_sections.empty() ? QString() : view.bundle_sections[0].id;
     backend.prepare_bundle_section(request);
     REQUIRE(vss_test::wait_until([&] { return !results.empty(); }, 60000));
     REQUIRE(results[0].problem == plugin_bundle_problem::not_allowed);
