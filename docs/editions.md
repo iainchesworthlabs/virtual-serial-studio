@@ -37,8 +37,8 @@ What is built today:
   A way in through a setup file is planned and not built ([response
   timing](response-timing.md)).
 
-Planned and not built: the Microsoft-signed driver, support as a service, a
-control in Studio for remote use of one computer from another, the official
+Planned and not built: the Microsoft-signed driver, support as a service,
+recording on the other computer of a seat from Studio, the official
 plugin files for macOS, and the language bindings other than Python.
 
 ## Who each edition is for
