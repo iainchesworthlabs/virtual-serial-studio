@@ -10,6 +10,7 @@
 
 #include "api_codec.hpp"
 
+#include <algorithm>
 #include <array>
 #include <utility>
 
@@ -143,6 +144,62 @@ bool write_slot(json::object& header, const engine_slot_message& body)
     return true;
 }
 
+// -- update_rules
+// --------------------------------------------------------------
+
+void read_update(reading& state, const json::object& object,
+                 update_rules_message& out)
+{
+    constexpr auto where = update_rules_message::op();
+    out.instance = instance_of(state, object, where);
+    out.place = place_of(state, object, where, "place", true);
+    const json::array* const list =
+        list_of(state, object, where, "rules", max_update_rules, true);
+    if (list == nullptr)
+        return;
+    const std::string list_name = member(where, "rules");
+    if (list->empty())
+    {
+        state.fail(list_name, "must not be empty");
+        return;
+    }
+    for (std::size_t i = 0; i < list->size(); ++i)
+    {
+        const std::string at = entry(list_name, i);
+        const json::object* const item = entry_object(state, (*list)[i], at);
+        if (item == nullptr)
+            return;
+        rule_switch one;
+        one.rule = text_of(state, *item, at, "rule", max_slot_name, true, true);
+        one.enabled = bool_of(state, *item, at, "enabled", true).value_or(true);
+        if (state.failed())
+            return;
+        if (std::ranges::any_of(out.rules, [&one](const rule_switch& other)
+                                { return other.rule == one.rule; }))
+        {
+            state.fail(member(at, "rule"), "is given twice");
+            return;
+        }
+        out.rules.push_back(std::move(one));
+    }
+}
+
+bool write_update(json::object& header, const update_rules_message& body)
+{
+    header.emplace("instance", body.instance);
+    header.emplace("place", text_value(body.place));
+    json::array rules;
+    for (const rule_switch& one : body.rules)
+    {
+        json::object item;
+        item.emplace("rule", text_value(one.rule));
+        item.emplace("enabled", one.enabled);
+        rules.emplace_back(std::move(item));
+    }
+    header.emplace("rules", std::move(rules));
+    return true;
+}
+
 // -- engine.done
 // ----------------------------------------------------------------
 
@@ -265,6 +322,22 @@ encode_as<engine_slot_message>(const engine_slot_message& body,
                                std::uint64_t number)
 {
     return encode_with(body, number, write_slot);
+}
+
+template <>
+result<update_rules_message>
+decode_as<update_rules_message>(const api_message& message,
+                                std::string* explain)
+{
+    return decode_with<update_rules_message>(message, explain, read_update);
+}
+
+template <>
+result<api_message>
+encode_as<update_rules_message>(const update_rules_message& body,
+                                std::uint64_t number)
+{
+    return encode_with(body, number, write_update);
 }
 
 template <>

@@ -14,6 +14,7 @@
 #include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/engine_point.hpp>
+#include <vss/plugin/host/trigger_point.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/timeline_point.hpp>
 #include <vss/plugin/install.hpp>
@@ -807,6 +808,7 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 if (target.places.empty() || target.places.size() > 64)
                     return std::nullopt;
                 target.store = store_for(id, number, true);
+                target.log = triggers_;
                 return target;
             }));
     }
@@ -875,6 +877,8 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
     // Faults, lines, writes, rule sets and slots for what a plugin decided.
     handlers.push_back(
         host::make_engine_point(context, make_engine_owner(context.instances)));
+    // What the decoders found, for a plugin that asks afterwards.
+    handlers.push_back(host::make_trigger_point(context, triggers_));
     handlers.push_back(host::make_secret_point(
         context, [this](const host::secret_to_show& secret,
                         std::function<void(bool)> done)

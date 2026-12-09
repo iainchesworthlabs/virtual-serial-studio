@@ -83,6 +83,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_install.cpp
   unit/test_plugin_licence.cpp
   unit/test_plugin_traffic_tap.cpp
+  unit/test_plugin_trigger_log.cpp
   unit/test_plugin_lifecycle.cpp
   unit/test_plugin_locations.cpp
   unit/test_plugin_manifest.cpp
@@ -330,6 +331,7 @@ list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_recording.cpp
   system/test_system_plugin_runner.cpp
   system/test_system_plugin_timeline.cpp
+  system/test_system_plugin_trigger_point.cpp
   system/test_system_plugin_secret.cpp
   system/test_system_plugin_service.cpp
   system/test_system_plugin_start_plan.cpp)

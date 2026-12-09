@@ -47,6 +47,8 @@ std::vector<std::string> engine_capabilities(const engine_owner& owner)
         out.emplace_back(engine_slot_capability);
     if (owner.rules_generation && owner.install_rules && owner.remove_rules)
         out.emplace_back("engine_rules");
+    if (owner.update_rules)
+        out.emplace_back(rules_update_capability);
     if (owner.modifier_fault)
         out.emplace_back(modifier_fault_capability);
     if (owner.inject)
@@ -155,6 +157,11 @@ public:
         if (message.op == engine_slot_message::op())
         {
             slot(message);
+            return true;
+        }
+        if (message.op == update_rules_message::op())
+        {
+            update_rules(message);
             return true;
         }
         if (message.op == modifier_inject_message::op())
@@ -426,6 +433,38 @@ private:
                                    return owner_.slot(asked->place, asked->slot,
                                                       asked->data);
                                }));
+    }
+
+    void update_rules(const api_message& message)
+    {
+        const auto asked = decode_as<update_rules_message>(message);
+        if (!asked)
+        {
+            refuse(message.id, api_errc::bad_request,
+                   "the rules were not asked for as they must be");
+            return;
+        }
+        // Either permission will do: the set that is switched was installed
+        // with the permissions that it needed.
+        const permission needed = context_.may(permission::ports_write)
+                                      ? permission::ports_write
+                                      : permission::faults;
+        if (!allowed(message.id, asked->instance, asked->place,
+                     static_cast<bool>(owner_.update_rules), needed,
+                     "switch rules"))
+            return;
+        const auto mine = sets_.find(asked->place);
+        if (mine == sets_.end() || mine->second.instance != asked->instance ||
+            !still_there(asked->place, mine->second))
+        {
+            refuse(message.id, api_errc::refused,
+                   "the instance has no rule set on that port");
+            return;
+        }
+        settle(
+            message.id,
+            call([&]
+                 { return owner_.update_rules(asked->place, asked->rules); }));
     }
 
     void inject(const api_message& message)

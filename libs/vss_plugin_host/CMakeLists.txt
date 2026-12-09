@@ -29,7 +29,9 @@ add_library(vss_plugin_host
   src/service.cpp
   src/start_plan.cpp
   src/timeline_point.cpp
-  src/traffic_tap.cpp)
+  src/traffic_tap.cpp
+  src/trigger_log.cpp
+  src/trigger_point.cpp)
 add_library(Vss::plugin_host ALIAS vss_plugin_host)
 
 target_include_directories(vss_plugin_host PUBLIC
