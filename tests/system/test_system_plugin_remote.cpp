@@ -92,6 +92,17 @@ public:
         { reports.push_back(std::move(said)); };
     }
 
+    /// The handlers go first: the point tells the program that it has gone
+    /// when it is destroyed, and what that touches is below them.
+    ~rig()
+    {
+        remote.reset();
+        adapter.reset();
+    }
+
+    rig(const rig&) = delete;
+    rig& operator=(const rig&) = delete;
+
     void make_remote()
     {
         remote_hooks hooks;
