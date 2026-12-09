@@ -7,6 +7,7 @@
 #include <vss/plugin/api_adapter.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_decoder.hpp>
+#include <vss/plugin/api_engine.hpp>
 #include <vss/plugin/api_fixture.hpp>
 #include <vss/plugin/api_generator.hpp>
 #include <vss/plugin/api_instance.hpp>
@@ -67,7 +68,10 @@ constexpr std::array ops{
     entry<decoder_ack_message>(),       entry<decoder_frame_message>(),
     entry<trigger_publish_message>(),   entry<decoder_stop_message>(),
     entry<licence_get_message>(),       entry<licence_file_message>(),
-    entry<licence_report_message>()};
+    entry<licence_report_message>(),    entry<engine_fault_message>(),
+    entry<engine_lines_message>(),      entry<engine_write_message>(),
+    entry<engine_slot_message>(),       entry<engine_done_message>(),
+    entry<modifier_inject_message>(),   entry<modifier_fault_message>()};
 
 } // namespace
 

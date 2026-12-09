@@ -418,6 +418,21 @@ result<void> studio::raise_signal(endpoint_id place, std::string_view signal,
     return rules->signal(index, carried, cause, now);
 }
 
+result<void> studio::set_slot(endpoint_id place, std::string_view slot,
+                              bytes_view value)
+{
+    const std::shared_ptr<rules::scheduler> rules = rules_of(place);
+    if (!rules)
+        return make_error_code(errc::not_found);
+    const std::vector<std::string>& names = rules->set().slot_names;
+    std::size_t index = 0;
+    while (index < names.size() && names[index] != slot)
+        ++index;
+    if (index == names.size())
+        return make_error_code(errc::not_found);
+    return rules->set_slot(index, value);
+}
+
 result<void> studio::suspend_rules(endpoint_id place)
 {
     const std::shared_ptr<rules::scheduler> rules = rules_of(place);

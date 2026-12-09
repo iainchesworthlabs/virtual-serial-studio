@@ -22,14 +22,15 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
 - capture (`capture.*`)
 - replay (`timeline.load`)
 - bundle sections (`bundle.prepare`)
+- engine operations (`engine.*`, `modifier.inject`, `modifier.fault`) and rule sets (`rules.set`)
 - decoders and triggers (`decoder.*`, `trigger.publish`)
 - the licence file (`licence.*`)
 - codes shown to the user (`secret.show`)
 - the control session (`control.*`)
 
-The host has no handler for the messages of fixtures (`fixture.*`), rule sets (`rules.*`), modifiers (`modifier.*`) and
-automation adapters (`agent.*`, `adapter.state`). The codec reads and writes them, and the tests cover them. If a plugin
-sends one, the host answers as for a message that it does not know. The support bundle dialog does not yet ask a plugin
+The host has no handler for the messages of fixtures (`fixture.*`), modifiers (`modifier.create`, `modifier.batch`,
+`modifier.result`, `modifier.stop`), automation adapters (`agent.*`, `adapter.state`) and `rules.event`. The codec reads
+and writes them, and the tests cover them. If a plugin sends one, the host answers as for a message that it does not know. The support bundle dialog does not yet ask a plugin
 for its sections.
 
 ## How a message looks
@@ -170,6 +171,55 @@ every `replace` and insert. The host counts each length, whether or not the rang
 total can be at most 4 times the batch and 1 KiB. The delays and the gaps of splits can be at most 1 minute in all. A
 result outside the bounds fails the whole batch.
 
+## Engine operations
+
+Design: 7.5, 7.6, 7.7, 20.8 (d). A fixture has an endpoint of its own, so `fixture.fault`, `fixture.line.set` and
+`fixture.reply` act on that endpoint. A decoder, an async modifier or an adapter has none. When one of them acts after
+the fact (section 20.8, form 1: "after the first bad check value, drop the device's carrier"), it names a port, and the
+host does what Studio itself does for that port. The action comes after the plugin decided, so its time is the plugin's
+and is not promised. A reply that must be exact is a rule set that the plugin installed before (`rules.set`).
+
+Each operation is a request. The host answers `engine.done` with the number of the action, from 1, for each plugin. The
+plugin may write that number as `cause.own_action` of a trigger that its action causes (section 20.8). The `error`
+answers are these:
+
+| `error` value | When |
+|---|---|
+| `bad_request` | The message is not written as the table says |
+| `refused` | The instance does not run, or it may not act on that port, or the engine said no (the text says why) |
+| `not_granted` | The plugin was not granted the permission that the table names |
+| `unsupported` | This engine cannot do it. The capability that the table names is not in `hello_ack.capabilities` |
+| `busy` | The plugin did more than 100 of these in one second |
+
+An instance may act on the ports that the user set up for it, and on the ports of a link that is one of them. A port that
+the user did not give to the instance is `refused`, whatever name the plugin writes.
+
+| Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
+|---|---|---|---|---|---|
+| `engine.fault` | plugin | request | `engine.done` | `instance`. `place` (the port, a name). `fault` (`parity`, `framing`, `overrun`, `break`, `hang_up` or `disconnect`). Permission `faults`. Capability `engine_fault`. | 20.8 |
+| `engine.lines` | plugin | request | `engine.done` | `instance`. `place`. `cts`, `dsr`, `dcd`, `ri` (each optional, true or false). Give at least one. These are the lines that a device drives, and the program on the port reads. Permission `faults`. Capability `engine_lines`. | 20.8 |
+| `engine.write` | plugin | request | `engine.done` | `instance`. `place`. The bytes are in the blob, 1 to 4096 bytes. The program on the port reads them as if the device sent them. Permission `ports.write`. Capability `engine_write`. | 20.8 |
+| `engine.slot` | plugin | request | `engine.done` | `instance`. `place`. `slot` (the name of a slot of the rule set that this instance installed on the port, 1 to 64 bytes). The new bytes are in the blob, 0 to 4096 bytes. A reply that the set builds after the call has the new bytes. A reply built before has the old bytes. Permission `ports.write`. Capability `engine_slot`. | 7.5, 20.8 |
+| `engine.done` | host | answer | none | `action` (1 to 9007199254740991). | 20.8 |
+| `modifier.inject` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction` (`a_to_b` or `b_to_a`). The bytes are in the blob, 1 to 4096 bytes. They go into that direction of the link as if the sender had written them. Permission `ports.write`. Capability `modifier_inject`. | 7.6 |
+| `modifier.fault` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction`. `fault` (as for `engine.fault`). Permission `faults`. Capability `modifier_fault`. | 7.6 |
+
+**Rule sets.** `rules.set` (in "Fixtures and rule sets") also serves an instance that is not a fixture. The port of the
+set is the `attach.port` of the document, and the instance must be allowed to act on it. The host checks the set with the
+rule compiler and answers `rules.result`. Then it puts the set on the port, as `vss_cli` does for a rule set file. These
+rules hold for a set of a plugin:
+
+- The set needs `faults` when one of its rules raises a line error or sets a line, and `ports.write` when one replies.
+  Without it the answer is `not_granted`.
+- Only a set for a port (`"role": "peer"`) is installed. Another role is `accepted` false, with the reason.
+- A port that has a rule set that this instance did not install keeps it. The answer is `accepted` false, with the path
+  `attach.port`. The user's set, and the set of another plugin, are never replaced.
+- A set that this instance installed is replaced in one step, without a missed or repeated byte, as
+  `docs/response-timing.md` says. If the new set is not accepted, the old one stays.
+- When the instance stops or the plugin ends, the host removes the sets that it installed.
+- The engine must have the capability `engine_rules`. Without it the answer is `unsupported`.
+- The host does not send `rules.event` yet.
+
 ## Automation adapters
 
 Design: 7.7, 9.1. If a plugin does not run, the host answers a request for it with the `error` value
@@ -293,12 +343,24 @@ with an `error` whose value is `unsupported`. These are the names:
 | Capability | What it says | Design section |
 |---|---|---|
 | `engine_rules` | The engine runs rule sets for a port (`rules.set`) | 6.6 |
+| `engine_fault` | `engine.fault` | 20.8 |
+| `engine_lines` | `engine.lines` | 20.8 |
+| `engine_write` | `engine.write` | 20.8 |
+| `engine_slot` | `engine.slot` | 7.5, 20.8 |
+| `modifier_inject` | `modifier.inject` | 7.6 |
+| `modifier_fault` | `modifier.fault` | 7.6 |
 | `rules_link` | Rule sets can be put on a link | 6.6 |
 | `rules_microseconds` | Delays in rule sets are exact to the microsecond | 6.6 |
 | `route_hook` | The engine has the stage on a route that a modifier uses | 7.6 |
 | `events_bus_fault_detail` | A bus fault event has its value, link and time | 20.4 |
 | `timeline` | The engine plays a recording as a timeline (`timeline.load`) | 19.4 |
 | `licence_file` | The host sends the licence file to an official plugin, or to one that has the permission `licence.read`, when it asks (`licence.get`) | 8.7 |
+
+Studio offers `engine_rules`, `engine_fault`, `engine_lines`, `engine_write` and `engine_slot` when it can do them for a
+port. It does not offer `modifier_inject` and `modifier_fault`, because the engine has no operation that writes into one
+direction of a link, or raises a fault on it, for a modifier. The two messages are defined, so that a plugin can be
+written against them, and the host answers them `unsupported`. A plugin that acts on a trigger checks the capability
+before it asks. If it is not there, the plugin shows that it cannot do the action, and goes on with the detection.
 
 Studio offers `timeline` from release candidate 7. A host without it answers `timeline.load` with an `error` whose value
 is `unsupported`. A plugin that replays a recording checks for the capability. If the capability is not there, the plugin
@@ -332,7 +394,6 @@ The design names these. This version of the API has no message for them.
 
 | What | Design section |
 |---|---|
-| `inject` and `fault` for an async modifier | 7.6 |
 | Progress and cancel of `bundle.prepare` | 19.5 |
 | The `clock` of `hello_ack` | 7.3 |
 | Typed forms of `triggers.query`, `trigger_stats` and `update_rules` | 20.4, 20.8 |

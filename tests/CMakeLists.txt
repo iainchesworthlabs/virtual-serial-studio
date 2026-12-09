@@ -67,6 +67,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_api_adapter.cpp
   unit/test_plugin_api_capture.cpp
   unit/test_plugin_api_decoder.cpp
+  unit/test_plugin_api_engine.cpp
   unit/test_plugin_api_fixture.cpp
   unit/test_plugin_api_generator.cpp
   unit/test_plugin_api_instance.cpp
@@ -319,6 +320,7 @@ endif()
 list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_bundle.cpp
   system/test_system_plugin_capture.cpp
+  system/test_system_plugin_engine_point.cpp
   system/test_system_plugin_control_relay.cpp
   system/test_system_plugin_generator.cpp
   system/test_system_plugin_decoder.cpp
