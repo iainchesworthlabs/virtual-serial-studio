@@ -2004,7 +2004,9 @@ notes/notes.txt            UTF-8 text
 ```
 
 - **Versioned.** `recording_format` rises only for a change an old reader cannot ignore, the same rule as the
-  bundle's `bundle_format`. A reader refuses a higher number and says so.
+  bundle's `bundle_format`. A reader refuses a higher number and says so. Format 2 adds the line kind `break`. The
+  writer writes format 2 only for a recording that has a `break` line, so every other recording stays format 1 and
+  every reader reads it. A format 1 recording with a `break` line is refused.
 - **Times** are whole nanoseconds since the recording's origin, on the recording Studio's one clock. The capture
   formats of today hold milliseconds, so capture gains a version with nanoseconds (part of decision 14, and a
   change in `vss_studio`, not in `vss_core`).
@@ -2055,6 +2057,7 @@ says what else it holds. Lines are in non-decreasing `t_ns`.
 | `line` | `lines`: an object with exactly the six members `dtr`, `rts`, `cts`, `dsr`, `dcd` and `ri`, each `true` or `false`. `changed`: a list of 1 to 6 of those names, none twice | The state of the six control lines after a change, and which of them changed. The break signal is not recorded |
 | `fault` | `fault`: 1 to 64 bytes of plain text | A fault on the place, such as `overrun` or `parity` |
 | `dropped` | `bytes`: 1 or more | How many bytes of traffic were lost at this point |
+| `break` | `direction`: `"R"` or `"W"`. `duration_ns`: 0 to 2^53 - 1. `measured`: `true` or `false`. Format 2 only | A serial break at the place. `t_ns` is when it began, `duration_ns` is how long it lasted, and `measured` is false when the length is one character time because a device does not report one. `R` is a break the place received and `W` is one that was sent out through it. A break holds no bytes |
 
 An example, one line of each kind:
 
@@ -2217,6 +2220,7 @@ order the engine saw them:
 | `rule` | A rule fired at the place: its event as `docs/response-timing.md` defines it |
 | `time` | `t_ns`: the engine's time now |
 | `lost` | `place`, `direction`, `from_offset`, `bytes`, `from_ns`, `to_ns`: the decoder was too slow and this much was not sent |
+| `break` | `place`, `direction`, `offset` (the bytes before it at that place and direction), `t_ns` (when it began), `end_ns`, `duration_ns`, `measured`: a serial break, in order with the `data` items. One item is one break. A break that a device reported has no measured length: `measured` is false and `duration_ns` is one character time. API 1.2, the capability `events_break`; a decoder that does not need it gets a `line_error` of kind `break` |
 
 - **It never slows the traffic.** The agent keeps what the plugin has not yet taken in a queue of fixed size (4 MiB
   by default for an instance). When it is full, the oldest items are dropped and one `lost` item takes their place.

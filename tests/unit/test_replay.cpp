@@ -360,3 +360,101 @@ TEST_CASE("replay: what another writer puts on the endpoint is not counted")
     REQUIRE_EQ((*player)->bytes_failed(), std::uint64_t{0});
     REQUIRE(wait_until([&] { return device.written().size() == 14; }, 2000ms));
 }
+
+TEST_CASE("replay: a break is begun and ended at its time and for its length")
+{
+    auto hub = start_hub();
+    auto port = add_loopback(*hub, "port");
+    event_recorder events;
+    hub->subscribe({}, [events](const endpoint_event& e) { events.record(e); });
+    const auto origin = clock_type::now();
+
+    capture_record brk;
+    brk.kind = capture_record_kind::line_break;
+    brk.offset_ns = 60'000'000; // 60 ms
+    brk.offset_ms = 60;
+    brk.direction = data_direction::tx;
+    brk.duration_ns = 40'000'000; // 40 ms
+    brk.measured = true;
+    const std::vector<capture_record> capture{
+        record(0, data_direction::tx, "", "a"),
+        brk,
+        record(150, data_direction::tx, "", "b"),
+    };
+
+    replay_options options;
+    options.direction = data_direction::tx;
+    auto player = replay_player::start(*hub, port, capture, options);
+    REQUIRE(player);
+    REQUIRE_EQ((*player)->records_per_pass(), std::size_t{3});
+    REQUIRE(wait_until([&] { return (*player)->finished(); }, 3000ms));
+    REQUIRE(wait_until(
+        [&]
+        {
+            std::size_t ends = 0;
+            for (const auto& event : events.snapshot())
+                if (event.kind == event_kind::line_break &&
+                    event.phase == break_phase::end)
+                    ++ends;
+            return ends == 1;
+        },
+        2000ms));
+    REQUIRE_EQ((*player)->breaks_sent(), std::uint64_t{1});
+    REQUIRE_EQ((*player)->records_sent(), std::uint64_t{3});
+    REQUIRE_EQ((*player)->bytes_sent(), std::uint64_t{2});
+
+    std::vector<endpoint_event> breaks;
+    for (const auto& event : events.snapshot())
+        if (event.kind == event_kind::line_break)
+            breaks.push_back(event);
+    REQUIRE_EQ(breaks.size(), std::size_t{2});
+    REQUIRE(breaks[0].phase == break_phase::begin);
+    REQUIRE(breaks[1].phase == break_phase::end);
+    REQUIRE(breaks[1].direction == data_direction::tx);
+    REQUIRE_EQ(breaks[1].duration.count(), std::int64_t{40'000'000});
+    REQUIRE(breaks[1].measured);
+    const auto begun = std::chrono::duration_cast<std::chrono::milliseconds>(
+                           breaks[1].start - origin)
+                           .count();
+    REQUIRE(begun >= 55);
+    REQUIRE(begun <= 300);
+    // The end is the begin and the length.
+    REQUIRE((breaks[1].when - breaks[1].start) ==
+            std::chrono::nanoseconds(40'000'000));
+}
+
+TEST_CASE(
+    "replay: a break is played at the speed, filtered by direction and port")
+{
+    auto hub = start_hub();
+    auto port = add_loopback(*hub, "port");
+
+    capture_record brk;
+    brk.kind = capture_record_kind::line_break;
+    brk.offset_ns = 100'000'000;
+    brk.offset_ms = 100;
+    brk.direction = data_direction::rx;
+    brk.port = "dmx";
+    brk.duration_ns = 20'000'000;
+    const std::vector<capture_record> capture{
+        record(0, data_direction::rx, "dmx", "a"),
+        brk,
+    };
+
+    replay_options none;
+    none.direction = data_direction::tx; // the break is an R record
+    REQUIRE(!replay_player::start(*hub, port, capture, none));
+
+    replay_options elsewhere;
+    elsewhere.from_port = "other";
+    REQUIRE(!replay_player::start(*hub, port, capture, elsewhere));
+
+    replay_options fast;
+    fast.speed = 4.0;
+    fast.from_port = "dmx";
+    auto player = replay_player::start(*hub, port, capture, fast);
+    REQUIRE(player);
+    // One pass lasts 100 ms + 20 ms, at four times the speed.
+    REQUIRE(wait_until([&] { return (*player)->finished(); }, 1000ms));
+    REQUIRE_EQ((*player)->breaks_sent(), std::uint64_t{1});
+}

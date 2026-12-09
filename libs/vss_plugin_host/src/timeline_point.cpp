@@ -9,6 +9,8 @@
 #include <vss/core/bytes.hpp>
 #include <vss/core/control_lines.hpp>
 #include <vss/core/endpoint.hpp>
+#include <vss/core/error.hpp>
+#include <vss/core/wire_time.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/host/extension.hpp>
@@ -54,6 +56,10 @@ struct item
     byte_buffer bytes;
     bool is_lines = false;
     control_lines inputs;
+    /// A break at `t_ns` that lasts `break_ns`.
+    bool is_break = false;
+    std::uint64_t break_ns = 0;
+    bool measured = true;
 };
 
 /// What one read of the recording found.
@@ -121,6 +127,23 @@ batch read_some(source& from)
             made.t_ns = event.t_ns;
             made.is_lines = true;
             made.inputs = control_lines{event.lines.inputs()};
+            out.items.push_back(std::move(made));
+            break;
+        }
+        case recording_event_kind::line_break:
+        {
+            // Like data: a break that the recorded place sent is the
+            // program's, and is played only with `include_sent`.
+            if (event.direction != data_direction::rx && !from.include_sent)
+            {
+                ++out.sent;
+                break;
+            }
+            item made;
+            made.t_ns = event.t_ns;
+            made.is_break = true;
+            made.break_ns = event.duration_ns;
+            made.measured = event.measured;
             out.items.push_back(std::move(made));
             break;
         }
@@ -519,7 +542,8 @@ private:
                     });
                 return;
             }
-            if (!next.is_lines && current.outstanding >= max_timeline_window)
+            if (!next.is_lines && !next.is_break &&
+                current.outstanding >= max_timeline_window)
             {
                 // The port has not taken what it was given: the chunk goes
                 // when it has, and is late.
@@ -532,6 +556,12 @@ private:
             counts_.latest_ns = std::max(counts_.latest_ns, late);
             item played = std::move(current.queue.front());
             current.queue.pop_front();
+            if (played.is_break)
+            {
+                play_break(*current.port, current.origin, current.scale,
+                           played);
+                continue;
+            }
             if (played.is_lines)
             {
                 if (current.follows_lines)
@@ -571,6 +601,78 @@ private:
                 });
         }
         finish(instance);
+    }
+
+    /// One character of the port's format: the least a break lasts when its
+    /// length was not measured.  The program's own format when the transport
+    /// knows it, else what the port is set to.
+    static std::chrono::nanoseconds character_time(const endpoint& port)
+    {
+        const endpoint_info info = port.info();
+        if (info.peer_format.has_value() && info.peer_format->baud_rate != 0)
+        {
+            const line_format& format = *info.peer_format;
+            return std::chrono::duration_cast<std::chrono::nanoseconds>(
+                wire_time(format.baud_rate, framing_of(format), 1));
+        }
+        return info.serial.character_duration();
+    }
+
+    /// Begins a break on the port at its time and ends it when its length has
+    /// passed, so a port that holds the line while a break lasts holds it as
+    /// long as the recording did.  The end is never early.  A break that is
+    /// not measured lasts at least one character time of the port's format.
+    void play_break(endpoint& port, clock_type::time_point origin, double scale,
+                    const item& played)
+    {
+        std::chrono::nanoseconds length(
+            static_cast<std::int64_t>(played.break_ns));
+        if (!played.measured)
+            length = std::max(length, character_time(port));
+        const auto scaled = [&](std::uint64_t t)
+        {
+            return std::chrono::nanoseconds(static_cast<std::int64_t>(
+                std::floor(static_cast<double>(t) * scale)));
+        };
+        const auto begun = origin + scaled(played.t_ns);
+        line_break first;
+        first.phase = break_phase::begin;
+        first.start = begun;
+        first.measured = played.measured;
+        const bool measured = played.measured;
+        const auto lasts = std::chrono::nanoseconds(static_cast<std::int64_t>(
+            std::floor(static_cast<double>(length.count()) * scale)));
+        ++counts_.breaks;
+        port.write_break(first,
+                         [alive = alive_, this, executor = context_.executor](
+                             boost::system::error_code ec, std::size_t)
+                         {
+                             // A port that cannot show a break says so once in
+                             // its own log; it is counted here as not played.
+                             if (ec == make_error_code(vss::errc::unsupported))
+                                 boost::asio::post(
+                                     executor,
+                                     [alive, this]
+                                     {
+                                         if (*alive)
+                                             ++counts_.breaks_not_played;
+                                     });
+                         });
+        auto timer = std::make_shared<boost::asio::steady_timer>(
+            context_.executor, begun + lasts);
+        timer->async_wait(
+            [timer, port = port.shared_from_this(), begun, lasts,
+             measured](const boost::system::error_code& ec)
+            {
+                if (ec)
+                    return;
+                line_break last;
+                last.phase = break_phase::end;
+                last.start = begun;
+                last.duration = lasts;
+                last.measured = measured;
+                port->write_break(last);
+            });
     }
 
     extension_context context_;

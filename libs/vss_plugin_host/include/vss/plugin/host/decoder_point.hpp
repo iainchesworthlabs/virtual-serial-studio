@@ -33,9 +33,12 @@
 // length of the sender's chunk, which the hub's event does not carry (the
 // capability `events_bus_fault_detail` is absent), a `line_error` item needs
 // the kind of the error, which a hub error does not say, and a `rule` item
-// needs the rule events of the engine.  None of the three is sent.  A `time`
-// item is not sent while nothing happens.  What is sent is `data`, `line` and
-// `lost`.
+// needs the rule events of the engine.  None of the three is sent (a
+// `line_error` of kind `break` is, see below).  A `time` item is not sent while
+// nothing happens.  What is sent is `data`, `line`, `lost` and a break.  A
+// break is one item, sent when it has ended, in order with the data: a `break`
+// item for a plugin whose manifest needs the capability `events_break`, and a
+// `line_error` of kind `break`, with the time the break began, for any other.
 //
 // A place is a port, or a link, which is taken for a bus (`bus` is true in
 // `decoder.create`).  Its rate and format are read from the `settings` of the
@@ -118,6 +121,8 @@ struct decoder_state
     /// The bytes told to the plugin as lost, and the number of `lost` items.
     std::uint64_t lost_bytes = 0;
     std::uint64_t lost_items = 0;
+    /// The breaks sent, as a `break` item or as a `line_error`.
+    std::uint64_t breaks = 0;
     /// Messages of the plugin that were refused.
     std::uint64_t refused = 0;
     /// Why the instance does not run, in plain words made here; empty when

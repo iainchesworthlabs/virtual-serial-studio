@@ -26,8 +26,8 @@ namespace vss {
 // -- the capture format --------------------------------------------------------
 //
 // A capture is a list of traffic records.  Each record says when it
-// happened (milliseconds from the start of the capture), on which port, in which
-// direction, and carries every byte of the chunk.
+// happened (milliseconds from the start of the capture), on which port, in
+// which direction, and carries every byte of the chunk.
 //
 // Direction.  `R` is bytes a port received, that is, bytes that came in from
 // whatever is attached to the port (a program, a device, a remote client).
@@ -41,6 +41,13 @@ namespace vss {
 // the endpoint read at the moment the bytes moved, minus the moment the capture
 // started.  All members of a hub share that one clock, including a remote one,
 // whose own clock is never used.
+//
+// Version 2 adds a record for a serial break (docs/break-event-plan.md,
+// section 5) and a time in nanoseconds beside the one in milliseconds.  A
+// break is one record, written when it ends, with the time it began and its
+// length.  Every format still reads and writes the data records of version 1,
+// and a version 1 reader that meets a break record skips it and counts the
+// line.
 
 enum class capture_format
 {
@@ -61,17 +68,44 @@ std::optional<capture_format> parse_capture_format(std::string_view text);
 /// `.ndjson`); empty for anything else.
 std::optional<capture_format> capture_format_for_path(std::string_view path);
 
-/// One chunk of traffic.
+/// What a record holds.
+enum class capture_record_kind
+{
+    /// The bytes of one chunk.
+    data,
+    /// A serial break: it began at the offset and lasted `duration_ns`.
+    line_break
+};
+
+/// One chunk of traffic, or one break.
 struct capture_record
 {
+    capture_record_kind kind = capture_record_kind::data;
     /// Milliseconds from the start of the capture.
     std::int64_t offset_ms = 0;
+    /// Nanoseconds from the start of the capture, when the source knows them;
+    /// a negative value says it does not and #capture_offset_ns uses
+    /// `offset_ms`.  The reader sets it for every record.
+    std::int64_t offset_ns = -1;
     /// The port the chunk belongs to.  A `.cap` file has no room for it.
     std::string port;
-    /// `rx` is `R`, `tx` is `W`.
+    /// `rx` is `R`, `tx` is `W`.  For a break: `R` is a break the port
+    /// received, `W` one that was sent out through it.
     data_direction direction = data_direction::rx;
     byte_buffer data;
+    /// For a break: how long it lasted, in nanoseconds.
+    std::int64_t duration_ns = 0;
+    /// For a break: false when the length is the character time a real device's
+    /// break is known to be at least, and not a measurement.
+    bool measured = true;
+    /// For a break: it was still going on when the capture stopped, and the
+    /// length is what had passed by then.
+    bool open = false;
 };
+
+/// The offset of a record in nanoseconds: `offset_ns`, or `offset_ms` when
+/// that is not set.
+std::int64_t capture_offset_ns(const capture_record& record) noexcept;
 
 /// The letter a direction has in a capture.
 char direction_letter(data_direction direction) noexcept;
@@ -101,8 +135,11 @@ public:
     void finish();
 
     bool good() const;
+    /// Records written, of both kinds.
     std::uint64_t records() const noexcept { return records_; }
     std::uint64_t bytes() const noexcept { return bytes_; }
+    /// Break records written.
+    std::uint64_t breaks() const noexcept { return breaks_; }
 
 private:
     std::ostream& out_;
@@ -110,6 +147,7 @@ private:
     capture_header header_;
     std::uint64_t records_ = 0;
     std::uint64_t bytes_ = 0;
+    std::uint64_t breaks_ = 0;
     bool finished_ = false;
 };
 
@@ -123,13 +161,18 @@ struct capture_file
     capture_format format = capture_format::cap;
     /// The wall clock at offset zero, when the file says (JSON Lines does).
     std::optional<std::chrono::system_clock::time_point> started;
-    /// Sorted by offset; records with the same offset keep file order.
+    /// The version a JSON Lines file says it is; 1 for any other file and for
+    /// a JSON Lines file that does not say.
+    int version = 1;
+    /// Sorted by offset (in nanoseconds); records with the same offset keep
+    /// file order.
     std::vector<capture_record> records;
     /// Lines that were not blank, not a comment and could not be read.
     std::size_t skipped_lines = 0;
 };
 
-/// Reads a `.cap` or JSON Lines capture.  `format` defaults to what the first
+/// Reads a `.cap` or JSON Lines capture (version 1 or 2; a version 2 file is
+/// read for its breaks too).  `format` defaults to what the first
 /// meaningful line looks like.  CSV is written but not read:
 /// `errc::unsupported`.
 result<capture_file> read_capture(std::istream& in,
@@ -152,9 +195,11 @@ struct capture_options
     std::vector<std::string> ports;
 };
 
-/// Subscribes to a hub and writes every data event it sees, until `stop()` or
-/// destruction.  Nothing is coalesced and no preview is cut: a record holds
-/// the whole chunk the endpoint moved.
+/// Subscribes to a hub and writes every data event and every break it sees,
+/// until `stop()` or destruction.  Nothing is coalesced and no preview is cut:
+/// a record holds the whole chunk the endpoint moved.  A break is written when
+/// it ends; one that is still going on when the session stops is written with
+/// the length so far and `open` set.
 ///
 /// The hub must outlive the session, or the session must be stopped first.
 class capture_session
@@ -178,8 +223,11 @@ public:
     /// Stops listening, writes the closing line and closes the file.
     void stop();
 
+    /// Records written, of both kinds.
     std::uint64_t records() const;
     std::uint64_t bytes() const;
+    /// Break records written.
+    std::uint64_t breaks() const;
     /// False once a write to the file has failed (the disk is full, say).
     bool good() const;
 
@@ -198,6 +246,7 @@ private:
     hub& hub_;
     capture_header header_;
     subscriber_id subscription_ = 0;
+    subscriber_id break_subscription_ = 0;
     std::shared_ptr<state> state_;
 };
 

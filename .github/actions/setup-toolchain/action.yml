@@ -33,27 +33,27 @@ runs:
   steps:
     - name: Set up GCC
       if: inputs.compiler == 'gcc' || inputs.compiler == 'clang'
-      uses: iainchesworthlabs/icl-common-infra/actions/setup-gcc@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+      uses: iainchesworthlabs/icl-common-infra/actions/setup-gcc@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
       with:
         version: ${{ inputs.gcc-version }}
         export-compiler: ${{ inputs.compiler == 'gcc' && 'true' || 'false' }}
 
     - name: Set up Clang
       if: inputs.compiler == 'clang'
-      uses: iainchesworthlabs/icl-common-infra/actions/setup-llvm@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+      uses: iainchesworthlabs/icl-common-infra/actions/setup-llvm@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
       with:
         version: ${{ inputs.llvm-version }}
 
     - name: Set up MSVC
       if: inputs.compiler == 'msvc'
-      uses: iainchesworthlabs/icl-common-infra/actions/setup-msvc-env@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+      uses: iainchesworthlabs/icl-common-infra/actions/setup-msvc-env@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
 
     - name: Set up CMake
-      uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+      uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
 
     - name: Set up Qt
       if: inputs.qt == 'true'
-      uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+      uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
       with:
         # The GUI draws its canvas with Qt Canvas Painter, an add-on module
         # (apps/vss_gui/src/rendering).
@@ -82,6 +82,6 @@ runs:
 
     - name: Set up ccache
       if: inputs.ccache != ''
-      uses: iainchesworthlabs/icl-common-infra/actions/setup-ccache@336cdd46c0d8bbd6dddac4916f224f82316afb2c # v0.1.32
+      uses: iainchesworthlabs/icl-common-infra/actions/setup-ccache@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
       with:
         key: ${{ inputs.ccache }}

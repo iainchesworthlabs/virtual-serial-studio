@@ -26,6 +26,7 @@ namespace vss {
 namespace json = boost::json;
 using std::chrono::duration_cast;
 using std::chrono::milliseconds;
+using std::chrono::nanoseconds;
 using sys_clock = std::chrono::system_clock;
 
 namespace {
@@ -165,6 +166,34 @@ std::string cap_stamp(std::int64_t offset_ms)
     return out;
 }
 
+/// `12.345678901`: an offset in nanoseconds as seconds, to the nanosecond.
+std::string seconds_text(std::int64_t offset_ns)
+{
+    const bool negative = offset_ns < 0;
+    const std::uint64_t magnitude =
+        negative ? static_cast<std::uint64_t>(-(offset_ns + 1)) + 1U
+                 : static_cast<std::uint64_t>(offset_ns);
+    std::string fraction = std::to_string(magnitude % 1'000'000'000U);
+    fraction.insert(0, 9 - fraction.size(), '0');
+    return (negative ? "-" : "") + std::to_string(magnitude / 1'000'000'000U) +
+           '.' + fraction;
+}
+
+/// The `.cap` comment line of a break:
+/// `# break 12.345678901 R 88000 ns`, with ` at-least` after the unit when the
+/// length was not measured and ` open` when the break had not ended.
+std::string cap_break_line(const capture_record& record)
+{
+    std::string out = "# break " + seconds_text(capture_offset_ns(record)) +
+                      ' ' + direction_letter(record.direction) + ' ' +
+                      std::to_string(record.duration_ns) + " ns";
+    if (!record.measured)
+        out += " at-least";
+    if (record.open)
+        out += " open";
+    return out;
+}
+
 std::string csv_field(const std::string& text)
 {
     if (text.find_first_of(",\"\r\n") == std::string::npos)
@@ -277,7 +306,43 @@ std::optional<data_direction> parse_direction(std::string_view text)
     return std::nullopt;
 }
 
+/// Reads `12.345678901` (seconds, any number of decimals up to nine) as
+/// nanoseconds.
+std::optional<std::int64_t> parse_seconds_ns(std::string_view text)
+{
+    text = trim(text);
+    if (text.empty())
+        return std::nullopt;
+    const auto dot = text.find('.');
+    const auto whole = parse_integer(text.substr(0, dot));
+    if (!whole || *whole < 0 || *whole > std::int64_t{9'000'000'000})
+        return std::nullopt;
+    std::int64_t fraction = 0;
+    if (dot != std::string_view::npos)
+    {
+        const auto digits = text.substr(dot + 1);
+        if (digits.empty() || digits.size() > 9)
+            return std::nullopt;
+        for (const char c : digits)
+            if (std::isdigit(static_cast<unsigned char>(c)) == 0)
+                return std::nullopt;
+        const auto parsed = parse_integer(digits);
+        if (!parsed)
+            return std::nullopt;
+        fraction = *parsed;
+        for (std::size_t i = digits.size(); i < 9; ++i)
+            fraction *= 10;
+    }
+    return *whole * 1'000'000'000 + fraction;
+}
+
 } // namespace
+
+std::int64_t capture_offset_ns(const capture_record& record) noexcept
+{
+    return record.offset_ns >= 0 ? record.offset_ns
+                                 : record.offset_ms * 1'000'000;
+}
 
 const char* to_string(capture_format value) noexcept
 {
@@ -354,16 +419,18 @@ capture_writer::capture_writer(std::ostream& out, capture_format format,
         out_ << "#\n";
         break;
     case capture_format::csv:
-        out_ << "time_utc,offset_ms,port,direction,bytes,hex\n";
+        out_ << "time_utc,offset_ms,port,direction,bytes,hex,offset_ns,"
+                "duration_ns\n";
         break;
     case capture_format::jsonl:
     {
         json::object description;
         description["type"] = "capture";
-        description["version"] = 1;
+        description["version"] = 2;
         description["started_utc"] = format_utc(header_.started);
         description["note"] =
-            "R is bytes the port received, W is bytes written to the port";
+            "R is bytes the port received, W is bytes written to the port; "
+            "a break record has the type break and no hex";
         out_ << json::serialize(description) << '\n';
         break;
     }
@@ -378,31 +445,58 @@ void capture_writer::write(const capture_record& record)
         return;
 
     const char letter = direction_letter(record.direction);
+    const std::int64_t offset_ns = capture_offset_ns(record);
+    const bool is_break = record.kind == capture_record_kind::line_break;
+    // The millisecond time of version 1 stays, so a reader of that version
+    // keeps its times.  A break's is the whole milliseconds of its start.
+    const std::int64_t offset_ms =
+        record.offset_ns >= 0 ? record.offset_ns / 1'000'000 : record.offset_ms;
+    const auto wall = [&]
+    {
+        return format_utc(header_.started + duration_cast<sys_clock::duration>(
+                                                milliseconds(offset_ms)));
+    };
     switch (format_)
     {
     case capture_format::cap:
-        out_ << cap_stamp(record.offset_ms) << letter << ' '
-             << cap_bytes(record.data) << '\n';
+        if (is_break)
+            out_ << cap_break_line(record) << '\n';
+        else
+            out_ << cap_stamp(offset_ms) << letter << ' '
+                 << cap_bytes(record.data) << '\n';
         break;
     case capture_format::csv:
-        out_ << format_utc(header_.started +
-                           duration_cast<sys_clock::duration>(
-                               milliseconds(record.offset_ms)))
-             << ',' << record.offset_ms << ',' << csv_field(record.port) << ','
-             << letter << ',' << record.data.size() << ','
-             << hex_of(record.data) << '\n';
+        out_ << wall() << ',' << offset_ms << ',' << csv_field(record.port)
+             << ',' << (is_break ? 'B' : letter) << ','
+             << (is_break ? std::string() : std::to_string(record.data.size()))
+             << ',' << (is_break ? std::string() : hex_of(record.data)) << ','
+             << offset_ns << ','
+             << (is_break ? std::to_string(record.duration_ns) : std::string())
+             << '\n';
         break;
     case capture_format::jsonl:
     {
         json::object row;
-        row["offset_ms"] = record.offset_ms;
-        row["time_utc"] =
-            format_utc(header_.started + duration_cast<sys_clock::duration>(
-                                             milliseconds(record.offset_ms)));
+        if (is_break)
+            row["type"] = "break";
+        row["offset_ms"] = offset_ms;
+        row["offset_ns"] = offset_ns;
+        row["time_utc"] = wall();
         row["port"] = record.port;
         row["direction"] = std::string(1, letter);
-        row["bytes"] = static_cast<std::int64_t>(record.data.size());
-        row["hex"] = hex_of(record.data);
+        if (is_break)
+        {
+            row["phase"] = "complete";
+            row["duration_ns"] = record.duration_ns;
+            row["measured"] = record.measured;
+            if (record.open)
+                row["open"] = true;
+        }
+        else
+        {
+            row["bytes"] = static_cast<std::int64_t>(record.data.size());
+            row["hex"] = hex_of(record.data);
+        }
         out_ << json::serialize(row) << '\n';
         break;
     }
@@ -411,7 +505,10 @@ void capture_writer::write(const capture_record& record)
     // reached the disk, so every line is flushed, as Automate's recorder does.
     out_.flush();
     ++records_;
-    bytes_ += record.data.size();
+    if (is_break)
+        ++breaks_;
+    else
+        bytes_ += record.data.size();
 }
 
 void capture_writer::finish()
@@ -467,12 +564,63 @@ bool parse_cap_tokens(std::string_view text, byte_buffer& out)
     return clean;
 }
 
+/// `# break 12.345678901 R 88000 ns [at-least] [open]`.  Any other comment is
+/// ignored, as it is by every other reader of the format.
+void read_cap_break(std::string_view line, capture_file& file)
+{
+    line = trim(line.substr(1)); // after '#'
+    if (line.rfind("break", 0) != 0)
+        return;
+    line = trim(line.substr(5));
+    std::vector<std::string_view> words;
+    while (!line.empty())
+    {
+        const auto space = line.find_first_of(" \t");
+        words.push_back(line.substr(0, space));
+        line = space == std::string_view::npos ? std::string_view{}
+                                               : trim(line.substr(space));
+    }
+    // time, direction, length, "ns", then the flags
+    if (words.size() < 4 || words[3] != "ns")
+    {
+        ++file.skipped_lines;
+        return;
+    }
+    const auto offset = parse_seconds_ns(words[0]);
+    const auto direction = parse_direction(words[1]);
+    const auto length = parse_integer(words[2]);
+    if (!offset || !direction || !length || *length < 0)
+    {
+        ++file.skipped_lines;
+        return;
+    }
+    capture_record record;
+    record.kind = capture_record_kind::line_break;
+    record.offset_ns = *offset;
+    record.offset_ms = *offset / 1'000'000;
+    record.direction = *direction;
+    record.duration_ns = *length;
+    for (std::size_t i = 4; i < words.size(); ++i)
+    {
+        if (words[i] == "at-least")
+            record.measured = false;
+        else if (words[i] == "open")
+            record.open = true;
+    }
+    file.records.push_back(std::move(record));
+}
+
 void read_cap_line(std::string_view line, capture_file& file,
                    std::int64_t& last_offset)
 {
     line = trim(line);
-    if (line.empty() || line.front() == '#')
+    if (line.empty())
         return;
+    if (line.front() == '#')
+    {
+        read_cap_break(line, file);
+        return;
+    }
 
     capture_record record;
     std::string_view tokens;
@@ -498,6 +646,7 @@ void read_cap_line(std::string_view line, capture_file& file,
             return;
         }
         record.offset_ms = *offset;
+        record.offset_ns = *offset * 1'000'000;
         record.direction = *direction;
         tokens = trim(rest.substr(1));
     }
@@ -505,6 +654,7 @@ void read_cap_line(std::string_view line, capture_file& file,
     {
         // The legacy form: bytes only, no time, no direction.
         record.offset_ms = last_offset;
+        record.offset_ns = last_offset * 1'000'000;
         record.direction = data_direction::rx;
         tokens = line;
     }
@@ -514,6 +664,71 @@ void read_cap_line(std::string_view line, capture_file& file,
     if (record.data.empty())
         return;
     last_offset = std::max(last_offset, record.offset_ms);
+    file.records.push_back(std::move(record));
+}
+
+/// The offset of a JSON Lines record in nanoseconds: `offset_ns` when it is
+/// there, else the milliseconds of version 1.
+std::optional<std::int64_t> jsonl_offset_ns(const json::object& object,
+                                            std::int64_t offset_ms)
+{
+    const auto* exact = object.if_contains("offset_ns");
+    if (exact == nullptr)
+        return offset_ms * 1'000'000;
+    if (!exact->is_int64() || exact->as_int64() < 0)
+        return std::nullopt;
+    return exact->as_int64();
+}
+
+std::optional<std::int64_t> json_integer(const json::value* value)
+{
+    if (value == nullptr || !value->is_number())
+        return std::nullopt;
+    if (value->is_int64())
+        return value->as_int64();
+    const double number = value->to_number<double>();
+    if (!std::isfinite(number) || std::fabs(number) > 9.0e15)
+        return std::nullopt;
+    return static_cast<std::int64_t>(std::llround(number));
+}
+
+void read_jsonl_break(const json::object& object, capture_file& file)
+{
+    const auto* direction = object.if_contains("direction");
+    const auto* duration = object.if_contains("duration_ns");
+    const auto parsed_direction =
+        direction != nullptr && direction->is_string()
+            ? parse_direction(direction->as_string().c_str())
+            : std::nullopt;
+    const auto length = json_integer(duration);
+    const auto offset_ms_text = json_integer(object.if_contains("offset_ms"));
+    if (!parsed_direction || !length || *length < 0 || !offset_ms_text)
+    {
+        ++file.skipped_lines;
+        return;
+    }
+    const auto offset = jsonl_offset_ns(object, *offset_ms_text);
+    if (!offset)
+    {
+        ++file.skipped_lines;
+        return;
+    }
+
+    capture_record record;
+    record.kind = capture_record_kind::line_break;
+    record.offset_ns = *offset;
+    record.offset_ms = *offset / 1'000'000;
+    record.direction = *parsed_direction;
+    record.duration_ns = *length;
+    if (const auto* port = object.if_contains("port");
+        port != nullptr && port->is_string())
+        record.port = std::string(port->as_string().c_str());
+    if (const auto* measured = object.if_contains("measured");
+        measured != nullptr && measured->is_bool())
+        record.measured = measured->as_bool();
+    if (const auto* open = object.if_contains("open");
+        open != nullptr && open->is_bool())
+        record.open = open->as_bool();
     file.records.push_back(std::move(record));
 }
 
@@ -537,6 +752,18 @@ void read_jsonl_line(std::string_view line, capture_file& file)
         object.if_contains("direction") == nullptr)
     {
         file.started = parse_utc(started->as_string().c_str());
+        if (const auto* version = object.if_contains("version");
+            version != nullptr && version->is_int64())
+            file.version = static_cast<int>(
+                std::clamp<std::int64_t>(version->as_int64(), 1, 1000));
+        return;
+    }
+
+    const auto* type = object.if_contains("type");
+    if (type != nullptr && type->is_string() &&
+        std::string_view(type->as_string().c_str()) == "break")
+    {
+        read_jsonl_break(object, file);
         return;
     }
 
@@ -562,6 +789,10 @@ void read_jsonl_line(std::string_view line, capture_file& file)
     record.offset_ms = offset->is_int64()
         ? offset->as_int64()
         : static_cast<std::int64_t>(std::llround(offset->to_number<double>()));
+    record.offset_ns = record.offset_ms * 1'000'000;
+    if (const auto* exact = object.if_contains("offset_ns");
+        exact != nullptr && exact->is_int64() && exact->as_int64() >= 0)
+        record.offset_ns = exact->as_int64();
     record.direction = *parsed_direction;
     if (const auto* port = object.if_contains("port");
         port != nullptr && port->is_string())
@@ -610,9 +841,8 @@ result<capture_file> read_capture(std::istream& in,
     }
 
     std::stable_sort(file.records.begin(), file.records.end(),
-                     [](const capture_record& a, const capture_record& b) {
-                         return a.offset_ms < b.offset_ms;
-                     });
+                     [](const capture_record& a, const capture_record& b)
+                     { return capture_offset_ns(a) < capture_offset_ns(b); });
     return file;
 }
 
@@ -681,6 +911,17 @@ struct capture_session::state
     time_point origin{};
     bool closed = false;
 
+    /// A break that has begun and not ended, by port and direction.  Written
+    /// as an open break when the session stops.
+    struct open_break
+    {
+        std::string port;
+        data_direction direction = data_direction::rx;
+        time_point start{};
+        bool measured = false;
+    };
+    std::vector<open_break> open_breaks;
+
     /// The writer, or null when there is none.  Call with `mutex` held.
     capture_writer* active() noexcept
     {
@@ -703,12 +944,92 @@ struct capture_session::state
             return;
 
         capture_record record;
-        record.offset_ms =
-            duration_cast<milliseconds>(event.when - origin).count();
+        record.offset_ns =
+            duration_cast<nanoseconds>(event.when - origin).count();
+        record.offset_ms = record.offset_ns / 1'000'000;
         record.port = event.name;
         record.direction = event.direction;
         record.data = *event.data;
         writer->write(record);
+    }
+
+    bool wanted(const std::string& port) const
+    {
+        return ports.empty() ||
+               std::find(ports.begin(), ports.end(), port) != ports.end();
+    }
+
+    /// A break begins, ends or is made whole.  Only the end (or the whole) is
+    /// a record; a begin is remembered, so a break that is still going on when
+    /// the capture stops is written then.
+    void on_break(const endpoint_event& event)
+    {
+        VSS_PROFILE_ZONE("studio.capture.record_break");
+        if (event.kind != event_kind::line_break)
+            return;
+
+        std::lock_guard lock(mutex);
+        if (closed || !writer || !wanted(event.name))
+            return;
+
+        const auto same = [&](const open_break& entry)
+        {
+            return entry.port == event.name &&
+                   entry.direction == event.direction;
+        };
+        if (event.phase == break_phase::begin)
+        {
+            std::erase_if(open_breaks, same);
+            if (event.start >= origin)
+                open_breaks.push_back(
+                    {event.name, event.direction, event.start, event.measured});
+            return;
+        }
+        if (event.phase == break_phase::end)
+            std::erase_if(open_breaks, same);
+        if (event.start < origin)
+            return; // began before the capture did
+
+        write_break(event.name, event.direction, event.start, event.duration,
+                    event.measured, false);
+    }
+
+    /// Call with `mutex` held.
+    void write_break(const std::string& port, data_direction direction,
+                     time_point start, std::chrono::nanoseconds duration,
+                     bool measured, bool open)
+    {
+        if (!writer)
+            return;
+        capture_record record;
+        record.kind = capture_record_kind::line_break;
+        record.offset_ns = duration_cast<nanoseconds>(start - origin).count();
+        record.offset_ms = record.offset_ns / 1'000'000;
+        record.port = port;
+        record.direction = direction;
+        record.duration_ns = duration.count();
+        record.measured = measured;
+        record.open = open;
+        writer->write(record);
+    }
+
+    /// The breaks that have not ended, written with their length so far.  Call
+    /// with `mutex` held.
+    void write_open_breaks()
+    {
+        if (!writer)
+            return;
+        const time_point now = clock_type::now();
+        for (const open_break& entry : open_breaks)
+        {
+            const auto length =
+                now > entry.start
+                    ? duration_cast<nanoseconds>(now - entry.start)
+                    : nanoseconds{0};
+            write_break(entry.port, entry.direction, entry.start, length,
+                        entry.measured, true);
+        }
+        open_breaks.clear();
     }
 };
 
@@ -734,6 +1055,12 @@ capture_session::capture_session(hub& engine, std::shared_ptr<std::ostream> out,
         filter, [state = state_](const endpoint_event& event) {
             state->on_event(event);
         });
+
+    event_filter break_filter;
+    break_filter.kind = event_kind::line_break;
+    break_subscription_ = hub_.subscribe(
+        break_filter, [state = state_](const endpoint_event& event)
+        { state->on_break(event); });
 }
 
 capture_session::~capture_session()
@@ -775,11 +1102,17 @@ void capture_session::stop()
         hub_.unsubscribe(subscription_);
         subscription_ = 0;
     }
+    if (break_subscription_ != 0)
+    {
+        hub_.unsubscribe(break_subscription_);
+        break_subscription_ = 0;
+    }
 
     std::lock_guard lock(state_->mutex);
     if (state_->closed)
         return;
     state_->closed = true;
+    state_->write_open_breaks();
     if (capture_writer* writer = state_->active(); writer != nullptr)
         writer->finish();
     if (auto* file = dynamic_cast<std::ofstream*>(state_->out.get());
@@ -799,6 +1132,13 @@ std::uint64_t capture_session::bytes() const
     std::lock_guard lock(state_->mutex);
     const capture_writer* writer = state_->active();
     return writer != nullptr ? writer->bytes() : 0;
+}
+
+std::uint64_t capture_session::breaks() const
+{
+    std::lock_guard lock(state_->mutex);
+    const capture_writer* writer = state_->active();
+    return writer != nullptr ? writer->breaks() : 0;
 }
 
 bool capture_session::good() const

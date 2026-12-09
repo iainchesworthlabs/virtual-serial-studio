@@ -492,6 +492,9 @@ private:
                     context.plugin_name = scanned.shown.name;
                     context.plugin_version = scanned.shown.version;
                     context.granted = scanned.shown.granted;
+                    if (scanned.shown.declared.has_value())
+                        context.needs_capabilities =
+                            scanned.shown.declared->needs.capabilities;
                     context.official =
                         scanned.shown.level == trust_level::official;
                     context.licence_reported = [weak = weak_from_this(),
