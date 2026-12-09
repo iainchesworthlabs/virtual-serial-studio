@@ -326,7 +326,10 @@ std::optional<std::int64_t> parse_seconds_ns(std::string_view text)
         for (const char c : digits)
             if (std::isdigit(static_cast<unsigned char>(c)) == 0)
                 return std::nullopt;
-        fraction = *parse_integer(digits);
+        const auto parsed = parse_integer(digits);
+        if (!parsed)
+            return std::nullopt;
+        fraction = *parsed;
         for (std::size_t i = digits.size(); i < 9; ++i)
             fraction *= 10;
     }
@@ -996,6 +999,8 @@ struct capture_session::state
                      time_point start, std::chrono::nanoseconds duration,
                      bool measured, bool open)
     {
+        if (!writer)
+            return;
         capture_record record;
         record.kind = capture_record_kind::line_break;
         record.offset_ns = duration_cast<nanoseconds>(start - origin).count();
