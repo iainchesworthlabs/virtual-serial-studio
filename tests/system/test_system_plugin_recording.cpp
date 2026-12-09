@@ -892,10 +892,10 @@ TEST_CASE(
     {
         auto next = reader->next();
         REQUIRE(next.has_value());
-        const auto& found = *next;
-        if (!found.has_value())
+        const auto& line = *next;
+        if (!line.has_value())
             break;
-        events.push_back(*found);
+        events.push_back(*line);
     }
     REQUIRE_EQ(events.size(), std::size_t{4});
     REQUIRE(events[1].kind == recording_event_kind::line_break);
