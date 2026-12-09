@@ -613,7 +613,7 @@ exceptions) is failed with `error: timeout` and, for the host, counts as a miss 
 | Message | From | Content |
 |---|---|---|
 | `hello` | plugin | `api` (`major.minor`), `plugin_id`, `pid`, `version`. The channel is the identity; the id and the version are checked against the manifest, the version without its build metadata (13.3) |
-| `hello_ack` | host | The negotiated `api`, the **granted** permissions, the parameter values (already validated), the engine capability flags by name, the limits (frame rate, bytes per second, instances, queue sizes), `clock` (see below; **not built**), the plugin's data directory |
+| `hello_ack` | host | The negotiated `api`, the **granted** permissions, the parameter values (already validated), the engine capability flags by name, the limits (frame rate, bytes per second, instances, queue sizes), `clock` (see below), the plugin's data directory |
 | `ping`, `pong` | either | Liveness |
 | `status` | plugin | `level` (`ok`, `warning`, `error`), a text of at most 200 characters, a `code` from the manifest's declared messages (optional) |
 | `log` | plugin | `level` and text. Rate limited. Never shown as markup |
@@ -622,9 +622,11 @@ exceptions) is failed with `error: timeout` and, for the host, counts as a miss 
 | `shutdown`, `bye` | host, plugin | Section 5.6 |
 | `error` | either | `{category, value, message}`. Categories: `vss.plugin.api` (the plugin API's own: `unknown_op`, `bad_request`, `refused`, `not_granted`, `not_declared`, `timeout`, `busy`, `unsupported`, `plugin_unavailable`), `vss` (the engine's, passed through) |
 
-`clock` (**not built**: `hello_ack_message` in `libs/vss_plugin/include/vss/plugin/protocol.hpp` has no such field): the
+`clock` (built as a base only: `hello_ack_message` in `libs/vss_plugin/include/vss/plugin/protocol.hpp` has
+`clock_epoch_ns`, and `docs/plugin-api-reference.md`, "The clock", says what it is): the
 host gives the plugin a monotonic base: `{"epoch_ns": n}` and every timestamp in the API is nanoseconds
-since that base on the **host's** clock. A plugin does not tell the host what time it is, and a timestamp it sends
+since a base on the **host's** clock. Today each message names its own base (the start of the decoder, the start of a
+recording), and `epoch_ns` names the run; making them all count from the one base is not built. A plugin does not tell the host what time it is, and a timestamp it sends
 (where the API accepts one) is checked against the host's clock and clamped.
 
 **Messages a plugin must not be able to send:** none that makes the host do something the plugin was not granted.
@@ -1965,8 +1967,8 @@ A plugin declares the sections it can add:
   them, shows them in its preview and, on Save, writes exactly those bytes under `<section id>/` in the zip. What
   was previewed is what is saved, because Studio does both from the same files.
 - The plugin never learns where the bundle was saved, and is not told whether it was.
-- Limits: 16 files and 256 MiB for a section (the host's maximum), a `bundle.prepare` answer within 30 s with
-  progress and cancel, and section ids that are the plugin's own or reserved for it (`traffic` and `notes` for
+- Limits: 16 files and 256 MiB for a section (the host's maximum), a `bundle.prepare` answer within 30 s of the request or of the last `bundle.progress`, at
+  most 10 minutes in all, and cancel (`bundle.cancel`), and section ids that are the plugin's own or reserved for it (`traffic` and `notes` for
   this plugin; a third-party plugin's ids are prefixed with its plugin id).
 - A plugin that fails or is stopped during `bundle.prepare` loses its rows for that bundle, with the reason shown.
   The rest of the bundle is unaffected.
