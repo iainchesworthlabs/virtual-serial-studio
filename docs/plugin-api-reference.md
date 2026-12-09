@@ -29,8 +29,8 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
 
 The host has no handler for the messages of fixtures (`fixture.*`), rule sets (`rules.*`), modifiers (`modifier.*`) and
 automation adapters (`agent.*`, `adapter.state`). The codec reads and writes them, and the tests cover them. If a plugin
-sends one, the host answers as for a message that it does not know. The support bundle dialog does not yet ask a plugin
-for its sections.
+sends one, the host answers as for a message that it does not know. The support bundle dialog asks each running plugin
+that holds `bundle.section` for its sections, one `bundle.prepare` for each row that the user ticks.
 
 ## How a message looks
 

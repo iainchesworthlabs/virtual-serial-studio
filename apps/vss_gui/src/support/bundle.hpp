@@ -75,6 +75,26 @@ struct bundle_section
     QString title;
     QVector<bundle_file> files;
     bool sensitive = false;
+    /// `studio`, or the id of the plugin that added the section.
+    QString added_by = QStringLiteral("studio");
+};
+
+/// A section a plugin added, as the host prepared it: the files were read
+/// once and checked against the size and hash the host measured. Studio puts
+/// the bytes in the bundle as they are, in a folder named after the section's
+/// id. It never writes the reserved folders itself: only a plugin's section
+/// does.
+struct added_section
+{
+    /// The plugin's id.
+    QString plugin_id;
+    /// The section's id and the folder of its files in the zip.
+    QString id;
+    /// The plugin's title for it, from its manifest. Untrusted text.
+    QString title;
+    bool sensitive = true;
+    /// Names below the section's folder.
+    QVector<bundle_file> files;
 };
 
 /// Everything a bundle holds, in the order it is written.
@@ -109,13 +129,21 @@ bool bundle_has_licence(const StudioBackend& backend);
 /// name" row is shown.
 bool bundle_licence_names_computers(const StudioBackend& backend);
 
+/// True when a plugin's section may go into a bundle: an id that is not one
+/// of Studio's own and is a plain folder name, and file names that stay
+/// inside that folder.
+bool bundle_accepts_section(const added_section& section);
+
 /// Builds the bundle for a selection. Pure apart from reading the backend,
-/// the log and the build information.
+/// the log and the build information. `added` are the sections of plugins
+/// that the person ticked; a section that does not pass
+/// `bundle_accepts_section`, or has the id of one before it, is left out.
 bundle_contents
 build_bundle(const StudioBackend& backend, const EventLog& log,
              const bundle_selection& selection,
              const bundle_identity& identity = current_bundle_identity(),
-             const QDateTime& created = QDateTime::currentDateTimeUtc());
+             const QDateTime& created = QDateTime::currentDateTimeUtc(),
+             const QVector<added_section>& added = {});
 
 QString port_state_label(vss::endpoint_state state);
 

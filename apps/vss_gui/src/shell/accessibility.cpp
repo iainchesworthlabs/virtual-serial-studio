@@ -306,6 +306,47 @@ private:
     theme_mode mode_ = theme_mode::light;
 };
 
+/// A running plugin that holds `bundle.section` and adds two sections to a
+/// support bundle, one of them sensitive and with settings of each kind the
+/// form draws.
+plugin_view bundle_plugin()
+{
+    plugin_view plugin;
+    plugin.id = QStringLiteral("com.virtualserialstudio.diagnostics");
+    plugin.name = QStringLiteral("Diagnostics and replay");
+    plugin.state = plugin_state::available;
+    plugin.bundle_granted = true;
+    plugin_bundle_section_view traffic;
+    traffic.id = QStringLiteral("traffic");
+    traffic.title = QStringLiteral("Recorded traffic");
+    plugin_setting_view ports;
+    ports.id = QStringLiteral("ports");
+    ports.label = QStringLiteral("Ports and links to include");
+    ports.type = plugin_setting_type::place;
+    plugin_setting_view count;
+    count.id = QStringLiteral("count");
+    count.label = QStringLiteral("Most frames");
+    count.type = plugin_setting_type::integer;
+    count.default_number = 100;
+    count.unit = QStringLiteral("frames");
+    plugin_setting_view all;
+    all.id = QStringLiteral("all");
+    all.label = QStringLiteral("Include everything");
+    all.type = plugin_setting_type::boolean;
+    plugin_setting_view ranges;
+    ranges.id = QStringLiteral("ranges");
+    ranges.label = QStringLiteral("Time ranges to blank");
+    ranges.help = QStringLiteral("Place, then @, then start and end.");
+    ranges.type = plugin_setting_type::text;
+    traffic.settings = {ports, count, all, ranges};
+    plugin_bundle_section_view notes;
+    notes.id = QStringLiteral("notes");
+    notes.title = QStringLiteral("Your notes");
+    notes.sensitive = false;
+    plugin.bundle_sections = {traffic, notes};
+    return plugin;
+}
+
 void configure_fake(FakeStudioBackend& backend)
 {
     setup_facts facts;
@@ -495,6 +536,37 @@ QStringList run_accessibility_checks(ActionRegistry& registry,
             support::EventLog log;
             support::SupportBundleDialog dialog(licensed, log);
             checker.run(dialog, QStringLiteral("support-bundle-licence"));
+        }
+        {
+            // The support bundle with the sections of a plugin: one row waits
+            // for its plugin, with its settings and Cancel, and one has
+            // failed and says why.
+            const auto owner = std::make_unique<FakeStudioBackend>();
+            FakeStudioBackend& with_plugin = *owner;
+            configure_fake(with_plugin);
+            capabilities caps = with_plugin.caps();
+            caps.plugins = true;
+            with_plugin.set_capabilities(caps);
+            with_plugin.fake_plugins().set_plugins({bundle_plugin()});
+            with_plugin.fake_plugins().set_place_names(
+                {QStringLiteral("COM3"), QStringLiteral("COM4")});
+            with_plugin.fake_plugins().flush();
+            support::EventLog log;
+            support::SupportBundleDialog dialog(with_plugin, log);
+            const QString plugin_id =
+                QStringLiteral("com.virtualserialstudio.diagnostics");
+            dialog.plugin_check(plugin_id, QStringLiteral("traffic"))
+                ->setChecked(true);
+            dialog.plugin_check(plugin_id, QStringLiteral("notes"))
+                ->setChecked(true);
+            with_plugin.fake_plugins().report_bundle_progress(
+                with_plugin.fake_plugins().bundle_requests().front().number, 3,
+                10);
+            with_plugin.fake_plugins().fail_bundle(
+                with_plugin.fake_plugins().bundle_requests().back().number,
+                plugin_bundle_problem::no_answer);
+            with_plugin.fake_plugins().flush();
+            checker.run(dialog, QStringLiteral("support-bundle-plugin"));
         }
         {
             // The Support page in its three variants.

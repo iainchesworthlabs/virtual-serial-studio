@@ -56,7 +56,8 @@ void write_file(const fs::path& path, const std::string& text)
 fs::path make_plugin(const fs::path& root, const std::string& more_args = {},
                      const std::string& more_permissions = {},
                      const std::string& point_extra = {},
-                     const std::string& version = "1.2.0")
+                     const std::string& version = "1.2.0",
+                     const std::string& contributes = {})
 {
     const fs::path program = fs::absolute(fs::path(VSS_TEST_PLUGIN_PROGRAM));
     const fs::path directory = root / kPluginId;
@@ -90,6 +91,7 @@ fs::path make_plugin(const fs::path& root, const std::string& more_args = {},
     manifest += "  \"extension_points\": [ { \"kind\": \"generator\", "
                 "\"id\": \"pulse\", \"name\": \"Pulse\"" +
                 point_extra + " } ],\n";
+    manifest += contributes;
     manifest += "  \"files\": [";
     for (const fs::path& copy : copies)
     {
@@ -304,7 +306,8 @@ void allow_without_isolation(ServicePluginBackend& backend,
 }
 
 /// Decides about the plugin on the page's behalf and waits for it to run.
-void run_the_plugin(ServicePluginBackend& backend, const QString& id)
+void run_the_plugin(ServicePluginBackend& backend, const QString& id,
+                    const QStringList& granted = {QStringLiteral("ports.read")})
 {
     REQUIRE(vss_test::wait_until(
         [&]
@@ -320,7 +323,7 @@ void run_the_plugin(ServicePluginBackend& backend, const QString& id)
     request.plugin_id = view.id;
     request.hash = view.hash;
     request.key_id = view.key_id;
-    request.granted = {QStringLiteral("ports.read")};
+    request.granted = granted;
     request.switch_on = true;
     backend.decide(request);
     allow_without_isolation(backend, view);
@@ -997,5 +1000,159 @@ TEST_CASE("service backend: another version of a plugin the user has replaces "
             plugin_inspection_view::problem::already_installed);
     REQUIRE(!inspected.back().can_install);
     REQUIRE(inspected.back().replaces == plugin_replacement::none);
+    backend.shut_down();
+}
+
+namespace
+{
+
+/// A plugin that adds one section to a support bundle: `log`, with a text
+/// setting. It writes `notes.txt` when asked, after saying it is half way.
+std::string bundle_section_manifest()
+{
+    return "  \"contributes\": { \"bundle_sections\": [ { \"id\": \"log\", "
+           "\"title\": { \"en\": \"Served log\" }, \"sensitive\": false, "
+           "\"parameters\": [ { \"id\": \"text\", \"type\": \"string\", "
+           "\"max_length\": 100, \"label\": { \"en\": \"Text\" } } ] } ] },\n";
+}
+
+std::string bundle_permission()
+{
+    return ", { \"name\": \"bundle.section\", \"required\": true, "
+           "\"reason\": \"To add a section to a support bundle.\" }";
+}
+
+} // namespace
+
+TEST_CASE("service backend: a section of a support bundle is asked of the "
+          "running plugin, read and checked off the page's thread, and "
+          "answered once")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins,
+                ", \"--bundle-file=notes.txt=first line\", "
+                "\"--bundle-progress\"",
+                bundle_permission(), {}, "1.2.0", bundle_section_manifest());
+    ServicePluginBackend backend(options_for(root, plugins));
+
+    std::vector<plugin_bundle_result> results;
+    std::vector<std::pair<quint64, quint64>> progress;
+    QObject::connect(&backend, &PluginBackend::bundle_section_prepared,
+                     &backend, [&results](const plugin_bundle_result& result)
+                     { results.push_back(result); });
+    QObject::connect(&backend, &PluginBackend::bundle_section_progress,
+                     &backend, [&progress](quint64, quint64 done, quint64 total)
+                     { progress.emplace_back(done, total); });
+
+    const QString id = QString::fromLatin1(kPluginId);
+    run_the_plugin(
+        backend, id,
+        {QStringLiteral("ports.read"), QStringLiteral("bundle.section")});
+
+    // The page knows what the plugin can add, by the id the host knows.
+    const plugin_view* view = find_view(backend.snapshot(), id);
+    REQUIRE(view != nullptr);
+    REQUIRE(view->bundle_granted);
+    REQUIRE_EQ(view->bundle_sections.size(), std::size_t{1});
+    const QString section = view->bundle_sections[0].id;
+    REQUIRE_EQ(section, id + QStringLiteral(".log"));
+    REQUIRE_EQ(view->bundle_sections[0].title, QStringLiteral("Served log"));
+    REQUIRE_EQ(view->bundle_sections[0].settings.size(), std::size_t{1});
+
+    // Asked: the call returns at once, and the answer comes as a signal with
+    // the bytes the plugin wrote and the settings it was sent.
+    plugin_bundle_request request;
+    request.plugin_id = id;
+    request.section = section;
+    request.settings = QStringLiteral("{\"text\":\"two\"}");
+    const quint64 number = backend.prepare_bundle_section(request);
+    REQUIRE(number != 0);
+    REQUIRE(vss_test::wait_until([&] { return !results.empty(); }, 60000));
+    REQUIRE_EQ(results.size(), std::size_t{1});
+    REQUIRE_EQ(results[0].request, number);
+    REQUIRE(results[0].problem == plugin_bundle_problem::none);
+    REQUIRE_EQ(results[0].files.size(), std::size_t{1});
+    REQUIRE_EQ(results[0].files[0].name, QStringLiteral("notes.txt"));
+    REQUIRE_EQ(results[0].files[0].data,
+               QByteArray("first line\n{\"text\":\"two\"}"));
+    // What the plugin said of how far it was came before the answer.
+    REQUIRE(!progress.empty());
+    REQUIRE_EQ(progress.back().first, quint64{1});
+    REQUIRE_EQ(progress.back().second, quint64{2});
+
+    // The plugin wrote the file where the host looked for it.
+    const fs::path written = root / "data" / kPluginId / "data" / "bundles" /
+                             fs::path(section.toStdString()) / "notes.txt";
+    REQUIRE(fs::exists(written));
+
+    // A section the plugin did not declare, a plugin that is not running and
+    // an id that is not the plugin's own are each answered with a problem.
+    const auto ask = [&](const QString& plugin, const QString& wanted)
+    {
+        const std::size_t before = results.size();
+        plugin_bundle_request other;
+        other.plugin_id = plugin;
+        other.section = wanted;
+        const quint64 made = backend.prepare_bundle_section(other);
+        REQUIRE(vss_test::wait_until([&] { return results.size() > before; },
+                                     60000));
+        REQUIRE_EQ(results.back().request, made);
+        return results.back().problem;
+    };
+    REQUIRE(ask(id, id + QStringLiteral(".nothing")) ==
+            plugin_bundle_problem::not_allowed);
+    REQUIRE(ask(id, QStringLiteral("traffic")) ==
+            plugin_bundle_problem::not_allowed);
+    REQUIRE(ask(QStringLiteral("org.example.nothere"), section) ==
+            plugin_bundle_problem::plugin_stopped);
+
+    // Cancelling a request nobody waits for does nothing.
+    backend.cancel_bundle_section(number);
+    backend.cancel_bundle_section(9999);
+
+    // The plugin is switched off: its section is asked for no more.
+    backend.set_enabled(view->id, view->hash, false);
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            return now != nullptr && now->state == plugin_state::off;
+        },
+        60000));
+    REQUIRE(ask(id, section) != plugin_bundle_problem::none);
+    backend.shut_down();
+}
+
+TEST_CASE("service backend: a plugin that was not granted bundle.section has "
+          "no section to ask for")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    // The permission is optional here, and the user leaves it off.
+    std::string optional = bundle_permission();
+    optional.replace(optional.find("true"), 4, "false");
+    make_plugin(plugins, ", \"--bundle-file=notes.txt=x\"", optional, {},
+                "1.2.0", bundle_section_manifest());
+    ServicePluginBackend backend(options_for(root, plugins));
+    const QString id = QString::fromLatin1(kPluginId);
+    run_the_plugin(backend, id);
+    const plugin_view* view = find_view(backend.snapshot(), id);
+    REQUIRE(view != nullptr);
+    REQUIRE(!view->bundle_granted);
+
+    std::vector<plugin_bundle_result> results;
+    QObject::connect(&backend, &PluginBackend::bundle_section_prepared,
+                     &backend, [&results](const plugin_bundle_result& result)
+                     { results.push_back(result); });
+    plugin_bundle_request request;
+    request.plugin_id = id;
+    request.section =
+        view->bundle_sections.empty() ? QString() : view->bundle_sections[0].id;
+    backend.prepare_bundle_section(request);
+    REQUIRE(vss_test::wait_until([&] { return !results.empty(); }, 60000));
+    REQUIRE(results[0].problem == plugin_bundle_problem::not_allowed);
     backend.shut_down();
 }

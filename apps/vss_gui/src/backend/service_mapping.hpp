@@ -26,6 +26,8 @@
 #include <chrono>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace vss::gui
 {
@@ -62,6 +64,20 @@ void fill_view_from_manifest(plugin_view& view,
 /// window of its store. The plugin's words are kept as they were given.
 plugin_found_ptr
 map_decode_snapshot(const vss::plugin::host::decode_snapshot& window);
+
+/// The section ids of a support bundle that a plugin may use besides its own
+/// (docs/plugins.md, section 19.5): `traffic` and `notes` for Diagnostics and
+/// replay and `triggers` for Protocol decoding and triggers, when the plugin
+/// is signed with an official key.
+std::vector<std::string> reserved_bundle_sections(std::string_view plugin_id,
+                                                  bool official);
+
+/// The id a section goes by in `bundle.prepare` and as its folder in the zip.
+/// A manifest declares a short id. A reserved id stands as it is; any other
+/// is the plugin's id, a dot and the declared id, which is how the host tells
+/// a plugin's own sections from another's.
+std::string bundle_section_id(std::string_view plugin_id, bool official,
+                              std::string_view declared_id);
 
 /// "no network isolation, ..." for the parts that were not applied.
 QString sandbox_missing_text(const vss::plugin::host::sandbox_report& report);

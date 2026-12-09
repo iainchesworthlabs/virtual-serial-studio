@@ -22,6 +22,7 @@
 #include <vss/core/hub.hpp>
 #include <vss/license/license.hpp>
 #include <vss/plugin/discover.hpp>
+#include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/capture_point.hpp>
 #include <vss/plugin/host/control_point.hpp>
 #include <vss/plugin/host/decode_store.hpp>
@@ -98,6 +99,9 @@ using plugin_place_table =
 using plugin_endpoint_table =
     std::map<std::string, std::shared_ptr<vss::endpoint>, std::less<>>;
 
+/// The bundle handler of each running plugin; defined with the backend.
+struct plugin_bundle_points;
+
 /// The licence file in use in what the backend knows of the licence, or
 /// nothing for the Community edition.
 std::optional<licence_file_ref> licence_file_in_use(const licence_view& view);
@@ -152,6 +156,9 @@ public:
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
+    quint64
+    prepare_bundle_section(const plugin_bundle_request& request) override;
+    void cancel_bundle_section(quint64 request) override;
 
     /// Publishes the places a plugin may record. Call it from the GUI thread
     /// whenever the ports or links change; the service reads the table it
@@ -193,6 +200,10 @@ private:
     void ask_control(const vss::plugin::host::control_approval_request& request,
                      std::function<void(bool)> done);
     void answer_all_prompts_no();
+    /// A request for a section ended on the service's strand: the files, when
+    /// there are any, are read and checked on the slow thread, and the page
+    /// is told.
+    void finish_bundle(quint64 request, vss::plugin::host::bundle_outcome done);
     void load_instances();
     std::optional<vss::plugin::host::capture_place>
     find_place(std::string_view name) const;
@@ -238,6 +249,14 @@ private:
     std::map<quint64, std::function<void(bool)>> secret_done_;
     std::map<quint64, std::function<void(bool)>> control_done_;
     std::atomic<quint64> next_prompt_{1};
+    /// The bundle handler of each running plugin, by plugin id. Read and
+    /// written on the service's strand only; the handlers take themselves out
+    /// when they go.
+    std::shared_ptr<plugin_bundle_points> bundle_points_;
+    std::atomic<quint64> next_bundle_{1};
+    /// The requests for a section that wait for the plugin, on the service's
+    /// strand only: the plugin and the section of each.
+    std::map<quint64, std::pair<std::string, std::string>> bundle_waiting_;
     /// What the user asked of each plugin, by plugin id. Read and changed on
     /// the slow thread only, after the constructor.
     struct kept_instances
