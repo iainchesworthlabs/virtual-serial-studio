@@ -307,6 +307,12 @@ std::shared_ptr<serial_transport> serial_transport::make_mock(
 
 serial_transport::~serial_transport()
 {
+    alive_->store(false);
+    if (break_timer_)
+    {
+        boost::system::error_code ignored;
+        break_timer_->cancel(ignored);
+    }
     if (port_)
     {
         boost::system::error_code ignored;
@@ -363,10 +369,76 @@ void serial_transport::async_write_some(boost::asio::const_buffer buffer,
     port_->async_write_some(buffer, std::move(handler));
 }
 
-void serial_transport::async_write_break(const line_break&, io_handler handler)
+bool serial_transport::can_deliver_break() const noexcept
 {
-    boost::asio::post(executor_, [handler = std::move(handler)]
-                      { handler(boost::system::error_code{}, 0); });
+    if (kind_ == endpoint_kind::mock)
+        return true;
+    return kind_ == endpoint_kind::physical && port_ &&
+           port_->native_handle() != 0 && native::supported();
+}
+
+bool serial_transport::is_break_error(
+    boost::system::error_code ec) const noexcept
+{
+    // A fixture stops on a fault (see is_line_error); the fault injection
+    // makes a break item and not an error.
+    return kind_ != endpoint_kind::mock &&
+           ec.category() == vs::error_category() &&
+           static_cast<vs::error>(ec.value()) == vs::error::break_detected;
+}
+
+void serial_transport::async_write_break(const line_break& item,
+                                         io_handler handler)
+{
+    const auto finish = [this](io_handler done, boost::system::error_code ec)
+    {
+        boost::asio::post(executor_,
+                          [done = std::move(done), ec] { done(ec, 0); });
+    };
+    if (kind_ != endpoint_kind::physical)
+    {
+        finish(std::move(handler), {});
+        return;
+    }
+    VSS_PROFILE_ZONE("ports.serial.write_break");
+    const std::intptr_t handle = port_ ? port_->native_handle() : 0;
+    if (handle == 0)
+    {
+        finish(std::move(handler), make_error_code(errc::not_open));
+        return;
+    }
+
+    // The line is held low from the `begin` to the `end`.  A `complete` item
+    // is both, with a timer for its length in between.
+    if (item.phase != break_phase::complete)
+    {
+        const auto done =
+            native::set_break(handle, item.phase == break_phase::begin);
+        finish(std::move(handler),
+               done ? boost::system::error_code{} : done.error());
+        return;
+    }
+    if (const auto started = native::set_break(handle, true); !started)
+    {
+        finish(std::move(handler), started.error());
+        return;
+    }
+    break_timer_.emplace(executor_, item.duration);
+    break_timer_->async_wait(
+        [this, alive = alive_, handle,
+         handler = std::move(handler)](boost::system::error_code waited) mutable
+        {
+            if (!alive->load())
+                return;
+            if (!port_ || !port_->is_open())
+            {
+                handler(boost::asio::error::operation_aborted, 0);
+                return;
+            }
+            // A cancelled timer still ends the break.
+            const auto cleared = native::set_break(handle, false);
+            handler(cleared ? waited : cleared.error(), 0);
+        });
 }
 
 void serial_transport::close()

@@ -34,6 +34,7 @@ constexpr unsigned char cmd_set_datasize = 2;
 constexpr unsigned char cmd_set_parity = 3;
 constexpr unsigned char cmd_set_stopsize = 4;
 constexpr unsigned char cmd_set_control = 5;
+constexpr unsigned char cmd_notify_linestate = 6;
 constexpr unsigned char cmd_notify_modemstate = 7;
 constexpr unsigned char cmd_set_linestate_mask = 10;
 constexpr unsigned char cmd_set_modemstate_mask = 11;
@@ -491,12 +492,21 @@ std::string session::modem_state(control_lines inputs, bool force)
     return out;
 }
 
+std::string session::break_notice() const
+{
+    // The mask names the line-state bits by their value; 0x10 is break detect.
+    constexpr unsigned break_bit = 0x10U;
+    if ((static_cast<unsigned>(line_mask_) & break_bit) == 0)
+        return {};
+    std::string out;
+    put_subnegotiation(out, cmd_notify_linestate, one_byte(break_bit));
+    return out;
+}
+
 // -- The client side ---------------------------------------------------------
 
 namespace
 {
-
-constexpr unsigned char cmd_notify_linestate = 6;
 
 std::string request(unsigned char code, const std::string& value)
 {

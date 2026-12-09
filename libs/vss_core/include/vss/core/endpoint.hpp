@@ -256,6 +256,9 @@ private:
     /// A break read from the transport, or made by #receive_break, on the
     /// strand.  \p generation is that of the transport that reported it.
     void on_break_read(std::uint64_t generation, const line_break& item);
+    /// A break that the transport reported as a read error: one item of one
+    /// character time, not measured, in order with the bytes read before.
+    void on_break_detected(std::uint64_t generation);
     void start_break_write(const std::shared_ptr<pending_write>& write,
                            std::uint64_t generation);
     void on_break_written(const std::shared_ptr<pending_write>& write,

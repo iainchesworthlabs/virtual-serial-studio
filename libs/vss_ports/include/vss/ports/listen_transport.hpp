@@ -202,6 +202,14 @@ public:
     /// network).  A client that goes with its break on ends it.
     void set_break_sink(break_sink sink) override;
 
+    /// An RFC 2217 port tells a client that asked for it (SET-LINESTATE-MASK
+    /// with the break bit) with one NOTIFY-LINESTATE for each break that ends,
+    /// in order with the bytes written before it.  The notice has no length;
+    /// the length stays in Studio's own log and recording.  A TCP or UDP port
+    /// has no way to show a break.
+    bool can_deliver_break() const noexcept override;
+    void async_write_break(const line_break& item, io_handler handler) override;
+
 private:
     class state;
     std::shared_ptr<state> state_;

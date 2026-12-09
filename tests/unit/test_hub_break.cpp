@@ -19,6 +19,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <thread>
@@ -491,4 +492,135 @@ TEST_CASE("break: an owner link forwards a break only for its owner")
     second.make_break(1ms);
     std::this_thread::sleep_for(150ms);
     REQUIRE_EQ(seen.breaks_written_by(to.endpoint->id()), std::size_t{1});
+}
+
+namespace
+{
+
+/// A device that reads two bytes, reports a break as a read error, and reads
+/// two more: the way a real port or an RFC 2217 server says a break.
+class detecting_transport final : public transport
+{
+public:
+    explicit detecting_transport(const executor_type& executor)
+        : executor_(executor)
+    {
+    }
+
+    static boost::system::error_code fault()
+    {
+        return boost::system::errc::make_error_code(
+            boost::system::errc::io_error);
+    }
+
+    std::string describe() const override { return "detecting transport"; }
+    bool is_open() const override { return open_; }
+    bool is_line_error(boost::system::error_code ec) const noexcept override
+    {
+        return ec == fault();
+    }
+    bool is_break_error(boost::system::error_code ec) const noexcept override
+    {
+        return ec == fault();
+    }
+
+    void async_read_some(boost::asio::mutable_buffer buffer,
+                         io_handler handler) override
+    {
+        if (step_ >= 3)
+        {
+            parked_ = std::move(handler);
+            return;
+        }
+        const std::size_t step = step_++;
+        boost::asio::post(executor_,
+                          [buffer, handler = std::move(handler), step]
+                          {
+                              if (step == 1)
+                              {
+                                  handler(fault(), 0);
+                                  return;
+                              }
+                              const char* text = step == 0 ? "ab" : "cd";
+                              std::memcpy(buffer.data(), text, 2);
+                              handler({}, 2);
+                          });
+    }
+
+    void async_write_some(boost::asio::const_buffer buffer,
+                          io_handler handler) override
+    {
+        const std::size_t size = buffer.size();
+        boost::asio::post(executor_, [handler = std::move(handler), size]
+                          { handler({}, size); });
+    }
+
+    void close() override
+    {
+        open_ = false;
+        abort_read();
+    }
+    void cancel() override { abort_read(); }
+
+private:
+    void abort_read()
+    {
+        if (!parked_)
+            return;
+        boost::asio::post(
+            executor_, [handler = std::move(parked_)]
+            { handler(boost::asio::error::operation_aborted, 0); });
+        parked_ = nullptr;
+    }
+
+    executor_type executor_;
+    io_handler parked_;
+    std::size_t step_ = 0;
+    bool open_ = true;
+};
+
+} // namespace
+
+TEST_CASE("break: a break a device reports as a read error is one item between "
+          "the bytes")
+{
+    auto hub = start_hub();
+    watch seen(*hub);
+    endpoint_options options = test_options();
+    options.serial.baud_rate = 9600;
+    auto added = hub->add_endpoint(
+        "device", endpoint_kind::virtual_port,
+        std::make_shared<detecting_transport>(hub->executor()), options);
+    REQUIRE(added);
+    const auto& device = *added;
+    REQUIRE(wait_until([&] { return seen.events.count(event_kind::data) >= 2; },
+                       5000ms));
+    REQUIRE(wait_until(
+        [&] { return seen.events.count(event_kind::line_break) >= 1; },
+        5000ms));
+
+    // ab, the break, cd: the break is where the device reported it.
+    std::string order;
+    endpoint_event brk;
+    for (const auto& event : seen.events.snapshot())
+    {
+        if (event.endpoint != device->id())
+            continue;
+        if (event.kind == event_kind::data && event.data)
+            order.append(event.data->begin(), event.data->end());
+        else if (event.kind == event_kind::line_break)
+        {
+            order += "|";
+            brk = event;
+        }
+    }
+    REQUIRE_EQ(order, std::string("ab|cd"));
+    REQUIRE(brk.phase == break_phase::complete);
+    REQUIRE(brk.direction == data_direction::rx);
+    // One character at 9600 8N1 is 10 bits: 1.0417 ms.  Not a measurement.
+    REQUIRE(!brk.measured);
+    REQUIRE_NEAR(brk.duration.count(), std::int64_t{1'041'667}, 10);
+    REQUIRE_EQ(device->stats().breaks_rx, std::uint64_t{1});
+    // The fault is still counted as one.
+    REQUIRE_EQ(device->stats().errors, std::uint64_t{1});
 }

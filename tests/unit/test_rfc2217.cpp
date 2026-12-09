@@ -702,6 +702,139 @@ TEST_CASE("rfc2217: the listener reports a client's break as a begin and an end 
     }
 }
 
+TEST_CASE("rfc2217: a break is told to a client as NOTIFY-LINESTATE only when "
+          "it asked")
+{
+    rfc2217::session session = ready_session();
+    // The mask is empty to begin with: nothing is told.
+    REQUIRE(session.break_notice().empty());
+    // A mask without the break bit (0x0E is overrun, parity and framing).
+    static_cast<void>(session.feed(command(10, bytes({0x0E}))));
+    REQUIRE(session.break_notice().empty());
+    // With it.
+    static_cast<void>(session.feed(command(10, bytes({0x1E}))));
+    REQUIRE_EQ(session.break_notice(),
+               bytes({iac, sb, com_port, 106, 0x10, iac, se}));
+}
+
+TEST_CASE("rfc2217: the listener tells a client of a break once, after the "
+          "bytes before it")
+{
+    loop running;
+    listen_address address;
+    address.protocol = listen_protocol::rfc2217;
+    address.host = "127.0.0.1";
+    error_code ec;
+    listen_transport transport(running.io.get_executor(), address, ec);
+    REQUIRE(!ec);
+    REQUIRE(transport.can_deliver_break());
+
+    asio::io_context client_io;
+    asio::ip::tcp::socket client(client_io);
+    client.connect(
+        {asio::ip::make_address("127.0.0.1"), transport.local_port()});
+    rfc2217::session reference;
+    const std::string greeting = reference.greeting();
+    REQUIRE_EQ(receive(client, greeting.size()), greeting);
+    asio::write(client, asio::buffer(bytes({iac, do_option, com_port})));
+    // The client asks for the line-state faults, break included.
+    const std::string asked = command(10, bytes({0x1E}));
+    asio::write(client, asio::buffer(asked));
+    const std::string answer = command(110, bytes({0x1E}));
+    REQUIRE_EQ(receive(client, answer.size()), answer);
+
+    const auto write = [&](const std::string& text)
+    {
+        auto promise = std::make_shared<std::promise<void>>();
+        transport.async_write_some(
+            asio::buffer(text),
+            [promise](boost::system::error_code, std::size_t)
+            { promise->set_value(); });
+        auto done = promise->get_future();
+        REQUIRE(done.wait_for(3000ms) == std::future_status::ready);
+    };
+    const auto write_break = [&](break_phase phase)
+    {
+        line_break item;
+        item.phase = phase;
+        item.start = clock_type::now();
+        item.duration = phase == break_phase::begin ? 0ns : 88us;
+        item.measured = true;
+        auto promise = std::make_shared<std::promise<void>>();
+        transport.async_write_break(
+            item, [promise](boost::system::error_code, std::size_t)
+            { promise->set_value(); });
+        auto done = promise->get_future();
+        REQUIRE(done.wait_for(3000ms) == std::future_status::ready);
+    };
+
+    write("AB");
+    write_break(break_phase::begin); // not told
+    write_break(break_phase::end);   // told, once
+    write("CD");
+    write_break(break_phase::complete); // a break of a device: told too
+    const std::string notice = bytes({iac, sb, com_port, 106, 0x10, iac, se});
+    const std::string expected = "AB" + notice + "CD" + notice;
+    REQUIRE_EQ(receive(client, expected.size()), expected);
+}
+
+TEST_CASE("rfc2217: a client that did not ask is not told of a break")
+{
+    loop running;
+    listen_address address;
+    address.protocol = listen_protocol::rfc2217;
+    address.host = "127.0.0.1";
+    error_code ec;
+    listen_transport transport(running.io.get_executor(), address, ec);
+    REQUIRE(!ec);
+
+    asio::io_context client_io;
+    asio::ip::tcp::socket client(client_io);
+    client.connect(
+        {asio::ip::make_address("127.0.0.1"), transport.local_port()});
+    rfc2217::session reference;
+    const std::string greeting = reference.greeting();
+    REQUIRE_EQ(receive(client, greeting.size()), greeting);
+    asio::write(client, asio::buffer(bytes({iac, do_option, com_port})));
+    // The client asks for the faults but not the break (0x0E is overrun,
+    // parity and framing), which also shows the transport has the option.
+    asio::write(client, asio::buffer(command(10, bytes({0x0E}))));
+    const std::string answer = command(110, bytes({0x0E}));
+    REQUIRE_EQ(receive(client, answer.size()), answer);
+
+    const auto done = [&](auto&& start)
+    {
+        auto promise = std::make_shared<std::promise<void>>();
+        start([promise](boost::system::error_code, std::size_t)
+              { promise->set_value(); });
+        auto finished = promise->get_future();
+        REQUIRE(finished.wait_for(3000ms) == std::future_status::ready);
+    };
+    line_break item;
+    item.phase = break_phase::complete;
+    item.start = clock_type::now();
+    item.duration = 88us;
+    done([&](auto handler) { transport.async_write_break(item, handler); });
+    const std::string text = "Z";
+    done([&](auto handler)
+         { transport.async_write_some(asio::buffer(text), handler); });
+    // The next thing the client reads is the byte, and no notice before it.
+    const std::string next = receive(client, 1);
+    REQUIRE_EQ(next, std::string("Z"));
+}
+
+TEST_CASE("rfc2217: a TCP port has no way to show a break")
+{
+    loop running;
+    listen_address address;
+    address.protocol = listen_protocol::tcp;
+    address.host = "127.0.0.1";
+    error_code ec;
+    listen_transport transport(running.io.get_executor(), address, ec);
+    REQUIRE(!ec);
+    REQUIRE(!transport.can_deliver_break());
+}
+
 TEST_CASE("rfc2217: a client that goes with its break on ends it")
 {
     loop running;
