@@ -218,3 +218,30 @@ TEST_CASE("plugin api: modifier.inject and modifier.fault name a direction")
         R"({"op":"modifier.fault","id":1,"instance":1,"fault":"parity"})",
         "modifier.fault.direction: is required");
 }
+
+TEST_CASE("plugin api: update_rules switches rules of a set")
+{
+    update_rules_message body;
+    body.instance = 3;
+    body.place = "bus-1";
+    body.rules = {{"arm", true}, {"other", false}};
+    const auto read = round_trip(body, 4);
+    REQUIRE_EQ(read.rules.size(), std::size_t{2});
+    REQUIRE(read.rules[0].enabled);
+    REQUIRE(!read.rules[1].enabled);
+    REQUIRE(update_rules_message::from() == api_side::plugin);
+    REQUIRE(update_rules_message::role() == api_role::request);
+
+    using message_type = update_rules_message;
+    const std::string head =
+        R"({"op":"update_rules","id":1,"instance":1,"place":"a","rules":)";
+    (void)accepted<message_type>(head + R"([{"rule":"x","enabled":true}]})");
+    require_refused<message_type>(head + "[]}", "must not be empty");
+    require_refused<message_type>(
+        head + R"([{"rule":"x","enabled":true},{"rule":"x","enabled":false}]})",
+        "is given twice");
+    require_refused<message_type>(head + R"([{"rule":"x"}]})", "enabled");
+    require_refused<message_type>(head + R"([{"enabled":true}]})", "rule");
+    body.rules.clear();
+    require_not_written(body, 4);
+}

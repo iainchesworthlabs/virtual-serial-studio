@@ -40,6 +40,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace vss::plugin
 {
@@ -134,6 +135,42 @@ struct engine_slot_message
                            const engine_slot_message&) = default;
 };
 
+/// The most rules one `update_rules` changes, and the longest name of a rule.
+inline constexpr std::size_t max_update_rules = 64;
+inline constexpr std::string_view rules_update_capability = "rules_update";
+
+/// One rule to switch on or off.
+struct rule_switch
+{
+    /// The name of a rule of the set: 1 to `max_slot_name` bytes (it is
+    /// `vss::rules::max_name_bytes`).
+    std::string rule;
+    bool enabled = true;
+
+    friend bool operator==(const rule_switch&, const rule_switch&) = default;
+};
+
+/// Switches rules of the set that this instance installed on a port on or
+/// off, without a new set (section 20.8 (d), form 2, "armed").  What the rules
+/// have scheduled is kept.  The change is made at a chunk boundary.  The
+/// capability is `rules_update`.  Studio does not offer it: a plugin that
+/// arms a rule installs the set again with `rules.set` and the rule on or
+/// off, which is atomic.
+struct update_rules_message
+{
+    static constexpr std::string_view op() noexcept { return "update_rules"; }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept { return api_role::request; }
+
+    std::uint64_t instance = 0;
+    std::string place;
+    /// 1 to `max_update_rules` rules, no name twice.
+    std::vector<rule_switch> rules;
+
+    friend bool operator==(const update_rules_message&,
+                           const update_rules_message&) = default;
+};
+
 /// The answer to the operations of this header: it was done.
 struct engine_done_message
 {
@@ -208,6 +245,12 @@ result<engine_slot_message> decode_as<engine_slot_message>(const api_message&,
 template <>
 result<api_message> encode_as<engine_slot_message>(const engine_slot_message&,
                                                    std::uint64_t);
+template <>
+result<update_rules_message>
+decode_as<update_rules_message>(const api_message&, std::string*);
+template <>
+result<api_message> encode_as<update_rules_message>(const update_rules_message&,
+                                                    std::uint64_t);
 template <>
 result<engine_done_message> decode_as<engine_done_message>(const api_message&,
                                                            std::string*);

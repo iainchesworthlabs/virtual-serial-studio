@@ -71,7 +71,10 @@ constexpr std::array ops{
     entry<licence_report_message>(),    entry<engine_fault_message>(),
     entry<engine_lines_message>(),      entry<engine_write_message>(),
     entry<engine_slot_message>(),       entry<engine_done_message>(),
-    entry<modifier_inject_message>(),   entry<modifier_fault_message>()};
+    entry<modifier_inject_message>(),   entry<modifier_fault_message>(),
+    entry<update_rules_message>(),      entry<triggers_query_message>(),
+    entry<triggers_result_message>(),   entry<trigger_stats_message>(),
+    entry<trigger_stats_result_message>()};
 
 } // namespace
 

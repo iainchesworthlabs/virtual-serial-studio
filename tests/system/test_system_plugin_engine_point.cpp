@@ -127,7 +127,8 @@ struct program
 
 struct rig
 {
-    explicit rig(std::vector<permission> granted, bool all_operations = true)
+    explicit rig(std::vector<permission> granted, bool all_operations = true,
+                 bool with_update = false)
         : instances(std::make_shared<plugin_instances>(
               std::vector<extension_point>{
                   point_for(extension_kind::decoder, "dec")},
@@ -198,6 +199,17 @@ struct rig
                 world.generation = ++world.next_generation;
                 return *world.generation;
             };
+            if (with_update)
+            {
+                owner.update_rules =
+                    [this](std::string_view place,
+                           const std::vector<vss::plugin::rule_switch>& rules)
+                {
+                    world.calls.push_back("update " + std::string(place) + " " +
+                                          std::to_string(rules.size()));
+                    return vss::error_code{};
+                };
+            }
             owner.remove_rules =
                 [this](std::string_view, std::uint64_t generation)
             {
@@ -518,4 +530,29 @@ TEST_CASE("engine point: the capabilities are the operations the owner has")
     { return vss::error_code{}; };
     const std::vector<std::string> expected{"engine_fault", "engine_write"};
     REQUIRE(vss::plugin::host::engine_capabilities(owner) == expected);
+}
+
+TEST_CASE(
+    "engine point: update_rules switches the rules of the plugin's own set")
+{
+    vss::plugin::update_rules_message update;
+    update.instance = instance_number;
+    update.place = std::string(port);
+    update.rules = {{"a", false}};
+
+    rig rig({permission::ports_write}, true, true);
+    rig.run_instance();
+    // No set of this instance is on the port yet.
+    REQUIRE(rig::is_error(rig.ask(message_of(update, 1)), api_errc::refused));
+    REQUIRE(rig::rules_result(rig.ask(rules_request(2, reply_set)))->accepted);
+    REQUIRE(rig::done_number(rig.ask(message_of(update, 3))).has_value());
+    const std::vector<std::string> expected{"install", "update bus-1 1"};
+    REQUIRE(rig.world.calls == expected);
+
+    // Without the function the engine cannot, and says so.
+    struct rig plain({permission::ports_write});
+    plain.run_instance();
+    REQUIRE(plain.world.calls.empty());
+    REQUIRE(rig::is_error(plain.ask(message_of(update, 4)),
+                          api_errc::unsupported));
 }

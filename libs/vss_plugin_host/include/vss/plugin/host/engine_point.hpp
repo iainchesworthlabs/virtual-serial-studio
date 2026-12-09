@@ -30,6 +30,8 @@
 //   `faults` when one of its rules raises a line error or sets a line, and
 //   `ports.write` when one replies or passes bytes.  Without the permission
 //   the answer is `not_granted`.
+// - `update_rules` needs `faults` or `ports.write`, and a set of this instance
+//   on the port, as `engine.slot` does.
 // - A plugin may do at most `max_engine_actions_per_second` of these in one
 //   second.  The rest are answered `busy`, and counted.
 // - The set of a port is the plugin's only when the plugin put it there.
@@ -104,6 +106,12 @@ struct engine_owner
         std::shared_ptr<const rules::compiled_rule_set> set, bool replace,
         std::vector<rules::problem>& problems)>
         install_rules;
+    /// Switches rules of the set on a port on or off, at a chunk boundary.
+    /// Not set: this engine cannot (`rules_update`), and a plugin installs
+    /// the set again with `rules.set`.
+    std::function<error_code(std::string_view place,
+                             const std::vector<rule_switch>& rules)>
+        update_rules;
     /// Removes the set on a port, when its generation is still
     /// `generation`.
     std::function<void(std::string_view place, std::uint64_t generation)>

@@ -31,6 +31,7 @@
 #include <vss/plugin/host/licence_point.hpp>
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
+#include <vss/plugin/host/trigger_log.hpp>
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -248,6 +249,9 @@ private:
     std::vector<pending_removal> removals_;
     /// Plugins switched off to be replaced once they have stopped.
     std::vector<pending_add> replacements_;
+    /// Every trigger of every decoder of this run, for `triggers.query`.
+    std::shared_ptr<vss::plugin::host::trigger_log> triggers_ =
+        std::make_shared<vss::plugin::host::trigger_log>();
     std::shared_ptr<const plugin_place_table> places_;
     std::shared_ptr<const plugin_endpoint_table> writable_;
     /// The answers owed for the dialogs asked for and not yet answered.
