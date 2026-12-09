@@ -8,8 +8,10 @@ wire.
 The definition in code is `libs/vss_plugin/include/vss/plugin/api_*.hpp`. A test checks that every message of the code
 has a row here. If this page and the code differ, the code is correct and this page has a mistake.
 
-The API version is 1.1. Version 1.1 added the three messages of the section "Licence" and the permission `licence.read`.
-A plugin that needs them writes `"min": "1.1"` in its manifest.
+The API version is 1.2. Version 1.1 added the three messages of the section "Licence" and the permission `licence.read`.
+A plugin that needs them writes `"min": "1.1"` in its manifest. Version 1.2 added the `break` item of `decoder.data`,
+the message `fixture.break` and the engine capability `events_break`. A decoder that needs the `break` item writes
+`"min": "1.2"` and lists `events_break` under the capabilities that it needs in its manifest.
 
 Every plugin uses the messages `hello`, `hello_ack`, `ping`, `pong`, `status`, `log`, `shutdown`, `bye`, `ok` and
 `error`. They are in `protocol.hpp` and in section 7.3 of the design. This page does not repeat them.
@@ -131,7 +133,8 @@ compiler. It answers with `rules.result`.
 | `fixture.line` | host | notification | none | `instance`. `ts_ns`. `dtr` (true or false). `rts` (true or false). | 7.5 |
 | `fixture.reply` | plugin | notification | none | `instance`. The bytes are in the blob, 1 to 4096 bytes. `after_us` (optional, 0 to 60000000). The engine holds the bytes for that long. | 7.5, 6.3 |
 | `fixture.line.set` | plugin | notification | none | `instance`. `dtr` (optional, true or false). `rts` (optional, true or false). Give at least one of the two. `after_us` (optional, 0 to 60000000). | 7.5 |
-| `fixture.fault` | plugin | notification | none | `instance`. `fault` (`parity`, `framing`, `overrun`, `break`, `hang_up` or `disconnect`). | 7.5, 6.3 |
+| `fixture.fault` | plugin | notification | none | `instance`. `fault` (`parity`, `framing`, `overrun`, `break`, `hang_up` or `disconnect`). The fault `break` is a break of one character time. | 7.5, 6.3 |
+| `fixture.break` | plugin | notification | none | `instance`. `duration_us` (1 to 10000000, the length of the break). `after_us` (optional, 0 to 60000000). The engine holds the break for that long. It is in order with the `fixture.reply` messages of the same instance: a reply, a break and a reply go out in that order. Version 1.2. | 7.5, 6.3 |
 | `rules.set` | plugin | request | `rules.result` | `instance`. The rule set is in the blob, 1 to 262144 bytes. | 7.5, 6.3 |
 | `rules.result` | host | answer | none | `accepted` (true or false). If the rule set is not accepted, the answer has these members. `rule` (optional, 0 to 255, the number of the rule that holds the first problem, counted from 0). `path` (optional text of 0 to 256 bytes, such as `rules[2].do[0].delay`). `reason` (plain text of 1 to 200 bytes). If the rule set is accepted, the answer has none of the three. | 7.5 |
 | `rules.event` | host | notification | none | `instance`. `ts_ns`. `rule` (plain text of 1 to 64 bytes, its name). `action` (plain text of 1 to 64 bytes, the kind of the action). Response timing names the kinds, such as `reply`, `lines`, `mark` or `drop`. | 7.5 |
@@ -224,11 +227,33 @@ other value.
 |---|---|
 | `data` | `place`. `direction` (`rx` or `tx`). `offset` (the bytes at that place and direction before this chunk). `t_ns`. `end_ns` (optional, not before `t_ns`). `length` (1 to 65536). |
 | `line` | `place`. `t_ns`. `lines` (an object of optional true or false for `dtr`, `rts`, `cts`, `dsr`, `dcd` and `ri`). `changed` (list of 0 to 6 of those names, none twice, each given in `lines`). |
-| `line_error` | `place`. `t_ns`. `kind` (`parity`, `framing`, `overrun` or `break`). |
+| `line_error` | `place`. `t_ns`. `kind` (`parity`, `framing`, `overrun` or `break`). Studio sends `kind` `break` only to a decoder that does not need `events_break`. It has no length. |
 | `bus_fault` | `place` (the link). `sender` (a name). `t_ns`. `fault` (`overlap`, `too_soon`, `line_held`, `transmitter_off` or `overrun`). `event` (its id, which `cause.event` of a trigger names). `offset`. `length` (1 to 65536). |
 | `rule` | `place`. `t_ns`. `rule` and `action` (plain text of 1 to 64 bytes each). |
 | `time` | `t_ns` |
 | `lost` | `place`. `direction`. `from_offset`. `bytes` (1 or more). `from_ns`. `to_ns` (not before `from_ns`). |
+| `break` | `place`. `direction` (`rx` or `tx`). `offset` (the bytes at that place and direction before the break). `t_ns` (when the break began). `end_ns` (optional, not before `t_ns`, when it ended). `duration_ns` (0 or more, how long it lasted). `measured` (true or false). Version 1.2. |
+
+**The `break` item.** A serial break has no bytes, so it is an item of its own. It is in the stream in order with the
+`data` items of the same place. The bytes that came before it are before it, and `offset` says how many.
+
+- One item is one break. A decoder does not pair a start with an end.
+- Studio sends the item when the break is over, so `end_ns` is always there in what Studio sends.
+- `direction` is `rx` for a break that the place received, from a device or a client.
+- `direction` is `tx` for a break that was sent out through the place.
+- A decoder that starts a frame at a break (DMX512, LIN) starts the frame at this item.
+
+`measured` is false when a device reported the break and not its length. Then `duration_ns` is one character time of the
+format of the place, and the break is at least that long. A decoder must not check a length against a length that was
+not measured. The lengths are 88 microseconds for DMX512 and 13 bit times for LIN.
+
+A break that a program made with `SetCommBreak` and `ClearCommBreak` has a measured length. A break that a remote client
+made with two commands of RFC 2217 has a measured length too. That length includes the delay of the network.
+
+Studio sends the `break` item only to a decoder whose manifest needs the capability `events_break`. The reader of a
+decoder that came with version 1.1 refuses an item that it does not know. So Studio sends such a decoder the item
+`line_error` with the kind `break`, with the time at which the break began and no length. Studio offers `events_break`
+when it can show a decoder the traffic of the ports.
 
 ## Control sessions
 
@@ -299,6 +324,7 @@ with an `error` whose value is `unsupported`. These are the names:
 | `events_bus_fault_detail` | A bus fault event has its value, link and time | 20.4 |
 | `timeline` | The engine plays a recording as a timeline (`timeline.load`) | 19.4 |
 | `licence_file` | The host sends the licence file to an official plugin, or to one that has the permission `licence.read`, when it asks (`licence.get`) | 8.7 |
+| `events_break` | The host sends a serial break to a decoder that needs this capability. It is the item `break` of `decoder.data`, with its start, its length and whether the length was measured. Version 1.2 | 20.4 |
 
 Studio offers `timeline` from release candidate 7. A host without it answers `timeline.load` with an `error` whose value
 is `unsupported`. A plugin that replays a recording checks for the capability. If the capability is not there, the plugin
@@ -318,6 +344,11 @@ What Studio does with `timeline.load`:
 - The recorded place is the one with the same name as the port, or the only place of a recording that has one.
 - It answers `refused` for a recording that does not exist, breaks the format or has no fitting place. It also answers
   `refused` for a port that the plugin is not allowed to write to. It answers `busy` while the instance plays another.
+- It plays a `break` line of the recorded place as a break. The break starts on the port at the time of the line. It
+  ends after the recorded length. Both times are multiplied by `time_scale`, and the end is never early.
+- A break that was not measured lasts at least one character time of the format of the port.
+- A port that cannot show a break to its program logs that one time. The host counts the break as not played.
+- A break that the place sent is played only when `include_sent` is true, like the bytes that it sent.
 - It does not play faults. It does not play line changes on a port that does not follow control lines. The host counts
   them.
 - The bytes that the recorded place sent (`W`) are the program's, not the device's. The host counts them and does not

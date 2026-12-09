@@ -142,7 +142,17 @@ const std::vector<item_case>& item_cases()
           {"from_ns", "1"},
           {"to_ns", "2"}},
          0,
-         {}}};
+         {}},
+        {"break",
+         {{"place", R"("p")"},
+          {"direction", R"("rx")"},
+          {"offset", "4"},
+          {"t_ns", "1"},
+          {"end_ns", "2"},
+          {"duration_ns", "1"},
+          {"measured", "true"}},
+         0,
+         {"end_ns"}}};
     return cases;
 }
 
@@ -201,6 +211,15 @@ decoder_data_message sample_stream()
     body.items.emplace_back(second);
     body.items.emplace_back(
         decoder_lost_item{"bus-1", decoder_direction::tx, 3, 4096, 11, 12});
+    decoder_break_item brk;
+    brk.place = "bus-1";
+    brk.direction = decoder_direction::rx;
+    brk.offset = 2;
+    brk.t_ns = 13;
+    brk.end_ns = 13'088;
+    brk.duration_ns = 88;
+    brk.measured = true;
+    body.items.emplace_back(brk);
     body.data = bytes_of(5);
     return body;
 }
@@ -438,11 +457,19 @@ TEST_CASE("plugin api: decoder.data is written and read with all its items")
     const decoder_data_message body = sample_stream();
     const decoder_data_message read = round_trip(body);
     REQUIRE(read.data == body.data);
-    REQUIRE_EQ(read.items.size(), std::size_t{8});
+    REQUIRE_EQ(read.items.size(), std::size_t{9});
     REQUIRE_EQ(std::get<decoder_data_item>(read.items[0]).length,
                std::uint64_t{2});
     REQUIRE(std::get<decoder_line_item>(read.items[1]).changed.size() == 2);
     REQUIRE(std::get<decoder_lost_item>(read.items[7]).bytes == 4096);
+    const decoder_break_item& brk = std::get<decoder_break_item>(read.items[8]);
+    REQUIRE_EQ(brk.place, std::string("bus-1"));
+    REQUIRE_EQ(brk.offset, std::uint64_t{2});
+    REQUIRE_EQ(brk.t_ns, std::uint64_t{13});
+    REQUIRE(brk.end_ns.has_value());
+    REQUIRE_EQ(*brk.end_ns, std::uint64_t{13'088});
+    REQUIRE_EQ(brk.duration_ns, std::uint64_t{88});
+    REQUIRE(brk.measured);
     const auto written = encode_as(body);
     REQUIRE(written.has_value());
     REQUIRE(written.value().blob == body.data);
@@ -581,7 +608,7 @@ TEST_CASE("plugin api: an item of decoder.data is checked as a whole")
     require_refused<message_type>(
         stream(R"({"item":"frame","t_ns":1})"),
         "decoder.data.items[0].item: must be data, line, "
-        "line_error, bus_fault, rule, time or lost");
+        "line_error, bus_fault, rule, time, lost or break");
     require_refused<message_type>(stream(R"({"item":"Time","t_ns":1})"),
                                   "decoder.data.items[0].item: must be data");
     // The entry that is wrong is the one named.
@@ -726,6 +753,53 @@ TEST_CASE("plugin api: the times of an item of decoder.data are in order")
     body.items[0] = decoder_lost_item{"p", decoder_direction::rx, 0, 1, 5, 4};
     body.data.clear();
     require_not_written(body);
+}
+
+TEST_CASE("plugin api: a break item has the members of API 1.2")
+{
+    using message_type = decoder_data_message;
+    const item_case& brk = item_named("break");
+    // A break that has not ended has no end_ns.
+    const auto open = accepted<message_type>(stream(item_text(brk, "end_ns")));
+    REQUIRE(!std::get<decoder_break_item>(open.items[0]).end_ns.has_value());
+    // The length is a whole number of 0 or more, and may be 0.
+    (void)accepted<message_type>(stream(item_text(brk, "duration_ns", "0")));
+    require_item_refused("break", "duration_ns", "-1",
+                         "decoder.data.items[0].duration_ns: must");
+    require_item_refused("break", "duration_ns", "1.5",
+                         "decoder.data.items[0].duration_ns: must");
+    require_item_refused("break", "duration_ns", R"("88")",
+                         "decoder.data.items[0].duration_ns: must");
+    // `measured` is true or false and is required.
+    (void)accepted<message_type>(stream(item_text(brk, "measured", "false")));
+    require_item_refused("break", "measured", "1",
+                         "decoder.data.items[0].measured: must");
+    require_item_refused("break", "measured", R"("true")",
+                         "decoder.data.items[0].measured: must");
+    // The direction is rx or tx, as for data.
+    require_item_refused("break", "direction", R"("both")",
+                         "decoder.data.items[0].direction: must be rx or tx");
+    // It ends when it ends, and not before it began.
+    require_item_refused("break", "end_ns", "0",
+                         "decoder.data.items[0].end_ns: must not be before "
+                         "t_ns");
+
+    decoder_break_item item;
+    item.place = "p";
+    item.t_ns = 5;
+    item.end_ns = 4;
+    decoder_data_message body;
+    body.instance = 3;
+    body.seq = 1;
+    body.items.emplace_back(item);
+    require_not_written(body);
+    // A break item holds no bytes: the blob is empty.
+    body.items[0] =
+        decoder_break_item{"p", decoder_direction::tx, 3, 5, 6, 1, false};
+    const auto read = round_trip(body);
+    REQUIRE(!std::get<decoder_break_item>(read.items[0]).measured);
+    require_refused<message_type>(stream(item_text(brk)),
+                                  "do not add up to the blob", bytes_of(1));
 }
 
 TEST_CASE("plugin api: the names and kinds of the items are checked")
