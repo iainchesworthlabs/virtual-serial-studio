@@ -421,14 +421,16 @@ TEST_CASE("plugin api: fixture.break has the limits of its members")
                    .duration_us,
                std::uint64_t{10'000'000});
     // The delay is 0 to 60000000, as for fixture.reply.
-    REQUIRE_EQ(
+    const auto none =
         accepted<message_type>(head + R"(,"duration_us":5,"after_us":0})")
-            .after_us.value(),
-        std::uint64_t{0});
-    REQUIRE_EQ(accepted<message_type>(
-                   head + R"(,"duration_us":5,"after_us":60000000})")
-                   .after_us.value(),
-               std::uint64_t{60'000'000});
+            .after_us;
+    REQUIRE(none.has_value());
+    REQUIRE_EQ(*none, std::uint64_t{0});
+    const auto longest = accepted<message_type>(
+                             head + R"(,"duration_us":5,"after_us":60000000})")
+                             .after_us;
+    REQUIRE(longest.has_value());
+    REQUIRE_EQ(*longest, std::uint64_t{60'000'000});
     require_refused<message_type>(
         head + R"(,"duration_us":5,"after_us":60000001})",
         "fixture.break.after_us: must be a whole number from 0");
