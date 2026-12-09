@@ -599,3 +599,110 @@ TEST_CASE("service mapping: what a decoder found, newest first, with counts")
     static_cast<void>(store.add_records(one, 6'000'000'000));
     REQUIRE(map_decode_snapshot(*store.snapshot())->revision != before);
 }
+
+TEST_CASE("service mapping: the sections a plugin adds to a bundle, their "
+          "settings and the permission to add them")
+{
+    plug::bundle_section log;
+    log.id = "log";
+    log.title.entries = {{"en", "Served log"}};
+    log.sensitive = false;
+    plug::parameter lines;
+    lines.id = "lines";
+    lines.type = plug::parameter_type::integer;
+    lines.label.entries = {{"en", "Lines"}};
+    lines.unit = "lines";
+    lines.default_value = std::int64_t{100};
+    lines.min = std::int64_t{1};
+    lines.max = std::int64_t{1000};
+    plug::parameter place;
+    place.id = "ports";
+    place.type = plug::parameter_type::port;
+    plug::parameter secret;
+    secret.id = "key";
+    secret.type = plug::parameter_type::secret;
+    plug::parameter choice;
+    choice.id = "level";
+    choice.type = plug::parameter_type::choice;
+    choice.choices.push_back({"low", {{{"en", "Low"}}}});
+    choice.choices.push_back({"high", {{{"en", "High"}}}});
+    choice.default_value = std::string("high");
+    log.parameters = {lines, place, secret, choice};
+    plug::bundle_section traffic;
+    traffic.id = "traffic";
+    traffic.title.entries = {{"en", "Recorded traffic"}};
+
+    plug::manifest declared;
+    declared.id = "com.virtualserialstudio.diagnostics";
+    declared.bundle_sections = {log, traffic};
+
+    // A plugin that holds the permission, and one that does not.
+    host::service_plugin allowed = make_entry("com.example.served");
+    allowed.declared = declared;
+    allowed.granted = {plug::permission::bundle_section};
+    allowed.run = run_in(plug::run_state::ready);
+    const plugin_view view = one(allowed);
+    REQUIRE(view.bundle_granted);
+    REQUIRE_EQ(view.bundle_sections.size(), std::size_t{2});
+
+    // A third party's sections go by the plugin's id and a dot.
+    REQUIRE_EQ(view.bundle_sections[0].id,
+               QStringLiteral("com.example.served.log"));
+    REQUIRE_EQ(view.bundle_sections[0].title, QStringLiteral("Served log"));
+    REQUIRE(!view.bundle_sections[0].sensitive);
+    REQUIRE_EQ(view.bundle_sections[1].id,
+               QStringLiteral("com.example.served.traffic"));
+    REQUIRE(view.bundle_sections[1].sensitive);
+
+    // A secret is left out; the others are drawn as they were declared.
+    const std::vector<plugin_setting_view>& settings =
+        view.bundle_sections[0].settings;
+    REQUIRE_EQ(settings.size(), std::size_t{3});
+    REQUIRE_EQ(settings[0].id, QStringLiteral("lines"));
+    REQUIRE(settings[0].type == plugin_setting_type::integer);
+    REQUIRE_EQ(settings[0].unit, QStringLiteral("lines"));
+    REQUIRE_EQ(settings[0].default_number, 100.0);
+    REQUIRE(settings[0].has_minimum && settings[0].has_maximum);
+    REQUIRE_EQ(settings[0].minimum, 1.0);
+    REQUIRE_EQ(settings[0].maximum, 1000.0);
+    REQUIRE(settings[1].type == plugin_setting_type::place);
+    REQUIRE(settings[2].type == plugin_setting_type::choice);
+    REQUIRE_EQ(settings[2].default_text, QStringLiteral("high"));
+    REQUIRE_EQ(settings[2].choices.size(), std::size_t{2});
+    REQUIRE_EQ(settings[2].choices[1].label, QStringLiteral("High"));
+
+    host::service_plugin refused = make_entry("com.example.served");
+    refused.declared = declared;
+    refused.run = run_in(plug::run_state::ready);
+    REQUIRE(!one(refused).bundle_granted);
+
+    // An official plugin keeps the ids that are reserved for it.
+    host::service_plugin official = make_entry("com.virtualserialstudio."
+                                               "diagnostics");
+    official.level = plug::trust_level::official;
+    official.declared = declared;
+    official.granted = {plug::permission::bundle_section};
+    official.run = run_in(plug::run_state::ready);
+    const plugin_view ours = one(official);
+    REQUIRE_EQ(ours.bundle_sections[0].id,
+               QStringLiteral("com.virtualserialstudio.diagnostics.log"));
+    REQUIRE_EQ(ours.bundle_sections[1].id, QStringLiteral("traffic"));
+
+    // The same rule, as the host's handler is given it.
+    REQUIRE(
+        reserved_bundle_sections("com.virtualserialstudio.diagnostics", true) ==
+        (std::vector<std::string>{"traffic", "notes"}));
+    REQUIRE(
+        reserved_bundle_sections("com.virtualserialstudio.protocol", true) ==
+        (std::vector<std::string>{"triggers"}));
+    // Nobody else has one, whatever its id says.
+    REQUIRE(
+        reserved_bundle_sections("com.virtualserialstudio.diagnostics", false)
+            .empty());
+    REQUIRE(reserved_bundle_sections("com.example.served", true).empty());
+    REQUIRE_EQ(
+        bundle_section_id("com.virtualserialstudio.protocol", true, "triggers"),
+        std::string("triggers"));
+    REQUIRE_EQ(bundle_section_id("com.example.served", false, "traffic"),
+               std::string("com.example.served.traffic"));
+}

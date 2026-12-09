@@ -21961,6 +21961,71 @@ Networks: %5</source>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>די רופן וואס Studio האט געמאכט צו Windows און זיינע ביבליאטעקן און זענען דורכגעפאלן, מיט דעם קאָד וואס Windows האט געגעבן און די רופן ארום יעדן. נישט די בייטס וואס אייערע פארטן טראגן. אויס סײדן איר שאלט אן.</translation>
         </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>אַנולירט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>דער פּלאַגין לויפֿט נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>דער פּלאַגין האָט נישט געענטפֿערט אין צײַט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>דער פּלאַגין טאָר נישט צולייגן דעם אָפּטייל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>די טעקעס פֿון דעם אָפּטייל האָבן נישט אַדורכגעגאַנגען די קאָנטראָלירונג פֿון Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>Studio האָט נישט געקענט לייענען די טעקעס פֿון דעם אָפּטייל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>דער פּלאַגין האָט נישט געקענט צוגרייטן דעם אָפּטייל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>צוגעלייגט דורך %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>אַנולירן %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 פֿון %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>וואַרטן אויפֿן פּלאַגין.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>נישט צוגעלייגט. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>נישט אויסגעקליבן</translation>
+        </message>
     </context>
     <context>
         <name>SupportDialog</name>
