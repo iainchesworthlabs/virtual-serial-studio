@@ -20,6 +20,9 @@
 #include <QStringList>
 
 #include <atomic>
+#include <map>
+#include <mutex>
+#include <utility>
 
 namespace vss::gui
 {
@@ -101,6 +104,20 @@ public:
     /// The user's answer to a `control_requested`.
     virtual void answer_control(quint64 id, bool allowed) = 0;
 
+    /// Asks a running plugin for one section of a support bundle. Returns
+    /// the number of the request at once; the progress and the answer come
+    /// as `bundle_section_progress` and `bundle_section_prepared`, on the GUI
+    /// thread. The files are read and checked off the GUI thread. A plugin
+    /// that is not running, or was not granted `bundle.section`, is answered
+    /// with a problem, never silently.
+    virtual quint64
+    prepare_bundle_section(const plugin_bundle_request& request) = 0;
+    /// Cancels a request that has no answer yet. It is answered with
+    /// `plugin_bundle_problem::cancelled`, or with the answer that was on its
+    /// way. A request that has been answered is not found, and nothing
+    /// happens.
+    virtual void cancel_bundle_section(quint64 request) = 0;
+
 Q_SIGNALS:
     /// A running plugin asked Studio to show a secret. On the GUI thread. The
     /// receiver shows it and calls `answer_secret`; it keeps the text nowhere
@@ -116,6 +133,12 @@ Q_SIGNALS:
                        const vss::gui::plugin_key_file_view& key);
     void plugin_inspected(quint64 request,
                           const vss::gui::plugin_inspection_view& found);
+    /// A plugin said how far it is with a section: `done` of `total`. On the
+    /// GUI thread, coalesced: only the latest of a burst is delivered.
+    void bundle_section_progress(quint64 request, quint64 done, quint64 total);
+    /// A request for a section ended. Once for each request, on the GUI
+    /// thread.
+    void bundle_section_prepared(const vss::gui::plugin_bundle_result& result);
 
 protected:
     /// Safe from any thread: asks the GUI thread to emit `snapshot_changed`
@@ -126,9 +149,19 @@ protected:
     void notify_key_file_read(quint64 request, const plugin_key_file_view& key);
     void notify_plugin_inspected(quint64 request,
                                  const plugin_inspection_view& found);
+    /// Safe from any thread. A burst for one request is coalesced.
+    void notify_bundle_progress(quint64 request, quint64 done, quint64 total);
+    /// Safe from any thread. Delivered after the progress that was reported
+    /// before it.
+    void notify_bundle_prepared(const plugin_bundle_result& result);
 
 private:
+    void deliver_bundle_progress();
+
     std::atomic<bool> snapshot_pending_{false};
+    std::mutex bundle_mutex_;
+    /// The latest `done` and `total` of each request not yet delivered.
+    std::map<quint64, std::pair<quint64, quint64>> bundle_progress_;
 };
 
 } // namespace vss::gui

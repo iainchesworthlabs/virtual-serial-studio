@@ -22189,6 +22189,71 @@ Networks: %5</source>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>الاستدعاءات التي أجراها Studio إلى Windows ومكتباته وفشلت، مع الرمز الذي أعطاه Windows والاستدعاءات المحيطة بكل منها. ليست البايتات التي تنقلها منافذك. متوقف ما لم تشغّله.</translation>
         </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>أُلغي.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>الإضافة لا تعمل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>لم تردّ الإضافة في الوقت المناسب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>لا يُسمح للإضافة بإضافة هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>لم تجتز ملفات هذا القسم فحص Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>تعذّر على Studio قراءة ملفات هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>تعذّر على الإضافة تحضير هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>أضافه %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>إلغاء %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 من %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>في انتظار الإضافة.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>لم يُضَف. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>لم يُختر</translation>
+        </message>
     </context>
     <context>
         <name>SupportDialog</name>

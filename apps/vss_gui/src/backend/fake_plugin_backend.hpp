@@ -21,6 +21,15 @@
 namespace vss::gui
 {
 
+/// A request for a section of a support bundle, for a test to look at.
+struct fake_bundle_request
+{
+    quint64 number = 0;
+    QString plugin_id;
+    QString section;
+    QString settings;
+};
+
 /// What a request carried, for a test to look at.
 struct fake_plugin_request
 {
@@ -83,6 +92,28 @@ public:
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
+    quint64
+    prepare_bundle_section(const plugin_bundle_request& request) override;
+    void cancel_bundle_section(quint64 request) override;
+
+    // -- support bundle sections
+
+    /// Every request for a section, in order.
+    const std::vector<fake_bundle_request>& bundle_requests() const noexcept
+    {
+        return bundle_requests_;
+    }
+    /// The numbers `cancel_bundle_section` was called with, in order.
+    const std::vector<quint64>& bundle_cancels() const noexcept
+    {
+        return bundle_cancels_;
+    }
+    /// A plugin reports how far it is with a request.
+    void report_bundle_progress(quint64 request, quint64 done, quint64 total);
+    /// A plugin has prepared a request's section with these files.
+    void finish_bundle(quint64 request, std::vector<plugin_bundle_file> files);
+    /// A request ends with a problem.
+    void fail_bundle(quint64 request, plugin_bundle_problem problem);
 
     /// A test asks the page's side to show a secret or a control request, as
     /// the service would.
@@ -142,6 +173,10 @@ private:
     QHash<QString, plugin_inspection_view> inspections_;
     QStringList inspected_;
     quint64 next_request_ = 1;
+    std::vector<fake_bundle_request> bundle_requests_;
+    std::vector<quint64> bundle_cancels_;
+    /// Requests that have no answer yet.
+    std::vector<quint64> bundle_open_;
     plugin_request_error add_error_ = plugin_request_error::none;
     QString add_error_name_;
 };

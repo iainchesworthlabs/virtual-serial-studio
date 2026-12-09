@@ -7,7 +7,10 @@
 #include "support/support_bundle_dialog.hpp"
 #include "language/bidi.hpp"
 
+#include "backend/plugin_backend.hpp"
 #include "support/build_info.hpp"
+#include "support/bundle_settings_form.hpp"
+#include "support/plugin_text.hpp"
 #include "support/setup_facts.hpp"
 #include "support/zip_writer.hpp"
 #include "theme/theme.hpp"
@@ -19,6 +22,7 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QAccessible>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -38,6 +42,7 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollArea>
+#include <QStringDecoder>
 #include <QStyle>
 #include <QStyledItemDelegate>
 #include <QTimer>
@@ -141,6 +146,87 @@ public:
     }
 };
 
+/// The sentence for a section that was not prepared. The words are Studio's:
+/// nothing of the plugin's own is in it.
+QString problem_text(plugin_bundle_problem problem)
+{
+    switch (problem)
+    {
+    case plugin_bundle_problem::none:
+        break;
+    case plugin_bundle_problem::cancelled:
+        return QCoreApplication::translate("SupportBundleDialog", "Cancelled.");
+    case plugin_bundle_problem::plugin_stopped:
+        return QCoreApplication::translate("SupportBundleDialog",
+                                           "The plugin is not running.");
+    case plugin_bundle_problem::no_answer:
+        return QCoreApplication::translate(
+            "SupportBundleDialog", "The plugin did not answer in time.");
+    case plugin_bundle_problem::not_allowed:
+        return QCoreApplication::translate(
+            "SupportBundleDialog", "The plugin may not add this section.");
+    case plugin_bundle_problem::files_not_accepted:
+        return QCoreApplication::translate(
+            "SupportBundleDialog",
+            "The files of this section did not pass Studio's check.");
+    case plugin_bundle_problem::files_unreadable:
+        return QCoreApplication::translate(
+            "SupportBundleDialog",
+            "Studio could not read the files of this section.");
+    case plugin_bundle_problem::not_prepared:
+        break;
+    }
+    return QCoreApplication::translate(
+        "SupportBundleDialog", "The plugin could not prepare this section.");
+}
+
+/// Tells assistive technology about a change, politely: it waits for the
+/// person to finish what they were hearing.
+void announce_politely(QWidget* widget, const QString& text)
+{
+    if (widget == nullptr || text.isEmpty())
+        return;
+    QAccessibleAnnouncementEvent event(widget, text);
+    event.setPoliteness(QAccessible::AnnouncementPoliteness::Polite);
+    QAccessible::updateAccessibility(&event);
+}
+
+/// The bytes as text, or, when they are not text, as rows of a hex dump: the
+/// offset, the bytes in hex and the bytes as characters. Either way the
+/// preview shows every byte it was given.
+QString preview_text(const QByteArray& bytes)
+{
+    QStringDecoder decoder(QStringDecoder::Utf8,
+                           QStringConverter::Flag::Stateless);
+    QString text = decoder(bytes);
+    if (!decoder.hasError() && !bytes.contains('\0'))
+        return text;
+    QString dump;
+    constexpr qsizetype kRowBytes = 16;
+    for (qsizetype start = 0; start < bytes.size(); start += kRowBytes)
+    {
+        QString hex;
+        QString chars;
+        for (qsizetype at = start; at < start + kRowBytes; ++at)
+        {
+            if (at >= bytes.size())
+            {
+                hex += QStringLiteral("   ");
+                continue;
+            }
+            const auto value = static_cast<unsigned char>(bytes.at(at));
+            hex += QStringLiteral("%1 ").arg(static_cast<uint>(value), 2, 16,
+                                             QLatin1Char('0'));
+            chars +=
+                value >= 0x20 && value < 0x7f ? QChar(value) : QLatin1Char('.');
+        }
+        dump += QStringLiteral("%1  %2 %3\n")
+                    .arg(static_cast<qlonglong>(start), 8, 16, QLatin1Char('0'))
+                    .arg(hex, chars);
+    }
+    return dump;
+}
+
 QLabel* caption_label(const QString& text, QWidget* parent, bool semibold)
 {
     auto* label = new QLabel(text, parent);
@@ -232,10 +318,26 @@ SupportBundleDialog::SupportBundleDialog(StudioBackend& backend,
     available_ = backend_.caps().diagnostics;
     has_licence_ = bundle_has_licence(backend_);
     names_computers_ = bundle_licence_names_computers(backend_);
+    plugins_ = available_ ? backend_.plugin_backend() : nullptr;
     opener_ = [](const QString& folder)
     { static_cast<void>(open_folder(folder)); };
     build();
     rebuild();
+}
+
+SupportBundleDialog::~SupportBundleDialog()
+{
+    // A dialog that is destroyed without being closed still asks nothing more
+    // of a plugin.
+    for (int index = 0; index < plugin_rows_.size(); ++index)
+        stop_asking(index);
+}
+
+void SupportBundleDialog::done(int result)
+{
+    for (int index = 0; index < plugin_rows_.size(); ++index)
+        stop_asking(index);
+    QDialog::done(result);
 }
 
 QFrame* SupportBundleDialog::add_row(QWidget* parent,
@@ -473,6 +575,7 @@ void SupportBundleDialog::build()
                                                 "computers."),
                     QStringLiteral("licence.txt"), true));
     }
+    add_plugin_rows(list, list_layout);
     left_layout->addWidget(list);
 
     // What is always left out, as a muted block.
@@ -599,7 +702,7 @@ void SupportBundleDialog::build()
         "primary", footer);
     save_->setObjectName(QStringLiteral("saveBundle"));
     save_->setDefault(true);
-    save_->setEnabled(available_);
+    update_save();
     if (!available_)
         save_->setToolTip(QCoreApplication::translate(
             "SupportBundleDialog", "Not available in this build"));
@@ -640,6 +743,16 @@ void SupportBundleDialog::build()
     };
     for (const row& entry : rows_)
         chain(entry.check);
+    for (const plugin_row& entry : plugin_rows_)
+    {
+        chain(entry.check);
+        if (entry.form != nullptr)
+        {
+            for (QWidget* control : entry.form->controls())
+                chain(control);
+        }
+        chain(entry.cancel);
+    }
     chain(list_);
     chain(preview_);
     chain(copy_);
@@ -716,9 +829,31 @@ void SupportBundleDialog::rebuild()
     // The one place the contents are made: the preview shows these bytes and
     // `write_bundle` writes them.
     if (available_)
-        files_ = build_bundle(backend_, log_, selection_).files();
+    {
+        // The sections of plugins that are ticked and prepared: the bytes the
+        // plugin's files held when the host checked them.
+        QVector<added_section> added;
+        for (const plugin_row& entry : plugin_rows_)
+        {
+            if (!entry.check->isChecked() || entry.state != phase::ready)
+                continue;
+            added_section part;
+            part.plugin_id = entry.plugin_id;
+            part.id = entry.section.id;
+            part.title = plain_text(entry.section.title);
+            part.sensitive = entry.section.sensitive;
+            part.files = entry.files;
+            added.push_back(std::move(part));
+        }
+        files_ =
+            build_bundle(backend_, log_, selection_, current_bundle_identity(),
+                         QDateTime::currentDateTimeUtc(), added)
+                .files();
+    }
     else
+    {
         files_.clear();
+    }
     refresh_list();
     update_counts();
 }
@@ -771,7 +906,7 @@ void SupportBundleDialog::show_file(int index)
             --end;
         shown.truncate(end);
     }
-    preview_->setPlainText(QString::fromUtf8(shown));
+    preview_->setPlainText(preview_text(shown));
     preview_->moveCursor(QTextCursor::Start);
     preview_->setAccessibleName(
         QCoreApplication::translate("SupportBundleDialog", "Preview of %1")
@@ -914,6 +1049,417 @@ void SupportBundleDialog::copy_environment()
     ToastManager::instance().show(
         this, QCoreApplication::translate("SupportBundleDialog",
                                           "Environment copied."));
+}
+
+// -- the rows of plugins' sections --------------------------------------------
+
+void SupportBundleDialog::add_plugin_rows(QWidget* list,
+                                          QVBoxLayout* list_layout)
+{
+    if (plugins_ == nullptr)
+        return;
+    const plugin_snapshot_ptr snapshot = plugins_->snapshot();
+    if (!snapshot)
+        return;
+    const QStringList places = plugins_->place_names();
+    for (const plugin_view& plugin : snapshot->plugins)
+    {
+        // A plugin that is off, has failed or was not granted the permission
+        // has no row.
+        if (plugin.state != plugin_state::available || !plugin.bundle_granted)
+            continue;
+        for (const plugin_bundle_section_view& section : plugin.bundle_sections)
+        {
+            const int index = static_cast<int>(plugin_rows_.size());
+            plugin_row entry;
+            entry.plugin_id = plugin.id;
+            entry.plugin_name = plugin.name;
+            entry.section = section;
+
+            const QString title = plain_text(
+                section.title.isEmpty() ? section.id : section.title);
+            const QString added_by = QCoreApplication::translate(
+                                         "SupportBundleDialog", "Added by %1")
+                                         .arg(plain_text(plugin.name));
+
+            auto* frame = new click_row(list);
+            frame->setAttribute(Qt::WA_StyledBackground, true);
+            if (section.sensitive)
+                frame->setProperty("note", QStringLiteral("warn"));
+            auto* layout = new QHBoxLayout(frame);
+            layout->setContentsMargins(12, 10, 12, 10);
+            layout->setSpacing(12);
+
+            auto* check = new QCheckBox(frame);
+            check->setObjectName(QStringLiteral("bundlePlugin_%1_%2")
+                                     .arg(plugin.id, section.id));
+            check->setAccessibleName(title);
+            check->setAccessibleDescription(added_by);
+            // A section of a plugin is off until the person ticks it, every
+            // time the dialog opens.
+            check->setChecked(false);
+            frame->set_check(check);
+            layout->addWidget(check, 0, Qt::AlignTop);
+
+            auto* column = new QVBoxLayout();
+            column->setContentsMargins(0, 0, 0, 0);
+            column->setSpacing(2);
+            auto* heading = new QLabel(frame);
+            heading->setTextFormat(Qt::PlainText);
+            heading->setText(wrappable_text(title));
+            QFont font = Theme::instance().font(text_style::body);
+            font.setWeight(QFont::DemiBold);
+            heading->setFont(font);
+            heading->setWordWrap(true);
+            column->addWidget(heading);
+            auto* detail = new QLabel(frame);
+            detail->setTextFormat(Qt::PlainText);
+            detail->setText(added_by);
+            detail->setFont(Theme::instance().font(text_style::caption));
+            detail->setWordWrap(true);
+            if (!section.sensitive)
+            {
+                detail->setProperty("muted", true);
+                polish(detail);
+            }
+            column->addWidget(detail);
+
+            entry.status = new QLabel(frame);
+            entry.status->setObjectName(QStringLiteral("bundlePluginStatus"));
+            entry.status->setTextFormat(Qt::PlainText);
+            entry.status->setFont(Theme::instance().font(text_style::caption));
+            entry.status->setWordWrap(true);
+            entry.status->hide();
+            column->addWidget(entry.status);
+
+            entry.cancel = make_dialog_button(
+                QCoreApplication::translate("SupportBundleDialog", "Cancel"),
+                "quiet", frame);
+            entry.cancel->setObjectName(QStringLiteral("bundlePluginCancel"));
+            entry.cancel->setAutoDefault(false);
+            entry.cancel->setAccessibleName(
+                QCoreApplication::translate("SupportBundleDialog", "Cancel %1")
+                    .arg(title));
+            entry.cancel->hide();
+            column->addWidget(entry.cancel, 0, Qt::AlignLeft);
+
+            entry.form = new BundleSettingsForm(section, places, frame);
+            entry.form->setObjectName(QStringLiteral("bundlePluginSettings"));
+            if (entry.form->empty())
+            {
+                delete entry.form;
+                entry.form = nullptr;
+            }
+            else
+            {
+                entry.form->hide();
+                column->addWidget(entry.form);
+            }
+            layout->addLayout(column, 1);
+
+            auto* tag_label = new QLabel(frame);
+            tag_label->setTextFormat(Qt::PlainText);
+            tag_label->setText(section.id + QLatin1Char('/'));
+            tag_label->setFont(Theme::instance().font(text_style::data));
+            tag_label->setProperty("muted", true);
+            polish(tag_label);
+            layout->addWidget(tag_label, 0, Qt::AlignTop);
+            if (section.sensitive)
+            {
+                auto* chip =
+                    new StatusChip(QCoreApplication::translate(
+                                       "SupportBundleDialog", "Off by default"),
+                                   StatusChip::kind::waiting, frame);
+                chip->set_small(true);
+                chip->setAccessibleName(chip->text());
+                layout->addWidget(chip, 0, Qt::AlignTop);
+            }
+            polish(frame);
+
+            entry.frame = frame;
+            entry.check = check;
+            entry.settle = new QTimer(this);
+            entry.settle->setSingleShot(true);
+            entry.settle->setInterval(400);
+            plugin_rows_.push_back(entry);
+            list_layout->addWidget(frame);
+
+            connect(check, &QCheckBox::toggled, this,
+                    [this, index](bool on) { plugin_row_toggled(index, on); });
+            connect(plugin_rows_[index].cancel, &QPushButton::clicked, this,
+                    [this, index]
+                    { plugin_rows_[index].check->setChecked(false); });
+            connect(plugin_rows_[index].settle, &QTimer::timeout, this,
+                    [this, index] { ask_plugin(index); });
+            if (plugin_rows_[index].form != nullptr)
+            {
+                connect(plugin_rows_[index].form, &BundleSettingsForm::changed,
+                        this, [this, index] { plugin_row_changed(index); });
+            }
+        }
+    }
+    if (plugin_rows_.isEmpty())
+        return;
+    connect(plugins_, &PluginBackend::bundle_section_progress, this,
+            &SupportBundleDialog::plugin_progressed);
+    connect(plugins_, &PluginBackend::bundle_section_prepared, this,
+            &SupportBundleDialog::plugin_prepared);
+}
+
+void SupportBundleDialog::plugin_row_toggled(int index, bool on)
+{
+    plugin_row& entry = plugin_rows_[index];
+    if (on)
+    {
+        if (entry.form != nullptr)
+            entry.form->show();
+        ask_plugin(index);
+        return;
+    }
+    stop_asking(index);
+    entry.state = phase::idle;
+    entry.files.clear();
+    if (entry.form != nullptr)
+        entry.form->hide();
+    show_plugin_state(index);
+    update_save();
+    rebuild();
+}
+
+void SupportBundleDialog::plugin_row_changed(int index)
+{
+    plugin_row& entry = plugin_rows_[index];
+    if (!entry.check->isChecked())
+        return;
+    // What was prepared is for the old settings: it leaves the preview, and
+    // the plugin is asked again once the person has stopped typing.
+    const bool had_files = entry.state == phase::ready;
+    stop_asking(index);
+    entry.state = phase::waiting;
+    entry.has_progress = false;
+    entry.files.clear();
+    show_plugin_state(index);
+    update_save();
+    if (had_files)
+        rebuild();
+    entry.settle->start();
+}
+
+void SupportBundleDialog::ask_plugin(int index)
+{
+    plugin_row& entry = plugin_rows_[index];
+    stop_asking(index);
+    const bool had_files = entry.state == phase::ready;
+    entry.state = phase::waiting;
+    entry.has_progress = false;
+    entry.announced = -1;
+    entry.files.clear();
+    plugin_bundle_request request;
+    request.plugin_id = entry.plugin_id;
+    request.section = entry.section.id;
+    request.settings = entry.form != nullptr ? entry.form->settings_json()
+                                             : QStringLiteral("{}");
+    entry.request = plugins_->prepare_bundle_section(request);
+    show_plugin_state(index);
+    update_save();
+    if (had_files)
+        rebuild();
+}
+
+void SupportBundleDialog::stop_asking(int index)
+{
+    plugin_row& entry = plugin_rows_[index];
+    if (entry.settle != nullptr)
+        entry.settle->stop();
+    if (entry.request != 0 && plugins_ != nullptr)
+        plugins_->cancel_bundle_section(entry.request);
+    // The answer to what was cancelled is not for this row any more.
+    entry.request = 0;
+}
+
+void SupportBundleDialog::show_plugin_state(int index)
+{
+    plugin_row& entry = plugin_rows_[index];
+    switch (entry.state)
+    {
+    case phase::idle:
+    case phase::ready:
+        entry.status->clear();
+        entry.status->hide();
+        entry.cancel->hide();
+        break;
+    case phase::waiting:
+    {
+        const QString text =
+            entry.has_progress
+                ? QCoreApplication::translate("SupportBundleDialog", "%1 of %2")
+                      .arg(entry.done)
+                      .arg(entry.total)
+                : QCoreApplication::translate("SupportBundleDialog",
+                                              "Waiting for the plugin.");
+        entry.status->setText(text);
+        entry.status->setAccessibleName(text);
+        entry.status->setProperty("muted", true);
+        polish(entry.status);
+        entry.status->show();
+        entry.cancel->show();
+        break;
+    }
+    case phase::failed:
+        // The text was set when the section failed, and stays until the row is
+        // ticked again.
+        entry.status->show();
+        entry.cancel->hide();
+        break;
+    }
+}
+
+void SupportBundleDialog::plugin_progressed(quint64 request, quint64 done,
+                                            quint64 total)
+{
+    const int index = plugin_row_for(request);
+    if (index < 0)
+        return;
+    plugin_row& entry = plugin_rows_[index];
+    if (entry.state != phase::waiting || total == 0)
+        return;
+    entry.has_progress = true;
+    entry.done = std::min(done, total);
+    entry.total = total;
+    show_plugin_state(index);
+    // A polite announcement for each tenth of the way, not for each report.
+    const int tenth = static_cast<int>(entry.done * 10 / entry.total);
+    if (tenth > entry.announced && isVisible())
+    {
+        entry.announced = tenth;
+        announce_politely(entry.status, entry.status->text());
+    }
+}
+
+void SupportBundleDialog::plugin_prepared(const plugin_bundle_result& result)
+{
+    const int index = plugin_row_for(result.request);
+    if (index < 0)
+        return;
+    plugin_row& entry = plugin_rows_[index];
+    entry.request = 0;
+    if (result.problem == plugin_bundle_problem::none)
+    {
+        entry.files.clear();
+        for (const plugin_bundle_file& file : result.files)
+            entry.files.push_back({file.name, file.data});
+        entry.state = phase::ready;
+        show_plugin_state(index);
+        update_save();
+        rebuild();
+        return;
+    }
+    // The section is left out and says why; the rest of the bundle stays.
+    entry.state = phase::failed;
+    entry.files.clear();
+    const QString text =
+        QCoreApplication::translate("SupportBundleDialog", "Not added. %1")
+            .arg(problem_text(result.problem));
+    entry.status->setText(text);
+    entry.status->setAccessibleName(text);
+    entry.status->setProperty("muted", QVariant());
+    polish(entry.status);
+    {
+        const QSignalBlocker blocker(entry.check);
+        entry.check->setChecked(false);
+    }
+    if (entry.form != nullptr)
+        entry.form->hide();
+    show_plugin_state(index);
+    update_save();
+    rebuild();
+    if (isVisible())
+        announce_politely(entry.status, text);
+}
+
+int SupportBundleDialog::plugin_row_of(const QString& plugin_id,
+                                       const QString& section_id) const
+{
+    for (int index = 0; index < plugin_rows_.size(); ++index)
+    {
+        if (plugin_rows_.at(index).plugin_id == plugin_id &&
+            plugin_rows_.at(index).section.id == section_id)
+            return index;
+    }
+    return -1;
+}
+
+int SupportBundleDialog::plugin_row_for(quint64 request) const
+{
+    if (request == 0)
+        return -1;
+    for (int index = 0; index < plugin_rows_.size(); ++index)
+    {
+        if (plugin_rows_.at(index).request == request)
+            return index;
+    }
+    return -1;
+}
+
+QVector<QCheckBox*> SupportBundleDialog::plugin_checks() const
+{
+    QVector<QCheckBox*> all;
+    for (const plugin_row& entry : plugin_rows_)
+        all.push_back(entry.check);
+    return all;
+}
+
+QCheckBox* SupportBundleDialog::plugin_check(const QString& plugin_id,
+                                             const QString& section_id) const
+{
+    const int index = plugin_row_of(plugin_id, section_id);
+    return index < 0 ? nullptr : plugin_rows_.at(index).check;
+}
+
+QString SupportBundleDialog::plugin_status(const QString& plugin_id,
+                                           const QString& section_id) const
+{
+    const int index = plugin_row_of(plugin_id, section_id);
+    if (index < 0 || !plugin_rows_.at(index).status->isVisibleTo(this))
+        return {};
+    return plugin_rows_.at(index).status->text();
+}
+
+QPushButton* SupportBundleDialog::plugin_cancel(const QString& plugin_id,
+                                                const QString& section_id) const
+{
+    const int index = plugin_row_of(plugin_id, section_id);
+    return index < 0 ? nullptr : plugin_rows_.at(index).cancel;
+}
+
+BundleSettingsForm*
+SupportBundleDialog::plugin_form(const QString& plugin_id,
+                                 const QString& section_id) const
+{
+    const int index = plugin_row_of(plugin_id, section_id);
+    return index < 0 ? nullptr : plugin_rows_.at(index).form;
+}
+
+bool SupportBundleDialog::preparing() const
+{
+    return std::any_of(
+        plugin_rows_.begin(), plugin_rows_.end(), [](const plugin_row& entry)
+        { return entry.check->isChecked() && entry.state == phase::waiting; });
+}
+
+void SupportBundleDialog::update_save()
+{
+    if (save_ == nullptr)
+        return;
+    const bool waiting = preparing();
+    save_->setEnabled(available_ && !waiting);
+    if (available_)
+    {
+        save_->setToolTip(
+            waiting ? QCoreApplication::translate("SupportBundleDialog",
+                                                  "Waiting for the plugin.")
+                    : QString());
+    }
 }
 
 } // namespace vss::gui::support

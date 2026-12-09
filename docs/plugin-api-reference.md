@@ -31,8 +31,8 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
 
 The host has no handler for the messages of fixtures (`fixture.*`), rule sets (`rules.*`), modifiers (`modifier.*`) and
 automation adapters (`agent.*`, `adapter.state`). The codec reads and writes them, and the tests cover them. If a plugin
-sends one, the host answers as for a message that it does not know. The support bundle dialog does not yet ask a plugin
-for its sections.
+sends one, the host answers as for a message that it does not know. The support bundle dialog asks each running plugin
+that holds `bundle.section` for its sections, one `bundle.prepare` for each row that the user ticks.
 
 ## How a message looks
 
@@ -199,7 +199,20 @@ path of the file that the host writes and how large it is so far.
 | `capture.result` | host | answer | none | `running` (true or false). `bytes`, `seconds`, `dropped` (0 or more). `ring` (true or false). `recording` (a path inside the data directory, 1 to 240 bytes). `size` (0 or more, the bytes of the recording on disk so far). `failed` (optional, true when a write failure ended the recording, such as a full disk). In that case what the recording holds can be incomplete. | 19.4, 19.6 |
 | `timeline.load` | plugin | request | `ok` | `instance`. `recording` (a path inside the data directory, 1 to 240 bytes). `place` (a name). `time_scale` (0.01 to 100, default 1). The host refuses a number that does not read back as itself. `seed` (optional, 0 or more). `include_sent` (optional, default false, whether the bytes that the recorded place sent are also played). | 19.4 |
 | `bundle.prepare` | host | request | `bundle.result` | `section` (token of 1 to 128 bytes). `settings` (JSON object, default `{}`). | 19.5 |
+| `bundle.progress` | plugin | notification | none | `section` (as in `bundle.prepare`). `done` and `total` (whole numbers, `total` from 1, `done` from 0 to `total`, in units of the plugin's choice). The host shows `done` over `total` and starts its wait again. | 19.5 |
+| `bundle.cancel` | host | notification | none | `section`. The user cancelled the section, or the host gave up on it. The plugin stops and removes what it began. It can answer the `bundle.prepare` with any answer. The host drops it. | 19.5 |
 | `bundle.result` | plugin | answer | none | `files` (list of 0 to 16). Each file has `name` (a path inside the folder of the section, by the rules of a manifest path, 1 to 128 bytes). Each file also has `size` (0 to 268435456). The sizes add up to at most 268435456 bytes. | 19.5 |
+
+The host waits 30 seconds for the answer to `bundle.prepare`, counted from the request and from each `bundle.progress`.
+A request takes 10 minutes at most, with all its progress. The host gives up on a plugin that is quiet for 30 seconds.
+
+Then it sends `bundle.cancel` and leaves the section out of the bundle, with the reason. It drops a late `bundle.result`.
+The user can cancel a section while the plugin prepares it. The host sends `bundle.cancel` then too. A plugin that does
+not send `bundle.progress` has the 30 seconds.
+
+A recording that the user starts in Studio needs no message of its own. A recorder is an `adapter` instance. Studio makes
+it with `instance.create` (the places and the ring in `params`), and the plugin sends `capture.start`. To change the
+places, Studio sends `params.changed`. To stop, it sends `instance.stop`.
 
 By convention, the folder of a section is `bundles/<section id>/` under the plugin's data directory. The plugin writes the
 files of a section there before it answers `bundle.prepare`. Each `name` of `bundle.result` is a path inside that
@@ -309,6 +322,20 @@ Studio shows its own sentence for the reason.
 
 The host does not act on a report. It asked its own question (section 8.7), and a report changes nothing in it.
 
+## The clock
+
+`hello_ack` has a member `clock`, an object with `epoch_ns`. It is the host's monotonic clock in nanoseconds, at the
+instant that is time zero of this run of Studio. JSON must have it exactly, so the host keeps only its low 53 bits. Every
+plugin that Studio starts in one run gets the same number. A plugin that starts again gets it again.
+
+A plugin does not tell the host what time it is. A message that carries a time says which base it counts from, and this
+page says so for each.
+
+The times of `decoder.*` and `trigger.publish` count from the start of the decoder instance. The
+times of a recording count from its start. `epoch_ns` does not change what these mean. It names the run, so that two
+plugins and the log can say that they speak of the same host clock. A host that gives no clock leaves `clock` out. A
+plugin must accept that.
+
 ## Engine capabilities
 
 `hello_ack.capabilities` lists, by name, what this build of the engine can do. A plugin checks the list for what it
@@ -364,7 +391,4 @@ The design names these. This version of the API has no message for them.
 | What | Design section |
 |---|---|
 | `inject` and `fault` for an async modifier | 7.6 |
-| Progress and cancel of `bundle.prepare` | 19.5 |
-| The `clock` of `hello_ack` | 7.3 |
 | Typed forms of `triggers.query`, `trigger_stats` and `update_rules` | 20.4, 20.8 |
-| A message from the host to a plugin when a user starts a recording. A recorder is an `adapter` instance, made with `instance.create` | 19.1, 19.4 |

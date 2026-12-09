@@ -567,6 +567,23 @@ void read_settings(reading& state, const json::object& object,
     out.settings = std::move(text);
 }
 
+void read_clock(reading& state, const json::object& object,
+                hello_ack_message& out)
+{
+    constexpr auto where = "hello_ack"sv;
+    const json::value* const value = object.if_contains("clock");
+    if (value == nullptr)
+        return;
+    if (!value->is_object())
+    {
+        state.fail(member(where, "clock"), "must be an object");
+        return;
+    }
+    out.clock_epoch_ns = number_of(state, value->get_object(),
+                                   member(where, "clock"), "epoch_ns", 0,
+                                   max_message_id, true);
+}
+
 message_body read_hello_ack(reading& state, const json::object& object)
 {
     constexpr auto where = "hello_ack"sv;
@@ -578,6 +595,7 @@ message_body read_hello_ack(reading& state, const json::object& object)
     out.data_directory = text_of(state, object, where, "data_directory",
                                  max_message_text, true);
     read_settings(state, object, out);
+    read_clock(state, object, out);
     return out;
 }
 
@@ -851,6 +869,14 @@ bool write_body(json::object& header, const hello_ack_message& body)
         return false;
     if (!settings->get_object().empty())
         header.emplace("settings", std::move(*settings));
+    if (body.clock_epoch_ns.has_value())
+    {
+        if (*body.clock_epoch_ns > max_message_id)
+            return false;
+        json::object clock;
+        clock.emplace("epoch_ns", *body.clock_epoch_ns);
+        header.emplace("clock", std::move(clock));
+    }
     return true;
 }
 
