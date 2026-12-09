@@ -814,9 +814,10 @@ TEST_CASE("rfc2217: a client that did not ask is not told of a break")
     item.phase = break_phase::complete;
     item.start = clock_type::now();
     item.duration = 88us;
-    done([&](auto handler) { transport.async_write_break(item, handler); });
+    done([&](const auto& handler)
+         { transport.async_write_break(item, handler); });
     const std::string text = "Z";
-    done([&](auto handler)
+    done([&](const auto& handler)
          { transport.async_write_some(asio::buffer(text), handler); });
     // The next thing the client reads is the byte, and no notice before it.
     const std::string next = receive(client, 1);

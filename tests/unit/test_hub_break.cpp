@@ -610,7 +610,7 @@ TEST_CASE("break: a break a device reports as a read error is one item between "
             order.append(event.data->begin(), event.data->end());
         else if (event.kind == event_kind::line_break)
         {
-            order += "|";
+            order += '|';
             brk = event;
         }
     }

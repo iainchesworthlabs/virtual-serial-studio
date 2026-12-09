@@ -308,8 +308,8 @@ std::shared_ptr<serial_transport> serial_transport::make_mock(
 serial_transport::~serial_transport()
 {
     alive_->store(false);
-    if (break_timer_)
-        break_timer_->cancel();
+    // Destroying the timer cancels its wait, and cannot throw as cancel can.
+    break_timer_.reset();
     if (port_)
     {
         boost::system::error_code ignored;
