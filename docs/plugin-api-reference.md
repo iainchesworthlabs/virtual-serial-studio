@@ -173,26 +173,28 @@ result outside the bounds fails the whole batch.
 
 ## Engine operations
 
-Design: 7.5, 7.6, 7.7, 20.8 (d). A fixture has an endpoint of its own, so `fixture.fault`, `fixture.line.set` and
-`fixture.reply` act on that endpoint. A decoder, an async modifier or an adapter has none. When one of them acts after
-the fact (section 20.8, form 1: "after the first bad check value, drop the device's carrier"), it names a port, and the
-host does what Studio itself does for that port. The action comes after the plugin decided, so its time is the plugin's
-and is not promised. A reply that must be exact is a rule set that the plugin installed before (`rules.set`).
+Design: 7.5, 7.6, 7.7, 20.8 (d). A fixture has an endpoint of its own. So `fixture.fault`, `fixture.line.set` and
+`fixture.reply` act on that endpoint. A decoder, an async modifier or an adapter has none.
+
+When one of them acts after the fact, it names a port. The host then does what Studio does for that port. An example is
+"after the first bad check value, drop the device's carrier" (section 20.8, form 1). The action comes after the plugin
+decided. Its time is the plugin's, and it is not promised. A reply that must be exact is a rule set that the plugin
+installed before (`rules.set`).
 
 Each operation is a request. The host answers `engine.done` with the number of the action, from 1, for each plugin. The
-plugin may write that number as `cause.own_action` of a trigger that its action causes (section 20.8). The `error`
+plugin can write that number as `cause.own_action` of a trigger that its action causes (section 20.8). The `error`
 answers are these:
 
 | `error` value | When |
 |---|---|
 | `bad_request` | The message is not written as the table says |
-| `refused` | The instance does not run, or it may not act on that port, or the engine said no (the text says why) |
+| `refused` | The instance does not run, or it is not allowed to act on that port, or the engine said no (the text says why) |
 | `not_granted` | The plugin was not granted the permission that the table names |
 | `unsupported` | This engine cannot do it. The capability that the table names is not in `hello_ack.capabilities` |
 | `busy` | The plugin did more than 100 of these in one second |
 
-An instance may act on the ports that the user set up for it, and on the ports of a link that is one of them. A port that
-the user did not give to the instance is `refused`, whatever name the plugin writes.
+An instance can act on the ports that the user set up for it. It can also act on the ports of a link that is one of them.
+A port that the user did not give to the instance is `refused`, whatever name the plugin writes.
 
 | Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
 |---|---|---|---|---|---|
@@ -200,9 +202,9 @@ the user did not give to the instance is `refused`, whatever name the plugin wri
 | `engine.lines` | plugin | request | `engine.done` | `instance`. `place`. `cts`, `dsr`, `dcd`, `ri` (each optional, true or false). Give at least one. These are the lines that a device drives, and the program on the port reads. Permission `faults`. Capability `engine_lines`. | 20.8 |
 | `engine.write` | plugin | request | `engine.done` | `instance`. `place`. The bytes are in the blob, 1 to 4096 bytes. The program on the port reads them as if the device sent them. Permission `ports.write`. Capability `engine_write`. | 20.8 |
 | `engine.slot` | plugin | request | `engine.done` | `instance`. `place`. `slot` (the name of a slot of the rule set that this instance installed on the port, 1 to 64 bytes). The new bytes are in the blob, 0 to 4096 bytes. A reply that the set builds after the call has the new bytes. A reply built before has the old bytes. Permission `ports.write`. Capability `engine_slot`. | 7.5, 20.8 |
-| `update_rules` | plugin | request | `engine.done` | `instance`. `place`. `rules` (list of 1 to 64, no name twice, each with `rule` (the name of a rule of the set that this instance installed on the port, 1 to 64 bytes) and `enabled` (true or false)). Permission `faults` or `ports.write`. Capability `rules_update`. | 20.8 |
+| `update_rules` | plugin | request | `engine.done` | `instance`. `place`. `rules` (a list of 1 to 64, no name twice). Each entry has `rule` and `enabled` (true or false). `rule` names a rule of the set that this instance installed on the port (1 to 64 bytes). Permission `faults` or `ports.write`. Capability `rules_update`. | 20.8 |
 | `engine.done` | host | answer | none | `action` (1 to 9007199254740991). | 20.8 |
-| `modifier.inject` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction` (`a_to_b` or `b_to_a`). The bytes are in the blob, 1 to 4096 bytes. They go into that direction of the link as if the sender had written them. Permission `ports.write`. Capability `modifier_inject`. | 7.6 |
+| `modifier.inject` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction` (`a_to_b` or `b_to_a`). The bytes are in the blob, 1 to 4096 bytes. They go into that direction of the link as if the sender wrote them. Permission `ports.write`. Capability `modifier_inject`. | 7.6 |
 | `modifier.fault` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction`. `fault` (as for `engine.fault`). Permission `faults`. Capability `modifier_fault`. | 7.6 |
 
 **Rule sets.** `rules.set` (in "Fixtures and rule sets") also serves an instance that is not a fixture. The port of the
@@ -284,23 +286,25 @@ other value.
 ## Triggers that the host has kept
 
 Design: 20.4, 20.8 (b). A harness adapter asks afterwards what happened ("no triggers", "exactly one `timeout` on
-bus-1"), as a client of the control API does. The host takes every trigger that a decoder publishes into one log, and gives
-each a number of its own (`id`), from 1, in the order it took them, over all the decoders of all the plugins of this run.
+bus-1"), as a client of the control API does. The host takes every trigger that a decoder publishes into one log. It gives
+each a number of its own (`id`), from 1. The numbers follow the order that the host took the triggers, over all the
+decoders of all the plugins of this run.
+
 The log keeps the last 10000 triggers, or 8 MiB of them. What it drops is counted, and `gap` says so.
 
 The plugin needs the permission `ports.read`, or the answer is `not_granted`. A plugin without `traffic.tap` is sent each
-trigger without `expected`, `actual` and `text`, because they can show bytes of the traffic. A plugin may ask at most 20
+trigger without `expected`, `actual` and `text`, because they can show bytes of the traffic. A plugin can ask at most 20
 times a second. The rest are answered `busy`. A host that keeps no log answers `unsupported`.
 
 | Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
 |---|---|---|---|---|---|
 | `triggers.query` | plugin | request | `triggers.result` | `since` (optional, 0 or more, default 0: the triggers with an `id` after it). `kinds` (optional list of 0 to 11 kinds, none twice, as for `trigger.publish`: none means all). `places` (optional list of 0 to 128 names, none twice: none means all). `limit` (optional, 1 to 32, default 16). | 20.4, 20.8 |
-| `triggers.result` | host | answer | none | `triggers` (list of 0 to 32, oldest first). Each has `id` (from 1, rising), `from` (the id of the plugin that published it, 1 to 128 bytes), `received_ns` (the host's time when it took the trigger) and the members of `trigger.publish`, in the same object: `instance` (the plugin's own number of the decoder), `kind`, `code`, `when_ns`, `place`, `direction`, and the optional ones. `text` is optional here, and so are `expected` and `actual`. `last` (the `id` of the newest trigger ever taken, 0 for none, not before the last one listed). `gap` (true when triggers after `since` were dropped). `more` (true when more triggers match than are listed). The host lists fewer than 32 when they would not fit one message. | 20.4, 20.8 |
+| `triggers.result` | host | answer | none | `triggers` (a list of 0 to 32, oldest first). Each entry has `id` (from 1, rising) and `from` (the id of the plugin, 1 to 128 bytes). It has `received_ns` (the host's time when it took the trigger). It also has the members of `trigger.publish` in the same object. These are `instance` (the plugin's own number of the decoder), `kind`, `code`, `when_ns`, `place`, `direction` and the optional ones. Here `text`, `expected` and `actual` are optional. `last` (the `id` of the newest trigger ever taken, 0 for none, not before the last one listed). `gap` (true when triggers after `since` were dropped). `more` (true when more triggers match than are listed). The host lists fewer than 32 when the list does not fit one message. | 20.4, 20.8 |
 | `trigger_stats` | plugin | request | `trigger_stats.result` | None. | 20.4, 20.8 |
 | `trigger_stats.result` | host | answer | none | `total` (the triggers taken since the host started), `dropped` (those not kept any more), `last` (as above). `kinds` (list of 0 to 11, each with `kind` and `count`, in the order of the kinds, only kinds that have a count). `places` (list of 0 to 64, each with `place` and `count`, the places with the most triggers, most first). `other_places` (the count of triggers at places that are not listed). | 20.4, 20.8 |
 
-A reader that wants every trigger of a run asks with `since` 0, then with `since` set to the `id` of the last trigger it
-was given, until `more` is false. A `gap` tells it that it missed some.
+A reader that wants every trigger of a run asks with `since` 0. Then it asks with `since` set to the `id` of the last
+trigger it got, until `more` is false. A `gap` tells it that it missed some.
 
 ## Control sessions
 
@@ -380,13 +384,16 @@ with an `error` whose value is `unsupported`. These are the names:
 | `licence_file` | The host sends the licence file to an official plugin, or to one that has the permission `licence.read`, when it asks (`licence.get`) | 8.7 |
 
 Studio offers `engine_rules`, `engine_fault`, `engine_lines`, `engine_write` and `engine_slot` when it can do them for a
-port. It does not offer `rules_update`: the engine has no way to switch a rule of a running set, so `update_rules` is
+port. It does not offer `rules_update`. The engine has no way to switch a rule of a running set, so `update_rules` is
 answered `unsupported`. A plugin that arms a rule (section 20.8, form 2) installs the whole set again with `rules.set`,
-with the rule on or off. That replaces the set in one step, without a missed or repeated byte. Studio does not offer
-`modifier_inject` and `modifier_fault` either, because the engine has no operation that writes into one
+with the rule on or off. That replaces the set in one step, without a missed or repeated byte.
+
+Studio does not offer `modifier_inject` and `modifier_fault` either. The engine has no operation that writes into one
 direction of a link, or raises a fault on it, for a modifier. The two messages are defined, so that a plugin can be
-written against them, and the host answers them `unsupported`. A plugin that acts on a trigger checks the capability
-before it asks. If it is not there, the plugin shows that it cannot do the action, and goes on with the detection.
+written against them. The host answers them `unsupported`.
+
+A plugin that acts on a trigger checks the capability before it asks. If it is not there, the plugin shows that it cannot
+do the action, and goes on with the detection.
 
 Studio offers `timeline` from release candidate 7. A host without it answers `timeline.load` with an `error` whose value
 is `unsupported`. A plugin that replays a recording checks for the capability. If the capability is not there, the plugin
