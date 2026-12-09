@@ -173,26 +173,28 @@ result outside the bounds fails the whole batch.
 
 ## Engine operations
 
-Design: 7.5, 7.6, 7.7, 20.8 (d). A fixture has an endpoint of its own, so `fixture.fault`, `fixture.line.set` and
-`fixture.reply` act on that endpoint. A decoder, an async modifier or an adapter has none. When one of them acts after
-the fact (section 20.8, form 1: "after the first bad check value, drop the device's carrier"), it names a port, and the
-host does what Studio itself does for that port. The action comes after the plugin decided, so its time is the plugin's
-and is not promised. A reply that must be exact is a rule set that the plugin installed before (`rules.set`).
+Design: 7.5, 7.6, 7.7, 20.8 (d). A fixture has an endpoint of its own. So `fixture.fault`, `fixture.line.set` and
+`fixture.reply` act on that endpoint. A decoder, an async modifier or an adapter has none.
+
+When one of them acts after the fact, it names a port. The host then does what Studio does for that port. An example is
+"after the first bad check value, drop the device's carrier" (section 20.8, form 1). The action comes after the plugin
+decided. Its time is the plugin's, and it is not promised. A reply that must be exact is a rule set that the plugin
+installed before (`rules.set`).
 
 Each operation is a request. The host answers `engine.done` with the number of the action, from 1, for each plugin. The
-plugin may write that number as `cause.own_action` of a trigger that its action causes (section 20.8). The `error`
+plugin can write that number as `cause.own_action` of a trigger that its action causes (section 20.8). The `error`
 answers are these:
 
 | `error` value | When |
 |---|---|
 | `bad_request` | The message is not written as the table says |
-| `refused` | The instance does not run, or it may not act on that port, or the engine said no (the text says why) |
+| `refused` | The instance does not run, or it is not allowed to act on that port, or the engine said no (the text says why) |
 | `not_granted` | The plugin was not granted the permission that the table names |
 | `unsupported` | This engine cannot do it. The capability that the table names is not in `hello_ack.capabilities` |
 | `busy` | The plugin did more than 100 of these in one second |
 
-An instance may act on the ports that the user set up for it, and on the ports of a link that is one of them. A port that
-the user did not give to the instance is `refused`, whatever name the plugin writes.
+An instance can act on the ports that the user set up for it. It can also act on the ports of a link that is one of them.
+A port that the user did not give to the instance is `refused`, whatever name the plugin writes.
 
 | Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
 |---|---|---|---|---|---|
@@ -201,7 +203,7 @@ the user did not give to the instance is `refused`, whatever name the plugin wri
 | `engine.write` | plugin | request | `engine.done` | `instance`. `place`. The bytes are in the blob, 1 to 4096 bytes. The program on the port reads them as if the device sent them. Permission `ports.write`. Capability `engine_write`. | 20.8 |
 | `engine.slot` | plugin | request | `engine.done` | `instance`. `place`. `slot` (the name of a slot of the rule set that this instance installed on the port, 1 to 64 bytes). The new bytes are in the blob, 0 to 4096 bytes. A reply that the set builds after the call has the new bytes. A reply built before has the old bytes. Permission `ports.write`. Capability `engine_slot`. | 7.5, 20.8 |
 | `engine.done` | host | answer | none | `action` (1 to 9007199254740991). | 20.8 |
-| `modifier.inject` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction` (`a_to_b` or `b_to_a`). The bytes are in the blob, 1 to 4096 bytes. They go into that direction of the link as if the sender had written them. Permission `ports.write`. Capability `modifier_inject`. | 7.6 |
+| `modifier.inject` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction` (`a_to_b` or `b_to_a`). The bytes are in the blob, 1 to 4096 bytes. They go into that direction of the link as if the sender wrote them. Permission `ports.write`. Capability `modifier_inject`. | 7.6 |
 | `modifier.fault` | plugin | request | `engine.done` | `instance` (of an async modifier). `direction`. `fault` (as for `engine.fault`). Permission `faults`. Capability `modifier_fault`. | 7.6 |
 
 **Rule sets.** `rules.set` (in "Fixtures and rule sets") also serves an instance that is not a fixture. The port of the
@@ -357,10 +359,11 @@ with an `error` whose value is `unsupported`. These are the names:
 | `licence_file` | The host sends the licence file to an official plugin, or to one that has the permission `licence.read`, when it asks (`licence.get`) | 8.7 |
 
 Studio offers `engine_rules`, `engine_fault`, `engine_lines`, `engine_write` and `engine_slot` when it can do them for a
-port. It does not offer `modifier_inject` and `modifier_fault`, because the engine has no operation that writes into one
-direction of a link, or raises a fault on it, for a modifier. The two messages are defined, so that a plugin can be
-written against them, and the host answers them `unsupported`. A plugin that acts on a trigger checks the capability
-before it asks. If it is not there, the plugin shows that it cannot do the action, and goes on with the detection.
+port. It does not offer `modifier_inject` and `modifier_fault`. The engine has no operation that writes into one direction of
+a link, or raises a fault on it, for a modifier. The two messages are defined, so that a plugin can be written against
+them. The host answers them `unsupported`.
+
+A plugin that acts on a trigger checks the capability before it asks. If it is not there, the plugin shows that it cannot do the action, and goes on with the detection.
 
 Studio offers `timeline` from release candidate 7. A host without it answers `timeline.load` with an `error` whose value
 is `unsupported`. A plugin that replays a recording checks for the capability. If the capability is not there, the plugin
