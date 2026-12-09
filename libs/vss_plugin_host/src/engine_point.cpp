@@ -538,7 +538,7 @@ private:
         }
     }
 
-    void not_accepted(std::uint64_t id, std::string reason,
+    void not_accepted(std::uint64_t id, std::string_view reason,
                       std::optional<std::uint64_t> rule = {},
                       std::string path = {})
     {
