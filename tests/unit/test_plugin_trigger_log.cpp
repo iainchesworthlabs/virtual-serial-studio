@@ -61,7 +61,7 @@ TEST_CASE("trigger log: a reader asks after a number, by kind and by place")
                 trigger_at(i % 2 == 0 ? decode_trigger_kind::check
                                       : decode_trigger_kind::timeout,
                            i < 3 ? "a" : "b"),
-                100 + i);
+                100 + static_cast<std::uint64_t>(i));
     }
     trigger_filter after;
     after.since = 4;
