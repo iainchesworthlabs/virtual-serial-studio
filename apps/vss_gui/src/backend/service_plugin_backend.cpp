@@ -10,6 +10,7 @@
 
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/api_capture.hpp>
+#include <vss/plugin/api_decoder.hpp>
 #include <vss/plugin/api_engine.hpp>
 #include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
@@ -456,6 +457,10 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
     {
         service.plan.capabilities.push_back(
             std::string(plug::timeline_capability));
+        // A decoder that needs it gets a serial break as an item of its
+        // stream, with a start time and a length (API 1.2).
+        service.plan.capabilities.push_back(
+            std::string(plug::events_break_capability));
     }
     // The engine operations that this program can do for a plugin.
     for (std::string& name :

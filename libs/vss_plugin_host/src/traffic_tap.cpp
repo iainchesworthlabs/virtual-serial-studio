@@ -19,10 +19,15 @@ namespace vss::plugin::host
 namespace
 {
 
-bool is_tapped(event_kind kind) noexcept
+bool is_tapped(const endpoint_event& event) noexcept
 {
-    return kind == event_kind::data || kind == event_kind::lines ||
-           kind == event_kind::error || kind == event_kind::bus_fault;
+    // A break is taken when it has ended, as one item: the begin of a long
+    // break would only be a second item for the same break.
+    if (event.kind == event_kind::line_break)
+        return event.phase != break_phase::begin;
+    return event.kind == event_kind::data || event.kind == event_kind::lines ||
+           event.kind == event_kind::error ||
+           event.kind == event_kind::bus_fault;
 }
 
 bool belongs(const tap_place& place, const endpoint_event& event) noexcept
@@ -65,7 +70,7 @@ struct traffic_tap::state
     void deliver(const std::shared_ptr<state>& self,
                  const endpoint_event& event)
     {
-        if (!is_tapped(event.kind))
+        if (!is_tapped(event))
             return;
         std::shared_ptr<std::function<void()>> to_post;
         boost::asio::any_io_executor where;
@@ -112,8 +117,9 @@ struct traffic_tap::state
         tap_item item;
         item.kind = event.kind == event_kind::data    ? tap_item_kind::data
                     : event.kind == event_kind::lines ? tap_item_kind::lines
-                    : event.kind == event_kind::error
-                        ? tap_item_kind::error
+                    : event.kind == event_kind::error ? tap_item_kind::error
+                    : event.kind == event_kind::line_break
+                        ? tap_item_kind::line_break
                         : tap_item_kind::bus_fault;
         item.direction = event.direction;
         item.when = event.when;
@@ -124,6 +130,9 @@ struct traffic_tap::state
         item.fault = event.fault;
         item.link = event.link;
         item.message = event.message;
+        item.start = event.start;
+        item.duration = event.duration;
+        item.measured = event.measured;
         const std::size_t cost = cost_of(item);
         if (item.kind == tap_item_kind::data && !item.bytes)
             return;

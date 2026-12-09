@@ -43,6 +43,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vss::plugin::host
@@ -103,7 +104,13 @@ struct extension_context
     /// snapshot.  Called on the service's strand; may be empty.
     std::function<void(plugin_licence_report)> licence_reported;
 
+    /// The engine capabilities the plugin's manifest needs (`requires`).  A
+    /// plugin only starts on a host that offers all of them.
+    std::vector<std::string> needs_capabilities;
+
     bool may(permission wanted) const noexcept;
+    /// True when the plugin's manifest needs the engine capability `name`.
+    bool needs(std::string_view name) const noexcept;
 };
 
 /// One extension point for one plugin.

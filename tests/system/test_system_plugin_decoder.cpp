@@ -48,17 +48,22 @@ using vss::control_line;
 using vss::plugin::api_message;
 using vss::plugin::decode_as;
 using vss::plugin::decoder_ack_message;
+using vss::plugin::decoder_break_item;
 using vss::plugin::decoder_create_message;
 using vss::plugin::decoder_data_item;
 using vss::plugin::decoder_data_message;
 using vss::plugin::decoder_direction;
 using vss::plugin::decoder_frame_message;
+using vss::plugin::decoder_item;
 using vss::plugin::decoder_line;
+using vss::plugin::decoder_line_error;
+using vss::plugin::decoder_line_error_item;
 using vss::plugin::decoder_line_item;
 using vss::plugin::decoder_lost_item;
 using vss::plugin::decoder_stop_message;
 using vss::plugin::encode_as;
 using vss::plugin::error_message;
+using vss::plugin::events_break_capability;
 using vss::plugin::extension_kind;
 using vss::plugin::extension_point;
 using vss::plugin::ok_message;
@@ -142,6 +147,10 @@ struct stream
     std::vector<decoder_data_item> data;
     std::vector<decoder_lost_item> lost;
     std::vector<decoder_line_item> lines;
+    std::vector<decoder_break_item> breaks;
+    std::vector<decoder_line_error_item> line_errors;
+    /// Every item, in the order they were sent.
+    std::vector<decoder_item> items;
     std::string blob;
     std::size_t bytes_in_last = 0;
 };
@@ -151,21 +160,26 @@ struct stream
 /// hub it taps, the executor or the instances.
 struct rig
 {
-    explicit rig(std::vector<permission> granted = {permission::traffic_tap})
+    explicit rig(std::vector<permission> granted = {permission::traffic_tap},
+                 std::vector<std::string> needs = {})
         : hub(start_hub()), serial(add_mock(*hub, std::string(port_name))),
           wire(add_loopback(*hub, std::string(bus_name))),
           store(std::make_shared<decode_store>()),
           instances(std::make_shared<plugin_instances>(
-              declared(), [this](api_message message,
-                                 plugin_instances::answer_handler reply)
-              { instance_requests.push_back({std::move(message),
-                                             std::move(reply)}); }))
+              declared(),
+              [this](api_message message,
+                     plugin_instances::answer_handler reply)
+              {
+                  instance_requests.push_back(
+                      {std::move(message), std::move(reply)});
+              }))
     {
         extension_context context;
         context.plugin_id = "com.example.decoder";
         context.plugin_name = "Decoder plugin";
         context.plugin_version = "1.0.0";
         context.granted = std::move(granted);
+        context.needs_capabilities = std::move(needs);
         context.instances = instances;
         context.executor = io.get_executor();
         context.link.answer = [this](std::uint64_t re, api_message message)
@@ -306,6 +320,12 @@ struct rig
             out.blob.append(body.data.begin(), body.data.end());
             for (const auto& item : body.items)
             {
+                out.items.push_back(item);
+                if (const auto* brk = std::get_if<decoder_break_item>(&item))
+                    out.breaks.push_back(*brk);
+                else if (const auto* error =
+                             std::get_if<decoder_line_error_item>(&item))
+                    out.line_errors.push_back(*error);
                 if (const auto* data = std::get_if<decoder_data_item>(&item))
                     out.data.push_back(*data);
                 else if (const auto* lost = std::get_if<decoder_lost_item>(&item))
@@ -673,6 +693,121 @@ TEST_CASE("plugin decoder: data is sent in order with offsets that add up")
     REQUIRE_EQ(offset, std::uint64_t{8});
     for (std::size_t i = 0; i < got.messages.size(); ++i)
         REQUIRE_EQ(got.messages[i].seq, std::uint64_t{i + 1});
+}
+
+namespace
+{
+
+/// Runs the strand, acknowledging, until the stream holds `count` items.
+bool until_items(rig& fixture, std::size_t count)
+{
+    return wait_until(
+        [&]
+        {
+            fixture.pump();
+            if (fixture.last_seq() != 0)
+                fixture.ack(fixture.last_seq());
+            return fixture.sent().items.size() >= count;
+        },
+        30000ms);
+}
+
+} // namespace
+
+TEST_CASE(
+    "plugin decoder: a break is one item between the data, with its length")
+{
+    rig fixture({permission::traffic_tap},
+                {std::string(events_break_capability)});
+    fixture.start_decoder();
+    fixture.serial.inject_read("AB");
+    REQUIRE(until_items(fixture, 1));
+    vss::testkit::make_break(*fixture.serial.endpoint, 88us,
+                             vss::clock_type::now(), true);
+    fixture.serial.inject_read("CD");
+    REQUIRE(until_items(fixture, 3));
+
+    const stream got = fixture.sent();
+    REQUIRE_EQ(got.items.size(), std::size_t{3});
+    REQUIRE(std::holds_alternative<decoder_data_item>(got.items[0]));
+    REQUIRE(std::holds_alternative<decoder_break_item>(got.items[1]));
+    REQUIRE(std::holds_alternative<decoder_data_item>(got.items[2]));
+    REQUIRE(got.line_errors.empty());
+
+    const decoder_break_item& item = got.breaks.front();
+    REQUIRE_EQ(item.place, std::string(port_name));
+    REQUIRE(item.direction == decoder_direction::rx);
+    // The bytes before it at this place and direction, so a decoder puts it
+    // in the byte stream.
+    REQUIRE_EQ(item.offset, std::uint64_t{2});
+    REQUIRE_EQ(item.duration_ns, std::uint64_t{88'000});
+    REQUIRE(item.measured);
+    REQUIRE(item.end_ns.has_value());
+    REQUIRE_EQ(*item.end_ns, item.t_ns + 88'000);
+    // It is after the first chunk and the next chunk follows its offset.
+    REQUIRE(item.t_ns >= std::get<decoder_data_item>(got.items[0]).t_ns);
+    REQUIRE_EQ(std::get<decoder_data_item>(got.items[2]).offset,
+               std::uint64_t{2});
+    REQUIRE_EQ(fixture.state().breaks, std::uint64_t{1});
+}
+
+TEST_CASE("plugin decoder: a break that was not measured says so")
+{
+    rig fixture({permission::traffic_tap},
+                {std::string(events_break_capability)});
+    fixture.start_decoder();
+    vss::testkit::make_break(*fixture.serial.endpoint, 8700ns,
+                             vss::clock_type::now(), false);
+    REQUIRE(until_items(fixture, 1));
+    const stream got = fixture.sent();
+    REQUIRE_EQ(got.breaks.size(), std::size_t{1});
+    REQUIRE(!got.breaks.front().measured);
+    REQUIRE_EQ(got.breaks.front().duration_ns, std::uint64_t{8700});
+}
+
+TEST_CASE(
+    "plugin decoder: a begin and an end are one break item, sent at the end")
+{
+    rig fixture({permission::traffic_tap},
+                {std::string(events_break_capability)});
+    fixture.start_decoder();
+    vss::testkit::make_break_pair(*fixture.serial.endpoint, 1500us,
+                                  vss::clock_type::now());
+    REQUIRE(until_items(fixture, 1));
+    wait_until(
+        [&]
+        {
+            fixture.pump();
+            return false;
+        },
+        100ms);
+    const stream got = fixture.sent();
+    REQUIRE_EQ(got.items.size(), std::size_t{1});
+    REQUIRE_EQ(got.breaks.size(), std::size_t{1});
+    REQUIRE_EQ(got.breaks.front().duration_ns, std::uint64_t{1'500'000});
+}
+
+TEST_CASE("plugin decoder: a decoder that does not need events_break gets a "
+          "line_error of kind break")
+{
+    // No capability in the manifest: the host refuses to send an item that the
+    // decoder of API 1.1 does not know.
+    rig fixture;
+    fixture.start_decoder();
+    fixture.serial.inject_read("AB");
+    REQUIRE(until_items(fixture, 1));
+    vss::testkit::make_break(*fixture.serial.endpoint, 88us,
+                             vss::clock_type::now(), true);
+    fixture.serial.inject_read("CD");
+    REQUIRE(until_items(fixture, 3));
+
+    const stream got = fixture.sent();
+    REQUIRE(got.breaks.empty());
+    REQUIRE_EQ(got.line_errors.size(), std::size_t{1});
+    REQUIRE(got.line_errors.front().kind == decoder_line_error::line_break);
+    REQUIRE_EQ(got.line_errors.front().place, std::string(port_name));
+    REQUIRE(std::holds_alternative<decoder_line_error_item>(got.items[1]));
+    REQUIRE(std::holds_alternative<decoder_data_item>(got.items[2]));
 }
 
 TEST_CASE("plugin decoder: a chunk over the limit of a chunk is split")

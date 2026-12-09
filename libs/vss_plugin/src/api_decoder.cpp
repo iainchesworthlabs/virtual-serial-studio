@@ -64,7 +64,8 @@ enum class item_kind
     bus_fault,
     rule,
     time,
-    lost
+    lost,
+    line_break
 };
 
 constexpr std::array item_names{
@@ -74,7 +75,8 @@ constexpr std::array item_names{
     std::pair{"bus_fault"sv, item_kind::bus_fault},
     std::pair{"rule"sv, item_kind::rule},
     std::pair{"time"sv, item_kind::time},
-    std::pair{"lost"sv, item_kind::lost}};
+    std::pair{"lost"sv, item_kind::lost},
+    std::pair{"break"sv, item_kind::line_break}};
 
 constexpr auto direction_what = "rx or tx"sv;
 constexpr auto fault_what =
@@ -281,6 +283,23 @@ decoder_time_item read_time_item(reading& state, const json::object& object,
     return out;
 }
 
+decoder_break_item read_break_item(reading& state, const json::object& object,
+                                   std::string_view at)
+{
+    decoder_break_item out;
+    out.place = name_member(state, object, at, "place");
+    out.direction = direction_member(state, object, at);
+    out.offset = whole_of(state, object, at, "offset");
+    out.t_ns = whole_of(state, object, at, "t_ns");
+    out.end_ns =
+        number_of(state, object, at, "end_ns", 0, max_api_number, false);
+    if (out.end_ns.has_value())
+        not_before(state, at, "end_ns", *out.end_ns, out.t_ns, "t_ns");
+    out.duration_ns = whole_of(state, object, at, "duration_ns");
+    out.measured = bool_of(state, object, at, "measured", true).value_or(false);
+    return out;
+}
+
 decoder_lost_item read_lost_item(reading& state, const json::object& object,
                                  std::string_view at)
 {
@@ -305,7 +324,7 @@ void read_item(reading& state, const json::value& value, std::string_view at,
         return;
     const std::optional<item_kind> kind = choice_of(
         state, *object, at, "item", item_names,
-        "data, line, line_error, bus_fault, rule, time or lost", true);
+        "data, line, line_error, bus_fault, rule, time, lost or break", true);
     if (!kind.has_value())
         return;
     switch (*kind)
@@ -334,6 +353,9 @@ void read_item(reading& state, const json::value& value, std::string_view at,
         break;
     case item_kind::lost:
         items.emplace_back(read_lost_item(state, *object, at));
+        break;
+    case item_kind::line_break:
+        items.emplace_back(read_break_item(state, *object, at));
         break;
     }
 }
@@ -415,6 +437,21 @@ json::object write_item(const decoder_time_item& item)
 {
     json::object out = start_item("time");
     out.emplace("t_ns", item.t_ns);
+    return out;
+}
+
+json::object write_item(const decoder_break_item& item)
+{
+    json::object out = start_item("break");
+    out.emplace("place", text_value(item.place));
+    out.emplace("direction",
+                text_value(name_of(direction_names, item.direction)));
+    out.emplace("offset", item.offset);
+    out.emplace("t_ns", item.t_ns);
+    if (item.end_ns.has_value())
+        out.emplace("end_ns", *item.end_ns);
+    out.emplace("duration_ns", item.duration_ns);
+    out.emplace("measured", item.measured);
     return out;
 }
 
