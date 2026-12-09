@@ -108,7 +108,10 @@ TEST_CASE("plugin api: engine.lines needs one of the four lines")
     require_refused<message_type>(
         R"({"op":"engine.lines","id":1,"instance":1,"place":"a","dcd":1})",
         "engine.lines.dcd");
-    require_not_written(engine_lines_message{.instance = 1, .place = "a"}, 1);
+    engine_lines_message none;
+    none.instance = 1;
+    none.place = "a";
+    require_not_written(none, 1);
 }
 
 TEST_CASE("plugin api: engine.write carries bytes in the blob")
