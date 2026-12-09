@@ -309,10 +309,7 @@ serial_transport::~serial_transport()
 {
     alive_->store(false);
     if (break_timer_)
-    {
-        boost::system::error_code ignored;
-        break_timer_->cancel(ignored);
-    }
+        break_timer_->cancel();
     if (port_)
     {
         boost::system::error_code ignored;
