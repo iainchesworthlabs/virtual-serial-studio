@@ -1,11 +1,15 @@
 {
-  "comment": "The paths that make up the product site, and nothing else. tools/docs/publish_site.py copies only files that match one of these from develop to the branch `site`, and refuses a push to `site` that changes any other file (docs/ci.md, 'Publishing the site between releases'). A pattern is relative to the repository root: `*` matches within one folder name, `**` matches across folders. The `paths:` of .github/workflows/publish-site.yml has to be this same list; tools/ci/test_publish_site.py checks that. Application code, the build files, the workflows and CHANGELOG.md are not site paths, so they reach `site` only with a release.",
+  "comment": "The paths that make up the product site, and nothing else. A change that touches only these goes live between releases (docs/ci.md, 'Publishing the site between releases'): the shared publish-site workflow of icl-common-infra copies only files that match one of these from develop to the branch `site`, and the Docs workflow refuses a push to `site` that changes any other file unless it moves the branch to a release. A pattern is relative to the repository root: `*` matches within one folder name, `**` matches across folders. The `paths:` of .github/workflows/publish-site.yml has to be this same list; tools/ci/test_publish_site.py checks that, and that every file in tools/docs/ matches. tools/docs/ is listed by kind, not as `tools/docs/**`, so that tools/docs/publish_site.py, which this repository no longer has, is not deleted from `site` before a release does it: the Docs workflow of the last release still runs that file. Application code, the build files, the workflows and CHANGELOG.md are not site paths, so they reach `site` only with a release.",
   "paths": [
     "docs/**",
     "mkdocs.yml",
     "requirements/docs.in",
     "requirements/docs.txt",
-    "tools/docs/**",
+    "tools/docs/*.json",
+    "tools/docs/mkdocs_hooks.py",
+    "tools/docs/refresh_release.py",
+    "tools/docs/site_*.py",
+    "tools/docs/*/**",
     ".github/actions/docs-site/**",
     "tools/ci/site_*.py",
     "tools/ci/check_site_*.py",

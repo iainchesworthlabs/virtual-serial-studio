@@ -345,13 +345,21 @@ when the second domain answers (the plan, `docs/plan/site.md`, has the steps).
 ### Publishing the site between releases
 
 A release moves `site`, so a fix to a page would wait for the next release. `publish-site.yml` ("Publish the site") puts a change that
-touches only site files live without a release and without the application CI.
+touches only site files live without a release and without the application CI. The work is shared: `publish-site.yml`, `site-guard.yml`
+and `site-move.yml` of `icl-common-infra` ([`docs/using.md`](https://github.com/iainchesworthlabs/icl-common-infra/blob/develop/docs/using.md),
+"Publishing the site between releases"). This repository holds the list of site paths and the three jobs that call them.
 
 **The site paths.** `tools/docs/site_paths.json` is the one list of what the site is made of: `docs/**`, `mkdocs.yml`,
-`requirements/docs.in` and `requirements/docs.txt`, `tools/docs/**`, `.github/actions/docs-site/**`, and the site's checks and their
-tests in `tools/ci/`. A pattern is relative to the root of the repository; `*` stays within one folder name and `**` crosses folders. The
-`paths:` of the push trigger in `publish-site.yml` is the same list, and `tools/ci/test_publish_site.py` fails when the two differ. The
-list leaves out `CHANGELOG.md`, `README.md`, `CMakeLists.txt`, `libs/`, `apps/`, the workflows and everything else.
+`requirements/docs.in` and `requirements/docs.txt`, the files of `tools/docs/`, `.github/actions/docs-site/**`, and the site's checks and
+their tests in `tools/ci/`. A pattern is relative to the root of the repository; `*` stays within one folder name and `**` crosses
+folders. The `paths:` of the push trigger in `publish-site.yml` is the same list, and `tools/ci/test_publish_site.py` fails when the two
+differ. The list leaves out `CHANGELOG.md`, `README.md`, `CMakeLists.txt`, `libs/`, `apps/`, the workflows and everything else.
+
+`tools/docs/` is listed by kind of file (the JSON files, the hooks, the refresh script and the folders), and the same test fails when a
+file there matches none of them. The reason is `tools/docs/publish_site.py`, which this repository had until the work moved to
+`icl-common-infra`. The Docs workflow on `site` is the one of the last release, and the one of `v1.0.0-beta.1` runs that file to check
+each push. A publish deletes a site file that `develop` no longer has, so the file is not a site path: it stays on `site` until a release
+takes it away. After that release the list can be `tools/docs/**` again.
 
 **What the workflow does.** A push to `develop` that changes a site path starts it, and so does a run by hand from `develop`.
 
@@ -359,8 +367,7 @@ list leaves out `CHANGELOG.md`, `README.md`, `CMakeLists.txt`, `libs/`, `apps/`,
    job summary (A added, M changed, D deleted). When nothing differs it says so and the run ends. When the branch `site` does not exist
    yet it says that and ends: the first release creates it.
 2. `release` runs in the environment `site-release`. When the environment has a required reviewer, the job waits there until the owner
-   approves it. Then it builds one commit with `tools/docs/publish_site.py build`: the tree of `site` with each file under a site path
-   replaced by its version in the pushed commit (a site file that the pushed commit no longer has is deleted), and `site` as its only
+   approves it. Then it builds one commit: the tree of `site` with each file under a site path replaced by its version in the pushed commit (a site file that the pushed commit no longer has is deleted), and `site` as its only
    parent. Nothing outside the site paths is touched. It pushes the commit to `site` with the release bot's App token
    (`RELEASE_BOT_APP_ID` and `RELEASE_BOT_PRIVATE_KEY`, the secrets that `release.yml` uses). The push is never forced, so it is a
    fast-forward or it fails. The token reaches git through the environment and is masked, so it is on no command line. The job summary
@@ -376,10 +383,10 @@ with a release, so the app code on `site` stays at the last release until the ne
 new download, a changed command) goes out with the release that has the change.
 
 **The guard.** The rulesets decide who may push to `site`, so the Docs workflow also checks every push to it before it deploys. The job
-`guard` runs `tools/docs/publish_site.py guard --before <sha> --after <sha>`. The push passes when every file it changed is a site path, or
-when the tree of the new tip is the tree of a tag that matches `v*` (the move of a release: a fast-forward to the tag, or the merge commit
-described below). A push that creates the branch passes. Any other push fails the job and lists the files that are not site paths, and the
-`deploy` job, which needs the guard, does not run.
+`guard` calls the shared `site-guard.yml`. The push passes when every file it changed is a site path, or when the tree of the new tip is
+the tree of a tag that matches `v*` (the move of a release: a fast-forward to the tag, or the merge commit described below). A push that
+creates the branch passes. Any other push fails the job and lists the files that are not site paths, and the `deploy` job, which needs the
+guard, does not run. A push to `site` runs `docs.yml` as it is on `site`, so a change to that workflow takes effect at the next release.
 
 **The environment `site-release`.** The workflow names the environment and the owner creates it, because a pull request does not change
 repository settings. With a required reviewer on it, the `release` job waits for that person. Without a reviewer the environment does not
@@ -396,18 +403,19 @@ Remove-Item $file
 
 The release bot must be allowed to push to `site` in the rulesets, as it is for a release (step 4 of [Publishing](#publishing)).
 
-**How a release still moves `site`.** The `site` job of `release.yml` always makes a fast-forward. It reads where `site` is and asks
-the compare API for `<site>...<tag>`. When the answer is `ahead` or `identical` (nothing was published between releases) it moves `site`
+**How a release still moves `site`.** The `site` job of `release.yml` calls the shared `site-move.yml`, which always makes a
+fast-forward. It reads where `site` is and asks the compare API for `<site>...<tag>`. When the answer is `ahead` or `identical`
+(nothing was published between releases) it moves `site`
 to the tag. When `site` has commits that the tag does not have, it makes a merge commit through the API, with the tree of the tag and
 with the current `site` and the tag as parents, and the message "Publish the site from <tag>", and moves `site` to that commit with
 `force=false`. The site files that were published in between are in the tag already, because they came from `develop`. When the answer is
 `behind`, `site` is already past the tag (a re-run of an old release finds it so), and the job leaves `site` alone and says so. See
 [Releasing](releasing.md#the-site).
 
-The tests in `tools/ci/test_publish_site.py` use temporary git repositories: a site-only change is published and a code change is not
-copied, a deleted site file is deleted, a file outside the site paths is left alone, nothing to publish exits with 3, and the guard
-accepts a site-only push, a release tree and a new branch and refuses a push that changes code. They cannot run the workflows, which run
-only on GitHub.
+`tools/ci/test_publish_site.py` tests the wiring: the list and the trigger paths are the same, each file of `tools/docs/` is a site path,
+the deploy waits for the guard, the release moves `site` after the update feed, and the three calls name the same commit of
+`icl-common-infra`. What the publish and the guard do with a repository is tested in `icl-common-infra`. The workflows run only on
+GitHub.
 
 ## Windows signing
 

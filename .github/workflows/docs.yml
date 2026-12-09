@@ -78,26 +78,13 @@ jobs:
           python3 tools/check_docs.py
 
   # A push to `site` may change site files and nothing else, unless it moves the branch to a release. A push that does anything
-  # else is not deployed (docs/ci.md, "Publishing the site between releases"). The job is skipped for every other event.
+  # else is not deployed (docs/ci.md, "Publishing the site between releases"). The shared workflow skips the job for every other
+  # event.
   guard:
     name: Check what the push to site changed
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/site' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
     permissions:
       contents: read
-    steps:
-      - name: Check out, with the tags
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-          persist-credentials: false
-      - name: Check the changed files
-        env:
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: python3 tools/docs/publish_site.py guard --before "$BEFORE" --after "$AFTER"
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/site-guard.yml@ef9a4d1d529ce5b971e2fe21dba59dc39b233d75 # v0.1.40
 
   # The strict build and the checks of the site (docs/ci.md, "Documentation site"), the same action as the
   # `Docs build (strict)` job of ci.yml. The built site is kept as an artifact for the deploy jobs.
