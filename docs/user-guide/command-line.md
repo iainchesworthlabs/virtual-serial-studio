@@ -101,6 +101,11 @@ drive the other programs on a bus without the program that made the recording.
   Studio made, open the end that the program opens. A loopback port echoes its
   writes back in as received bytes. This makes it a stand-in for the program in a
   topology of its own.
+- A break record is played too. `play` starts the break at its time. It ends
+  the break after the recorded length. A port that can show a break to its
+  program shows one of the same length. A port that cannot show one logs that
+  one time. The speed changes the length of the break in the same way as the
+  gaps.
 - **R** records (the default) are the bytes that the recorded port received. So
   they replay what the program on that port *sent*. `--direction=W` plays the
   other direction. `--from=<name>` keeps only the records captured on that port,
@@ -108,8 +113,8 @@ drive the other programs on a bus without the program that made the recording.
 - `--speed=2` plays twice as fast, and `--speed=0.5` plays half as fast. The
   number must be above zero.
 - `--loop` starts again after the length of the capture. The length is the offset
-  of its last record, in either direction. So a recording repeats at the pace of
-  the recording.
+  of its last record, in either direction, and the end of the last break. So a
+  recording repeats at the pace of the recording.
 - It stops when it sends the last record, when you press `Ctrl-C`, or after
   `--seconds`. Then it prints how many records and bytes it sent. After the last
   record, it waits until the port writes everything that was queued, for as long

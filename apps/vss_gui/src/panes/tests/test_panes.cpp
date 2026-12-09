@@ -494,6 +494,79 @@ TEST_CASE("monitor: the capture export keeps every byte and the event time")
     REQUIRE_EQ(tap_only.records[0].port, std::string("tap"));
 }
 
+namespace
+{
+
+vss::gui::gui_event break_event(vss::endpoint_id id, const QString& name,
+                                vss::data_direction direction,
+                                vss::break_phase phase,
+                                std::chrono::nanoseconds length,
+                                bool measured, vss::time_point when)
+{
+    vss::gui::gui_event event;
+    event.kind = vss::event_kind::line_break;
+    event.endpoint = id;
+    event.name = name;
+    event.direction = direction;
+    event.phase = phase;
+    event.duration = length;
+    event.measured = measured;
+    event.when = when;
+    return event;
+}
+
+} // namespace
+
+TEST_CASE("monitor: the capture export has a break once, with its start and length")
+{
+    vss::gui::MonitorModel model;
+    const auto base = vss::clock_type::now();
+    using namespace std::chrono_literals;
+
+    vss::gui::event_batch events;
+    events.push_back(timed_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 QByteArrayLiteral("ab"), base + 10ms));
+    // A break that began at 20 ms and ended at 20.088 ms: the begin is half
+    // of it and is not written, the end is the record.
+    events.push_back(break_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 vss::break_phase::begin, 0ns, true,
+                                 base + 20ms));
+    events.push_back(break_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 vss::break_phase::end, 88us, true,
+                                 base + 20ms + 88us));
+    // A whole break of a real device: one character time, not measured.
+    events.push_back(break_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 vss::break_phase::complete, 8700ns, false,
+                                 base + 30ms));
+    events.push_back(timed_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 QByteArrayLiteral("cd"), base + 40ms));
+    model.append_events(events);
+
+    const auto out = model.export_capture();
+    REQUIRE_EQ(out.records.size(), std::size_t{4});
+    REQUIRE(out.records[0].kind == vss::capture_record_kind::data);
+    REQUIRE_EQ(out.records[0].offset_ms, 0);
+
+    REQUIRE(out.records[1].kind == vss::capture_record_kind::line_break);
+    REQUIRE_EQ(out.records[1].offset_ns, std::int64_t{10'000'000});
+    REQUIRE_EQ(out.records[1].duration_ns, std::int64_t{88'000});
+    REQUIRE(out.records[1].measured);
+    REQUIRE_EQ(out.records[1].port, std::string("dmx"));
+
+    REQUIRE(out.records[2].kind == vss::capture_record_kind::line_break);
+    REQUIRE_EQ(out.records[2].offset_ns, std::int64_t{20'000'000});
+    REQUIRE_EQ(out.records[2].duration_ns, std::int64_t{8700});
+    REQUIRE(!out.records[2].measured);
+
+    REQUIRE(out.records[3].kind == vss::capture_record_kind::data);
+    REQUIRE_EQ(out.records[3].offset_ms, 30);
+}
+
 TEST_CASE("monitor: payloads kept for the capture export are bounded")
 {
     vss::gui::MonitorModel model;
