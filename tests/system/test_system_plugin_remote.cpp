@@ -184,6 +184,13 @@ json::object header_of(const api_message& message)
     return json::parse(header_text(message)).as_object();
 }
 
+std::string value_of(const std::optional<remote_outcome>& out)
+{
+    if (!out)
+        throw vss_test::failure("the call was not answered");
+    return out->value;
+}
+
 remote_ask ask_for(std::string call, std::string args = "{}")
 {
     remote_ask ask;
@@ -369,15 +376,16 @@ TEST_CASE("plugin remote: a call that is not valid is refused before the "
     }
     remote_ask early = ask_for("status");
     early.timeout = 50ms;
-    REQUIRE_EQ(fixture.call(std::move(early))->value,
+    REQUIRE_EQ(value_of(fixture.call(std::move(early))),
                std::string("bad_request"));
     remote_ask late = ask_for("status");
     late.timeout = 121s;
-    REQUIRE_EQ(fixture.call(std::move(late))->value,
+    REQUIRE_EQ(value_of(fixture.call(std::move(late))),
                std::string("bad_request"));
     remote_ask big = ask_for("ports.send");
     big.data.assign(vss::plugin::host::max_remote_send + 1, 0);
-    REQUIRE_EQ(fixture.call(std::move(big))->value, std::string("bad_request"));
+    REQUIRE_EQ(value_of(fixture.call(std::move(big))),
+               std::string("bad_request"));
     remote_ask limit = ask_for("ports.send");
     limit.data.assign(vss::plugin::host::max_remote_send, 0);
     std::optional<remote_outcome> out;
@@ -403,8 +411,7 @@ TEST_CASE("plugin remote: at most 16 calls wait, and one that is answered "
     }
     fixture.pump();
     REQUIRE_EQ(fixture.requests.size(), std::size_t{16});
-    REQUIRE(outs[16].has_value());
-    REQUIRE_EQ(outs[16]->value, std::string("busy"));
+    REQUIRE_EQ(value_of(outs[16]), std::string("busy"));
     fixture.answer(0, result_of(1, "{}"));
     REQUIRE(outs[0].has_value());
     const auto again = [&]

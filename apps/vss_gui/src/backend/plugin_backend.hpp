@@ -167,15 +167,16 @@ protected:
                                  const plugin_inspection_view& found);
     /// Safe from any thread.
     void notify_remote_answered(const plugin_remote_answer& answer);
-    /// Safe from any thread. Keeps at most `most_remote_events` frames and
-    /// `most_remote_event_bytes` bytes for the GUI thread; past that the
+    /// Safe from any thread. Keeps at most `kMostRemoteEvents` frames and
+    /// `kMostRemoteEventBytes` bytes for the GUI thread; past that the
     /// oldest go and are counted.
     void notify_remote_event(plugin_remote_event event);
     /// Safe from any thread.
     void notify_remote_state_changed();
 
-    static constexpr int most_remote_events = 512;
-    static constexpr qsizetype most_remote_event_bytes = 4 * 1024 * 1024;
+    static constexpr int kMostRemoteEvents = 512;
+    static constexpr qsizetype kMostRemoteEventBytes =
+        qsizetype{4} * 1024 * 1024;
 
 private:
     std::atomic<bool> snapshot_pending_{false};

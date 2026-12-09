@@ -95,8 +95,8 @@ void PluginBackend::notify_remote_event(plugin_remote_event event)
         remote_waiting_.push_back(std::move(event));
         // Never more than the window can use: the oldest go, and are counted.
         while (!remote_waiting_.empty() &&
-               (remote_waiting_.size() > most_remote_events ||
-                remote_waiting_bytes_ > most_remote_event_bytes))
+               (remote_waiting_.size() > kMostRemoteEvents ||
+                remote_waiting_bytes_ > kMostRemoteEventBytes))
         {
             remote_waiting_bytes_ -= remote_waiting_.front().event.size() +
                                      remote_waiting_.front().data.size();

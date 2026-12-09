@@ -23,9 +23,9 @@ namespace vss::gui::support
 namespace
 {
 
-constexpr qsizetype most_hex_bytes = 65536;
+constexpr qsizetype kMostHexBytes = 65536;
 /// The most bytes of an event's data shown in one line of the log.
-constexpr qsizetype most_shown_bytes = 16;
+constexpr qsizetype kMostShownBytes = 16;
 
 std::optional<QJsonObject> object_of(const QByteArray& json)
 {
@@ -81,7 +81,7 @@ remote_port read_port(const QJsonObject& object)
 
 QString hex_of(const QByteArray& bytes, qsizetype from, qsizetype count)
 {
-    const qsizetype shown = std::min(count, most_shown_bytes);
+    const qsizetype shown = std::min(count, kMostShownBytes);
     QString text =
         QString::fromLatin1(bytes.mid(from, shown).toHex(' ').toUpper());
     if (shown < count)
@@ -318,7 +318,7 @@ std::optional<QByteArray> remote_hex_bytes(const QString& text)
         digits.append(static_cast<char>(unit));
     }
     if (digits.isEmpty() || digits.size() % 2 != 0 ||
-        digits.size() / 2 > most_hex_bytes)
+        digits.size() / 2 > kMostHexBytes)
         return std::nullopt;
     return QByteArray::fromHex(digits);
 }

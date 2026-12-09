@@ -126,6 +126,14 @@ struct rig
     }
 };
 
+QByteArray hex_of(const QString& text)
+{
+    const auto bytes = remote_hex_bytes(text);
+    if (!bytes)
+        throw vss_test::failure("the hex text was refused");
+    return *bytes;
+}
+
 QByteArray batch(const char* events, quint64 revision = 4, quint64 dropped = 0)
 {
     return QByteArray(R"({"event":"batch","seq":1,"revision":)") +
@@ -216,15 +224,14 @@ TEST_CASE("remote model: every failure has Studio's own sentence, and the "
     REQUIRE_EQ(remote_error_text(QStringLiteral("engine.<script>")),
                QStringLiteral("The request failed."));
 
-    REQUIRE_EQ(*remote_hex_bytes(QStringLiteral("48 65 6c 6C")),
-               QByteArray("Hell"));
-    REQUIRE_EQ(*remote_hex_bytes(QStringLiteral("0a:0B,ff")),
+    REQUIRE_EQ(hex_of(QStringLiteral("48 65 6c 6C")), QByteArray("Hell"));
+    REQUIRE_EQ(hex_of(QStringLiteral("0a:0B,ff")),
                QByteArray("\x0a\x0b\xff", 3));
     REQUIRE(!remote_hex_bytes(QString()).has_value());
     REQUIRE(!remote_hex_bytes(QStringLiteral("123")).has_value());
     REQUIRE(!remote_hex_bytes(QStringLiteral("0x12")).has_value());
-    REQUIRE(
-        !remote_hex_bytes(QString(65537 * 2, QLatin1Char('0'))).has_value());
+    REQUIRE(!remote_hex_bytes(QString(qsizetype{65537} * 2, QLatin1Char('0')))
+                 .has_value());
 }
 
 TEST_CASE("remote dialog: connecting asks for status, then ports and events, "

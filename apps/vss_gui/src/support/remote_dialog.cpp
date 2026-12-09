@@ -441,7 +441,7 @@ void RemoteDialog::answered(const plugin_remote_answer& answer)
     const auto found = waiting_.find(answer.request);
     if (found == waiting_.end())
         return;
-    const pending entry = found.value();
+    pending entry = found.value();
     waiting_.erase(found);
 
     if (!answer.answered)

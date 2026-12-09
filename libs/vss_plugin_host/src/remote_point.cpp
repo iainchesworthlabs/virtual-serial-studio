@@ -121,9 +121,11 @@ public:
 
     bool ready() const noexcept override { return ready_.load(); }
 
-    std::atomic<bool> ready_{false};
+    void set_ready(bool value) noexcept { ready_.store(value); }
 
 private:
+    std::atomic<bool> ready_{false};
+
     static void start(const std::shared_ptr<shared_state>& state,
                       remote_ask ask, std::function<void(remote_outcome)> done)
     {
@@ -236,7 +238,7 @@ public:
     {
         state_->gone = true;
         state_->ready = false;
-        relay_->ready_ = false;
+        relay_->set_ready(false);
         if (state_->hooks.attached)
             state_->hooks.attached(nullptr);
     }
@@ -274,13 +276,13 @@ public:
     void plugin_ready() override
     {
         state_->ready = true;
-        relay_->ready_ = true;
+        relay_->set_ready(true);
     }
 
     void plugin_gone() override
     {
         state_->ready = false;
-        relay_->ready_ = false;
+        relay_->set_ready(false);
         ++state_->epoch;
         state_->waiting = 0;
     }
