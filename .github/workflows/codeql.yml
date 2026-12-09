@@ -22,7 +22,10 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    # The C++ analysis builds the whole tree and then analyses it. It took 60 to 88 minutes when it
+    # finished (late November to 8 December 2026), and the limit of 90 minutes cut it off on five of the last ten
+    # nightly runs, which opened an issue each time. The limit leaves room for a slow runner.
+    timeout-minutes: 180
     permissions:
       security-events: write
       contents: read
