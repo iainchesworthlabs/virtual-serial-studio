@@ -224,6 +224,7 @@ private:
         {
             // The program's own failure leaves a set that stays until the
             // port goes; nothing more can be done here.
+            return;
         }
     }
 

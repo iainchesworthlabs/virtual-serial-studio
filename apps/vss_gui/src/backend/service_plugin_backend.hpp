@@ -211,8 +211,8 @@ private:
     /// fault, a line, a write, a rule set, a slot). Without a studio it has
     /// no function set.
     vss::plugin::host::engine_owner make_engine_owner(
-        std::shared_ptr<const vss::plugin::host::plugin_instances> instances)
-        const;
+        const std::shared_ptr<const vss::plugin::host::plugin_instances>&
+            instances) const;
     std::shared_ptr<vss::plugin::host::decode_store>
     store_for(const std::string& plugin_id, std::uint64_t instance, bool make);
     void forget_stores(const std::string& plugin_id,

@@ -293,7 +293,7 @@ vss::fault_kind fault_for(plug::line_fault fault)
 } // namespace
 
 host::engine_owner ServicePluginBackend::make_engine_owner(
-    std::shared_ptr<const host::plugin_instances> instances) const
+    const std::shared_ptr<const host::plugin_instances>& instances) const
 {
     host::engine_owner owner;
     vss::studio* const studio = options_.studio;

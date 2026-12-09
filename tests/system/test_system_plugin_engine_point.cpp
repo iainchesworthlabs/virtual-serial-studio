@@ -169,7 +169,7 @@ struct rig
                 world.calls.push_back("lines " + std::string(place));
                 return vss::error_code{};
             };
-            owner.write = [this](std::string_view place, byte_buffer data)
+            owner.write = [this](std::string_view place, const byte_buffer& data)
             {
                 world.calls.push_back("write " + std::string(place) + " " +
                                       std::to_string(data.size()));
@@ -186,7 +186,7 @@ struct rig
             owner.rules_generation = [this](std::string_view)
             { return world.generation; };
             owner.install_rules =
-                [this](std::shared_ptr<const vss::rules::compiled_rule_set>,
+                [this](const std::shared_ptr<const vss::rules::compiled_rule_set>&,
                        bool replace, std::vector<vss::rules::problem>& found)
                 -> vss::result<std::uint64_t>
             {
@@ -292,14 +292,15 @@ struct rig
         return read->action;
     }
 
-    static std::optional<vss::plugin::rules_result_message>
+    /// The answer to a rule set. The test fails when it is another message.
+    static std::shared_ptr<const vss::plugin::rules_result_message>
     rules_result(const answered& reply)
     {
         const auto read =
             decode_as<vss::plugin::rules_result_message>(reply.message);
-        if (!read)
-            return std::nullopt;
-        return read.value();
+        REQUIRE(read.has_value());
+        return std::make_shared<const vss::plugin::rules_result_message>(
+            read.value());
     }
 
     struct created
@@ -526,7 +527,7 @@ TEST_CASE("engine point: the capabilities are the operations the owner has")
     owner.may_act = [](std::uint64_t, std::string_view) { return true; };
     owner.fault = [](std::string_view, vss::plugin::line_fault)
     { return vss::error_code{}; };
-    owner.write = [](std::string_view, byte_buffer)
+    owner.write = [](std::string_view, const byte_buffer&)
     { return vss::error_code{}; };
     const std::vector<std::string> expected{"engine_fault", "engine_write"};
     REQUIRE(vss::plugin::host::engine_capabilities(owner) == expected);
