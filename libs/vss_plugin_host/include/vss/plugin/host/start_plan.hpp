@@ -55,7 +55,9 @@
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/trust_store.hpp>
 
+#include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -75,6 +77,9 @@ struct plan_context
     sandbox_level min_sandbox = sandbox_level::partial;
     /// Chooses the random part of the waits between starts.
     std::uint64_t seed = 0;
+    /// The base of the host's clock that "hello_ack" gives (`clock`).  The
+    /// service sets it once, when it is made, if it is not set.
+    std::optional<std::uint64_t> clock_epoch_ns;
 };
 
 /// How a plugin is started, when it may be.

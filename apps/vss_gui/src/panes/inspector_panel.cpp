@@ -806,9 +806,15 @@ void InspectorPanel::update_content()
                            : QString());
     path_->setText(port.path);
     copy_->set_copy_text(port.path, tr("path"));
-    traffic_->setText(tr("RX %1, TX %2")
+    QString traffic = tr("RX %1, TX %2")
                           .arg(format_bytes(port.stats.bytes_rx),
-                               format_bytes(port.stats.bytes_tx)));
+                               format_bytes(port.stats.bytes_tx));
+    // Breaks are shown beside the bytes once there has been one.
+    if (port.stats.breaks_rx != 0 || port.stats.breaks_tx != 0)
+        traffic += tr(", breaks: %1 in, %2 out")
+                       .arg(QString::number(port.stats.breaks_rx),
+                            QString::number(port.stats.breaks_tx));
+    traffic_->setText(traffic);
     traffic_->setToolTip(tr("Bytes received and sent in total. The status "
                             "bar shows the current rate."));
     update_connection_rows(port);

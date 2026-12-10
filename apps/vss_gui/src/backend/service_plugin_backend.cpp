@@ -12,6 +12,7 @@
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_decoder.hpp>
 #include <vss/plugin/api_licence.hpp>
+#include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/timeline_point.hpp>
@@ -177,6 +178,140 @@ bool is_running(const host::service_plugin& plugin)
            state != plug::run_state::quarantined;
 }
 
+/// What the host said when it did not prepare a section, as a problem. The
+/// host's own words are matched, never the plugin's.
+plugin_bundle_problem problem_of(const host::bundle_outcome& outcome)
+{
+    if (outcome.cancelled)
+        return plugin_bundle_problem::cancelled;
+    const std::string& reason = outcome.reason;
+    if (reason == "the plugin has stopped" ||
+        reason == "the plugin's host is closing")
+        return plugin_bundle_problem::plugin_stopped;
+    if (reason == "the plugin did not answer in time")
+        return plugin_bundle_problem::no_answer;
+    if (reason == "the plugin may not add a section to a bundle" ||
+        reason == "the section is not one the plugin may offer")
+        return plugin_bundle_problem::not_allowed;
+    if (outcome.failure.has_value())
+        return plugin_bundle_problem::files_not_accepted;
+    return plugin_bundle_problem::not_prepared;
+}
+
+/// Reads the files of a section that the host measured, each once, and checks
+/// them again against the size and hash it measured. What the page previews
+/// and writes is what this returns. Slow thread.
+plugin_bundle_result read_prepared(quint64 request,
+                                   const host::bundle_prepared& prepared)
+{
+    plugin_bundle_result result;
+    result.request = request;
+    const std::string prefix = "bundles/" + prepared.verified.id + "/";
+    for (const host::verified_file& file : prepared.verified.files)
+    {
+        if (!file.path.starts_with(prefix) || file.path.size() == prefix.size())
+        {
+            result.problem = plugin_bundle_problem::files_not_accepted;
+            result.files.clear();
+            return result;
+        }
+        std::error_code ignored;
+        const fs::file_status status =
+            fs::symlink_status(file.full_path, ignored);
+        std::ifstream in(file.full_path, std::ios::binary);
+        if (ignored || status.type() != fs::file_type::regular || !in ||
+            file.size > host::max_section_bytes)
+        {
+            result.problem = plugin_bundle_problem::files_unreadable;
+            result.files.clear();
+            return result;
+        }
+        QByteArray bytes(static_cast<qsizetype>(file.size), Qt::Uninitialized);
+        in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        char extra = 0;
+        const bool whole =
+            static_cast<std::uint64_t>(in.gcount()) == file.size &&
+            !in.read(&extra, 1) && in.gcount() == 0;
+        const std::string hash = plug::to_hex(plug::sha512_of(std::string_view(
+            bytes.constData(), static_cast<std::size_t>(bytes.size()))));
+        if (!whole || hash != file.sha512)
+        {
+            result.problem = plugin_bundle_problem::files_unreadable;
+            result.files.clear();
+            return result;
+        }
+        plugin_bundle_file kept;
+        kept.name = QString::fromUtf8(
+            file.path.data() + prefix.size(),
+            static_cast<qsizetype>(file.path.size() - prefix.size()));
+        kept.data = std::move(bytes);
+        result.files.push_back(std::move(kept));
+    }
+    return result;
+}
+
+} // namespace
+
+/// The bundle handler of each running plugin, by plugin id. Touched on the
+/// service's strand only.
+struct plugin_bundle_points
+{
+    std::map<std::string, host::bundle_point*, std::less<>> points;
+};
+
+namespace
+{
+
+/// A bundle handler that is findable while it lives. It is made, called and
+/// destroyed on the service's strand, as every handler is, so the table needs
+/// no lock.
+class tracked_bundle_point final : public host::bundle_point
+{
+public:
+    using host::bundle_point::prepare;
+
+    tracked_bundle_point(std::unique_ptr<host::bundle_point> inner,
+                         std::shared_ptr<plugin_bundle_points> table,
+                         std::string plugin_id)
+        : inner_(std::move(inner)), table_(std::move(table)),
+          plugin_id_(std::move(plugin_id))
+    {
+        table_->points[plugin_id_] = this;
+    }
+
+    ~tracked_bundle_point() override
+    {
+        // Ends what waits first, so that the answers are made while the
+        // handler can still be found to be gone.
+        inner_.reset();
+        const auto found = table_->points.find(plugin_id_);
+        if (found != table_->points.end() && found->second == this)
+            table_->points.erase(found);
+    }
+
+    bool take(const vss::plugin::api_message& message) override
+    {
+        return inner_->take(message);
+    }
+    void plugin_ready() override { inner_->plugin_ready(); }
+    void instances_changed() override { inner_->instances_changed(); }
+    void plugin_gone() override { inner_->plugin_gone(); }
+    void prepare(host::bundle_ask ask, host::bundle_done done,
+                 host::bundle_progress progress) override
+    {
+        inner_->prepare(std::move(ask), std::move(done), std::move(progress));
+    }
+    bool cancel(std::string_view section) override
+    {
+        return inner_->cancel(section);
+    }
+
+private:
+    std::unique_ptr<host::bundle_point> inner_;
+    std::shared_ptr<plugin_bundle_points> table_;
+    std::string plugin_id_;
+};
+
 } // namespace
 
 std::optional<licence_file_ref> licence_file_in_use(const licence_view& view)
@@ -232,7 +367,8 @@ service_plugin_options default_service_plugin_options()
 ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
                                            QObject* parent)
     : PluginBackend(parent), options_(std::move(options)),
-      guard_(boost::asio::make_work_guard(io_))
+      guard_(boost::asio::make_work_guard(io_)),
+      bundle_points_(std::make_shared<plugin_bundle_points>())
 {
     // The service writes the trust store and the plugins write their data
     // here; neither makes the folders above them.
@@ -685,9 +821,13 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         handlers.push_back(
             host::make_generator_point(context, std::move(owner)));
     }
-    // A section of the support bundle: the handler is here so that a plugin's
-    // answer is taken, but the support bundle dialog does not ask for one yet.
-    handlers.push_back(host::make_bundle_point(context, slow_.get_executor()));
+    // A section of the support bundle: the support bundle dialog asks for one
+    // through `prepare_bundle_section`, which finds this handler by plugin id.
+    handlers.push_back(std::make_unique<tracked_bundle_point>(
+        host::make_bundle_point(
+            context, slow_.get_executor(),
+            reserved_bundle_sections(context.plugin_id, context.official)),
+        bundle_points_, context.plugin_id));
     // The licence file, as it was read on the slow thread: a copy of bytes
     // held here, never a read on the service's strand.
     handlers.push_back(host::make_licence_point(
@@ -905,6 +1045,129 @@ void ServicePluginBackend::answer_control(quint64 id, bool allowed)
         control_done_.erase(found);
     }
     done(allowed);
+}
+
+quint64 ServicePluginBackend::prepare_bundle_section(
+    const plugin_bundle_request& request)
+{
+    const quint64 number = next_bundle_.fetch_add(1);
+    const auto fail = [this, number](plugin_bundle_problem problem)
+    {
+        plugin_bundle_result result;
+        result.request = number;
+        result.problem = problem;
+        notify_bundle_prepared(result);
+    };
+    if (down_.load())
+    {
+        fail(plugin_bundle_problem::plugin_stopped);
+        return number;
+    }
+    boost::asio::post(
+        io_,
+        [this, number, fail, plugin = request.plugin_id.toStdString(),
+         section = request.section.toStdString(),
+         settings = request.settings.toStdString()]
+        {
+            if (down_.load())
+                return;
+            const auto point = bundle_points_->points.find(plugin);
+            if (point == bundle_points_->points.end())
+            {
+                fail(plugin_bundle_problem::plugin_stopped);
+                return;
+            }
+            // The title and the sensitivity come from the manifest of the
+            // copy that runs, never from the page.
+            host::bundle_ask ask;
+            ask.section = section;
+            ask.settings = settings;
+            bool declared = false;
+            const auto now = service_->snapshot();
+            for (const host::service_plugin& each : now->plugins)
+            {
+                if (each.id != plugin || !each.declared.has_value() ||
+                    !each.run)
+                    continue;
+                const bool official = each.level == plug::trust_level::official;
+                for (const plug::bundle_section& wanted :
+                     each.declared->bundle_sections)
+                {
+                    if (bundle_section_id(plugin, official, wanted.id) !=
+                        section)
+                        continue;
+                    const std::string_view title = wanted.title.best("");
+                    ask.title = title.empty() ? wanted.id : std::string(title);
+                    ask.sensitive = wanted.sensitive;
+                    declared = true;
+                }
+            }
+            if (!declared)
+            {
+                fail(plugin_bundle_problem::not_allowed);
+                return;
+            }
+            bundle_waiting_.emplace(number, std::pair{plugin, section});
+            point->second->prepare(
+                std::move(ask),
+                [this, number](host::bundle_outcome outcome)
+                {
+                    bundle_waiting_.erase(number);
+                    if (!down_.load())
+                        finish_bundle(number, std::move(outcome));
+                },
+                [this, number](std::uint64_t done, std::uint64_t total)
+                {
+                    if (!down_.load())
+                        notify_bundle_progress(number, done, total);
+                });
+        });
+    return number;
+}
+
+void ServicePluginBackend::cancel_bundle_section(quint64 request)
+{
+    if (down_.load())
+        return;
+    boost::asio::post(io_,
+                      [this, request]
+                      {
+                          if (down_.load())
+                              return;
+                          const auto waiting = bundle_waiting_.find(request);
+                          if (waiting == bundle_waiting_.end())
+                              return;
+                          const auto point = bundle_points_->points.find(
+                              waiting->second.first);
+                          if (point == bundle_points_->points.end())
+                              return;
+                          // The handler answers every request it holds for the
+                          // section, this one among them, with `cancelled`.
+                          const std::string section = waiting->second.second;
+                          point->second->cancel(section);
+                      });
+}
+
+void ServicePluginBackend::finish_bundle(quint64 request,
+                                         host::bundle_outcome done)
+{
+    if (!done.prepared.has_value())
+    {
+        plugin_bundle_result result;
+        result.request = request;
+        result.problem = problem_of(done);
+        notify_bundle_prepared(result);
+        return;
+    }
+    // The files are read where nothing else waits for it.
+    boost::asio::post(slow_,
+                      [this, request, prepared = std::move(*done.prepared)]
+                      {
+                          if (down_.load())
+                              return;
+                          notify_bundle_prepared(
+                              read_prepared(request, prepared));
+                      });
 }
 
 void ServicePluginBackend::answer_all_prompts_no()

@@ -346,6 +346,19 @@ public:
         return vss::make_error_code(vss::errc::unsupported);
     }
 
+    // -- break ---------------------------------------------------------------
+
+    /// Sends a break of `length_us` microseconds (1 to 10000000) from the
+    /// port: a fixture speaks one, a port that can show one (see
+    /// `port_view::can_send_break`) gets it in order with the bytes written to
+    /// it.  The default is `unsupported`: a backend that cannot reach the
+    /// engine never fakes one.
+    virtual vss::result<void> send_break(vss::endpoint_id /*id*/,
+                                         int /*length_us*/)
+    {
+        return vss::make_error_code(vss::errc::unsupported);
+    }
+
     // -- fault injection (capability: faults) ------------------------------
 
     /// Makes a mock fixture report `fault`.  The default is `unsupported`: a

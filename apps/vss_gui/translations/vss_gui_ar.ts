@@ -3198,6 +3198,11 @@ Networks: %5</source>
             <source>Resume %1</source>
             <translation>استئناف %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>، Break: %1 مستلمة، %2 مرسلة</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7093,6 +7098,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>يتكرر الإرسال كل %1 مللي ثانية من %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> ميكروثانية</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>مدة Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>إرسال Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>ملاحظة حول Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>لا يستطيع هذا المنفذ إظهار Break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>هذا المنفذ غير مفتوح.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>يرسل Break بالمدة المحددة بجانب هذا الزر.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>الطول على الخط دقيق إلى نحو مللي ثانية.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>تم إرسال Break مدته %1 µs من %2.</translation>
         </message>
     </context>
     <context>
@@ -14410,6 +14465,11 @@ Networks: %5</source>
             <source>%1, %2</source>
             <translation>%1، %2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>، Break: %1 مستلمة، %2 مرسلة</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16265,6 +16325,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>يتكرر الإرسال كل %1 مللي ثانية من %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> ميكروثانية</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>مدة Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>إرسال Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>ملاحظة حول Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>لا يستطيع هذا المنفذ إظهار Break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>هذا المنفذ غير مفتوح.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>يرسل Break بالمدة المحددة بجانب هذا الزر.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>الطول على الخط دقيق إلى نحو مللي ثانية.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>تم إرسال Break مدته %1 µs من %2.</translation>
         </message>
     </context>
     <context>
@@ -22088,6 +22198,71 @@ Networks: %5</source>
         <message>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>الاستدعاءات التي أجراها Studio إلى Windows ومكتباته وفشلت، مع الرمز الذي أعطاه Windows والاستدعاءات المحيطة بكل منها. ليست البايتات التي تنقلها منافذك. متوقف ما لم تشغّله.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>أُلغي.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>الإضافة لا تعمل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>لم تردّ الإضافة في الوقت المناسب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>لا يُسمح للإضافة بإضافة هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>لم تجتز ملفات هذا القسم فحص Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>تعذّر على Studio قراءة ملفات هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>تعذّر على الإضافة تحضير هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>أضافه %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>إلغاء %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 من %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>في انتظار الإضافة.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>لم يُضَف. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>لم يُختر</translation>
         </message>
     </context>
     <context>

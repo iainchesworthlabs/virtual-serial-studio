@@ -14,6 +14,7 @@
 
 #include <vss/agent/proto/frame.hpp>
 #include <vss/core/bytes.hpp>
+#include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/protocol.hpp>
 
 #include <algorithm>
@@ -22,6 +23,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -411,6 +414,8 @@ private:
     /// otherwise.
     std::optional<int> take_request(const api_message& message)
     {
+        if (options_.bundle_name.has_value() && message.op == "bundle.prepare")
+            return take_bundle_prepare(message);
         if (std::ranges::find(options_.refuse_ops, message.op) !=
             options_.refuse_ops.end())
         {
@@ -438,6 +443,53 @@ private:
             make_error(message.id, api_errc::unknown_op,
                        "the test plugin does not know this op");
         if (!channel_.send(refusal))
+            return exit_write_failed;
+        return std::nullopt;
+    }
+
+    /// Writes the section's file into the working directory and answers
+    /// with it.
+    std::optional<int> take_bundle_prepare(const api_message& message)
+    {
+        const auto asked =
+            vss::plugin::decode_as<vss::plugin::bundle_prepare_message>(
+                message);
+        if (!asked)
+        {
+            if (!channel_.send(make_error(message.id, api_errc::bad_request,
+                                          "not a bundle.prepare")))
+                return exit_write_failed;
+            return std::nullopt;
+        }
+        namespace fs = std::filesystem;
+        const std::string name = options_.bundle_name.value_or("section.txt");
+        const fs::path folder = fs::path("bundles") / asked->section;
+        std::error_code ignored;
+        fs::create_directories(folder, ignored);
+        std::string text = options_.bundle_text;
+        text.push_back('\n');
+        text.append(asked->settings);
+        {
+            std::ofstream out(folder / name, std::ios::binary);
+            out.write(text.data(), static_cast<std::streamsize>(text.size()));
+        }
+        if (options_.bundle_progress)
+        {
+            vss::plugin::bundle_progress_message progress;
+            progress.section = asked->section;
+            progress.done = 1;
+            progress.total = 2;
+            auto encoded = vss::plugin::encode_as(progress, 0);
+            if (!encoded || !channel_.send(*encoded))
+                return exit_write_failed;
+        }
+        vss::plugin::bundle_result_message result;
+        vss::plugin::bundle_file file;
+        file.name = name;
+        file.size = text.size();
+        result.files.push_back(std::move(file));
+        auto encoded = vss::plugin::encode_as(result, message.id);
+        if (!encoded || !channel_.send(*encoded))
             return exit_write_failed;
         return std::nullopt;
     }
@@ -586,6 +638,21 @@ bool take_serve_modifier(std::string_view argument, serve_options& options)
     if (const auto text = value_after(argument, "--stderr-each="))
     {
         options.stderr_each = std::string(*text);
+        return true;
+    }
+    // A section of a support bundle: "name=text".
+    if (const auto text = value_after(argument, "--bundle-file="))
+    {
+        const std::size_t equals = text->find('=');
+        if (equals == std::string_view::npos || equals == 0)
+            return false;
+        options.bundle_name = std::string(text->substr(0, equals));
+        options.bundle_text = std::string(text->substr(equals + 1));
+        return true;
+    }
+    if (argument == "--bundle-progress")
+    {
+        options.bundle_progress = true;
         return true;
     }
     // Not a modifier of serve mode.

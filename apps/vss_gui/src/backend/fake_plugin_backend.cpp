@@ -390,6 +390,60 @@ void FakePluginBackend::answer_control(quint64 id, bool allowed)
     control_answers_.emplace_back(id, allowed);
 }
 
+quint64
+FakePluginBackend::prepare_bundle_section(const plugin_bundle_request& request)
+{
+    fake_bundle_request seen;
+    seen.number = next_request_++;
+    seen.plugin_id = request.plugin_id;
+    seen.section = request.section;
+    seen.settings = request.settings;
+    bundle_requests_.push_back(seen);
+    bundle_open_.push_back(seen.number);
+    return seen.number;
+}
+
+void FakePluginBackend::cancel_bundle_section(quint64 request)
+{
+    bundle_cancels_.push_back(request);
+    // As the service does: a request that waits ends as cancelled.
+    fail_bundle(request, plugin_bundle_problem::cancelled);
+}
+
+void FakePluginBackend::report_bundle_progress(quint64 request, quint64 done,
+                                               quint64 total)
+{
+    notify_bundle_progress(request, done, total);
+}
+
+void FakePluginBackend::finish_bundle(quint64 request,
+                                      std::vector<plugin_bundle_file> files)
+{
+    const auto found =
+        std::find(bundle_open_.begin(), bundle_open_.end(), request);
+    if (found == bundle_open_.end())
+        return;
+    bundle_open_.erase(found);
+    plugin_bundle_result result;
+    result.request = request;
+    result.files = std::move(files);
+    notify_bundle_prepared(result);
+}
+
+void FakePluginBackend::fail_bundle(quint64 request,
+                                    plugin_bundle_problem problem)
+{
+    const auto found =
+        std::find(bundle_open_.begin(), bundle_open_.end(), request);
+    if (found == bundle_open_.end())
+        return;
+    bundle_open_.erase(found);
+    plugin_bundle_result result;
+    result.request = request;
+    result.problem = problem;
+    notify_bundle_prepared(result);
+}
+
 void FakePluginBackend::ask_secret(const plugin_secret_request& request)
 {
     Q_EMIT secret_requested(request);

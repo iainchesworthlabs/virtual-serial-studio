@@ -23,6 +23,7 @@ PluginBackend::PluginBackend(QObject* parent) : QObject(parent)
     qRegisterMetaType<vss::gui::plugin_remote_answer>();
     qRegisterMetaType<vss::gui::plugin_remote_event>();
     qRegisterMetaType<QList<vss::gui::plugin_remote_event>>();
+    qRegisterMetaType<vss::gui::plugin_bundle_result>();
 }
 
 PluginBackend::~PluginBackend() = default;
@@ -122,6 +123,46 @@ void PluginBackend::notify_remote_event(plugin_remote_event event)
                 remote_scheduled_ = false;
             }
             Q_EMIT remote_events(events, dropped);
+        },
+        Qt::QueuedConnection);
+}
+
+void PluginBackend::notify_bundle_progress(quint64 request, quint64 done,
+                                           quint64 total)
+{
+    {
+        const std::scoped_lock lock(bundle_mutex_);
+        const bool first = bundle_progress_.empty();
+        bundle_progress_[request] = {done, total};
+        if (!first)
+            return;
+    }
+    // One queued call carries every report made before it runs.
+    QMetaObject::invokeMethod(
+        this, [this] { deliver_bundle_progress(); }, Qt::QueuedConnection);
+}
+
+void PluginBackend::deliver_bundle_progress()
+{
+    std::map<quint64, std::pair<quint64, quint64>> latest;
+    {
+        const std::scoped_lock lock(bundle_mutex_);
+        latest.swap(bundle_progress_);
+    }
+    for (const auto& [request, count] : latest)
+        Q_EMIT bundle_section_progress(request, count.first, count.second);
+}
+
+void PluginBackend::notify_bundle_prepared(const plugin_bundle_result& result)
+{
+    // Queued behind the progress of the same request, so that a late report
+    // never follows the answer.
+    QMetaObject::invokeMethod(
+        this,
+        [this, result]
+        {
+            deliver_bundle_progress();
+            Q_EMIT bundle_section_prepared(result);
         },
         Qt::QueuedConnection);
 }

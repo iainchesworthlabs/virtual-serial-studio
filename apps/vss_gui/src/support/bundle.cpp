@@ -24,6 +24,7 @@
 #include <QStringList>
 #include <QSysInfo>
 
+#include <algorithm>
 #include <utility>
 
 namespace vss::gui::support
@@ -403,6 +404,35 @@ bool bundle_licence_names_computers(const StudioBackend& backend)
     return status.value && !status.value->machines.empty();
 }
 
+bool bundle_accepts_section(const added_section& section)
+{
+    static const QStringList studio_ids{
+        QStringLiteral("environment"), QStringLiteral("driver"),
+        QStringLiteral("setup"),       QStringLiteral("log"),
+        QStringLiteral("counters"),    QStringLiteral("serial-ports"),
+        QStringLiteral("trace"),       QStringLiteral("licence")};
+    const auto plain_name = [](const QString& name)
+    {
+        if (name.isEmpty() || name.size() > 240)
+            return false;
+        for (const QString& part : name.split(QLatin1Char('/')))
+        {
+            if (part.isEmpty() || part == QLatin1String(".") ||
+                part == QLatin1String(".."))
+                return false;
+        }
+        return !name.contains(QLatin1Char('\\')) &&
+               !name.contains(QLatin1Char(':'));
+    };
+    if (section.plugin_id.isEmpty() || section.id.contains(QLatin1Char('/')) ||
+        !plain_name(section.id) || studio_ids.contains(section.id) ||
+        section.id == QLatin1String("manifest.json"))
+        return false;
+    return std::all_of(section.files.begin(), section.files.end(),
+                       [&plain_name](const bundle_file& file)
+                       { return plain_name(file.name); });
+}
+
 QString port_state_label(vss::endpoint_state state)
 {
     switch (state)
@@ -457,7 +487,8 @@ QString bundle_hardware_summary(const QString& hardware_id)
 bundle_contents build_bundle(const StudioBackend& backend, const EventLog& log,
                              const bundle_selection& selection,
                              const bundle_identity& identity,
-                             const QDateTime& created)
+                             const QDateTime& created,
+                             const QVector<added_section>& added)
 {
     VSS_PROFILE_ZONE("gui.support.bundle.build");
     // The computer's name stays out of every file unless the person ticked
@@ -514,6 +545,27 @@ bundle_contents build_bundle(const StudioBackend& backend, const EventLog& log,
                     selection.licensee_name || names_computer));
     }
 
+    // The sections of plugins come last, each in a folder named after its id.
+    // Their bytes are the plugin's own and go through nothing of Studio's.
+    for (const added_section& extra : added)
+    {
+        const bool clash =
+            std::any_of(contents.sections.begin(), contents.sections.end(),
+                        [&extra](const bundle_section& part)
+                        { return part.id == extra.id; });
+        if (clash || !bundle_accepts_section(extra))
+            continue;
+        bundle_section part;
+        part.id = extra.id;
+        part.title = extra.title;
+        part.sensitive = extra.sensitive;
+        part.added_by = extra.plugin_id;
+        for (const bundle_file& file : extra.files)
+            part.files.push_back(
+                {extra.id + QLatin1Char('/') + file.name, file.data});
+        contents.sections.push_back(std::move(part));
+    }
+
     QJsonArray sections;
     for (const bundle_section& part : contents.sections)
     {
@@ -525,7 +577,7 @@ bundle_contents build_bundle(const StudioBackend& backend, const EventLog& log,
         entry.insert(QLatin1String("title"), part.title);
         entry.insert(QLatin1String("files"), files);
         entry.insert(QLatin1String("sensitive"), part.sensitive);
-        entry.insert(QLatin1String("added_by"), QStringLiteral("studio"));
+        entry.insert(QLatin1String("added_by"), part.added_by);
         sections.append(entry);
     }
     QJsonObject manifest;
