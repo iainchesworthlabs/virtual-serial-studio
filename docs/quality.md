@@ -68,7 +68,7 @@ description: "How Virtual Serial Studio is tested and released: tests on Windows
 <li>Studio sends nothing about you or your computer: no telemetry, no usage data, no crash reports and no account.</li>
 <li>The one request Studio makes by itself is the update check. It asks for one signed file, with no query, no cookie and no body. It is off until you turn it on, and a build that has no key to check the file does not make it.</li>
 <li>A licence is checked on your computer and never sent anywhere. There is no activation server.</li>
-<li>A support bundle is a file that you save and send yourself. It never holds the bytes of your traffic.</li>
+<li>A support bundle is a file that you save and send yourself. It does not hold the bytes of your traffic unless you tick a part from a plugin that holds them.</li>
 </ul>
 <ul class="vss-links"><li><a href="../privacy/">Privacy</a></li><li><a href="../security/#network">What the program sends over a network</a></li></ul>
 </div>

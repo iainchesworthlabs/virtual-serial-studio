@@ -11,7 +11,7 @@ repeat them.
 Studio runs plugins. The checks that come before a plugin runs are a library, `libs/vss_plugin`. The plugin host,
 `libs/vss_plugin_host`, starts each installed plugin that may run as a process of its own, keeps it running and stops
 it. The window has a Plugins page (**Tools, Plugins...**), and `vss_cli plugin run <id>` runs one plugin from a command
-line. Each of these has tests. **The three official plugins are in the Pro release 1.0.0-beta.1**, a pre-release that
+line. Each of these has tests. **The three official plugins are in the Pro release 1.0.0-beta.2**, a pre-release that
 has files for Windows and Linux. They are Diagnostics and replay (section 19), Protocol decoding and triggers (section
 20) and Remote control and monitoring ([remote control](remote-control.md)). A plugin that someone else writes runs the same way, after the user decides about it.
 
@@ -61,7 +61,7 @@ The ways in for a user:
 | Generators | `generator_point.cpp`, `generator_feed.cpp` | Writes a plugin's bytes to a port within the credit it was given. Patterns are not made yet |
 | Decoders | `decoder_point.cpp`, `decode_store.cpp`, `traffic_tap.cpp` | Sends a decoder the traffic of the places the user chose and keeps the frames and triggers it finds, within limits |
 | Capture and replay | `capture_point.cpp`, `recording.cpp`, `timeline_point.cpp` | Records the traffic of the places a plugin names into its data folder, and plays a recording onto a port at its recorded time, never early |
-| Bundle sections | `bundle_point.cpp`, `bundle_sections.cpp` | Asks a plugin for its sections of a support bundle and checks each file. The support bundle dialog does not ask for one yet |
+| Bundle sections | `bundle_point.cpp`, `bundle_sections.cpp` | Asks a plugin for its sections of a support bundle and checks each file. The support bundle dialog lists them |
 | The licence file | `licence_point.cpp` | Hands the licence file to a plugin that asks (`licence.get`), always to an official plugin and to any other only with `licence.read`, and keeps what the plugin reports of its check for the Plugins page |
 | Secrets and control | `secret_point.cpp`, `control_point.cpp`, `control_relay.cpp` | Shows a code a plugin has for the user once, and gives a plugin a session with the control gateway only after the user allows it, through a token the plugin never sees |
 
@@ -1853,9 +1853,9 @@ The owner chose this as the first plugin to frame the API with. It is an officia
 what it does, derives what the API must offer, and lists what the earlier sections lacked. It designs the plugin
 only as far as the API needs.
 
-**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.1. It records the places the user chooses,
+**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.2. It records the places the user chooses,
 and it plays a recording with the timing of the recording or a scaled timing. It has a bundle section for traffic and
-one for notes. Studio does not use them yet, because the support bundle dialog does not ask a plugin for a section.
+one for notes, and the support bundle dialog of Studio offers both.
 The plugin also has the `recorded-device` fixture, and Studio does not run fixtures yet. The rest of this section is
 the design.
 
@@ -2108,10 +2108,11 @@ The owner chose this as the second plugin to frame the API with. It is an offici
 Studio as automated test equipment. As in section 19, this section says what the plugin does, derives what the API
 must offer, and lists what the earlier sections lacked.
 
-**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.1. It has decoders for Modbus RTU, Modbus
-ASCII and NMEA 0183, a decoder that reads a protocol description file, and a decoder for Jandy AquaLink that is not
-checked against a controller. It reads the trigger rules file of section 20.8, and it has a bundle section for
-triggers that Studio does not use yet. The description reader does not carry out `framing.length` and refuses the
+**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.2. It has decoders for Modbus RTU, Modbus
+ASCII, NMEA 0183, MIDI, LIN and DMX512, a decoder that reads a protocol description file, and a decoder for Jandy
+AquaLink. The MIDI, LIN and DMX512 decoders are not checked against a device, and the AquaLink decoder is not checked
+against a controller. It reads the trigger rules file of section 20.8, and it has a bundle section for triggers
+that the support bundle dialog of Studio offers. The description reader does not carry out `framing.length` and refuses the
 field type `bits`. The corpus of a description and `vss_cli protocol check` are not built. The rest of this section is
 the design.
 
@@ -2152,7 +2153,7 @@ device against a protocol they already know.
 | The engine's own events in the log: line changes, line errors, `bus_fault` | Yes, as today | Also joined to the frames they touched |
 | **A basic framing view**: the traffic view starts a new row at a silence the user sets, at a byte the user sets (for example `0A`), or every n bytes | Yes. It is a way of showing bytes. It marks nothing as right or wrong | The description's framing replaces it for a place that has one |
 | Protocol descriptions: fields, message types, check values | No | Yes |
-| Decoders for protocols a description cannot express | No | Yes; Modbus RTU, Modbus ASCII and NMEA 0183 come with the plugin |
+| Decoders for protocols a description cannot express | No | Yes; Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512 come with the plugin |
 | Anomaly detection | No | Yes |
 | Triggers, delivery to a harness, a recording kept on a trigger, an engine action on a trigger | No | Yes |
 | The description format, the corpus format and the trigger format | Public and documented | The same formats |

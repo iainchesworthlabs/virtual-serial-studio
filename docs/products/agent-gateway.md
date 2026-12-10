@@ -84,7 +84,7 @@ with Client.connect() as c:
 <div>
 <h2>What to know before you start</h2>
 <ul class="vss-ticks">
-<li>The gateway controls one computer and has no TLS. The official plugin Remote control and monitoring connects one paired computer over TLS 1.3. It is in the Pro release 1.0.0-beta.1. A control in Studio to use it is <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>The gateway controls one computer and has no TLS. The official plugin Remote control and monitoring connects one paired computer over TLS 1.3. It is in the Pro release 1.0.0-beta.2. In Studio, Tools, Remote computer... uses it.</li>
 <li>The ports a script makes are loopback ports inside the agent. Another program cannot open them, and the agent cannot attach a real device to one yet. Use them to test a script or a protocol against bytes that you send yourself.</li>
 <li>The ports you make in the Studio window belong to Studio, so the gateway does not see them.</li>
 <li>The client is for Python. <span class="vss-chip vss-chip--plan">Other languages: Planned</span></li>

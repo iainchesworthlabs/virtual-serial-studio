@@ -301,10 +301,31 @@ or **Recording**.
 
     A warning marks the sentences that let the other side see or send data. The dialog also says that Studio asks you again each time. The dialog starts on **Refuse**. If you close the dialog, the answer is Refuse. **Allow** lets the session start. Studio remembers nothing.
 
+## Controlling another computer
+
+**Tools → Remote computer...** watches or controls Studio on the other computer of
+your seat. It needs the official plugin Remote control and monitoring on both
+computers. Pair the two computers on the Plugins page first.
+
+1. Open **Tools → Remote computer...**.
+2. Choose **Connect**. The window shows the version, the edition and the licence
+   of the other Studio, and lists its ports.
+3. Read the list of events to see what the other computer reports.
+
+The other computer decides what you can do. When it allows it, you can also:
+
+- Show the bytes of the traffic.
+- Send bytes to a port.
+- Make a port or remove one.
+- Link two ports.
+
+When the other computer refuses a request, the window says so. You cannot record
+on the other computer yet.
+
 ## Installing the official plugins
 
 The official plugins are in the Pro release, which has a version number of its own.
-The Pro release 1.0.0-beta.1 goes with Studio v1.0.0-beta.1. It is a pre-release. It has
+The Pro release 1.0.0-beta.2 goes with Studio v1.0.0-beta.2. It is a pre-release. It has
 three plugins: Diagnostics and replay, Protocol decoding and triggers, and Remote
 control and monitoring.
 
