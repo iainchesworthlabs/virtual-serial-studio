@@ -837,10 +837,13 @@ void check_inside_frame(reading& state, std::string_view where,
         state.fail(member(where, "covers"), "does not lie within the frame");
 }
 
-void read_publish(reading& state, const json::object& object,
-                  trigger_publish_message& out)
+/// The members of a trigger, in `trigger.publish` and in a row of
+/// `triggers.result`.  A row may leave out `text`: the host does so when the
+/// plugin that asks may not see what the trigger holds of the bytes.
+void read_publish_members(reading& state, const json::object& object,
+                          std::string_view where, bool in_row,
+                          trigger_publish_message& out)
 {
-    constexpr auto where = trigger_publish_message::op();
     out.instance = instance_of(state, object, where);
     out.kind = choice_of(state, object, where, "kind", trigger_kind_names,
                          "framing, unknown_type, unknown_value, check, "
@@ -874,7 +877,15 @@ void read_publish(reading& state, const json::object& object,
     check_inside_frame(state, where, out);
     read_trigger_cause(state, object, where, out.cause);
     read_trigger_request(state, object, where, out.request);
-    out.text = text_of(state, object, where, "text", max_api_text, true, true);
+    out.text =
+        text_of(state, object, where, "text", max_api_text, !in_row, true);
+}
+
+void read_publish(reading& state, const json::object& object,
+                  trigger_publish_message& out)
+{
+    read_publish_members(state, object, trigger_publish_message::op(), false,
+                         out);
 }
 
 void write_trigger_options(json::object& header,
@@ -940,7 +951,8 @@ void write_trigger_options(json::object& header,
     }
 }
 
-bool write_publish(json::object& header, const trigger_publish_message& body)
+bool write_publish_members(json::object& header,
+                           const trigger_publish_message& body, bool in_row)
 {
     header.emplace("instance", body.instance);
     header.emplace("kind", text_value(name_of(trigger_kind_names, body.kind)));
@@ -952,7 +964,228 @@ bool write_publish(json::object& header, const trigger_publish_message& body)
                    text_value(name_of(direction_names, body.direction)));
     put_optional(header, "sender", body.sender);
     write_trigger_options(header, body);
-    header.emplace("text", text_value(body.text));
+    if (!in_row || !body.text.empty())
+        header.emplace("text", text_value(body.text));
+    return true;
+}
+
+bool write_publish(json::object& header, const trigger_publish_message& body)
+{
+    return write_publish_members(header, body, false);
+}
+
+// -- triggers.query, triggers.result, trigger_stats, trigger_stats.result
+// -------
+
+void read_query(reading& state, const json::object& object,
+                triggers_query_message& out)
+{
+    constexpr auto where = triggers_query_message::op();
+    out.since = number_of(state, object, where, "since", 0, max_api_number,
+                          false)
+                    .value_or(0);
+    out.limit = number_of(state, object, where, "limit", 1, max_trigger_rows,
+                          false)
+                    .value_or(16);
+    out.places = place_list_of(state, object, where, "places",
+                               max_trigger_query_places, false, false);
+    const json::array* const list =
+        list_of(state, object, where, "kinds", trigger_kind_count, false);
+    if (list == nullptr)
+        return;
+    const std::string list_name = member(where, "kinds");
+    for (std::size_t i = 0; i < list->size(); ++i)
+    {
+        const json::value& item = (*list)[i];
+        bool found = false;
+        if (item.is_string())
+        {
+            const std::string_view text = view_of(item.get_string());
+            for (const auto& [name, kind] : trigger_kind_names)
+            {
+                if (name != text)
+                    continue;
+                found = true;
+                if (std::ranges::find(out.kinds, kind) != out.kinds.end())
+                {
+                    state.fail(entry(list_name, i), "is given twice");
+                    return;
+                }
+                out.kinds.push_back(kind);
+            }
+        }
+        if (!found)
+        {
+            state.fail(entry(list_name, i), "is not a kind of trigger");
+            return;
+        }
+    }
+}
+
+bool write_query(json::object& header, const triggers_query_message& body)
+{
+    header.emplace("since", body.since);
+    header.emplace("limit", body.limit);
+    if (!body.kinds.empty())
+    {
+        json::array kinds;
+        for (const trigger_kind kind : body.kinds)
+            kinds.emplace_back(text_value(name_of(trigger_kind_names, kind)));
+        header.emplace("kinds", std::move(kinds));
+    }
+    if (!body.places.empty())
+    {
+        json::array places;
+        for (const std::string& place : body.places)
+            places.emplace_back(text_value(place));
+        header.emplace("places", std::move(places));
+    }
+    return true;
+}
+
+void read_rows(reading& state, const json::object& object,
+               triggers_result_message& out)
+{
+    constexpr auto where = triggers_result_message::op();
+    out.last = number_of(state, object, where, "last", 0, max_api_number, true)
+                   .value_or(0);
+    out.gap = bool_of(state, object, where, "gap", true).value_or(false);
+    out.more = bool_of(state, object, where, "more", true).value_or(false);
+    const json::array* const list =
+        list_of(state, object, where, "triggers", max_trigger_rows, true);
+    if (list == nullptr)
+        return;
+    const std::string list_name = member(where, "triggers");
+    std::uint64_t before = 0;
+    for (std::size_t i = 0; i < list->size(); ++i)
+    {
+        const std::string at = entry(list_name, i);
+        const json::object* const item = entry_object(state, (*list)[i], at);
+        if (item == nullptr)
+            return;
+        trigger_row row;
+        row.id = number_of(state, *item, at, "id", 1, max_api_number, true)
+                     .value_or(0);
+        row.from = text_of(state, *item, at, "from", max_api_name, true, true);
+        row.received_ns = whole_of(state, *item, at, "received_ns");
+        read_publish_members(state, *item, at, true, row.trigger);
+        if (state.failed())
+            return;
+        if (row.id <= before)
+        {
+            state.fail(member(at, "id"), "does not follow the one before");
+            return;
+        }
+        before = row.id;
+        out.triggers.push_back(std::move(row));
+    }
+    if (before > out.last)
+        state.fail(member(where, "last"), "is before a listed trigger");
+}
+
+bool write_rows(json::object& header, const triggers_result_message& body)
+{
+    header.emplace("last", body.last);
+    header.emplace("gap", body.gap);
+    header.emplace("more", body.more);
+    json::array rows;
+    for (const trigger_row& row : body.triggers)
+    {
+        json::object one;
+        one.emplace("id", row.id);
+        one.emplace("from", text_value(row.from));
+        one.emplace("received_ns", row.received_ns);
+        if (!write_publish_members(one, row.trigger, true))
+            return false;
+        rows.emplace_back(std::move(one));
+    }
+    header.emplace("triggers", std::move(rows));
+    return true;
+}
+
+void read_stats(reading&, const json::object&, trigger_stats_message&) {}
+
+bool write_stats(json::object&, const trigger_stats_message&)
+{
+    return true;
+}
+
+void read_stats_result(reading& state, const json::object& object,
+                       trigger_stats_result_message& out)
+{
+    constexpr auto where = trigger_stats_result_message::op();
+    out.total = whole_of(state, object, where, "total");
+    out.dropped = whole_of(state, object, where, "dropped");
+    out.last = whole_of(state, object, where, "last");
+    out.other_places = whole_of(state, object, where, "other_places");
+    if (const json::array* const list =
+            list_of(state, object, where, "kinds", trigger_kind_count, true))
+    {
+        const std::string list_name = member(where, "kinds");
+        for (std::size_t i = 0; i < list->size(); ++i)
+        {
+            const std::string at = entry(list_name, i);
+            const json::object* const item =
+                entry_object(state, (*list)[i], at);
+            if (item == nullptr)
+                return;
+            trigger_kind_count_entry one;
+            one.kind = choice_of(state, *item, at, "kind", trigger_kind_names,
+                                 "a kind of trigger", true)
+                           .value_or(trigger_kind::framing);
+            one.count = whole_of(state, *item, at, "count");
+            if (state.failed())
+                return;
+            out.kinds.push_back(one);
+        }
+    }
+    if (const json::array* const list =
+            list_of(state, object, where, "places", max_trigger_stat_places,
+                    true))
+    {
+        const std::string list_name = member(where, "places");
+        for (std::size_t i = 0; i < list->size(); ++i)
+        {
+            const std::string at = entry(list_name, i);
+            const json::object* const item =
+                entry_object(state, (*list)[i], at);
+            if (item == nullptr)
+                return;
+            trigger_place_count_entry one;
+            one.place = name_member(state, *item, at, "place");
+            one.count = whole_of(state, *item, at, "count");
+            if (state.failed())
+                return;
+            out.places.push_back(std::move(one));
+        }
+    }
+}
+
+bool write_stats_result(json::object& header,
+                        const trigger_stats_result_message& body)
+{
+    header.emplace("total", body.total);
+    header.emplace("dropped", body.dropped);
+    header.emplace("last", body.last);
+    header.emplace("other_places", body.other_places);
+    json::array kinds;
+    for (const trigger_kind_count_entry& one : body.kinds)
+    {
+        json::object item;
+        item.emplace("kind", text_value(name_of(trigger_kind_names, one.kind)));
+        item.emplace("count", one.count);
+        kinds.emplace_back(std::move(item));
+    }
+    header.emplace("kinds", std::move(kinds));
+    json::array places;
+    for (const trigger_place_count_entry& one : body.places)
+    {
+        json::object item;
+        item.emplace("place", text_value(one.place));
+        item.emplace("count", one.count);
+        places.emplace_back(std::move(item));
+    }
+    header.emplace("places", std::move(places));
     return true;
 }
 
@@ -972,6 +1205,71 @@ bool write_stop(json::object& header, const decoder_stop_message& body)
 }
 
 } // namespace
+
+template <>
+result<triggers_query_message>
+decode_as<triggers_query_message>(const api_message& message,
+                                  std::string* explain)
+{
+    return decode_with<triggers_query_message>(message, explain, read_query);
+}
+
+template <>
+result<api_message>
+encode_as<triggers_query_message>(const triggers_query_message& body,
+                                  std::uint64_t number)
+{
+    return encode_with(body, number, write_query);
+}
+
+template <>
+result<triggers_result_message>
+decode_as<triggers_result_message>(const api_message& message,
+                                   std::string* explain)
+{
+    return decode_with<triggers_result_message>(message, explain, read_rows);
+}
+
+template <>
+result<api_message>
+encode_as<triggers_result_message>(const triggers_result_message& body,
+                                   std::uint64_t number)
+{
+    return encode_with(body, number, write_rows);
+}
+
+template <>
+result<trigger_stats_message>
+decode_as<trigger_stats_message>(const api_message& message,
+                                 std::string* explain)
+{
+    return decode_with<trigger_stats_message>(message, explain, read_stats);
+}
+
+template <>
+result<api_message>
+encode_as<trigger_stats_message>(const trigger_stats_message& body,
+                                 std::uint64_t number)
+{
+    return encode_with(body, number, write_stats);
+}
+
+template <>
+result<trigger_stats_result_message>
+decode_as<trigger_stats_result_message>(const api_message& message,
+                                        std::string* explain)
+{
+    return decode_with<trigger_stats_result_message>(message, explain,
+                                                     read_stats_result);
+}
+
+template <>
+result<api_message>
+encode_as<trigger_stats_result_message>(
+    const trigger_stats_result_message& body, std::uint64_t number)
+{
+    return encode_with(body, number, write_stats_result);
+}
 
 template <>
 result<decoder_create_message>

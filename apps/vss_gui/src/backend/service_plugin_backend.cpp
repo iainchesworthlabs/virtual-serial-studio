@@ -11,9 +11,12 @@
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_decoder.hpp>
+#include <vss/plugin/api_engine.hpp>
 #include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
+#include <vss/plugin/host/engine_point.hpp>
+#include <vss/plugin/host/trigger_point.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/timeline_point.hpp>
 #include <vss/plugin/install.hpp>
@@ -21,6 +24,7 @@
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/parameters.hpp>
 #include <vss/plugin/trust_store.hpp>
+#include <vss/studio/studio.hpp>
 
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -364,6 +368,200 @@ service_plugin_options default_service_plugin_options()
     return options;
 }
 
+namespace
+{
+
+std::vector<std::string> place_names_of(const std::string& params)
+{
+    const QJsonObject settings =
+        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
+    std::vector<std::string> places;
+    const auto add = [&places](const QString& name)
+    {
+        const std::string text = name.trimmed().toStdString();
+        if (!text.empty() &&
+            std::find(places.begin(), places.end(), text) == places.end())
+            places.push_back(text);
+    };
+    const QStringList keys{QStringLiteral("places"), QStringLiteral("place"),
+                           QStringLiteral("port")};
+    for (const QString& key : keys)
+    {
+        const QJsonValue value = settings.value(key);
+        if (value.isString())
+            add(value.toString());
+        else if (value.isArray())
+        {
+            for (const QJsonValue item : value.toArray())
+                add(item.toString());
+        }
+    }
+    return places;
+}
+
+/// An engine error as the plain code the handler turns into an answer.
+template <class T> error_code error_of(const result<T>& outcome)
+{
+    return outcome.has_error() ? outcome.error() : error_code{};
+}
+
+vss::fault_kind fault_for(plug::line_fault fault)
+{
+    switch (fault)
+    {
+    case plug::line_fault::parity:
+        return vss::fault_kind::parity;
+    case plug::line_fault::framing:
+        return vss::fault_kind::framing;
+    case plug::line_fault::overrun:
+        return vss::fault_kind::overrun;
+    case plug::line_fault::break_signal:
+        return vss::fault_kind::break_condition;
+    case plug::line_fault::hang_up:
+        return vss::fault_kind::hangup;
+    case plug::line_fault::disconnect:
+        return vss::fault_kind::disconnect;
+    }
+    return vss::fault_kind::parity;
+}
+
+} // namespace
+
+host::engine_owner ServicePluginBackend::make_engine_owner(
+    const std::shared_ptr<const host::plugin_instances>& instances) const
+{
+    host::engine_owner owner;
+    vss::studio* const studio = options_.studio;
+    // The engine operations are done on the studio, so a program with none
+    // offers none.
+    if (studio == nullptr)
+        return owner;
+    const auto port_of =
+        [this](std::string_view name) -> std::shared_ptr<vss::endpoint>
+    {
+        std::shared_ptr<const plugin_endpoint_table> table;
+        {
+            const std::scoped_lock lock(mutex_);
+            table = writable_;
+        }
+        if (!table)
+            return nullptr;
+        const auto found = table->find(name);
+        return found == table->end() ? nullptr : found->second;
+    };
+    // An instance acts on the places the user set up for it, and on the
+    // ports of a link that is one of them.
+    owner.may_act = [this, instances, port_of](std::uint64_t instance,
+                                               std::string_view place)
+    {
+        if (!instances)
+            return false;
+        const auto view = instances->find(instance);
+        if (!view.has_value())
+            return false;
+        const std::shared_ptr<vss::endpoint> target = port_of(place);
+        if (!target)
+            return false;
+        std::shared_ptr<const plugin_place_table> places;
+        {
+            const std::scoped_lock lock(mutex_);
+            places = places_;
+        }
+        for (const std::string& name : place_names_of(view->spec.params))
+        {
+            if (name == place)
+                return true;
+            if (!places)
+                continue;
+            const auto found = places->find(name);
+            if (found == places->end() ||
+                found->second.kind != host::place_kind::link)
+                continue;
+            const auto& ends = found->second.tap.endpoints;
+            if (std::find(ends.begin(), ends.end(), target->id()) != ends.end())
+                return true;
+        }
+        return false;
+    };
+    owner.fault = [studio, port_of](std::string_view place,
+                                    plug::line_fault fault) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->inject_fault(port->id(), fault_for(fault)));
+    };
+    owner.lines = [port_of](std::string_view place,
+                            const plug::engine_lines_message& asked)
+        -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        vss::control_lines lines = port->lines();
+        if (asked.cts)
+            lines.set(vss::control_line::cts, *asked.cts);
+        if (asked.dsr)
+            lines.set(vss::control_line::dsr, *asked.dsr);
+        if (asked.dcd)
+            lines.set(vss::control_line::dcd, *asked.dcd);
+        if (asked.ri)
+            lines.set(vss::control_line::ri, *asked.ri);
+        port->set_peer_inputs(lines);
+        return {};
+    };
+    owner.write = [port_of](std::string_view place,
+                            vss::byte_buffer data) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        port->write(vss::bytes_view(data));
+        return {};
+    };
+    owner.slot = [studio, port_of](std::string_view place,
+                                   std::string_view slot,
+                                   vss::bytes_view value) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->set_slot(port->id(), slot, value));
+    };
+    owner.rules_generation =
+        [studio, port_of](std::string_view place) -> std::optional<std::uint64_t>
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return std::nullopt;
+        return studio->rules_generation(port->id());
+    };
+    owner.install_rules =
+        [studio](std::shared_ptr<const vss::rules::compiled_rule_set> set,
+                 bool replace, std::vector<vss::rules::problem>& problems)
+        -> vss::result<std::uint64_t>
+    {
+        const auto installed =
+            replace ? studio->replace_rules(std::move(set), {}, &problems)
+                    : studio->install_rules(std::move(set), {}, &problems);
+        if (installed.has_error())
+            return installed.error();
+        return installed.value().generation;
+    };
+    owner.remove_rules = [studio, port_of](std::string_view place,
+                                           std::uint64_t generation)
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return;
+        // Only the set this plugin put there: a set of the user's that took
+        // its place is not removed.
+        if (studio->rules_generation(port->id()) == generation)
+            static_cast<void>(studio->remove_rules(port->id()));
+    };
+    return owner;
+}
+
 ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
                                            QObject* parent)
     : PluginBackend(parent), options_(std::move(options)),
@@ -402,6 +600,10 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
     }
     // The host takes `remote.call` and `remote.event` for the Remote plugin.
     service.plan.capabilities.push_back(std::string(host::remote_capability));
+    // The engine operations that this program can do for a plugin.
+    for (std::string& name :
+         host::engine_capabilities(make_engine_owner(nullptr)))
+        service.plan.capabilities.push_back(std::move(name));
     // Studio's other engine capabilities are not offered to plugins yet.
     service.licence = [this]
     {
@@ -744,36 +946,12 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 const auto view = instances->find(number);
                 if (!view.has_value())
                     return std::nullopt;
-                const QJsonObject settings =
-                    QJsonDocument::fromJson(
-                        QByteArray::fromStdString(view->spec.params))
-                        .object();
                 host::decoder_target target;
-                const auto add = [&target](const QString& name)
-                {
-                    const std::string text = name.trimmed().toStdString();
-                    if (!text.empty() &&
-                        std::find(target.places.begin(), target.places.end(),
-                                  text) == target.places.end())
-                        target.places.push_back(text);
-                };
-                const QStringList keys{QStringLiteral("places"),
-                                       QStringLiteral("place"),
-                                       QStringLiteral("port")};
-                for (const QString& key : keys)
-                {
-                    const QJsonValue value = settings.value(key);
-                    if (value.isString())
-                        add(value.toString());
-                    else if (value.isArray())
-                    {
-                        for (const QJsonValue item : value.toArray())
-                            add(item.toString());
-                    }
-                }
+                target.places = place_names_of(view->spec.params);
                 if (target.places.empty() || target.places.size() > 64)
                     return std::nullopt;
                 target.store = store_for(id, number, true);
+                target.log = triggers_;
                 return target;
             }));
     }
@@ -843,6 +1021,11 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 return std::nullopt;
             return *bytes;
         }));
+    // Faults, lines, writes, rule sets and slots for what a plugin decided.
+    handlers.push_back(
+        host::make_engine_point(context, make_engine_owner(context.instances)));
+    // What the decoders found, for a plugin that asks afterwards.
+    handlers.push_back(host::make_trigger_point(context, triggers_));
     handlers.push_back(host::make_secret_point(
         context, [this](const host::secret_to_show& secret,
                         std::function<void(bool)> done)

@@ -1146,6 +1146,40 @@ TEST_CASE("studio rules: raise_signal refuses a port with no set, a signal the "
     REQUIRE_EQ(b.app.rule_stats(b.id)->machine.firings, std::uint64_t{3});
 }
 
+TEST_CASE("studio rules: set_slot changes the bytes of the next reply and "
+          "refuses a port or a slot that is not there")
+{
+    studio_bench b;
+    const std::string nothing = raw("aa");
+    REQUIRE_EQ(b.app.set_slot(b.id, "reading", as_bytes(nothing)).error(),
+               not_found);
+
+    REQUIRE(b.install(peer_set(R"j([
+      {"name": "answer", "when": {"bytes": "01"},
+       "do": [{"reply": [{"slot": "reading"}]}]}
+    ])j",
+                               R"j("slots": {"reading": "aa"}, )j")));
+    const std::string ask = raw("01");
+    REQUIRE(b.app.inject_data(b.id, as_bytes(ask)));
+    b.wait_sent("aa");
+
+    const std::string value = raw("bb cc");
+    REQUIRE(b.app.set_slot(b.id, "reading", as_bytes(value)));
+    REQUIRE(b.app.inject_data(b.id, as_bytes(ask)));
+    b.wait_sent("aa bb cc");
+
+    REQUIRE_EQ(b.app.set_slot(b.id, "other", as_bytes(value)).error(),
+               not_found);
+    REQUIRE_EQ(b.app.set_slot(endpoint_id{4242}, "reading", as_bytes(value))
+                   .error(),
+               not_found);
+    const std::string too_long(rules::max_slot_bytes + 1, 'x');
+    REQUIRE_EQ(b.app.set_slot(b.id, "reading", as_bytes(too_long)).error(),
+               invalid_argument);
+    // A slot may be emptied, and a refused one left the value as it was.
+    REQUIRE(b.app.set_slot(b.id, "reading", bytes_view{}));
+}
+
 TEST_CASE("studio rules: a suspended set answers nothing until it is resumed")
 {
     studio_bench b;

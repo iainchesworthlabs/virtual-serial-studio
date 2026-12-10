@@ -16,6 +16,7 @@ add_library(vss_plugin_host
   src/control_relay.cpp
   src/decode_store.cpp
   src/decoder_point.cpp
+  src/engine_point.cpp
   src/extension.cpp
   src/generator_feed.cpp
   src/generator_point.cpp
@@ -30,7 +31,9 @@ add_library(vss_plugin_host
   src/service.cpp
   src/start_plan.cpp
   src/timeline_point.cpp
-  src/traffic_tap.cpp)
+  src/traffic_tap.cpp
+  src/trigger_log.cpp
+  src/trigger_point.cpp)
 add_library(Vss::plugin_host ALIAS vss_plugin_host)
 
 target_include_directories(vss_plugin_host PUBLIC
@@ -42,7 +45,7 @@ target_include_directories(vss_plugin_host PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/s
 target_include_directories(vss_plugin_host PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../vss_plugin/src)
 target_compile_features(vss_plugin_host PUBLIC cxx_std_23)
-target_link_libraries(vss_plugin_host PUBLIC vss_core Vss::plugin)
+target_link_libraries(vss_plugin_host PUBLIC vss_core Vss::plugin Vss::rules)
 # The control relay speaks to the gateway as the gateway's own clients do: the
 # local transport and frames of the agent, and the messages of the control API.
 target_link_libraries(vss_plugin_host PRIVATE vss_agent_core vss_control_proto

@@ -67,6 +67,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_api_adapter.cpp
   unit/test_plugin_api_capture.cpp
   unit/test_plugin_api_decoder.cpp
+  unit/test_plugin_api_engine.cpp
   unit/test_plugin_api_fixture.cpp
   unit/test_plugin_api_generator.cpp
   unit/test_plugin_api_instance.cpp
@@ -82,6 +83,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_install.cpp
   unit/test_plugin_licence.cpp
   unit/test_plugin_traffic_tap.cpp
+  unit/test_plugin_trigger_log.cpp
   unit/test_plugin_lifecycle.cpp
   unit/test_plugin_locations.cpp
   unit/test_plugin_manifest.cpp
@@ -319,6 +321,7 @@ endif()
 list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_bundle.cpp
   system/test_system_plugin_capture.cpp
+  system/test_system_plugin_engine_point.cpp
   system/test_system_plugin_control_relay.cpp
   system/test_system_plugin_generator.cpp
   system/test_system_plugin_decoder.cpp
@@ -329,6 +332,7 @@ list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_remote.cpp
   system/test_system_plugin_runner.cpp
   system/test_system_plugin_timeline.cpp
+  system/test_system_plugin_trigger_point.cpp
   system/test_system_plugin_secret.cpp
   system/test_system_plugin_service.cpp
   system/test_system_plugin_start_plan.cpp)

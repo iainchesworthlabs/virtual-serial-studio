@@ -819,3 +819,135 @@ TEST_CASE("plugin api: a trigger with every optional member gives them back")
     one.sender = "meter-17";
     (void)round_trip(one);
 }
+
+// -- triggers.query, triggers.result, trigger_stats, trigger_stats.result
+
+namespace
+{
+
+trigger_row sample_row(std::uint64_t id)
+{
+    trigger_row row;
+    row.id = id;
+    row.from = "com.example.decoding";
+    row.received_ns = 900 + id;
+    row.trigger.instance = 2;
+    row.trigger.kind = trigger_kind::check;
+    row.trigger.when_ns = 850;
+    row.trigger.place = "bus-1";
+    row.trigger.direction = decoder_direction::rx;
+    row.trigger.expected = "ab12";
+    row.trigger.actual = "cd34";
+    row.trigger.text = "bad check value";
+    return row;
+}
+
+} // namespace
+
+TEST_CASE("plugin api: triggers.query names what to read")
+{
+    triggers_query_message body;
+    body.since = 7;
+    body.kinds = {trigger_kind::check, trigger_kind::timeout};
+    body.places = {"bus-1", "bus-2"};
+    body.limit = 8;
+    const auto read = round_trip(body, 6);
+    REQUIRE_EQ(read.since, std::uint64_t{7});
+    REQUIRE_EQ(read.kinds.size(), std::size_t{2});
+    REQUIRE_EQ(read.limit, std::uint64_t{8});
+    REQUIRE(triggers_query_message::from() == api_side::plugin);
+    REQUIRE(triggers_query_message::role() == api_role::request);
+
+    // Everything is optional.
+    const auto plain =
+        accepted<triggers_query_message>(R"({"op":"triggers.query","id":1})");
+    REQUIRE_EQ(plain.since, std::uint64_t{0});
+    REQUIRE_EQ(plain.limit, std::uint64_t{16});
+    REQUIRE(plain.kinds.empty());
+    REQUIRE(plain.places.empty());
+
+    using message_type = triggers_query_message;
+    require_refused<message_type>(R"({"op":"triggers.query","id":1,"limit":0})",
+                                  "limit");
+    require_refused<message_type>(
+        R"({"op":"triggers.query","id":1,"limit":33})", "limit");
+    require_refused<message_type>(
+        R"({"op":"triggers.query","id":1,"kinds":["check","check"]})",
+        "is given twice");
+    require_refused<message_type>(
+        R"({"op":"triggers.query","id":1,"kinds":["smoke"]})",
+        "is not a kind of trigger");
+    require_refused<message_type>(
+        R"({"op":"triggers.query","id":1,"places":["a","a"]})", "places");
+    require_refused<message_type>(
+        R"({"op":"triggers.query","id":1,"since":-1})", "since");
+    body.limit = max_trigger_rows + 1;
+    require_not_written(body, 6);
+}
+
+TEST_CASE("plugin api: triggers.result lists triggers in order")
+{
+    triggers_result_message body;
+    body.last = 9;
+    body.triggers = {sample_row(4), sample_row(8)};
+    body.more = true;
+    const auto read = round_trip(body, 6);
+    REQUIRE_EQ(read.triggers.size(), std::size_t{2});
+    REQUIRE_EQ(read.triggers[1].id, std::uint64_t{8});
+    REQUIRE_EQ(read.triggers[0].from, std::string("com.example.decoding"));
+    REQUIRE(read.more);
+    REQUIRE(triggers_result_message::role() == api_role::answer);
+
+    // A row without text, check values or bytes is a trigger that was kept
+    // from a plugin that may not read the traffic.
+    triggers_result_message bare;
+    bare.last = 1;
+    trigger_row row = sample_row(1);
+    row.trigger.expected.clear();
+    row.trigger.actual.clear();
+    row.trigger.text.clear();
+    bare.triggers = {row};
+    const auto bare_read = round_trip(bare, 6);
+    REQUIRE(bare_read.triggers[0].trigger.text.empty());
+
+    triggers_result_message none;
+    (void)round_trip(none, 6);
+
+    // The order and the last number must agree.
+    body.triggers = {sample_row(8), sample_row(4)};
+    require_not_written(body, 6);
+    body.triggers = {sample_row(4), sample_row(8)};
+    body.last = 7;
+    require_not_written(body, 6);
+    body.last = 9;
+    body.triggers.front().id = 0;
+    require_not_written(body, 6);
+    body.triggers.assign(max_trigger_rows + 1, sample_row(1));
+    require_not_written(body, 6);
+}
+
+TEST_CASE("plugin api: trigger_stats counts the kinds and the places")
+{
+    (void)round_trip(trigger_stats_message{}, 5);
+    trigger_stats_result_message body;
+    body.total = 12;
+    body.dropped = 2;
+    body.last = 12;
+    body.kinds = {{trigger_kind::check, 7}, {trigger_kind::timeout, 5}};
+    body.places = {{"bus-1", 10}, {"bus-2", 1}};
+    body.other_places = 1;
+    const auto read = round_trip(body, 5);
+    REQUIRE_EQ(read.kinds.size(), std::size_t{2});
+    REQUIRE_EQ(read.places[0].place, std::string("bus-1"));
+    REQUIRE_EQ(read.other_places, std::uint64_t{1});
+    REQUIRE(trigger_stats_message::from() == api_side::plugin);
+    REQUIRE(trigger_stats_result_message::from() == api_side::host);
+
+    require_refused<trigger_stats_result_message>(
+        R"({"op":"trigger_stats.result","re":1,"total":1,"dropped":0,)"
+        R"("last":1,"other_places":0,"kinds":[{"kind":"smoke","count":1}],)"
+        R"("places":[]})",
+        "kind");
+    body.places.assign(max_trigger_stat_places + 1, {"p", 1});
+    require_not_written(body, 5);
+}

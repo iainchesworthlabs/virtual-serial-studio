@@ -359,6 +359,7 @@ try
                 vss::gui::default_service_plugin_options();
             // A plugin that was granted it records from Studio's own hub.
             plugin_options.hub = &studio->engine();
+            plugin_options.studio = studio.get();
             const vss::license::store_options licence_folders =
                 vss::license::default_store_options();
             plugin_options.licence_user_directory =
