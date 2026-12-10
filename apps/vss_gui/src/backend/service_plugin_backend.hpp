@@ -239,6 +239,9 @@ private:
     vss::plugin::inspect_context context_now() const;
 
     service_plugin_options options_;
+    /// What the service offers a plugin, so that a folder is checked against
+    /// the same list before it is added. Set once, by the constructor.
+    std::vector<std::string> capabilities_;
     boost::asio::io_context io_;
     boost::asio::executor_work_guard<boost::asio::io_context::executor_type>
         guard_;

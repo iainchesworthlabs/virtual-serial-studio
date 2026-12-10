@@ -1362,8 +1362,9 @@ int run_plugin(const options& given, const places& where)
     setup.computer.policy_file = where.policy_file;
     setup.computer.trust_file = where.trust_file;
     setup.plan.data_root = where.data_root;
-    // No capabilities, no licence and no hook for tests: what runs is what
-    // this computer would run.
+    setup.plan.capabilities = sup::command_line_capabilities();
+    // No licence and no hook for tests: what runs is what this computer
+    // would run.
     //
     // The one extension point a command line can offer: a plugin that has
     // a secret to show the user (a pairing code) gets it printed here.  It
