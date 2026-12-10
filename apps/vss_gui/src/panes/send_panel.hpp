@@ -58,6 +58,16 @@ public:
     void set_text(const QString& text) { input_->setText(text); }
     QString text() const;
     void send_now();
+    /// Sends a break of the length in the length box, as the Break button does.
+    void send_break_now();
+    void set_break_length(int length_us);
+    int break_length() const;
+    /// The Break button is on: a port is chosen and it can show a break.
+    bool break_enabled() const;
+    /// Why the Break button is off, or empty when it is on.
+    QString break_reason() const;
+    /// The note about how exact the length is, or empty when there is none.
+    QString break_note() const;
     /// "Sending from: modem (COM2)", or the hint when nothing is chosen.
     QString target_text() const;
     /// "Repeating every 1000 ms from modem (COM2)", or empty when idle.
@@ -80,6 +90,7 @@ private:
     void start_repeat();
     void send_repeat();
     void update_target();
+    void update_break();
     void update_repeat_status();
     QString port_label(vss::endpoint_id id) const;
     enum class send_outcome
@@ -105,6 +116,10 @@ private:
     QComboBox* saved_ = nullptr;
     QLabel* saved_label_ = nullptr;
     QLabel* error_ = nullptr;
+    QWidget* break_row_ = nullptr;
+    QPushButton* break_ = nullptr;
+    QSpinBox* break_length_ = nullptr;
+    QLabel* break_note_ = nullptr;
     QLabel* target_ = nullptr;
     QCheckBox* pin_ = nullptr;
     QWidget* repeat_row_ = nullptr;

@@ -3196,6 +3196,11 @@ Réseaux : %5</translation>
             <source>Resume %1</source>
             <translation>Reprendre %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks : %1 reçus, %2 envoyés</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7079,6 +7084,56 @@ Réseaux : %5</translation>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>Répétition toutes les %1 ms depuis %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>Durée du break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>Envoyer un break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>Remarque sur le break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>Ce port ne peut pas montrer de break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>Ce port n’est pas ouvert.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>Envoie un break de la durée indiquée à côté de ce bouton.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>La durée sur la ligne est exacte à environ une milliseconde près.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>Break de %1 µs envoyé depuis %2.</translation>
         </message>
     </context>
     <context>
@@ -14370,6 +14425,11 @@ Réseaux : %5</translation>
             <source>%1, %2</source>
             <translation>%1, %2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks : %1 reçus, %2 envoyés</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16217,6 +16277,56 @@ Réseaux : %5</translation>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>Répétition toutes les %1 ms depuis %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>Durée du break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>Envoyer un break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>Remarque sur le break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>Ce port ne peut pas montrer de break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>Ce port n’est pas ouvert.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>Envoie un break de la durée indiquée à côté de ce bouton.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>La durée sur la ligne est exacte à environ une milliseconde près.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>Break de %1 µs envoyé depuis %2.</translation>
         </message>
     </context>
     <context>
@@ -21960,6 +22070,71 @@ Réseaux : %5</translation>
         <message>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>Les appels que Studio a faits à Windows et à ses bibliothèques et qui ont échoué, avec le code donné par Windows et les appels autour de chacun. Pas les octets que vos ports transportent. Désactivé tant que vous ne l'activez pas.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>Annulé.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>Le module ne fonctionne pas.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>Le module n'a pas répondu à temps.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>Le module n'a pas le droit d'ajouter cette section.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>Les fichiers de cette section n'ont pas passé la vérification de Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>Studio n'a pas pu lire les fichiers de cette section.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>Le module n'a pas pu préparer cette section.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>Ajouté par %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>Annuler %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 sur %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>En attente du module.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>Non ajoutée. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>Aucun choix</translation>
         </message>
     </context>
     <context>

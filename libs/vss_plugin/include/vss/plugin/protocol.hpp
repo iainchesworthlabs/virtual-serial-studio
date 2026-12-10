@@ -159,6 +159,14 @@ struct hello_ack_message
     /// The plugin's own settings as one JSON object, already checked
     /// against its manifest.  "{}" when it has none.
     std::string settings = "{}";
+    /// The base of the host's clock (section 7.3, "clock"): the count of
+    /// nanoseconds of the host's monotonic clock at the instant that time
+    /// zero of this run of the host is, kept to its low 53 bits so that
+    /// JSON has it exactly (0 to `max_message_id`).  Every host of
+    /// this run gives the same number to every plugin.  A message that
+    /// carries a time says which base it counts from (the reference page).
+    /// Absent when the host gives none.
+    std::optional<std::uint64_t> clock_epoch_ns;
 
     friend bool operator==(const hello_ack_message&,
                            const hello_ack_message&) = default;

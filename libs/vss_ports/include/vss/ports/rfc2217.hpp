@@ -70,6 +70,12 @@ public:
     /// sends the current state whatever changed.
     std::string modem_state(control_lines inputs, bool force = false);
 
+    /// The NOTIFY-LINESTATE that tells the client a break was detected
+    /// (line-state bit 0x10), or empty when the client did not ask for that
+    /// bit with SET-LINESTATE-MASK.  RFC 2217 has no field for the length of
+    /// the break, so the notice carries the fact and nothing more.
+    std::string break_notice() const;
+
     /// The settings the client asked for, starting from 9600 8N1.
     const serial_settings& settings() const noexcept { return settings_; }
     /// DTR, RTS and break as the client set them.

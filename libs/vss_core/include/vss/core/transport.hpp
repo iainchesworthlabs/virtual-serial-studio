@@ -68,6 +68,16 @@ public:
         return false;
     }
 
+    /// True when `ec`, a read error that #is_line_error took, says a break was
+    /// detected.  The endpoint then makes one break item (`complete`, one
+    /// character time, not measured) in order with the bytes it read before, as
+    /// a real device reports a break and not its length.  The error is still
+    /// counted.
+    virtual bool is_break_error(boost::system::error_code /*ec*/) const noexcept
+    {
+        return false;
+    }
+
     virtual bool supports_control_lines() const noexcept { return false; }
     virtual void set_control_line(control_line, bool) {}
     virtual control_lines lines() const { return {}; }

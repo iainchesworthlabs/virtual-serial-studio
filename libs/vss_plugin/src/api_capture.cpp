@@ -303,6 +303,42 @@ bool write_prepare(json::object& header, const bundle_prepare_message& body)
     return put_object_text(header, "settings", body.settings);
 }
 
+void read_progress(reading& state, const json::object& object,
+                   bundle_progress_message& out)
+{
+    constexpr auto where = bundle_progress_message::op();
+    out.section = token_of(state, object, where, "section", max_api_name, true);
+    out.total =
+        number_of(state, object, where, "total", 1, max_api_number, true)
+            .value_or(1);
+    out.done =
+        number_of(state, object, where, "done", 0, max_api_number, true)
+            .value_or(0);
+    if (!state.failed() && out.done > out.total)
+        state.fail(member(where, "done"), "is more than total");
+}
+
+bool write_progress(json::object& header, const bundle_progress_message& body)
+{
+    header.emplace("section", text_value(body.section));
+    header.emplace("done", body.done);
+    header.emplace("total", body.total);
+    return true;
+}
+
+void read_cancel(reading& state, const json::object& object,
+                 bundle_cancel_message& out)
+{
+    constexpr auto where = bundle_cancel_message::op();
+    out.section = token_of(state, object, where, "section", max_api_name, true);
+}
+
+bool write_cancel(json::object& header, const bundle_cancel_message& body)
+{
+    header.emplace("section", text_value(body.section));
+    return true;
+}
+
 void read_files(reading& state, const json::object& object,
                 bundle_result_message& out)
 {
@@ -460,6 +496,39 @@ encode_as<bundle_prepare_message>(const bundle_prepare_message& body,
                                   std::uint64_t number)
 {
     return encode_with(body, number, write_prepare);
+}
+
+template <>
+result<bundle_progress_message>
+decode_as<bundle_progress_message>(const api_message& message,
+                                   std::string* explain)
+{
+    return decode_with<bundle_progress_message>(message, explain,
+                                                read_progress);
+}
+
+template <>
+result<api_message>
+encode_as<bundle_progress_message>(const bundle_progress_message& body,
+                                   std::uint64_t number)
+{
+    return encode_with(body, number, write_progress);
+}
+
+template <>
+result<bundle_cancel_message>
+decode_as<bundle_cancel_message>(const api_message& message,
+                                 std::string* explain)
+{
+    return decode_with<bundle_cancel_message>(message, explain, read_cancel);
+}
+
+template <>
+result<api_message>
+encode_as<bundle_cancel_message>(const bundle_cancel_message& body,
+                                 std::uint64_t number)
+{
+    return encode_with(body, number, write_cancel);
 }
 
 template <>

@@ -196,6 +196,7 @@ result<start_plan> plan_start(const inspection& found,
     session.accepted = declared.needs.api;
     session.ack.granted = plan.granted;
     session.ack.capabilities = context.capabilities;
+    session.ack.clock_epoch_ns = context.clock_epoch_ns;
     session.ack.data_directory = utf8(data);
 
     plan.options.seed = context.seed;

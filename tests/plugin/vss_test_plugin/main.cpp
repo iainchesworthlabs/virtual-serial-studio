@@ -104,6 +104,11 @@
 //                         as it can
 //   --stderr-each=<text>  after "hello_ack" prints the text once to
 //                         standard error
+//   --bundle-file=<name>=<text>  answers "bundle.prepare" with one file of
+//                         that name, written to bundles/<section>/ of its
+//                         working directory; the file holds the text, a line
+//                         feed and the settings it was asked with
+//   --bundle-progress     before that answer sends "bundle.progress" 1 of 2
 // When "hello_ack" arrives the modifiers act in the order of the list above
 // (exit, crash, stderr, status, log, send-op, send-header, garbage, flood).
 // An argument it does not know makes it print "unknown argument" to standard
