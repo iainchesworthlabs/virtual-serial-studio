@@ -1166,7 +1166,10 @@ Everything in the table of section 9 that is marked "Not built", gathered here i
 - Scopes: `control.faults`, `control.apply` and `record` exist and can be given to a token, and no operation asks for
   them, so they allow nothing yet.
 - Level 3 and the remote case: TLS, certificates, the pairing bundle, and the OAuth 2.0 and OpenID Connect interface.
-- Studio's side: the status chip and the sessions list, and anything that starts `vss_gate` for a user.
+- Studio's side: the status chip and the sessions list, and anything that starts `vss_gate` for a user. The window that
+  uses the Remote plugin to watch or control the other computer of a seat is built (Tools, Remote computer...,
+  `docs/gui-design/docs/screens/14-remote-computer.md`). It does not record: `record.start`, `record.stop` and
+  `record.fetch` are not built in the gateway.
 - Adapters: the C ABI and every language but Python.
 
 ## 14. Decisions for the owner
