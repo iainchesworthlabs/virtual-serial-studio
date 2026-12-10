@@ -22,6 +22,7 @@
 #include <vss/core/hub.hpp>
 #include <vss/license/license.hpp>
 #include <vss/plugin/discover.hpp>
+#include <vss/plugin/host/adapter_point.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/capture_point.hpp>
 #include <vss/plugin/host/control_point.hpp>
@@ -30,6 +31,7 @@
 #include <vss/plugin/host/engine_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/licence_point.hpp>
+#include <vss/plugin/host/remote_point.hpp>
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
 #include <vss/plugin/host/trigger_log.hpp>
@@ -167,6 +169,10 @@ public:
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
+    bool remote_supported() const override { return true; }
+    bool remote_ready() const override;
+    quint64 remote_call(const QString& call, const QByteArray& args,
+                        const QByteArray& data, int timeout_ms) override;
     quint64
     prepare_bundle_section(const plugin_bundle_request& request) override;
     void cancel_bundle_section(quint64 request) override;
@@ -269,6 +275,10 @@ private:
     std::map<quint64, std::function<void(bool)>> secret_done_;
     std::map<quint64, std::function<void(bool)>> control_done_;
     std::atomic<quint64> next_prompt_{1};
+    std::atomic<quint64> next_remote_call_{1};
+    /// The way to the Remote plugin, while one that may have it runs. Null
+    /// otherwise. Set and read under `mutex_`.
+    std::shared_ptr<vss::plugin::host::remote_relay> remote_relay_;
     /// The bundle handler of each running plugin, by plugin id. Read and
     /// written on the service's strand only; the handlers take themselves out
     /// when they go.

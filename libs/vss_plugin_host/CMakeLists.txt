@@ -8,6 +8,7 @@
 #
 
 add_library(vss_plugin_host
+  src/adapter_point.cpp
   src/bundle_point.cpp
   src/bundle_sections.cpp
   src/capture_point.cpp
@@ -23,6 +24,7 @@ add_library(vss_plugin_host
   src/licence_point.cpp
   src/process.cpp
   src/recording.cpp
+  src/remote_point.cpp
   src/runner.cpp
   src/sandbox.cpp
   src/secret_point.cpp

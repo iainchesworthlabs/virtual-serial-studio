@@ -10437,6 +10437,16 @@ Networks: %5</source>
             <source>Resumed %1.</source>
             <translation>已恢复 %1。</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="517" />
+            <source>Remote computer...</source>
+            <translation>远程计算机...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="518" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>远程 控制 查看 配对 席位 另一台计算机 插件</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -24178,6 +24188,26 @@ Networks: %5</source>
             <source>%1 is already installed for you.</source>
             <translation>%1 已为您安装。</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1245" />
+            <source>Not waiting for a connection</source>
+            <translation>未在等待连接</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1248" />
+            <source>Waiting for a connection at %1</source>
+            <translation>正在 %1 等待连接</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1252" />
+            <source>Waiting for a connection at %1 (%2)</source>
+            <translation>正在 %1 (%2) 等待连接</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1256" />
+            <source>Listening</source>
+            <translation>正在监听</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -25121,6 +25151,422 @@ Program: %4</source>
         <message>
             <source>Allow this program to use debug access?</source>
             <translation>允许此程序使用调试访问吗？</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>远程计算机</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="182" />
+            <source>Remove port</source>
+            <translation>移除串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>要移除另一台计算机上的 %1 吗？与它链接的所有内容都会停止。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>查看或控制您的席位上另一台计算机中的 Studio。请先用 Remote 插件配对两台计算机。您在那里可以做什么，由那台计算机决定。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>此计算机</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="122" />
+            <source>Plugins...</source>
+            <translation>插件...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>打开插件页面中的 Remote 插件，在那里配对两台计算机，并设置另一台可以做什么</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>另一台计算机</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="139" />
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Connect</source>
+            <translation>连接</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="147" />
+            <source>Result of the last request</source>
+            <translation>上一次请求的结果</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Port</source>
+            <translation>串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Kind</source>
+            <translation>类型</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>State</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Received</source>
+            <translation>已接收</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Sent</source>
+            <translation>已发送</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="157" />
+            <source>Ports on the other computer</source>
+            <translation>另一台计算机上的串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="165" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>要发送的字节，十六进制</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="169" />
+            <source>Send</source>
+            <translation>发送</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="171" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>将字节发送到另一台计算机上所选的串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="175" />
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <source>Name of a new port</source>
+            <translation>新串口的名称</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="179" />
+            <source>Make port</source>
+            <translation>创建串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="185" />
+            <source>Link ports</source>
+            <translation>链接串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="187" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>链接另一台计算机上所选的两个串口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="192" />
+            <source>Record on the other computer</source>
+            <translation>在另一台计算机上记录</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="196" />
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="339" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <source>Not available in this build</source>
+            <translation>此版本不可用</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="199" />
+            <location filename="../src/support/remote_dialog.cpp" line="201" />
+            <source>Show the bytes of the traffic</source>
+            <translation>显示通信的字节</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Time</source>
+            <translation>时间</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Event</source>
+            <translation>事件</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>What</source>
+            <translation>内容</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="211" />
+            <source>What the other computer reports</source>
+            <translation>另一台计算机报告的内容</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="219" />
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="284" />
+            <location filename="../src/support/remote_dialog.cpp" line="385" />
+            <source>Not available in this build.</source>
+            <translation>此版本不可用。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="286" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>未安装 Remote 插件。它属于 Pro 版。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>Remote plugin: %1.</source>
+            <translation>Remote 插件：%1。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="295" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>此计算机在 %1 等待另一台。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>此计算机未在等待另一台。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>The plugin says: %1</source>
+            <translation>插件返回：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="306" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>它未运行，因此此窗口无法访问另一台计算机。请在插件中启用它。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="316" />
+            <location filename="../src/support/remote_dialog.cpp" line="320" />
+            <location filename="../src/support/remote_dialog.cpp" line="429" />
+            <location filename="../src/support/remote_dialog.cpp" line="450" />
+            <location filename="../src/support/remote_dialog.cpp" line="479" />
+            <source>Not connected.</source>
+            <translation>未连接。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Disconnect</source>
+            <translation>断开连接</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="340" />
+            <source>Connect to the other computer first</source>
+            <translation>请先连接另一台计算机</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="346" />
+            <source>The Remote plugin is not running</source>
+            <translation>Remote 插件未运行</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="410" />
+            <source>Connecting...</source>
+            <translation>正在连接...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="430" />
+            <source>Disconnected.</source>
+            <translation>已断开连接。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="480" />
+            <location filename="../src/support/remote_dialog.cpp" line="498" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>另一台计算机发来了 Studio 无法理解的内容。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="505" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>已连接。另一台计算机报告的内容列在下方。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>已向 %2 发送 %1 字节。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Made the port %1.</source>
+            <translation>已创建串口 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="515" />
+            <source>Removed %1.</source>
+            <translation>已移除 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="519" />
+            <source>Linked %1.</source>
+            <translation>已链接 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="523" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>正在显示通信的字节。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="604" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>为跟上进度，已略过 %1 条报告。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="653" />
+            <source>%1 and %2</source>
+            <translation>%1 和 %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteModel</name>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="182" />
+            <source>Sent %1 bytes</source>
+            <translation>已发送 %1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="183" />
+            <source>Received %1 bytes</source>
+            <translation>已接收 %1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="187" />
+            <source>%1 bytes</source>
+            <translation>%1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="212" />
+            <source>The other computer does not allow this. Change what it allows in the Remote plugin on that computer.</source>
+            <translation>另一台计算机不允许此操作。请在那台计算机的 Remote 插件中更改它允许的内容。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="215" />
+            <source>The other computer does not know this computer. Pair them again.</source>
+            <translation>另一台计算机不认识此计算机。请重新配对。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="218" />
+            <source>Studio on the other computer is not running.</source>
+            <translation>另一台计算机上的 Studio 未运行。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="220" />
+            <source>The Remote plugin is not running on this computer.</source>
+            <translation>此计算机上的 Remote 插件未运行。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="222" />
+            <source>The other computer did not answer in time.</source>
+            <translation>另一台计算机未及时响应。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="224" />
+            <source>This computer is not paired to connect. Pair it with the other computer in the Remote plugin.</source>
+            <translation>此计算机未配对，无法连接。请在 Remote 插件中与另一台计算机配对。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="227" />
+            <source>The other computer, or the plugin, does not do this.</source>
+            <translation>另一台计算机或插件不支持此操作。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="229" />
+            <source>Too many requests are waiting. Try again in a moment.</source>
+            <translation>等待的请求过多。请稍后再试。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="231" />
+            <source>The other computer has no such port or link any more.</source>
+            <translation>另一台计算机上已没有该串口或链接。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="234" />
+            <source>The other computer did not accept the request.</source>
+            <translation>另一台计算机未接受该请求。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="236" />
+            <source>The other computer already has something with that name.</source>
+            <translation>另一台计算机上已有同名项目。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="239" />
+            <source>The other computer is at a limit and refused the request.</source>
+            <translation>另一台计算机已达到上限，拒绝了该请求。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="240" />
+            <source>The request failed.</source>
+            <translation>请求失败。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="247" />
+            <source>Studio %1</source>
+            <translation>Studio %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="248" />
+            <source>Studio is not running</source>
+            <translation>Studio 未运行</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="250" />
+            <source>Pro edition</source>
+            <translation>Pro 版</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="252" />
+            <source>Enterprise edition</source>
+            <translation>Enterprise 版</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="254" />
+            <source>Community edition</source>
+            <translation>Community 版</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="258" />
+            <source>licence in force</source>
+            <translation>有效的许可证</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="260" />
+            <source>up %1 h %2 min</source>
+            <translation>已运行 %1 小时 %2 分钟</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="261" />
+            <source>up %1 min</source>
+            <translation>已运行 %1 分钟</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="262" />
+            <source>sessions: %1</source>
+            <translation>会话：%1</translation>
         </message>
     </context>
 </TS>

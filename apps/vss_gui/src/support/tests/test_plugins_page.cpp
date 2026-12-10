@@ -554,6 +554,51 @@ TEST_CASE("plugins page: the build of a plugin is shown with its version")
     REQUIRE_EQ(version->text(), QStringLiteral("0.1.0+57.g7ffbece"));
 }
 
+TEST_CASE("plugins page: what an adapter listens on is shown as plain text, "
+          "and nothing is shown before it has said")
+{
+    plugin_view adapter = fake_plugin_samples().front();
+    adapter.has_adapter_state = false;
+    fixture env({adapter});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(adapter.id);
+    settle();
+    REQUIRE(dialog.detail()->findChild<QLabel*>(
+                QStringLiteral("pluginDetailListening")) == nullptr);
+
+    env.backend.change(adapter.id,
+                       [](plugin_view& plugin)
+                       {
+                           plugin.has_adapter_state = true;
+                           plugin.adapter_listening = true;
+                           plugin.adapter_address =
+                               QStringLiteral("127.0.0.1:5000\n<b>x</b>");
+                           plugin.adapter_protocol =
+                               QStringLiteral("vss-control/1");
+                       });
+    env.backend.flush();
+    settle();
+    auto* listening = dialog.detail()->findChild<QLabel*>(
+        QStringLiteral("pluginDetailListening"));
+    REQUIRE(listening != nullptr);
+    REQUIRE_EQ(
+        listening->text(),
+        QStringLiteral("Waiting for a connection at 127.0.0.1:5000<b>x</b> "
+                       "(vss-control/1)"));
+
+    env.backend.change(adapter.id, [](plugin_view& plugin)
+                       { plugin.adapter_listening = false; });
+    env.backend.flush();
+    settle();
+    listening = dialog.detail()->findChild<QLabel*>(
+        QStringLiteral("pluginDetailListening"));
+    REQUIRE(listening != nullptr);
+    REQUIRE_EQ(listening->text(),
+               QStringLiteral("Not waiting for a connection"));
+}
+
 TEST_CASE("plugins page: hostile text is shown as plain text and breaks "
           "nothing")
 {

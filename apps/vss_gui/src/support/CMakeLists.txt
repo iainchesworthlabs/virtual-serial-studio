@@ -56,6 +56,10 @@ add_library(vss_gui_support STATIC
   permission_rows.hpp
   redact.cpp
   redact.hpp
+  remote_dialog.cpp
+  remote_dialog.hpp
+  remote_model.cpp
+  remote_model.hpp
   running_setup.cpp
   running_setup.hpp
   settings.cpp

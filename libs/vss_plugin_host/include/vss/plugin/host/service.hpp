@@ -121,6 +121,10 @@ struct service_plugin
     /// (`licence.report`); empty until it has said so in this run.  The
     /// plugin's claim, for the screen: nothing here is acted on.
     std::optional<plugin_licence_report> licence_report;
+    /// What an adapter plugin last said it listens on (`adapter.state`);
+    /// empty until it has said so in this run.  The plugin's claim, for the
+    /// screen.
+    std::optional<adapter_report> adapter;
 };
 
 struct service_snapshot

@@ -454,6 +454,51 @@ void FakePluginBackend::ask_control(const plugin_control_request& request)
     Q_EMIT control_requested(request);
 }
 
+quint64 FakePluginBackend::remote_call(const QString& call,
+                                       const QByteArray& args,
+                                       const QByteArray& data, int timeout_ms)
+{
+    if (!remote_supported_)
+        return 0;
+    remote_request seen;
+    seen.number = next_remote_++;
+    seen.call = call;
+    seen.args = args;
+    seen.data = data;
+    seen.timeout_ms = timeout_ms;
+    remote_requests_.push_back(seen);
+    return seen.number;
+}
+
+void FakePluginBackend::answer_remote(quint64 number, const QByteArray& result)
+{
+    plugin_remote_answer answer;
+    answer.request = number;
+    answer.answered = true;
+    answer.result = result;
+    Q_EMIT remote_answered(answer);
+}
+
+void FakePluginBackend::fail_remote(quint64 number, const QString& value,
+                                    const QString& message)
+{
+    plugin_remote_answer answer;
+    answer.request = number;
+    answer.error_value = value;
+    answer.message = message;
+    Q_EMIT remote_answered(answer);
+}
+
+void FakePluginBackend::send_remote_event(const QByteArray& event,
+                                          const QByteArray& data,
+                                          quint64 dropped)
+{
+    plugin_remote_event one;
+    one.event = event;
+    one.data = data;
+    Q_EMIT remote_events(QList<plugin_remote_event>{one}, dropped);
+}
+
 // -- samples ------------------------------------------------------------------
 
 namespace

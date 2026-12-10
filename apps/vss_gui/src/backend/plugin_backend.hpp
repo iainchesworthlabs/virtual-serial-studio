@@ -15,6 +15,7 @@
 
 #include "backend/plugin_view.hpp"
 
+#include <QList>
 #include <QMap>
 #include <QObject>
 #include <QStringList>
@@ -104,6 +105,33 @@ public:
     /// The user's answer to a `control_requested`.
     virtual void answer_control(quint64 id, bool allowed) = 0;
 
+    // -- the other computer of a seat (docs/plugin-api-reference.md, "The
+    // other computer"). A backend that cannot relay says so with false here
+    // and the window shows its controls off with "Not available in this
+    // build".
+
+    /// This build offers the Remote plugin a way to send requests to the
+    /// other computer and to hear what that computer sends (the capability
+    /// `remote_relay`).
+    virtual bool remote_supported() const { return false; }
+    /// The Remote plugin runs, signed with an official key, and has said
+    /// hello: a request can be sent now. On the GUI thread.
+    virtual bool remote_ready() const { return false; }
+    /// Sends one request of the control API (`status`, `ports.list`, ...) to
+    /// the other computer, through the plugin. `args` is the rest of the
+    /// request as one JSON object and `data` the bytes of `ports.send`.
+    /// Returns a number, never 0, and answers once with `remote_answered`;
+    /// 0 when this build cannot (nothing follows).
+    virtual quint64 remote_call(const QString& call, const QByteArray& args,
+                                const QByteArray& data, int timeout_ms)
+    {
+        static_cast<void>(call);
+        static_cast<void>(args);
+        static_cast<void>(data);
+        static_cast<void>(timeout_ms);
+        return 0;
+    }
+
     /// Asks a running plugin for one section of a support bundle. Returns
     /// the number of the request at once; the progress and the answer come
     /// as `bundle_section_progress` and `bundle_section_prepared`, on the GUI
@@ -119,6 +147,16 @@ public:
     virtual void cancel_bundle_section(quint64 request) = 0;
 
 Q_SIGNALS:
+    /// The answer to a `remote_call`. On the GUI thread, once for each call.
+    void remote_answered(const vss::gui::plugin_remote_answer& answer);
+    /// What the other computer sent on its own, in the order it came, and how
+    /// many frames were dropped before the first of them because the window
+    /// did not keep up. On the GUI thread; coalesced.
+    void remote_events(const QList<vss::gui::plugin_remote_event>& events,
+                       quint64 dropped);
+    /// The Remote plugin started, or stopped, or became ready. On the GUI
+    /// thread.
+    void remote_state_changed();
     /// A running plugin asked Studio to show a secret. On the GUI thread. The
     /// receiver shows it and calls `answer_secret`; it keeps the text nowhere
     /// else.
@@ -149,6 +187,18 @@ protected:
     void notify_key_file_read(quint64 request, const plugin_key_file_view& key);
     void notify_plugin_inspected(quint64 request,
                                  const plugin_inspection_view& found);
+    /// Safe from any thread.
+    void notify_remote_answered(const plugin_remote_answer& answer);
+    /// Safe from any thread. Keeps at most `kMostRemoteEvents` frames and
+    /// `kMostRemoteEventBytes` bytes for the GUI thread; past that the
+    /// oldest go and are counted.
+    void notify_remote_event(plugin_remote_event event);
+    /// Safe from any thread.
+    void notify_remote_state_changed();
+
+    static constexpr int kMostRemoteEvents = 512;
+    static constexpr qsizetype kMostRemoteEventBytes =
+        qsizetype{4} * 1024 * 1024;
     /// Safe from any thread. A burst for one request is coalesced.
     void notify_bundle_progress(quint64 request, quint64 done, quint64 total);
     /// Safe from any thread. Delivered after the progress that was reported
@@ -159,6 +209,12 @@ private:
     void deliver_bundle_progress();
 
     std::atomic<bool> snapshot_pending_{false};
+    std::atomic<bool> remote_state_pending_{false};
+    std::mutex remote_mutex_;
+    QList<plugin_remote_event> remote_waiting_;
+    qsizetype remote_waiting_bytes_ = 0;
+    quint64 remote_dropped_ = 0;
+    bool remote_scheduled_ = false;
     std::mutex bundle_mutex_;
     /// The latest `done` and `total` of each request not yet delivered.
     std::map<quint64, std::pair<quint64, quint64>> bundle_progress_;

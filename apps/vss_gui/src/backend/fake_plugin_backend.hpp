@@ -115,6 +115,44 @@ public:
     /// A request ends with a problem.
     void fail_bundle(quint64 request, plugin_bundle_problem problem);
 
+    bool remote_supported() const override { return remote_supported_; }
+    bool remote_ready() const override { return remote_ready_; }
+    quint64 remote_call(const QString& call, const QByteArray& args,
+                        const QByteArray& data, int timeout_ms) override;
+
+    /// What a test sets for the other computer's side. By default the fake
+    /// supports it and is ready.
+    void set_remote(bool supported, bool ready)
+    {
+        remote_supported_ = supported;
+        remote_ready_ = ready;
+        Q_EMIT remote_state_changed();
+    }
+    /// A request that `remote_call` took and nobody has answered.
+    struct remote_request
+    {
+        quint64 number = 0;
+        QString call;
+        QByteArray args;
+        QByteArray data;
+        int timeout_ms = 0;
+    };
+    const std::vector<remote_request>& remote_requests() const noexcept
+    {
+        return remote_requests_;
+    }
+    void clear_remote_requests() { remote_requests_.clear(); }
+    /// Answers request `number` as the other computer would: `result` is its
+    /// reply as one JSON object.
+    void answer_remote(quint64 number, const QByteArray& result);
+    /// Answers request `number` with a failure: a code of the control API
+    /// (`forbidden`) or of the plugin API (`plugin_unavailable`).
+    void fail_remote(quint64 number, const QString& value,
+                     const QString& message = {});
+    /// The other computer sends a frame on its own.
+    void send_remote_event(const QByteArray& event, const QByteArray& data = {},
+                           quint64 dropped = 0);
+
     /// A test asks the page's side to show a secret or a control request, as
     /// the service would.
     void ask_secret(const plugin_secret_request& request);
@@ -173,6 +211,10 @@ private:
     QHash<QString, plugin_inspection_view> inspections_;
     QStringList inspected_;
     quint64 next_request_ = 1;
+    bool remote_supported_ = true;
+    bool remote_ready_ = true;
+    quint64 next_remote_ = 1;
+    std::vector<remote_request> remote_requests_;
     std::vector<fake_bundle_request> bundle_requests_;
     std::vector<quint64> bundle_cancels_;
     /// Requests that have no answer yet.
