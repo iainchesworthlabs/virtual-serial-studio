@@ -141,6 +141,8 @@ struct plugin_spec
     /// object.  The manifest declares the generator `pulse` when there are
     /// none.
     std::vector<std::string> points{};
+    /// The engine capability the manifest needs; none when empty.
+    std::string capability{};
 };
 
 /// `text` as a JSON string, quotes included.
@@ -163,7 +165,14 @@ std::string manifest_text(const plugin_spec& spec)
     out.append(",\n  \"version\": \"1.2.0\",\n");
     out.append("  \"author\": { \"name\": \"Example Ltd\" },\n");
     out.append("  \"requires\": { \"api\": { \"min\": \"1.0\", ");
-    out.append("\"max\": \"1.x\" } },\n");
+    out.append("\"max\": \"1.x\" }");
+    if (!spec.capability.empty())
+    {
+        out.append(", \"capabilities\": [ ");
+        out.append(json_text(spec.capability));
+        out.append(" ]");
+    }
+    out.append(" },\n");
     out.append("  \"run\": { \"executable\": ");
     out.append(json_text(test_plugin_facts().front().name));
     out.append(", \"args\": [ ");
@@ -539,6 +548,19 @@ TEST_CASE("plugin run: a trusted plugin runs for --seconds and is stopped")
     REQUIRE_EQ(read_file(where.trust()), trust_before);
     std::error_code ec;
     REQUIRE(fs::is_directory(where.data() / spec.id / "data", ec));
+}
+
+TEST_CASE("plugin run: a plugin that needs events_break runs")
+{
+    const place where;
+    plugin_spec spec;
+    spec.capability = "events_break";
+    static_cast<void>(trusted_plugin(where, spec));
+
+    const cli_result result =
+        run_cli(words_for(where, spec.id, {"--seconds", "1"}));
+    require_exit(result, 0);
+    REQUIRE(contains(result.output, "state: running; "));
 }
 
 TEST_CASE("plugin run: --json prints one JSON object on every line")

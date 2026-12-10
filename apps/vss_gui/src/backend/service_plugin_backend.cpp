@@ -605,6 +605,7 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
          host::engine_capabilities(make_engine_owner(nullptr)))
         service.plan.capabilities.push_back(std::move(name));
     // Studio's other engine capabilities are not offered to plugins yet.
+    capabilities_ = service.plan.capabilities;
     service.licence = [this]
     {
         const std::scoped_lock lock(mutex_);
@@ -1545,6 +1546,7 @@ plug::inspect_context ServicePluginBackend::context_now() const
     if (const auto found = service_->snapshot())
         context.trust = keys_of(*found);
     context.sandbox = host::available_sandbox().level();
+    context.capabilities = capabilities_;
     {
         const std::scoped_lock lock(mutex_);
         context.licence = licence_;

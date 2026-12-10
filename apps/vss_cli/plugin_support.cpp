@@ -6,6 +6,7 @@
 
 #include "plugin_support.hpp"
 
+#include <vss/plugin/api_decoder.hpp>
 #include <vss/plugin/error.hpp>
 #include <vss/plugin/install.hpp>
 #include <vss/plugin/licence.hpp>
@@ -221,6 +222,11 @@ std::string code_text(const vss::error_code& problem)
     return problem.message();
 }
 
+std::vector<std::string> command_line_capabilities()
+{
+    return {std::string(plug::events_break_capability)};
+}
+
 computer this_computer(bool read_policy)
 {
     computer out;
@@ -236,6 +242,7 @@ computer this_computer(bool read_policy)
     // same file Studio reads.  No file there means nothing is approved.
     options.trust_file = plug::trust_file_of_this_user();
     out.context = plug::context_for_this_computer(options, &out.notes);
+    out.context.capabilities = command_line_capabilities();
     return out;
 }
 

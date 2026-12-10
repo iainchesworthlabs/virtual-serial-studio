@@ -52,6 +52,11 @@ struct computer
     std::vector<std::string> notes;
 };
 
+/// The engine capabilities a command line offers a plugin: `events_break`,
+/// which a decoder needs to be sent a serial break with its length.  A
+/// command line has no ports, so it never sends one.
+std::vector<std::string> command_line_capabilities();
+
 /// The context for this computer.  The policy file is read only when
 /// `read_policy` is true.
 computer this_computer(bool read_policy);
