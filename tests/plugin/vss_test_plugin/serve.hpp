@@ -66,6 +66,14 @@ struct serve_options
     std::optional<std::uint32_t> flood_after_ready;
     /// After "hello_ack": this text, once, on standard error.
     std::optional<std::string> stderr_each;
+    /// A `bundle.prepare` is answered with one file of this name, which the
+    /// plugin writes to `bundles/<section>/` of its working directory (the
+    /// data directory) first. The file holds `bundle_text`, a line feed and
+    /// the settings it was asked with.
+    std::optional<std::string> bundle_name;
+    std::string bundle_text;
+    /// Before that answer: a `bundle.progress` of 1 of 2.
+    bool bundle_progress = false;
 };
 
 /// Applies the argument when it is one of the modifiers.  False when it is

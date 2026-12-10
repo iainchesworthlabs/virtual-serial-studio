@@ -385,6 +385,9 @@ private:
         std::vector<control_lines> lines;
         std::vector<std::uint64_t> last_ns;
         time_point started{};
+        /// The sequence number of the newest trigger of the store that is
+        /// in `target.log`.
+        std::uint64_t logged = 0;
         /// `decoder.create` was answered `ok`.
         bool created = false;
         /// Taken from the tap, not sent yet; `front_used` bytes of the first
@@ -482,6 +485,13 @@ private:
         fresh.lines = std::move(lines);
         fresh.last_ns.assign(fresh.names.size(), 0);
         fresh.started = clock_type::now();
+        if (fresh.target.store)
+        {
+            // What an earlier run of the plugin left in the store is not
+            // told again.
+            fresh.logged =
+                fresh.target.store->snapshot()->triggers->next_sequence - 1;
+        }
         tap_limits limits;
         limits.max_items = tap_items;
         limits.max_bytes = tap_bytes;
@@ -572,6 +582,19 @@ private:
             triggers.push_back(std::move(lost));
         }
         r.target.store->add_triggers(triggers, steady_ns());
+        log_new(r);
+    }
+
+    /// Puts the triggers the store took since the last call in the log.
+    void log_new(run& r)
+    {
+        if (!r.target.log || !r.target.store)
+            return;
+        const auto fresh = r.target.store->triggers_since(r.logged);
+        for (const auto& item : fresh.items)
+            r.target.log->add(context_.plugin_id, r.instance, item->value,
+                              item->received_ns);
+        r.logged = fresh.last_sequence;
     }
 
     // --- What the plugin sends -----------------------------------------
@@ -678,6 +701,7 @@ private:
             r->target.store->add_triggers(one, steady_ns());
         if (result.accepted == 0)
             ++r->counts.refused;
+        log_new(*r);
     }
 
     // --- What is sent to the plugin ------------------------------------
@@ -819,8 +843,8 @@ private:
         item.t_ns = time_of(r, index, front.when);
         item.length = count;
         items.push_back(std::move(item));
-        const auto from = front.bytes->begin() +
-                          static_cast<std::ptrdiff_t>(r.front_used);
+        const auto from =
+            front.bytes->begin() + static_cast<std::ptrdiff_t>(r.front_used);
         blob.insert(blob.end(), from,
                     from + static_cast<std::ptrdiff_t>(count));
         r.offsets[index][way] += count;
@@ -904,6 +928,41 @@ private:
                 ++r.counts.lost_items;
                 items.push_back(std::move(item));
             }
+            r.backlog.pop_front();
+            r.front_used = 0;
+            return true;
+        }
+        case tap_item_kind::line_break:
+        {
+            // A break that has ended, in order with the data around it.  A
+            // decoder that needs `events_break` gets the `break` item, with
+            // its length; any other gets the old `line_error` of kind break at
+            // the time the break began, as that item has no length.
+            const std::size_t way =
+                front.direction == data_direction::tx ? 1U : 0U;
+            const std::uint64_t started = time_of(r, index, front.start);
+            if (context_.needs(events_break_capability))
+            {
+                decoder_break_item item;
+                item.place = front.place;
+                item.direction = direction_of(front.direction);
+                item.offset = r.offsets[index][way];
+                item.t_ns = started;
+                item.duration_ns = static_cast<std::uint64_t>(
+                    std::max<std::int64_t>(front.duration.count(), 0));
+                item.end_ns = started + item.duration_ns;
+                item.measured = front.measured;
+                items.push_back(std::move(item));
+            }
+            else
+            {
+                decoder_line_error_item item;
+                item.place = front.place;
+                item.t_ns = started;
+                item.kind = decoder_line_error::line_break;
+                items.push_back(std::move(item));
+            }
+            ++r.counts.breaks;
             r.backlog.pop_front();
             r.front_used = 0;
             return true;

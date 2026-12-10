@@ -3196,6 +3196,11 @@ Networks: %5</source>
             <source>Resume %1</source>
             <translation>%1 ווידער אָנהייבן</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks: %1 באַקומען, %2 געשיקט</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7080,6 +7085,56 @@ Networks: %5</source>
             <source>Repeating every %1 ms from %2.</source>
             <translation>איבערחזרן יעדע %1 ms פֿון %2.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>לענג פֿון break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>שיקן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>הערה וועגן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>דער פּאָרט קען נישט ווייזן קיין break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>דער פּאָרט איז נישט אָפֿען.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>שיקט אַ break מיט דער לענג לעבן דעם קנעפּל.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>די לענג אויפֿן דראָט איז גענאו ביז אויף אַ מיליּסעקונדע.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>געשיקט אַ break פֿון %1 µs פֿון %2.</translation>
+        </message>
     </context>
     <context>
         <name>Settings</name>
@@ -10389,6 +10444,16 @@ Networks: %5</source>
         <message>
             <source>Resumed %1.</source>
             <translation>%1 ווידער אָנגעהויבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="517" />
+            <source>Remote computer...</source>
+            <translation>װײַטער קאָמפּיוטער...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="518" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>װײַטער קאָנטראָל היטן קאָפּלען זיץ אַנדערער קאָמפּיוטער פּלאַגין</translation>
         </message>
     </context>
     <context>
@@ -14370,6 +14435,11 @@ Networks: %5</source>
             <source>%1, %2</source>
             <translation>%1, %2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks: %1 באַקומען, %2 געשיקט</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16217,6 +16287,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>איבערחזרן יעדע %1 ms פֿון %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>לענג פֿון break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>שיקן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>הערה וועגן break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>דער פּאָרט קען נישט ווייזן קיין break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>דער פּאָרט איז נישט אָפֿען.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>שיקט אַ break מיט דער לענג לעבן דעם קנעפּל.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>די לענג אויפֿן דראָט איז גענאו ביז אויף אַ מיליּסעקונדע.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>געשיקט אַ break פֿון %1 µs פֿון %2.</translation>
         </message>
     </context>
     <context>
@@ -21961,6 +22081,71 @@ Networks: %5</source>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>די רופן וואס Studio האט געמאכט צו Windows און זיינע ביבליאטעקן און זענען דורכגעפאלן, מיט דעם קאָד וואס Windows האט געגעבן און די רופן ארום יעדן. נישט די בייטס וואס אייערע פארטן טראגן. אויס סײדן איר שאלט אן.</translation>
         </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>אַנולירט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>דער פּלאַגין לויפֿט נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>דער פּלאַגין האָט נישט געענטפֿערט אין צײַט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>דער פּלאַגין טאָר נישט צולייגן דעם אָפּטייל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>די טעקעס פֿון דעם אָפּטייל האָבן נישט אַדורכגעגאַנגען די קאָנטראָלירונג פֿון Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>Studio האָט נישט געקענט לייענען די טעקעס פֿון דעם אָפּטייל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>דער פּלאַגין האָט נישט געקענט צוגרייטן דעם אָפּטייל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>צוגעלייגט דורך %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>אַנולירן %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 פֿון %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>וואַרטן אויפֿן פּלאַגין.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>נישט צוגעלייגט. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>נישט אויסגעקליבן</translation>
+        </message>
     </context>
     <context>
         <name>SupportDialog</name>
@@ -24042,6 +24227,26 @@ Networks: %5</source>
             <source>%1 is already installed for you.</source>
             <translation>%1 איז שוין אינסטאַלירט פֿאַר אײַך.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1245" />
+            <source>Not waiting for a connection</source>
+            <translation>וואַרט נישט אויף אַ פֿאַרבינדונג</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1248" />
+            <source>Waiting for a connection at %1</source>
+            <translation>וואַרט אויף אַ פֿאַרבינדונג בײַ %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1252" />
+            <source>Waiting for a connection at %1 (%2)</source>
+            <translation>וואַרט אויף אַ פֿאַרבינדונג בײַ %1 (%2)</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1256" />
+            <source>Listening</source>
+            <translation>הערט צו</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -24990,6 +25195,422 @@ Program: %4</source>
         <message>
             <source>Allow this program to use debug access?</source>
             <translation>דערלויבן דעם פראגראם צו נוצן דיבאג צוטריט?</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>װײַטער קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="182" />
+            <source>Remove port</source>
+            <translation>אַוועקנעמען פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>אַוועקנעמען %1 אויפֿן אַנדערן קאָמפּיוטער? אַלץ וואָס איז דערמיט פֿאַרבונדן הערט אויף.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>היטן אָדער קאָנטראָלירן Studio אויפֿן אַנדערן קאָמפּיוטער פֿון אײַער זיץ. קאָפּלט פֿריִער די צוויי קאָמפּיוטערס מיטן Remote פּלאַגין. וואָס איר מעגט דאָרטן טאָן ווערט באַשלאָסן אויף יענעם קאָמפּיוטער.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>דער דאָזיקער קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="122" />
+            <source>Plugins...</source>
+            <translation>פּלאַגינס...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>עפֿנט די פּלאַגינס־זײַט בײַם Remote פּלאַגין, וווּ מען קאָפּלט די קאָמפּיוטערס און שטעלט וואָס דער אַנדערער מעג טאָן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>אַנדערער קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="139" />
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Connect</source>
+            <translation>פֿאַרבינדן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="147" />
+            <source>Result of the last request</source>
+            <translation>רעזולטאַט פֿון דער לעצטער בקשה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Port</source>
+            <translation>פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Kind</source>
+            <translation>סאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>State</source>
+            <translation>צושטאַנד</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Received</source>
+            <translation>באקומען</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Sent</source>
+            <translation>געשיקט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="157" />
+            <source>Ports on the other computer</source>
+            <translation>פּאָרטן אויפֿן אַנדערן קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="165" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>בײַט צו שיקן, העקסאַדעצימאַל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="169" />
+            <source>Send</source>
+            <translation>שיקן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="171" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>שיקט די בײַט צום אויסגעקליבענעם פּאָרט אויפֿן אַנדערן קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="175" />
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <source>Name of a new port</source>
+            <translation>נאָמען פֿון אַ נײַעם פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="179" />
+            <source>Make port</source>
+            <translation>באַשאַפֿן פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="185" />
+            <source>Link ports</source>
+            <translation>פֿאַרבינדן פּאָרטן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="187" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>פֿאַרבינדט די צוויי אויסגעקליבענע פּאָרטן אויפֿן אַנדערן קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="192" />
+            <source>Record on the other computer</source>
+            <translation>אויפֿנעמען אויפֿן אַנדערן קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="196" />
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="339" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <source>Not available in this build</source>
+            <translation>נישט פֿאַראַנען אין דער דאָזיקער ווערסיע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="199" />
+            <location filename="../src/support/remote_dialog.cpp" line="201" />
+            <source>Show the bytes of the traffic</source>
+            <translation>ווײַזן די בײַט פֿון דער פֿאַרקער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Time</source>
+            <translation>צײַט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Event</source>
+            <translation>געשעעניש</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>What</source>
+            <translation>וואָס</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="211" />
+            <source>What the other computer reports</source>
+            <translation>וואָס דער אַנדערער קאָמפּיוטער באַריכטעט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="219" />
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <source>Close</source>
+            <translation>פֿאַרמאַכן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="284" />
+            <location filename="../src/support/remote_dialog.cpp" line="385" />
+            <source>Not available in this build.</source>
+            <translation>נישט פֿאַראַנען אין דער דאָזיקער ווערסיע.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="286" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>דער Remote פּלאַגין איז נישט אינסטאַלירט. ער געהערט צו דער Pro אויסגאַבע.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>Remote plugin: %1.</source>
+            <translation>Remote פּלאַגין: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="295" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>דער דאָזיקער קאָמפּיוטער וואַרט אויפֿן אַנדערן בײַ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>דער דאָזיקער קאָמפּיוטער וואַרט נישט אויפֿן אַנדערן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>The plugin says: %1</source>
+            <translation>דער פּלאַגין זאָגט: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="306" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>עס לויפֿט נישט, דעריבער קען דאָס פֿענצטער נישט דערגרייכן דעם אַנדערן קאָמפּיוטער. שאַלט עס אָן אין פּלאַגינס.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="316" />
+            <location filename="../src/support/remote_dialog.cpp" line="320" />
+            <location filename="../src/support/remote_dialog.cpp" line="429" />
+            <location filename="../src/support/remote_dialog.cpp" line="450" />
+            <location filename="../src/support/remote_dialog.cpp" line="479" />
+            <source>Not connected.</source>
+            <translation>נישט פֿאַרבונדן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Disconnect</source>
+            <translation>אָפּשנײַדן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="340" />
+            <source>Connect to the other computer first</source>
+            <translation>פֿאַרבינדט זיך פֿריִער מיטן אַנדערן קאָמפּיוטער</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="346" />
+            <source>The Remote plugin is not running</source>
+            <translation>דער Remote פּלאַגין לויפֿט נישט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="410" />
+            <source>Connecting...</source>
+            <translation>פֿאַרבינדט זיך...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="430" />
+            <source>Disconnected.</source>
+            <translation>אָפּגעשניטן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="480" />
+            <location filename="../src/support/remote_dialog.cpp" line="498" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>דער אַנדערער קאָמפּיוטער האָט געשיקט עפּעס וואָס Studio פֿאַרשטייט נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="505" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>פֿאַרבונדן. וואָס דער אַנדערער קאָמפּיוטער באַריכטעט שטייט אונטן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>%1 בײַט געשיקט צו %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Made the port %1.</source>
+            <translation>פּאָרט %1 איז באַשאַפֿן געוואָרן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="515" />
+            <source>Removed %1.</source>
+            <translation>%1 איז אַוועקגענומען געוואָרן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="519" />
+            <source>Linked %1.</source>
+            <translation>פֿאַרבונדן: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="523" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>מען ווײַזט די בײַט פֿון דער פֿאַרקער.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="604" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>%1 באַריכטן זענען אויסגעלאָזט געוואָרן כדי צו האַלטן דעם טעמפּאָ.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="653" />
+            <source>%1 and %2</source>
+            <translation>%1 און %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteModel</name>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="182" />
+            <source>Sent %1 bytes</source>
+            <translation>געשיקט %1 בײַט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="183" />
+            <source>Received %1 bytes</source>
+            <translation>באקומען %1 בײַט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="187" />
+            <source>%1 bytes</source>
+            <translation>%1 בײַט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="212" />
+            <source>The other computer does not allow this. Change what it allows in the Remote plugin on that computer.</source>
+            <translation>דער אַנדערער קאָמפּיוטער דערלויבט דאָס נישט. ענדערט וואָס ער דערלויבט אין Remote פּלאַגין אויף יענעם קאָמפּיוטער.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="215" />
+            <source>The other computer does not know this computer. Pair them again.</source>
+            <translation>דער אַנדערער קאָמפּיוטער קען נישט דעם דאָזיקן קאָמפּיוטער. קאָפּלט זיי נאָך אַ מאָל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="218" />
+            <source>Studio on the other computer is not running.</source>
+            <translation>Studio אויפֿן אַנדערן קאָמפּיוטער לויפֿט נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="220" />
+            <source>The Remote plugin is not running on this computer.</source>
+            <translation>דער Remote פּלאַגין לויפֿט נישט אויף דעם דאָזיקן קאָמפּיוטער.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="222" />
+            <source>The other computer did not answer in time.</source>
+            <translation>דער אַנדערער קאָמפּיוטער האָט נישט געענטפֿערט אין צײַט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="224" />
+            <source>This computer is not paired to connect. Pair it with the other computer in the Remote plugin.</source>
+            <translation>דער דאָזיקער קאָמפּיוטער איז נישט געקאָפּלט צו פֿאַרבינדן. קאָפּלט אים מיטן אַנדערן קאָמפּיוטער אין Remote פּלאַגין.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="227" />
+            <source>The other computer, or the plugin, does not do this.</source>
+            <translation>דער אַנדערער קאָמפּיוטער, אָדער דער פּלאַגין, טוט דאָס נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="229" />
+            <source>Too many requests are waiting. Try again in a moment.</source>
+            <translation>צו פֿיל בקשות וואַרטן. פּרובירט נאָך אַ מאָל אין אַ מינוט.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="231" />
+            <source>The other computer has no such port or link any more.</source>
+            <translation>דער אַנדערער קאָמפּיוטער האָט מער נישט אַזאַ פּאָרט אָדער פֿאַרבינדונג.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="234" />
+            <source>The other computer did not accept the request.</source>
+            <translation>דער אַנדערער קאָמפּיוטער האָט נישט אָנגענומען די בקשה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="236" />
+            <source>The other computer already has something with that name.</source>
+            <translation>דער אַנדערער קאָמפּיוטער האָט שוין עפּעס מיט דעם נאָמען.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="239" />
+            <source>The other computer is at a limit and refused the request.</source>
+            <translation>דער אַנדערער קאָמפּיוטער איז בײַ אַ גרענעץ און האָט אָפּגעוואָרפֿן די בקשה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="240" />
+            <source>The request failed.</source>
+            <translation>די בקשה איז דורכגעפֿאַלן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="247" />
+            <source>Studio %1</source>
+            <translation>Studio %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="248" />
+            <source>Studio is not running</source>
+            <translation>Studio לויפֿט נישט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="250" />
+            <source>Pro edition</source>
+            <translation>Pro אויסגאַבע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="252" />
+            <source>Enterprise edition</source>
+            <translation>Enterprise אויסגאַבע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="254" />
+            <source>Community edition</source>
+            <translation>Community אויסגאַבע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="258" />
+            <source>licence in force</source>
+            <translation>גילטיקע דערלויבעניש</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="260" />
+            <source>up %1 h %2 min</source>
+            <translation>לויפֿט %1 שעה %2 מינוט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="261" />
+            <source>up %1 min</source>
+            <translation>לויפֿט %1 מינוט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="262" />
+            <source>sessions: %1</source>
+            <translation>סעסיעס: %1</translation>
         </message>
     </context>
 </TS>

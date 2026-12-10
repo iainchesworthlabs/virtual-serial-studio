@@ -498,13 +498,15 @@ bool has_scope(const control::hello_reply& welcome, std::string_view name)
 
 /// Every record of the audit log, oldest first.  Each line must be one JSON
 /// object: a line that is not would mean something a client sent became a
-/// line of its own.
+/// line of its own.  A last line without its newline is not read: some tests
+/// poll the log, and the gateway may still be writing that line.
 std::vector<json::object> audit_records(const std::filesystem::path& directory)
 {
     std::vector<json::object> out;
     std::ifstream file(directory / "audit.jsonl", std::ios::binary);
     std::string line;
-    while (std::getline(file, line))
+    // getline sets eof when the file ends before it finds a newline.
+    while (std::getline(file, line) && !file.eof())
     {
         boost::system::error_code failed;
         json::value parsed = json::parse(line, failed);

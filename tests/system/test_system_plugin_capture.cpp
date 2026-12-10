@@ -741,3 +741,45 @@ TEST_CASE("plugin capture: a change of a control line is a line event")
     REQUIRE(change.lines.dtr());
     REQUIRE_EQ(change.changed.bits, vss::line_mask(control_line::dtr));
 }
+
+TEST_CASE("plugin capture: a break is a break line at the time it began")
+{
+    rig fixture;
+    REQUIRE_EQ(code_of(fixture.start(start_of(port_name, "dmx"))),
+               std::string("ok"));
+    fixture.send("AB");
+    REQUIRE(fixture.recorded(size_of("AB")));
+
+    event_recorder seen;
+    event_filter filter;
+    filter.kind = event_kind::line_break;
+    const subscription_guard guard(*fixture.hub, filter,
+                                   [seen](const endpoint_event& event)
+                                   { seen.record(event); });
+    // A break that began now and lasted 88 microseconds, in order with the
+    // bytes before and after it.
+    vss::testkit::make_break(*fixture.serial.endpoint,
+                             std::chrono::microseconds(88),
+                             vss::clock_type::now(), true);
+    REQUIRE(wait_until([&] { return seen.count(event_kind::line_break) >= 1; },
+                       20000ms));
+    fixture.send("CD");
+    REQUIRE(fixture.recorded(size_of("ABCD")));
+    fixture.pump();
+
+    REQUIRE_EQ(code_of(fixture.stop()), std::string("ok"));
+    const fs::path folder = fixture.data / "recordings" / "dmx";
+    const std::vector<recording_event> events = events_of(folder);
+    REQUIRE_EQ(events.size(), std::size_t{3});
+    REQUIRE(events[0].kind == recording_event_kind::data);
+    REQUIRE(events[1].kind == recording_event_kind::line_break);
+    REQUIRE(events[1].direction == data_direction::rx);
+    REQUIRE_EQ(events[1].duration_ns, std::uint64_t{88'000});
+    REQUIRE(events[1].measured);
+    REQUIRE(events[2].kind == recording_event_kind::data);
+    REQUIRE(events[0].t_ns <= events[1].t_ns);
+    REQUIRE(events[1].t_ns <= events[2].t_ns);
+    // A recording with a break is format 2.
+    REQUIRE(slurp(folder / std::string(recording_index_name))
+                .rfind("{\"recording_format\":2,", 0) == 0);
+}

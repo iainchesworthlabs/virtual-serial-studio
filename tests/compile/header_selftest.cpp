@@ -52,6 +52,7 @@
 #include <vss/plugin/api_adapter.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_decoder.hpp>
+#include <vss/plugin/api_engine.hpp>
 #include <vss/plugin/api_fixture.hpp>
 #include <vss/plugin/api_generator.hpp>
 #include <vss/plugin/api_instance.hpp>

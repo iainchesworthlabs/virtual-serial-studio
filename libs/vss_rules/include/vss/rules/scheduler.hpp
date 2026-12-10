@@ -178,6 +178,13 @@ public:
     result<void> signal(std::size_t index, bytes_view carried,
                         time_point cause, time_point when);
 
+    /// Puts new bytes in a slot of the set: a reply that is built after the
+    /// call has them, one built before has the old bytes, never a mixture.
+    /// `errc::not_found` for a slot the set does not have or a set that was
+    /// closed or replaced, and `errc::invalid_argument` for more than
+    /// `max_slot_bytes`.  Safe from any thread.
+    result<void> set_slot(std::size_t index, bytes_view value);
+
     /// Starts the set in the place of `old`, whose set it replaces, at
     /// `when`.  Call it instead of #start, once, on a scheduler that was
     /// not started.

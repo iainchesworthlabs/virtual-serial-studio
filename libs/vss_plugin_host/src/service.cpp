@@ -287,6 +287,8 @@ private:
         std::vector<permission> granted;
         /// What the plugin last reported of the licence in this run.
         std::optional<plugin_licence_report> licence_report;
+        /// What the plugin last said it listens on in this run.
+        std::optional<adapter_report> adapter;
     };
 
     /// On the worker thread: everything that reads a disk.
@@ -490,6 +492,9 @@ private:
                     context.plugin_name = scanned.shown.name;
                     context.plugin_version = scanned.shown.version;
                     context.granted = scanned.shown.granted;
+                    if (scanned.shown.declared.has_value())
+                        context.needs_capabilities =
+                            scanned.shown.declared->needs.capabilities;
                     context.official =
                         scanned.shown.level == trust_level::official;
                     context.licence_reported = [weak = weak_from_this(),
@@ -503,6 +508,19 @@ private:
                             reporting->second.licence_report == said)
                             return;
                         reporting->second.licence_report = std::move(said);
+                        self->publish_soon();
+                    };
+                    context.adapter_reported =
+                        [weak = weak_from_this(), id](adapter_report said)
+                    {
+                        const auto self = weak.lock();
+                        if (!self)
+                            return;
+                        const auto reporting = self->running_.find(id);
+                        if (reporting == self->running_.end() ||
+                            reporting->second.adapter == said)
+                            return;
+                        reporting->second.adapter = std::move(said);
                         self->publish_soon();
                     };
                     context.data_directory = data_directory;
@@ -631,6 +649,8 @@ private:
                 (!ready || now->starts != entry.ready_start))
             {
                 entry.ready_start = 0;
+                // A plugin that has gone listens on nothing.
+                entry.adapter.reset();
                 entry.instances->plugin_gone();
                 for (const auto& handler : *entry.handlers)
                     handler->plugin_gone();
@@ -723,6 +743,7 @@ private:
                 plugin.run = found->second.runner->snapshot();
                 plugin.instances = found->second.instances->views();
                 plugin.licence_report = found->second.licence_report;
+                plugin.adapter = found->second.adapter;
             }
         }
         next->notes = notes_;
@@ -769,6 +790,17 @@ plugin_service::create(const boost::asio::any_io_executor& executor,
                        const boost::asio::any_io_executor& slow,
                        service_options options)
 {
+    // One base for the run: the same for every plugin and every start.
+    if (!options.plan.clock_epoch_ns.has_value())
+    {
+        // Only the low 53 bits, so that any JSON reader has it exactly.
+        options.plan.clock_epoch_ns =
+            static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count()) &
+            std::uint64_t{(std::uint64_t{1} << 53) - 1};
+    }
     return std::shared_ptr<plugin_service>(new plugin_service(
         std::make_shared<impl>(executor, slow, std::move(options))));
 }

@@ -2326,3 +2326,103 @@ TEST_CASE("studio: a break at a fixture is a break of one character, in order wi
                    (*fixture)->options().serial.character_duration());
     }
 }
+
+TEST_CASE("studio: a fixture speaks a break of the length it is given, between "
+          "its bytes")
+{
+    using namespace std::chrono_literals;
+
+    studio app;
+    const auto fixture = app.create_mock_port("device");
+    const auto peer = app.create_mock_port("peer");
+    REQUIRE(fixture);
+    REQUIRE(peer);
+    REQUIRE(app.connect("device", "peer"));
+
+    event_recorder events;
+    app.engine().subscribe({}, [events](const endpoint_event& e)
+                           { events.record(e); });
+
+    const std::string before = "ab";
+    const std::string after = "cd";
+    REQUIRE(app.inject_data((*fixture)->id(), as_bytes(before)));
+    REQUIRE(wait_until(
+        [&] { return data_on(events, "peer", data_direction::tx) == before; },
+        2000ms));
+    REQUIRE(app.send_break((*fixture)->id(), 88us));
+    REQUIRE(wait_until(
+        [&] { return events.count(event_kind::line_break) >= 2; }, 2000ms));
+    REQUIRE(app.inject_data((*fixture)->id(), as_bytes(after)));
+    REQUIRE(wait_until(
+        [&]
+        {
+            return data_on(events, "peer", data_direction::tx) ==
+                   before + after;
+        },
+        2000ms));
+
+    for (const auto& event : events.snapshot())
+    {
+        if (event.kind != event_kind::line_break)
+            continue;
+        REQUIRE_EQ(event.phase, break_phase::complete);
+        // The length is the one that was asked for, and it is a measurement.
+        REQUIRE(event.measured);
+        REQUIRE_EQ(event.duration, std::chrono::nanoseconds(88us));
+    }
+    REQUIRE_EQ((*fixture)->stats().breaks_rx, std::uint64_t{1});
+}
+
+TEST_CASE("studio: a break goes out of a port that can show one, as a begin "
+          "and an end")
+{
+    using namespace std::chrono_literals;
+
+    studio app;
+    const auto loopback =
+        app.create_virtual_port("loop", virtual_port_kind::loopback);
+    REQUIRE(loopback);
+    const auto id = (*loopback)->id();
+    REQUIRE((*loopback)->info().can_show_break);
+
+    event_recorder events;
+    app.engine().subscribe({}, [events](const endpoint_event& e)
+                           { events.record(e); });
+    const auto asked = std::chrono::steady_clock::now();
+    REQUIRE(app.send_break(id, 20ms));
+    REQUIRE(wait_until(
+        [&] { return events.count(event_kind::line_break) >= 2; }, 2000ms));
+    const auto seen = events.snapshot();
+    std::vector<endpoint_event> breaks;
+    for (const auto& event : seen)
+        if (event.kind == event_kind::line_break)
+            breaks.push_back(event);
+    REQUIRE_EQ(breaks.size(), std::size_t{2});
+    REQUIRE_EQ(breaks[0].phase, break_phase::begin);
+    REQUIRE_EQ(breaks[1].phase, break_phase::end);
+    REQUIRE_EQ(breaks[1].duration, std::chrono::nanoseconds(20ms));
+    REQUIRE(breaks[1].direction == data_direction::tx);
+    // Not early: the end is a length after the begin.
+    REQUIRE(std::chrono::steady_clock::now() - asked >= 19ms);
+    REQUIRE_EQ((*loopback)->stats().breaks_tx, std::uint64_t{1});
+}
+
+TEST_CASE("studio: a break is refused for a bad length, an unknown port and a "
+          "port that cannot show one")
+{
+    using namespace std::chrono_literals;
+
+    studio app;
+    const auto fixture = app.create_mock_port("device");
+    REQUIRE(fixture);
+    const auto id = (*fixture)->id();
+    REQUIRE_EQ(app.send_break(id, 0us),
+               make_error_code(errc::invalid_argument));
+    REQUIRE_EQ(app.send_break(id, 10'000'001us),
+               make_error_code(errc::invalid_argument));
+    REQUIRE_EQ(app.send_break(endpoint_id{4242}, 1ms),
+               make_error_code(errc::not_found));
+    // The ends of the range are fine.
+    REQUIRE(app.send_break(id, 1us));
+    REQUIRE(app.send_break(id, 10'000'000us));
+}

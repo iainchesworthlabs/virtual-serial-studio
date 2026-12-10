@@ -158,6 +158,14 @@ void scheduler::port_changed(port_event what, time_point when)
     wake_if_sooner();
 }
 
+result<void> scheduler::set_slot(std::size_t index, bytes_view value)
+{
+    std::lock_guard lock(mutex_);
+    if (closed_ || retired_)
+        return make_error_code(errc::not_found);
+    return machine_.set_slot(index, value);
+}
+
 result<void> scheduler::signal(std::size_t index, bytes_view carried,
                                time_point cause, time_point when)
 {

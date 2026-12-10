@@ -22,14 +22,19 @@
 #include <vss/core/hub.hpp>
 #include <vss/license/license.hpp>
 #include <vss/plugin/discover.hpp>
+#include <vss/plugin/host/adapter_point.hpp>
+#include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/capture_point.hpp>
 #include <vss/plugin/host/control_point.hpp>
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/host/decoder_point.hpp>
+#include <vss/plugin/host/engine_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/licence_point.hpp>
+#include <vss/plugin/host/remote_point.hpp>
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
+#include <vss/plugin/host/trigger_log.hpp>
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -45,6 +50,11 @@
 #include <set>
 #include <thread>
 #include <vector>
+
+namespace vss
+{
+class studio;
+}
 
 namespace vss::gui
 {
@@ -72,6 +82,10 @@ struct service_plugin_options
     /// Studio's hub, for the plugins that record. Null: no plugin can record.
     /// It must outlive the backend.
     vss::hub* hub = nullptr;
+    /// Studio, for the engine operations a plugin may ask for (faults, lines,
+    /// writes, rule sets, slots). Null: a plugin is told this build cannot do
+    /// them. It must outlive the backend.
+    vss::studio* studio = nullptr;
     /// Where the instances the user asked of each plugin are kept, so that
     /// they come back at the next start. Empty: they are not kept.
     std::filesystem::path instances_file;
@@ -97,6 +111,9 @@ using plugin_place_table =
 /// once published.
 using plugin_endpoint_table =
     std::map<std::string, std::shared_ptr<vss::endpoint>, std::less<>>;
+
+/// The bundle handler of each running plugin; defined with the backend.
+struct plugin_bundle_points;
 
 /// The licence file in use in what the backend knows of the licence, or
 /// nothing for the Community edition.
@@ -152,6 +169,13 @@ public:
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
+    bool remote_supported() const override { return true; }
+    bool remote_ready() const override;
+    quint64 remote_call(const QString& call, const QByteArray& args,
+                        const QByteArray& data, int timeout_ms) override;
+    quint64
+    prepare_bundle_section(const plugin_bundle_request& request) override;
+    void cancel_bundle_section(quint64 request) override;
 
     /// Publishes the places a plugin may record. Call it from the GUI thread
     /// whenever the ports or links change; the service reads the table it
@@ -193,9 +217,19 @@ private:
     void ask_control(const vss::plugin::host::control_approval_request& request,
                      std::function<void(bool)> done);
     void answer_all_prompts_no();
+    /// A request for a section ended on the service's strand: the files, when
+    /// there are any, are read and checked on the slow thread, and the page
+    /// is told.
+    void finish_bundle(quint64 request, vss::plugin::host::bundle_outcome done);
     void load_instances();
     std::optional<vss::plugin::host::capture_place>
     find_place(std::string_view name) const;
+    /// What this program can do for a plugin that decided something (a
+    /// fault, a line, a write, a rule set, a slot). Without a studio it has
+    /// no function set.
+    vss::plugin::host::engine_owner make_engine_owner(
+        const std::shared_ptr<const vss::plugin::host::plugin_instances>&
+            instances) const;
     std::shared_ptr<vss::plugin::host::decode_store>
     store_for(const std::string& plugin_id, std::uint64_t instance, bool make);
     void forget_stores(const std::string& plugin_id,
@@ -232,12 +266,27 @@ private:
     std::vector<pending_removal> removals_;
     /// Plugins switched off to be replaced once they have stopped.
     std::vector<pending_add> replacements_;
+    /// Every trigger of every decoder of this run, for `triggers.query`.
+    std::shared_ptr<vss::plugin::host::trigger_log> triggers_ =
+        std::make_shared<vss::plugin::host::trigger_log>();
     std::shared_ptr<const plugin_place_table> places_;
     std::shared_ptr<const plugin_endpoint_table> writable_;
     /// The answers owed for the dialogs asked for and not yet answered.
     std::map<quint64, std::function<void(bool)>> secret_done_;
     std::map<quint64, std::function<void(bool)>> control_done_;
     std::atomic<quint64> next_prompt_{1};
+    std::atomic<quint64> next_remote_call_{1};
+    /// The way to the Remote plugin, while one that may have it runs. Null
+    /// otherwise. Set and read under `mutex_`.
+    std::shared_ptr<vss::plugin::host::remote_relay> remote_relay_;
+    /// The bundle handler of each running plugin, by plugin id. Read and
+    /// written on the service's strand only; the handlers take themselves out
+    /// when they go.
+    std::shared_ptr<plugin_bundle_points> bundle_points_;
+    std::atomic<quint64> next_bundle_{1};
+    /// The requests for a section that wait for the plugin, on the service's
+    /// strand only: the plugin and the section of each.
+    std::map<quint64, std::pair<std::string, std::string>> bundle_waiting_;
     /// What the user asked of each plugin, by plugin id. Read and changed on
     /// the slow thread only, after the constructor.
     struct kept_instances

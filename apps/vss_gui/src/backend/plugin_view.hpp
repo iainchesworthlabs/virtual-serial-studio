@@ -14,6 +14,7 @@
 
 #include <vss/license/license.hpp>
 
+#include <QByteArray>
 #include <QDate>
 #include <QDateTime>
 #include <QMetaType>
@@ -242,6 +243,64 @@ struct plugin_use
     QString target_id;
 };
 
+/// What a setting of a support bundle section is, as the form draws it.
+enum class plugin_setting_type
+{
+    boolean,
+    integer,
+    number,
+    choice,
+    text,
+    bytes,
+    /// A port or a link of the setup, by name.
+    place
+};
+
+struct plugin_setting_choice
+{
+    QString value;
+    /// The plugin's own label. Untrusted.
+    QString label;
+};
+
+/// One setting that a plugin declares for a bundle section
+/// (`contributes.bundle_sections[].parameters`). Every text is the plugin's.
+/// A setting of a kind the form cannot draw is left out.
+struct plugin_setting_view
+{
+    QString id;
+    QString label;
+    QString help;
+    QString unit;
+    /// The default of a text, a choice or a bytes setting.
+    QString default_text;
+    std::vector<plugin_setting_choice> choices;
+    double default_number = 0;
+    double minimum = 0;
+    double maximum = 0;
+    double step = 1;
+    /// The most characters of a text, or bytes of a bytes setting; 0 for no
+    /// limit stated.
+    int max_length = 0;
+    plugin_setting_type type = plugin_setting_type::text;
+    bool default_bool = false;
+    bool has_minimum = false;
+    bool has_maximum = false;
+};
+
+/// A section a plugin can add to a support bundle.
+struct plugin_bundle_section_view
+{
+    /// The section's id, which is also its folder in the zip.
+    QString id;
+    /// The plugin's title for it. Untrusted.
+    QString title;
+    /// Off by default and drawn amber. A manifest that says nothing is
+    /// sensitive.
+    bool sensitive = true;
+    std::vector<plugin_setting_view> settings;
+};
+
 struct plugin_view
 {
     // The text, dates and lists come first and the numbers, enumerators and
@@ -294,6 +353,8 @@ struct plugin_view
     QString runtime_name;
 
     std::vector<plugin_addition> adds;
+    /// The sections it can add to a support bundle.
+    std::vector<plugin_bundle_section_view> bundle_sections;
     std::vector<plugin_permission_view> permissions;
     std::vector<plugin_use> used_in;
     /// What Studio runs of this plugin.
@@ -311,6 +372,12 @@ struct plugin_view
     /// (`licence.report`). Only a reason other than `ok` is shown.
     bool has_licence_report = false;
     vss::license::reason licence_report_reason = vss::license::reason::ok;
+    /// An adapter plugin said what it listens on (`adapter.state`). The
+    /// address and the protocol are the plugin's words, untrusted.
+    bool has_adapter_state = false;
+    bool adapter_listening = false;
+    QString adapter_address;
+    QString adapter_protocol;
     plugin_trust used_copy_trust = plugin_trust::unsigned_plugin;
     /// Where the copy that runs instead of this one is installed.
     plugin_installed_for used_copy_installed_for =
@@ -334,6 +401,8 @@ struct plugin_view
     bool override_active = false;
     /// This version is not the one the user approved.
     bool differs_from_approved = false;
+    /// It was granted `bundle.section`: its sections may be asked for.
+    bool bundle_granted = false;
 };
 
 /// The note at the top of the dialog, one at a time, in this priority.
@@ -540,10 +609,88 @@ struct plugin_control_request
     int life_seconds = 0;
 };
 
+/// What came back for one request to the other computer (`remote_call`).
+/// Every text is the other computer's or the plugin's, and untrusted.
+struct plugin_remote_answer
+{
+    /// Names the request, as `remote_call` returned it.
+    quint64 request = 0;
+    /// The other computer answered; `result` is its reply.
+    bool answered = false;
+    /// When it did not: the code of the control API (`forbidden`,
+    /// `unauthenticated`, `unavailable`), or of the plugin API
+    /// (`plugin_unavailable`, `busy`, `timeout`, `refused`).
+    QString error_value;
+    /// The plugin's one line.
+    QString message;
+    /// The reply, as one JSON object.
+    QByteArray result;
+    QByteArray data;
+};
+
+/// One frame that the other computer sent on its own, as one JSON object.
+struct plugin_remote_event
+{
+    QByteArray event;
+    QByteArray data;
+};
+
+/// A request to a running plugin for one section of a support bundle.
+struct plugin_bundle_request
+{
+    QString plugin_id;
+    /// A section of the plugin's manifest.
+    QString section;
+    /// What the user chose, as one JSON object.
+    QString settings = QStringLiteral("{}");
+};
+
+/// Why a section was not prepared. The page writes the sentence; nothing here
+/// is the plugin's own wording.
+enum class plugin_bundle_problem
+{
+    none,
+    /// The user cancelled it.
+    cancelled,
+    /// The plugin is not running, or stopped before it answered.
+    plugin_stopped,
+    /// The plugin did not answer in time.
+    no_answer,
+    /// The plugin may not add this section, or it is not one it declared.
+    not_allowed,
+    /// The files did not pass Studio's check.
+    files_not_accepted,
+    /// The files could not be read as they were checked.
+    files_unreadable,
+    /// The plugin did not prepare the section.
+    not_prepared
+};
+
+/// One file of a prepared section: its name below the section's folder, and
+/// its bytes, which were read once and checked against the hash that the
+/// host measured.
+struct plugin_bundle_file
+{
+    QString name;
+    QByteArray data;
+};
+
+/// How a request for a section ended.
+struct plugin_bundle_result
+{
+    /// The number `prepare_bundle_section` returned.
+    quint64 request = 0;
+    plugin_bundle_problem problem = plugin_bundle_problem::none;
+    std::vector<plugin_bundle_file> files;
+};
+
 } // namespace vss::gui
 
+Q_DECLARE_METATYPE(vss::gui::plugin_remote_answer)
+Q_DECLARE_METATYPE(vss::gui::plugin_remote_event)
 Q_DECLARE_METATYPE(vss::gui::plugin_secret_request)
 Q_DECLARE_METATYPE(vss::gui::plugin_control_request)
 Q_DECLARE_METATYPE(vss::gui::plugin_request_result)
 Q_DECLARE_METATYPE(vss::gui::plugin_key_file_view)
 Q_DECLARE_METATYPE(vss::gui::plugin_inspection_view)
+Q_DECLARE_METATYPE(vss::gui::plugin_bundle_result)

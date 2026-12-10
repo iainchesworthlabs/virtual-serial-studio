@@ -34,6 +34,9 @@
 namespace vss::plugin
 {
 
+/// The engine capability that a decoder needs to get `break` items (API 1.2).
+inline constexpr std::string_view events_break_capability = "events_break";
+
 /// The most places one decoder reads.
 inline constexpr std::size_t max_decoder_places = 64;
 /// The fastest line rate of a place, in bits per second.
@@ -222,6 +225,37 @@ struct decoder_time_item
                            const decoder_time_item&) = default;
 };
 
+/// A serial break at a place, in order with the `data` items around it.  One
+/// item is one break: Studio sends it when the break has ended, so a decoder
+/// does not pair a begin with an end.  Only a decoder whose manifest needs the
+/// capability `events_break` gets it (API 1.2); the others get a `line_error`
+/// of kind `break` at the start time.
+struct decoder_break_item
+{
+    std::string place;
+    /// `rx` for a break that the place received (a device, a client), `tx` for
+    /// one that was sent out through it.
+    decoder_direction direction = decoder_direction::rx;
+    /// The count of bytes at this place and direction before the break, so the
+    /// decoder puts it in the byte stream.
+    std::uint64_t offset = 0;
+    /// When the break began.
+    std::uint64_t t_ns = 0;
+    /// When it ended, not before `t_ns`.  Not given for a break that has not
+    /// ended; Studio sends a break when it has ended, so it always has it.
+    std::optional<std::uint64_t> end_ns;
+    /// How long it lasted.  When `measured` is false this is one character
+    /// time of the place's format, and the break is at least that long.
+    std::uint64_t duration_ns = 0;
+    /// False when `duration_ns` is not a measurement.  A decoder must not
+    /// check a length (88 microseconds for DMX512, 13 bit times for LIN)
+    /// against a length that was not measured.
+    bool measured = false;
+
+    friend bool operator==(const decoder_break_item&,
+                           const decoder_break_item&) = default;
+};
+
 /// The decoder was too slow, and this much was not sent.
 struct decoder_lost_item
 {
@@ -241,7 +275,7 @@ struct decoder_lost_item
 using decoder_item =
     std::variant<decoder_data_item, decoder_line_item, decoder_line_error_item,
                  decoder_bus_fault_item, decoder_rule_item, decoder_time_item,
-                 decoder_lost_item>;
+                 decoder_lost_item, decoder_break_item>;
 
 /// Creates a decoder on its places.  The plugin answers "ok".
 struct decoder_create_message
@@ -482,6 +516,176 @@ struct decoder_stop_message
     friend bool operator==(const decoder_stop_message&,
                            const decoder_stop_message&) = default;
 };
+
+// -- asking the host for the triggers it has kept (sections 20.4 and 20.8 (b))
+
+/// The most triggers one `triggers.result` carries.  A trigger at all of its
+/// limits is about a kilobyte, and a header is at most 64 KiB.
+inline constexpr std::size_t max_trigger_rows = 32;
+/// The most places `trigger_stats.result` counts one by one.
+inline constexpr std::size_t max_trigger_stat_places = 64;
+/// The most places one `triggers.query` names.
+inline constexpr std::size_t max_trigger_query_places = 128;
+/// The number of kinds of trigger.
+inline constexpr std::size_t trigger_kind_count = 11;
+
+/// One trigger as the host kept it: what `trigger.publish` said, and the
+/// host's own stamp.
+struct trigger_row
+{
+    /// The host's number for it, from 1, in the order the host took the
+    /// triggers of every decoder, and never used twice.
+    std::uint64_t id = 0;
+    /// The id of the plugin whose decoder published it: plain text of 1 to
+    /// `max_api_name` bytes.
+    std::string from;
+    /// The host's time when it took the trigger, in nanoseconds on the
+    /// host's clock.
+    std::uint64_t received_ns = 0;
+    /// What the plugin published.  `instance` is the plugin's own number
+    /// for the decoder.  Without `traffic.tap` the host leaves out
+    /// `expected`, `actual` and `text`, since they can show bytes.
+    trigger_publish_message trigger;
+
+    friend bool operator==(const trigger_row&, const trigger_row&) = default;
+};
+
+/// Asks for the triggers that the host has kept, as an agent client does with
+/// `triggers.query`.  Permission `ports.read`.  The host answers
+/// `triggers.result`.
+struct triggers_query_message
+{
+    static constexpr std::string_view op() noexcept { return "triggers.query"; }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept { return api_role::request; }
+
+    /// The triggers with an `id` after this one.  0 is all that are kept.
+    std::uint64_t since = 0;
+    /// Only these kinds.  A list with none means every kind.  None twice.
+    std::vector<trigger_kind> kinds;
+    /// Only these places (0 to `max_trigger_query_places`).  None means every place.
+    std::vector<std::string> places;
+    /// 1 to `max_trigger_rows`.
+    std::uint64_t limit = 16;
+
+    friend bool operator==(const triggers_query_message&,
+                           const triggers_query_message&) = default;
+};
+
+/// The answer to `triggers.query`.
+struct triggers_result_message
+{
+    static constexpr std::string_view op() noexcept
+    {
+        return "triggers.result";
+    }
+    static constexpr api_side from() noexcept { return api_side::host; }
+    static constexpr api_role role() noexcept { return api_role::answer; }
+
+    /// 0 to `max_trigger_rows` triggers, oldest first, all after `since`.
+    std::vector<trigger_row> triggers;
+    /// The `id` of the newest trigger ever taken, whether or not it matched.
+    /// 0 when there is none.  A reader asks again with `since` set to the
+    /// last `id` it saw, or to this when `more` is false.
+    std::uint64_t last = 0;
+    /// True when triggers after `since` were dropped to keep the host's
+    /// memory in bounds, so what is listed does not follow what the reader
+    /// had.
+    bool gap = false;
+    /// True when more triggers match than the list holds.
+    bool more = false;
+
+    friend bool operator==(const triggers_result_message&,
+                           const triggers_result_message&) = default;
+};
+
+/// Asks for the counts of the triggers.  Permission `ports.read`.  The host
+/// answers `trigger_stats.result`.
+struct trigger_stats_message
+{
+    static constexpr std::string_view op() noexcept { return "trigger_stats"; }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept { return api_role::request; }
+
+    friend bool operator==(const trigger_stats_message&,
+                           const trigger_stats_message&) = default;
+};
+
+/// A count for one kind of trigger.
+struct trigger_kind_count_entry
+{
+    trigger_kind kind = trigger_kind::framing;
+    std::uint64_t count = 0;
+
+    friend bool operator==(const trigger_kind_count_entry&,
+                           const trigger_kind_count_entry&) = default;
+};
+
+/// A count for one place.
+struct trigger_place_count_entry
+{
+    std::string place;
+    std::uint64_t count = 0;
+
+    friend bool operator==(const trigger_place_count_entry&,
+                           const trigger_place_count_entry&) = default;
+};
+
+/// The answer to `trigger_stats`.  The counts are of the triggers that the
+/// host has taken since it started, the dropped ones included.
+struct trigger_stats_result_message
+{
+    static constexpr std::string_view op() noexcept
+    {
+        return "trigger_stats.result";
+    }
+    static constexpr api_side from() noexcept { return api_side::host; }
+    static constexpr api_role role() noexcept { return api_role::answer; }
+
+    std::uint64_t total = 0;
+    /// Triggers that are not kept any more.
+    std::uint64_t dropped = 0;
+    /// The `id` of the newest, as in `triggers.result`.
+    std::uint64_t last = 0;
+    /// One entry for each kind that has a count, in the order of
+    /// `trigger_kind`.
+    std::vector<trigger_kind_count_entry> kinds;
+    /// The places with the most triggers, at most `max_trigger_stat_places`,
+    /// most first.
+    std::vector<trigger_place_count_entry> places;
+    /// The count of triggers at places that are not in `places`.
+    std::uint64_t other_places = 0;
+
+    friend bool operator==(const trigger_stats_result_message&,
+                           const trigger_stats_result_message&) = default;
+};
+
+template <>
+result<triggers_query_message>
+decode_as<triggers_query_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<triggers_query_message>(const triggers_query_message&, std::uint64_t);
+template <>
+result<triggers_result_message>
+decode_as<triggers_result_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<triggers_result_message>(const triggers_result_message&,
+                                   std::uint64_t);
+template <>
+result<trigger_stats_message>
+decode_as<trigger_stats_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<trigger_stats_message>(const trigger_stats_message&, std::uint64_t);
+template <>
+result<trigger_stats_result_message>
+decode_as<trigger_stats_result_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<trigger_stats_result_message>(const trigger_stats_result_message&,
+                                        std::uint64_t);
 
 template <>
 result<decoder_create_message>

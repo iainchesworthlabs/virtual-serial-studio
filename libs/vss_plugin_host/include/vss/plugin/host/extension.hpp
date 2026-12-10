@@ -43,6 +43,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vss::plugin::host
@@ -78,6 +79,21 @@ struct plugin_licence_report
                            const plugin_licence_report&) = default;
 };
 
+/// What an adapter plugin said it listens on (`adapter.state`).  The
+/// plugin's claim, for the screen: nothing here is acted on.
+struct adapter_report
+{
+    bool listening = false;
+    /// The exact address; empty when `listening` is false.  Plain text from
+    /// the plugin, untrusted.
+    std::string address;
+    /// The name of the protocol.  Plain text from the plugin, untrusted.
+    std::string protocol;
+
+    friend bool operator==(const adapter_report&,
+                           const adapter_report&) = default;
+};
+
 /// What a handler knows of the plugin it serves.
 struct extension_context
 {
@@ -102,8 +118,17 @@ struct extension_context
     /// Keeps what the plugin reported of the licence, for the service's
     /// snapshot.  Called on the service's strand; may be empty.
     std::function<void(plugin_licence_report)> licence_reported;
+    /// Keeps what the plugin reported of what it listens on, for the
+    /// service's snapshot.  Called on the service's strand; may be empty.
+    std::function<void(adapter_report)> adapter_reported;
+
+    /// The engine capabilities the plugin's manifest needs (`requires`).  A
+    /// plugin only starts on a host that offers all of them.
+    std::vector<std::string> needs_capabilities;
 
     bool may(permission wanted) const noexcept;
+    /// True when the plugin's manifest needs the engine capability `name`.
+    bool needs(std::string_view name) const noexcept;
 };
 
 /// One extension point for one plugin.

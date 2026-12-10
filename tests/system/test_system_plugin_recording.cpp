@@ -849,6 +849,95 @@ TEST_CASE("plugin recording: all four kinds on two places read back as written")
     expect_code(found->open_place(2).error(), recording_errc::invalid_argument);
 }
 
+TEST_CASE(
+    "plugin recording: a break is one line, and the recording is format 2")
+{
+    const scratch_directory scratch;
+    const fs::path folder = scratch.path() / "rec";
+    recording_writer writer = opened(folder, one_place());
+    REQUIRE(writer.add_data(0, 100, data_direction::rx, bytes_of({0x00, 0x01}))
+                .has_value());
+    REQUIRE(
+        writer.add_break(0, 200, data_direction::rx, 88'000, true).has_value());
+    REQUIRE(
+        writer.add_break(0, 300, data_direction::tx, 8'700, false).has_value());
+    REQUIRE(writer.add_data(0, 400, data_direction::rx, bytes_of({0xff}))
+                .has_value());
+    // A break holds no bytes and no loss.
+    REQUIRE_EQ(writer.bytes(), std::uint64_t{3});
+    REQUIRE(writer.finish().has_value());
+
+    REQUIRE_EQ(
+        slurp(folder / "1.jsonl"),
+        "{\"t_ns\":100,\"kind\":\"data\",\"direction\":\"R\",\"bytes\":2,"
+        "\"hex\":\"0001\"}\n"
+        "{\"t_ns\":200,\"kind\":\"break\",\"direction\":\"R\","
+        "\"duration_ns\":88000,\"measured\":true}\n"
+        "{\"t_ns\":300,\"kind\":\"break\",\"direction\":\"W\","
+        "\"duration_ns\":8700,\"measured\":false}\n"
+        "{\"t_ns\":400,\"kind\":\"data\",\"direction\":\"R\",\"bytes\":1,"
+        "\"hex\":\"ff\"}\n");
+    REQUIRE(
+        slurp(folder / "recording.json").rfind("{\"recording_format\":2,", 0) ==
+        0);
+
+    std::string detail;
+    const auto found = read_recording(folder, &detail);
+    REQUIRE(found.has_value());
+    REQUIRE_EQ(found->index.format, std::uint64_t{2});
+    auto reader = found->open_place(0);
+    REQUIRE(reader.has_value());
+    std::vector<recording_event> events;
+    while (true)
+    {
+        auto next = reader->next();
+        REQUIRE(next.has_value());
+        const auto& line = *next;
+        if (!line.has_value())
+            break;
+        events.push_back(*line);
+    }
+    REQUIRE_EQ(events.size(), std::size_t{4});
+    REQUIRE(events[1].kind == recording_event_kind::line_break);
+    REQUIRE_EQ(events[1].t_ns, std::uint64_t{200});
+    REQUIRE(events[1].direction == data_direction::rx);
+    REQUIRE_EQ(events[1].duration_ns, std::uint64_t{88'000});
+    REQUIRE(events[1].measured);
+    REQUIRE(events[2].direction == data_direction::tx);
+    REQUIRE(!events[2].measured);
+}
+
+TEST_CASE("plugin recording: a recording without a break stays format 1")
+{
+    const scratch_directory scratch;
+    const fs::path folder = scratch.path() / "rec";
+    recording_writer writer = opened(folder, one_place());
+    REQUIRE(
+        writer.add_data(0, 100, data_direction::rx, bytes_of({1})).has_value());
+    REQUIRE(writer.finish().has_value());
+    REQUIRE(
+        slurp(folder / "recording.json").rfind("{\"recording_format\":1,", 0) ==
+        0);
+}
+
+TEST_CASE("plugin recording: a break is refused when its length cannot be held")
+{
+    const scratch_directory scratch;
+    recording_writer writer = opened(scratch.path() / "rec", one_place());
+    const auto refused =
+        writer.add_break(0, 0, data_direction::rx, 9'007'199'254'740'992, true);
+    REQUIRE(!refused.has_value());
+    expect_code(refused.error(), recording_errc::invalid_argument);
+    const auto no_place = writer.add_break(3, 0, data_direction::rx, 1, true);
+    REQUIRE(!no_place.has_value());
+    expect_code(no_place.error(), recording_errc::invalid_argument);
+    // A time that goes back is refused for a break as for every line.
+    REQUIRE(writer.add_break(0, 10, data_direction::rx, 1, true).has_value());
+    const auto back = writer.add_break(0, 9, data_direction::rx, 1, true);
+    REQUIRE(!back.has_value());
+    expect_code(back.error(), recording_errc::time_went_back);
+}
+
 // -- the reader: a place file that is wrong ---------------------------------
 
 namespace
@@ -1067,6 +1156,64 @@ TEST_CASE("plugin recording: a place file that breaks the format is refused")
     }
 }
 
+TEST_CASE("plugin recording: a break line in a format 1 recording is refused")
+{
+    const scratch_directory scratch;
+    const fs::path folder = scratch.path() / "rec";
+    // The index says format 1, so a break line is a line the format lacks.
+    write_hand_made(folder,
+                    "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"R\","
+                    "\"duration_ns\":5,\"measured\":true}\n");
+    std::string detail;
+    const auto found = read_recording(folder, &detail);
+    REQUIRE(!found.has_value());
+    expect_code(found.error(), recording_errc::place_invalid);
+    REQUIRE(detail.find("break") != std::string::npos);
+}
+
+TEST_CASE(
+    "plugin recording: a break line of a format 2 recording must be whole")
+{
+    // Each of these is a format 2 file with one wrong break line.
+    const std::vector<std::pair<std::string, std::string>> cases{
+        {"no direction",
+         "{\"t_ns\":1,\"kind\":\"break\",\"duration_ns\":5,\"measured\":true}"},
+        {"a direction that is not R or W",
+         "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"X\","
+         "\"duration_ns\":5,\"measured\":true}"},
+        {"no duration", "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"R\","
+                        "\"measured\":true}"},
+        {"a duration below 0",
+         "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"R\","
+         "\"duration_ns\":-1,\"measured\":true}"},
+        {"a duration above 2^53",
+         "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"R\","
+         "\"duration_ns\":9007199254740992,\"measured\":true}"},
+        {"no measured", "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"R\","
+                        "\"duration_ns\":5}"},
+        {"a measured that is text",
+         "{\"t_ns\":1,\"kind\":\"break\",\"direction\":\"R\","
+         "\"duration_ns\":5,\"measured\":\"yes\"}"},
+    };
+    for (const auto& [label, line] : cases)
+    {
+        const scratch_directory scratch;
+        const fs::path folder = scratch.path() / "rec";
+        write_hand_made(folder, with_line_end(line));
+        // The index of the helper says format 1; say 2.
+        std::string index = slurp(folder / "recording.json");
+        index.replace(index.find("\"recording_format\":1"), 20,
+                      "\"recording_format\":2");
+        spit(folder / "recording.json", index);
+        std::string detail;
+        const auto found = read_recording(folder, &detail);
+        if (found.has_value() ||
+            found.error() != make_error_code(recording_errc::place_invalid))
+            throw std::runtime_error("not refused as a bad break line: " +
+                                     label);
+    }
+}
+
 TEST_CASE("plugin recording: a line of 16384 bytes is read and one more is not")
 {
     const std::string start =
@@ -1161,9 +1308,9 @@ TEST_CASE("plugin recording: an index that breaks the format is refused")
     // redactions and rule sets, and last the checks of the place file itself
     // (hash, size, duration and a repeated name), which have their own errors.
     const std::vector<change> changes{
-        {"a format above 1", "\"recording_format\":1", "\"recording_format\":2",
+        {"a format above 2", "\"recording_format\":1", "\"recording_format\":3",
          recording_errc::format_unsupported},
-        {"a format far above 1", "\"recording_format\":1",
+        {"a format far above 2", "\"recording_format\":1",
          "\"recording_format\":18446744073709551615",
          recording_errc::format_unsupported},
         {"a format of 0", "\"recording_format\":1", "\"recording_format\":0"},

@@ -61,6 +61,9 @@ enum class tap_item_kind
     lines,
     error,
     bus_fault,
+    /// A serial break that has ended (an `end` or a `complete`; a `begin` is
+    /// not queued), in order with the data items.  It holds no bytes.
+    line_break,
     /// Only when `tap_limits::mark_losses` is set: data that was dropped
     /// because the queue was full, at the place in the queue where it was
     /// dropped.  `losses` says what.
@@ -125,6 +128,11 @@ struct tap_item
     bus_fault fault = bus_fault::none;
     link_id link = 0;
     std::string message;
+    /// For `line_break`: when the break began (`when` is its end), how long
+    /// it lasted and whether the length was measured.
+    time_point start{};
+    std::chrono::nanoseconds duration{0};
+    bool measured = false;
     /// For `loss`.
     std::vector<tap_loss> losses;
 };

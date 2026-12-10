@@ -3198,6 +3198,11 @@ Networks: %5</source>
             <source>Resume %1</source>
             <translation>استئناف %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>، Break: %1 مستلمة، %2 مرسلة</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7094,6 +7099,56 @@ Networks: %5</source>
             <source>Repeating every %1 ms from %2.</source>
             <translation>يتكرر الإرسال كل %1 مللي ثانية من %2.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> ميكروثانية</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>مدة Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>إرسال Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>ملاحظة حول Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>لا يستطيع هذا المنفذ إظهار Break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>هذا المنفذ غير مفتوح.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>يرسل Break بالمدة المحددة بجانب هذا الزر.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>الطول على الخط دقيق إلى نحو مللي ثانية.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>تم إرسال Break مدته %1 µs من %2.</translation>
+        </message>
     </context>
     <context>
         <name>Settings</name>
@@ -10415,6 +10470,16 @@ Networks: %5</source>
         <message>
             <source>Resumed %1.</source>
             <translation>استُؤنف %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="517" />
+            <source>Remote computer...</source>
+            <translation>الحاسوب البعيد...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="518" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>بعيد تحكم مراقبة اقتران مقعد حاسوب آخر إضافة</translation>
         </message>
     </context>
     <context>
@@ -14400,6 +14465,11 @@ Networks: %5</source>
             <source>%1, %2</source>
             <translation>%1، %2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>، Break: %1 مستلمة، %2 مرسلة</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16255,6 +16325,56 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>يتكرر الإرسال كل %1 مللي ثانية من %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> ميكروثانية</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>مدة Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>إرسال Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>ملاحظة حول Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>لا يستطيع هذا المنفذ إظهار Break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>هذا المنفذ غير مفتوح.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>يرسل Break بالمدة المحددة بجانب هذا الزر.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>الطول على الخط دقيق إلى نحو مللي ثانية.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>تم إرسال Break مدته %1 µs من %2.</translation>
         </message>
     </context>
     <context>
@@ -22079,6 +22199,71 @@ Networks: %5</source>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>الاستدعاءات التي أجراها Studio إلى Windows ومكتباته وفشلت، مع الرمز الذي أعطاه Windows والاستدعاءات المحيطة بكل منها. ليست البايتات التي تنقلها منافذك. متوقف ما لم تشغّله.</translation>
         </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>أُلغي.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>الإضافة لا تعمل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>لم تردّ الإضافة في الوقت المناسب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>لا يُسمح للإضافة بإضافة هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>لم تجتز ملفات هذا القسم فحص Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>تعذّر على Studio قراءة ملفات هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>تعذّر على الإضافة تحضير هذا القسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>أضافه %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>إلغاء %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 من %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>في انتظار الإضافة.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>لم يُضَف. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>لم يُختر</translation>
+        </message>
     </context>
     <context>
         <name>SupportDialog</name>
@@ -24192,6 +24377,26 @@ Networks: %5</source>
             <source>%1 is already installed for you.</source>
             <translation>الإضافة %1 مثبّتة لك بالفعل.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1245" />
+            <source>Not waiting for a connection</source>
+            <translation>لا ينتظر اتصالاً</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1248" />
+            <source>Waiting for a connection at %1</source>
+            <translation>في انتظار اتصال عند %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1252" />
+            <source>Waiting for a connection at %1 (%2)</source>
+            <translation>في انتظار اتصال عند %1 (%2)</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1256" />
+            <source>Listening</source>
+            <translation>في وضع الاستماع</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -25160,6 +25365,422 @@ Program: %4</source>
         <message>
             <source>Allow this program to use debug access?</source>
             <translation>هل تسمح لهذا البرنامج باستخدام الوصول للتصحيح؟</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>الحاسوب البعيد</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="182" />
+            <source>Remove port</source>
+            <translation>إزالة المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>هل تريد إزالة %1 على الحاسوب الآخر؟ سيتوقف كل ما هو مرتبط به.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>راقب Studio أو تحكم به على الحاسوب الآخر الخاص بمقعدك. اقرن الحاسوبين أولاً بإضافة Remote. ما يمكنك فعله هناك يُحدَّد على ذلك الحاسوب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>هذا الحاسوب</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="122" />
+            <source>Plugins...</source>
+            <translation>الإضافات...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>يفتح صفحة الإضافات عند إضافة Remote، حيث تقرن الحاسوبين وتحدد ما يُسمح للآخر بفعله</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="139" />
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Connect</source>
+            <translation>ربط</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="147" />
+            <source>Result of the last request</source>
+            <translation>نتيجة الطلب الأخير</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Port</source>
+            <translation>المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Kind</source>
+            <translation>النوع</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>State</source>
+            <translation>الحالة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Received</source>
+            <translation>المُستلَم</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Sent</source>
+            <translation>المُرسَل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="157" />
+            <source>Ports on the other computer</source>
+            <translation>المنافذ على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="165" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>البايتات المراد إرسالها، بالنظام الست عشري</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="169" />
+            <source>Send</source>
+            <translation>إرسال</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="171" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>يرسل البايتات إلى المنفذ المحدد على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="175" />
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <source>Name of a new port</source>
+            <translation>اسم منفذ جديد</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="179" />
+            <source>Make port</source>
+            <translation>إنشاء منفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="185" />
+            <source>Link ports</source>
+            <translation>ربط المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="187" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>يربط المنفذين المحددين على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="192" />
+            <source>Record on the other computer</source>
+            <translation>التسجيل على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="196" />
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="339" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <source>Not available in this build</source>
+            <translation>غير متاح في هذا الإصدار</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="199" />
+            <location filename="../src/support/remote_dialog.cpp" line="201" />
+            <source>Show the bytes of the traffic</source>
+            <translation>إظهار بايتات حركة البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Time</source>
+            <translation>الوقت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Event</source>
+            <translation>الحدث</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>What</source>
+            <translation>الوصف</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="211" />
+            <source>What the other computer reports</source>
+            <translation>ما يبلغ عنه الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="219" />
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <source>Close</source>
+            <translation>إغلاق</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="284" />
+            <location filename="../src/support/remote_dialog.cpp" line="385" />
+            <source>Not available in this build.</source>
+            <translation>غير متاح في هذا الإصدار.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="286" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>إضافة Remote غير مثبّتة. إنها جزء من طبعة Pro.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>Remote plugin: %1.</source>
+            <translation>إضافة Remote: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="295" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>هذا الحاسوب ينتظر الحاسوب الآخر عند %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>هذا الحاسوب لا ينتظر الحاسوب الآخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>The plugin says: %1</source>
+            <translation>تقول الإضافة: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="306" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>إنه لا يعمل، لذلك لا تستطيع هذه النافذة الوصول إلى الحاسوب الآخر. شغّله من الإضافات.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="316" />
+            <location filename="../src/support/remote_dialog.cpp" line="320" />
+            <location filename="../src/support/remote_dialog.cpp" line="429" />
+            <location filename="../src/support/remote_dialog.cpp" line="450" />
+            <location filename="../src/support/remote_dialog.cpp" line="479" />
+            <source>Not connected.</source>
+            <translation>غير مرتبط.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Disconnect</source>
+            <translation>فصل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="340" />
+            <source>Connect to the other computer first</source>
+            <translation>اربط الحاسوب الآخر أولاً</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="346" />
+            <source>The Remote plugin is not running</source>
+            <translation>إضافة Remote لا تعمل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="410" />
+            <source>Connecting...</source>
+            <translation>جارٍ الربط...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="430" />
+            <source>Disconnected.</source>
+            <translation>تم الفصل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="480" />
+            <location filename="../src/support/remote_dialog.cpp" line="498" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>أرسل الحاسوب الآخر شيئاً لا يفهمه Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="505" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>تم الربط. ما يبلغ عنه الحاسوب الآخر مدرج أدناه.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>تم إرسال %1 بايت إلى %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Made the port %1.</source>
+            <translation>تم إنشاء المنفذ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="515" />
+            <source>Removed %1.</source>
+            <translation>تمت إزالة %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="519" />
+            <source>Linked %1.</source>
+            <translation>تم ربط %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="523" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>يتم إظهار بايتات حركة البيانات.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="604" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>تم تخطي %1 تقريراً لمواكبة التدفق.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="653" />
+            <source>%1 and %2</source>
+            <translation>%1 و%2</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteModel</name>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="182" />
+            <source>Sent %1 bytes</source>
+            <translation>تم إرسال %1 بايت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="183" />
+            <source>Received %1 bytes</source>
+            <translation>تم استلام %1 بايت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="187" />
+            <source>%1 bytes</source>
+            <translation>%1 بايت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="212" />
+            <source>The other computer does not allow this. Change what it allows in the Remote plugin on that computer.</source>
+            <translation>الحاسوب الآخر لا يسمح بهذا. غيّر ما يسمح به في إضافة Remote على ذلك الحاسوب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="215" />
+            <source>The other computer does not know this computer. Pair them again.</source>
+            <translation>الحاسوب الآخر لا يعرف هذا الحاسوب. أعد اقتران الحاسوبين.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="218" />
+            <source>Studio on the other computer is not running.</source>
+            <translation>Studio على الحاسوب الآخر لا يعمل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="220" />
+            <source>The Remote plugin is not running on this computer.</source>
+            <translation>إضافة Remote لا تعمل على هذا الحاسوب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="222" />
+            <source>The other computer did not answer in time.</source>
+            <translation>لم يرد الحاسوب الآخر في الوقت المناسب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="224" />
+            <source>This computer is not paired to connect. Pair it with the other computer in the Remote plugin.</source>
+            <translation>هذا الحاسوب غير مقترن للربط. اقرنه بالحاسوب الآخر في إضافة Remote.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="227" />
+            <source>The other computer, or the plugin, does not do this.</source>
+            <translation>الحاسوب الآخر، أو الإضافة، لا يدعم هذا.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="229" />
+            <source>Too many requests are waiting. Try again in a moment.</source>
+            <translation>هناك طلبات كثيرة في الانتظار. حاول مرة أخرى بعد قليل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="231" />
+            <source>The other computer has no such port or link any more.</source>
+            <translation>لم يعد لدى الحاسوب الآخر هذا المنفذ أو هذا الرابط.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="234" />
+            <source>The other computer did not accept the request.</source>
+            <translation>لم يقبل الحاسوب الآخر الطلب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="236" />
+            <source>The other computer already has something with that name.</source>
+            <translation>لدى الحاسوب الآخر بالفعل شيء بهذا الاسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="239" />
+            <source>The other computer is at a limit and refused the request.</source>
+            <translation>بلغ الحاسوب الآخر حداً أقصى ورفض الطلب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="240" />
+            <source>The request failed.</source>
+            <translation>فشل الطلب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="247" />
+            <source>Studio %1</source>
+            <translation>Studio %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="248" />
+            <source>Studio is not running</source>
+            <translation>Studio لا يعمل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="250" />
+            <source>Pro edition</source>
+            <translation>طبعة Pro</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="252" />
+            <source>Enterprise edition</source>
+            <translation>طبعة Enterprise</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="254" />
+            <source>Community edition</source>
+            <translation>طبعة Community</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="258" />
+            <source>licence in force</source>
+            <translation>الترخيص ساري المفعول</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="260" />
+            <source>up %1 h %2 min</source>
+            <translation>يعمل منذ %1 س %2 د</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="261" />
+            <source>up %1 min</source>
+            <translation>يعمل منذ %1 د</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="262" />
+            <source>sessions: %1</source>
+            <translation>الجلسات: %1</translation>
         </message>
     </context>
 </TS>

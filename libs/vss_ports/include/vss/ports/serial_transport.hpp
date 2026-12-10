@@ -12,9 +12,12 @@
 #include <vss/core/transport.hpp>
 #include <vss/core/types.hpp>
 
+#include <boost/asio/steady_timer.hpp>
 #include <boost/virtual_serial.hpp>
 
+#include <atomic>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace vss {
@@ -64,14 +67,16 @@ public:
     bool is_line_error(boost::system::error_code ec) const noexcept override;
     std::optional<line_format> peer_format() const override;
 
-    /// A scripted fixture takes a break and says nothing; a real port has
-    /// no way to raise one in step with the bytes yet, so it does not
-    /// deliver one.
-    bool can_deliver_break() const noexcept override
-    {
-        return kind_ == endpoint_kind::mock;
-    }
+    /// A scripted fixture takes a break and says nothing.  A real serial port
+    /// raises one with the system call that holds its line low (`begin` sets
+    /// it, `end` clears it, and a `complete` item holds it for its length,
+    /// which is as accurate as the system's timer, about a millisecond on
+    /// Windows).  Any other port has no way to show one.
+    bool can_deliver_break() const noexcept override;
     void async_write_break(const line_break& item, io_handler handler) override;
+    /// The serial library's `break_detected` fault, from a real device or
+    /// an RFC 2217 server, is a break.
+    bool is_break_error(boost::system::error_code ec) const noexcept override;
 
     bool supports_control_lines() const noexcept override;
     void set_control_line(control_line line, bool state) override;
@@ -105,6 +110,11 @@ private:
     endpoint_kind kind_ = endpoint_kind::physical;
     boost::virtual_serial::mock_port* mock_ = nullptr;
     control_lines lines_;
+    /// Holds a physical port's line low for the length of a `complete` break.
+    std::optional<boost::asio::steady_timer> break_timer_;
+    /// False once the transport has gone, for a timer that fires after it.
+    std::shared_ptr<std::atomic<bool>> alive_ =
+        std::make_shared<std::atomic<bool>>(true);
 };
 
 /// Converts the studio settings into the serial library's configuration.

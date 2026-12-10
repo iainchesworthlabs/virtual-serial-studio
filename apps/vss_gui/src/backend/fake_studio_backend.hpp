@@ -288,6 +288,15 @@ public:
     bool echo(vss::endpoint_id id) const override;
     vss::result<void> inject_fault(vss::endpoint_id id,
                                    vss::fault_kind fault) override;
+    vss::result<void> send_break(vss::endpoint_id id, int length_us) override;
+    /// The breaks sent so far, in order: the port and the length.
+    const std::vector<std::pair<vss::endpoint_id, int>>& breaks_sent() const
+    {
+        return breaks_sent_;
+    }
+    /// Lets a test say that a port can show a break, as a real serial port
+    /// can.  A fixture and a loopback port can already.
+    void set_can_send_break(vss::endpoint_id id, bool can);
 
     vss::config::document snapshot() const override;
     vss::result<void> apply(const vss::config::document& document,
@@ -366,6 +375,7 @@ private:
     std::vector<vss::endpoint_id> sent_to_;
     std::vector<vss::endpoint_id> echoing_;
     std::vector<vss::fault_kind> injected_;
+    std::vector<std::pair<vss::endpoint_id, int>> breaks_sent_;
     QHash<vss::link_id, line_wiring> wiring_;
     std::chrono::milliseconds create_delay_{0};
     QString lose_on_failed_replace_;

@@ -402,7 +402,7 @@ TEST_CASE("plugin protocol: each body has its op")
 TEST_CASE("plugin protocol: the limits are the ones the header states")
 {
     REQUIRE_EQ(plugin_api_version.major, 1);
-    REQUIRE_EQ(plugin_api_version.minor, 1);
+    REQUIRE_EQ(plugin_api_version.minor, 2);
     REQUIRE_EQ(plugin_api_lowest.major, 1);
     REQUIRE_EQ(plugin_api_lowest.minor, 0);
     REQUIRE_EQ(max_op_length, std::size_t{64});
@@ -2196,4 +2196,40 @@ TEST_CASE("plugin protocol: the ids of a message can be set, in the header "
     const auto refused = with_ids(broken, 1, 0);
     REQUIRE(refused.has_error());
     REQUIRE(refused.error() == api_errc::bad_request);
+}
+
+TEST_CASE("plugin protocol: hello_ack may give the base of the host's clock")
+{
+    hello_ack_message body = sample_hello_ack();
+    body.clock_epoch_ns = 123456789;
+    const api_message written = message_of(body, 0, 1);
+    REQUIRE(header_of(written).find(R"("clock":{"epoch_ns":123456789})") !=
+            std::string::npos);
+    const api_message read = decode_ok(header_of(written));
+    const auto* const ack = std::get_if<hello_ack_message>(&read.body);
+    REQUIRE(ack != nullptr);
+    REQUIRE(ack->clock_epoch_ns == std::optional<std::uint64_t>{123456789});
+    REQUIRE(*ack == body);
+
+    // Left out, it is absent, and nothing is written for it.
+    REQUIRE(header_of(message_of(sample_hello_ack(), 0, 1)).find("clock") ==
+            std::string::npos);
+    const api_message plain = decode_ok(hello_ack_text);
+    REQUIRE(!std::get<hello_ack_message>(plain.body).clock_epoch_ns);
+
+    // The most that JSON holds exactly, and one more.
+    body.clock_epoch_ns = max_message_id;
+    (void)message_of(body, 0, 1);
+    body.clock_epoch_ns = max_message_id + 1;
+    require_not_written(message_of(body, 0, 1));
+
+    bj::object object = bj::parse(hello_ack_text).as_object();
+    object["clock"] = bj::parse("5");
+    require_refused(bj::serialize(object), "hello_ack.clock: must be an object");
+    object["clock"] = bj::parse("{}");
+    require_refused(bj::serialize(object), "epoch_ns: is required");
+    object["clock"] = bj::parse(R"({"epoch_ns":-1})");
+    require_refused(bj::serialize(object), "epoch_ns");
+    object["clock"] = bj::parse(R"({"epoch_ns":9007199254740992})");
+    require_refused(bj::serialize(object), "epoch_ns");
 }

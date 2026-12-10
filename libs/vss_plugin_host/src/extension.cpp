@@ -21,6 +21,12 @@ bool extension_context::may(permission wanted) const noexcept
     return std::ranges::find(granted, wanted) != granted.end();
 }
 
+bool extension_context::needs(std::string_view name) const noexcept
+{
+    return std::ranges::find(needs_capabilities, name) !=
+           needs_capabilities.end();
+}
+
 api_message error_answer(api_errc code, const std::string& text)
 {
     // The session sets the number of the request this answers.

@@ -3196,6 +3196,11 @@ Redes: %5</translation>
             <source>Resume %1</source>
             <translation>Reanudar %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks: %1 recibidos, %2 enviados</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7080,6 +7085,56 @@ Redes: %5</translation>
             <source>Repeating every %1 ms from %2.</source>
             <translation>Repitiendo cada %1 ms desde %2.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>Duración del break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>Enviar break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>Nota sobre el break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>Este puerto no puede mostrar un break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>Este puerto no está abierto.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>Envía un break con la duración indicada junto a este botón.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>La duración en la línea es exacta a aproximadamente un milisegundo.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>Se envió un break de %1 µs desde %2.</translation>
+        </message>
     </context>
     <context>
         <name>Settings</name>
@@ -10389,6 +10444,16 @@ Redes: %5</translation>
         <message>
             <source>Resumed %1.</source>
             <translation>%1 reanudado.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="517" />
+            <source>Remote computer...</source>
+            <translation>Equipo remoto...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="518" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>remoto control observar emparejar puesto otro equipo complemento</translation>
         </message>
     </context>
     <context>
@@ -14370,6 +14435,11 @@ Redes: %5</translation>
             <source>%1, %2</source>
             <translation>%1, %2</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" />
+            <source>, breaks: %1 in, %2 out</source>
+            <translation>, breaks: %1 recibidos, %2 enviados</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -16217,6 +16287,56 @@ Redes: %5</translation>
             <location filename="../src/panes/send_panel.cpp" line="526" />
             <source>Repeating every %1 ms from %2.</source>
             <translation>Repitiendo cada %1 ms desde %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source> µs</source>
+            <translation> µs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break length</source>
+            <translation>Duración del break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send break</source>
+            <translation>Enviar break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Break note</source>
+            <translation>Nota sobre el break</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port cannot show a break.</source>
+            <translation>Este puerto no puede mostrar un break.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>This port is not open.</source>
+            <translation>Este puerto no está abierto.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Send a break of the length beside this button.</source>
+            <translation>Envía un break con la duración indicada junto a este botón.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>The length on the wire is accurate to about a millisecond.</source>
+            <translation>La duración en la línea es exacta a aproximadamente un milisegundo.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" />
+            <source>Sent a break of %1 µs from %2.</source>
+            <translation>Se envió un break de %1 µs desde %2.</translation>
         </message>
     </context>
     <context>
@@ -21961,6 +22081,71 @@ Redes: %5</translation>
             <source>The calls Studio made to Windows and its libraries that failed, with the code Windows gave and the calls around each. Not the bytes your ports carry. Off unless you turn it on.</source>
             <translation>Las llamadas que Studio hizo a Windows y a sus bibliotecas y que fallaron, con el código que dio Windows y las llamadas de alrededor. No los bytes que transportan sus puertos. Desactivado salvo que lo active.</translation>
         </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancelled.</source>
+            <translation>Cancelada.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin is not running.</source>
+            <translation>El complemento no se está ejecutando.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin did not answer in time.</source>
+            <translation>El complemento no respondió a tiempo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin may not add this section.</source>
+            <translation>El complemento no puede añadir esta sección.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The files of this section did not pass Studio's check.</source>
+            <translation>Los archivos de esta sección no superaron la comprobación de Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Studio could not read the files of this section.</source>
+            <translation>Studio no pudo leer los archivos de esta sección.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>The plugin could not prepare this section.</source>
+            <translation>El complemento no pudo preparar esta sección.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Added by %1</source>
+            <translation>Añadido por %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Cancel %1</source>
+            <translation>Cancelar %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>%1 of %2</source>
+            <translation>%1 de %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Waiting for the plugin.</source>
+            <translation>Esperando al complemento.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/support_bundle_dialog.cpp" line="1" />
+            <source>Not added. %1</source>
+            <translation>No añadida. %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="1" />
+            <source>Not chosen</source>
+            <translation>Sin elegir</translation>
+        </message>
     </context>
     <context>
         <name>SupportDialog</name>
@@ -24042,6 +24227,26 @@ Redes: %5</translation>
             <source>%1 is already installed for you.</source>
             <translation>%1 ya está instalado para usted.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1245" />
+            <source>Not waiting for a connection</source>
+            <translation>No espera una conexión</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1248" />
+            <source>Waiting for a connection at %1</source>
+            <translation>Esperando una conexión en %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1252" />
+            <source>Waiting for a connection at %1 (%2)</source>
+            <translation>Esperando una conexión en %1 (%2)</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1256" />
+            <source>Listening</source>
+            <translation>A la escucha</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -24990,6 +25195,422 @@ Programa: %4</translation>
         <message>
             <source>Allow this program to use debug access?</source>
             <translation>¿Permitir que este programa use el acceso de depuración?</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>Equipo remoto</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="182" />
+            <source>Remove port</source>
+            <translation>Quitar puerto</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>¿Quitar %1 en el otro equipo? Todo lo enlazado a él se detiene.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>Observe o controle Studio en el otro equipo de su puesto. Primero empareje los dos equipos con el complemento Remote. Lo que puede hacer allí se decide en ese equipo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>Este equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="122" />
+            <source>Plugins...</source>
+            <translation>Complementos...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>Abre la página Complementos en el complemento Remote, donde se emparejan los equipos y se define lo que puede hacer el otro</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>Otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="139" />
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Connect</source>
+            <translation>Conectar</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="147" />
+            <source>Result of the last request</source>
+            <translation>Resultado de la última solicitud</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Port</source>
+            <translation>Puerto</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Kind</source>
+            <translation>Tipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>State</source>
+            <translation>Estado</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Received</source>
+            <translation>Recibido</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="155" />
+            <source>Sent</source>
+            <translation>Enviado</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="157" />
+            <source>Ports on the other computer</source>
+            <translation>Puertos del otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="165" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>Bytes que enviar, en hexadecimal</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="169" />
+            <source>Send</source>
+            <translation>Enviar</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="171" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>Envía los bytes al puerto seleccionado en el otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="175" />
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <source>Name of a new port</source>
+            <translation>Nombre de un puerto nuevo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="179" />
+            <source>Make port</source>
+            <translation>Crear puerto</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="185" />
+            <source>Link ports</source>
+            <translation>Enlazar puertos</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="187" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>Enlaza los dos puertos seleccionados en el otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="192" />
+            <source>Record on the other computer</source>
+            <translation>Grabar en el otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="196" />
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="339" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <source>Not available in this build</source>
+            <translation>No disponible en esta compilación</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="199" />
+            <location filename="../src/support/remote_dialog.cpp" line="201" />
+            <source>Show the bytes of the traffic</source>
+            <translation>Mostrar los bytes del tráfico</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Time</source>
+            <translation>Hora</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>Event</source>
+            <translation>Evento</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="209" />
+            <source>What</source>
+            <translation>Qué</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="211" />
+            <source>What the other computer reports</source>
+            <translation>Lo que informa el otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="219" />
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <source>Close</source>
+            <translation>Cerrar</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="284" />
+            <location filename="../src/support/remote_dialog.cpp" line="385" />
+            <source>Not available in this build.</source>
+            <translation>No disponible en esta compilación.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="286" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>El complemento Remote no está instalado. Forma parte de la edición Pro.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>Remote plugin: %1.</source>
+            <translation>Complemento Remote: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="295" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>Este equipo espera al otro en %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>Este equipo no espera al otro.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>The plugin says: %1</source>
+            <translation>El complemento indica: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="306" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>No está en ejecución, así que esta ventana no puede llegar al otro equipo. Actívelo en Complementos.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="316" />
+            <location filename="../src/support/remote_dialog.cpp" line="320" />
+            <location filename="../src/support/remote_dialog.cpp" line="429" />
+            <location filename="../src/support/remote_dialog.cpp" line="450" />
+            <location filename="../src/support/remote_dialog.cpp" line="479" />
+            <source>Not connected.</source>
+            <translation>No conectado.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="329" />
+            <source>Disconnect</source>
+            <translation>Desconectar</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="340" />
+            <source>Connect to the other computer first</source>
+            <translation>Conecte primero con el otro equipo</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="346" />
+            <source>The Remote plugin is not running</source>
+            <translation>El complemento Remote no está en ejecución</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="410" />
+            <source>Connecting...</source>
+            <translation>Conectando...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="430" />
+            <source>Disconnected.</source>
+            <translation>Desconectado.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="480" />
+            <location filename="../src/support/remote_dialog.cpp" line="498" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>El otro equipo envió algo que Studio no entiende.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="505" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>Conectado. Lo que informa el otro equipo se muestra abajo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>Se enviaron %1 bytes a %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Made the port %1.</source>
+            <translation>Se creó el puerto %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="515" />
+            <source>Removed %1.</source>
+            <translation>Se quitó %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="519" />
+            <source>Linked %1.</source>
+            <translation>Enlace creado: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="523" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>Se muestran los bytes del tráfico.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="604" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>Se omitieron %1 informes para no quedar atrás.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="653" />
+            <source>%1 and %2</source>
+            <translation>%1 y %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteModel</name>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="182" />
+            <source>Sent %1 bytes</source>
+            <translation>Enviados %1 bytes</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="183" />
+            <source>Received %1 bytes</source>
+            <translation>Recibidos %1 bytes</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="187" />
+            <source>%1 bytes</source>
+            <translation>%1 bytes</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="212" />
+            <source>The other computer does not allow this. Change what it allows in the Remote plugin on that computer.</source>
+            <translation>El otro equipo no permite esto. Cambie lo que permite en el complemento Remote de ese equipo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="215" />
+            <source>The other computer does not know this computer. Pair them again.</source>
+            <translation>El otro equipo no reconoce este equipo. Vuelva a emparejarlos.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="218" />
+            <source>Studio on the other computer is not running.</source>
+            <translation>Studio no está en ejecución en el otro equipo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="220" />
+            <source>The Remote plugin is not running on this computer.</source>
+            <translation>El complemento Remote no está en ejecución en este equipo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="222" />
+            <source>The other computer did not answer in time.</source>
+            <translation>El otro equipo no respondió a tiempo.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="224" />
+            <source>This computer is not paired to connect. Pair it with the other computer in the Remote plugin.</source>
+            <translation>Este equipo no está emparejado para conectar. Empareje con el otro equipo en el complemento Remote.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="227" />
+            <source>The other computer, or the plugin, does not do this.</source>
+            <translation>El otro equipo, o el complemento, no admite esto.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="229" />
+            <source>Too many requests are waiting. Try again in a moment.</source>
+            <translation>Hay demasiadas solicitudes en espera. Inténtelo de nuevo en un momento.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="231" />
+            <source>The other computer has no such port or link any more.</source>
+            <translation>El otro equipo ya no tiene ese puerto o enlace.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="234" />
+            <source>The other computer did not accept the request.</source>
+            <translation>El otro equipo no aceptó la solicitud.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="236" />
+            <source>The other computer already has something with that name.</source>
+            <translation>El otro equipo ya tiene algo con ese nombre.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="239" />
+            <source>The other computer is at a limit and refused the request.</source>
+            <translation>El otro equipo ha llegado a un límite y rechazó la solicitud.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="240" />
+            <source>The request failed.</source>
+            <translation>La solicitud falló.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="247" />
+            <source>Studio %1</source>
+            <translation>Studio %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="248" />
+            <source>Studio is not running</source>
+            <translation>Studio no está en ejecución</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="250" />
+            <source>Pro edition</source>
+            <translation>Edición Pro</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="252" />
+            <source>Enterprise edition</source>
+            <translation>Edición Enterprise</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="254" />
+            <source>Community edition</source>
+            <translation>Edición Community</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="258" />
+            <source>licence in force</source>
+            <translation>licencia vigente</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="260" />
+            <source>up %1 h %2 min</source>
+            <translation>activo %1 h %2 min</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="261" />
+            <source>up %1 min</source>
+            <translation>activo %1 min</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_model.cpp" line="262" />
+            <source>sessions: %1</source>
+            <translation>sesiones: %1</translation>
         </message>
     </context>
 </TS>

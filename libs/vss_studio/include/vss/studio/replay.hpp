@@ -71,6 +71,10 @@ public:
     std::uint64_t records_sent() const;
     /// Bytes handed to the endpoint, which may still be in its queue.
     std::uint64_t bytes_sent() const;
+    /// Breaks started.  A break record is sent as a `begin` at its offset and
+    /// an `end` when its length has passed, with `endpoint::write_break`; it
+    /// counts once in `records_sent` and adds no bytes.
+    std::uint64_t breaks_sent() const;
     /// Complete passes through the capture.
     std::uint64_t passes() const;
     /// Writes the endpoint refused.

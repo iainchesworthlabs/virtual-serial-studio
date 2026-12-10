@@ -172,6 +172,34 @@ void endpoint::on_break_read(std::uint64_t /*generation*/,
         emit_break(data_direction::rx, item);
 }
 
+void endpoint::on_break_detected(std::uint64_t generation)
+{
+    // A device reports a break and not its length.  A break is at least one
+    // character long, or the receiver would not call it one, so that is the
+    // length, and it is not a measurement.  The program's own format is the
+    // better guide when the transport knows it.
+    std::chrono::nanoseconds length = options_.serial.character_duration();
+    if (const auto current = active_transport())
+    {
+        if (const auto format = current->peer_format();
+            format && format->baud_rate != 0)
+        {
+            serial_settings known = options_.serial;
+            known.baud_rate = format->baud_rate;
+            known.data_bits = format->data_bits;
+            known.parity = format->parity;
+            known.stop_bits = format->stop_bits;
+            length = known.character_duration();
+        }
+    }
+    line_break item;
+    item.phase = break_phase::complete;
+    item.start = owner_.now();
+    item.duration = length;
+    item.measured = false;
+    on_break_read(generation, item);
+}
+
 void endpoint::write_break(const line_break& item, write_handler handler)
 {
     VSS_PROFILE_ZONE("endpoint.enqueue_break");
@@ -438,6 +466,8 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
             // there, so count it, say so and read on; closing it would
             // drop every frame in flight for a fault of one byte.
             on_line_error(ec);
+            if (current->is_break_error(ec))
+                on_break_detected(generation);
             do_read();
             return;
         }
@@ -1000,6 +1030,7 @@ endpoint_info endpoint::info() const
     {
         out.peer_format = current->peer_format();
         out.clients = current->client_count();
+        out.can_show_break = current->can_deliver_break();
     }
     return out;
 }

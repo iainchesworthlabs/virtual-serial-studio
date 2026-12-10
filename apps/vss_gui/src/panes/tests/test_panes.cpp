@@ -494,6 +494,79 @@ TEST_CASE("monitor: the capture export keeps every byte and the event time")
     REQUIRE_EQ(tap_only.records[0].port, std::string("tap"));
 }
 
+namespace
+{
+
+vss::gui::gui_event break_event(vss::endpoint_id id, const QString& name,
+                                vss::data_direction direction,
+                                vss::break_phase phase,
+                                std::chrono::nanoseconds length,
+                                bool measured, vss::time_point when)
+{
+    vss::gui::gui_event event;
+    event.kind = vss::event_kind::line_break;
+    event.endpoint = id;
+    event.name = name;
+    event.direction = direction;
+    event.phase = phase;
+    event.duration = length;
+    event.measured = measured;
+    event.when = when;
+    return event;
+}
+
+} // namespace
+
+TEST_CASE("monitor: the capture export has a break once, with its start and length")
+{
+    vss::gui::MonitorModel model;
+    const auto base = vss::clock_type::now();
+    using namespace std::chrono_literals;
+
+    vss::gui::event_batch events;
+    events.push_back(timed_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 QByteArrayLiteral("ab"), base + 10ms));
+    // A break that began at 20 ms and ended at 20.088 ms: the begin is half
+    // of it and is not written, the end is the record.
+    events.push_back(break_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 vss::break_phase::begin, 0ns, true,
+                                 base + 20ms));
+    events.push_back(break_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 vss::break_phase::end, 88us, true,
+                                 base + 20ms + 88us));
+    // A whole break of a real device: one character time, not measured.
+    events.push_back(break_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 vss::break_phase::complete, 8700ns, false,
+                                 base + 30ms));
+    events.push_back(timed_event(1, QStringLiteral("dmx"),
+                                 vss::data_direction::rx,
+                                 QByteArrayLiteral("cd"), base + 40ms));
+    model.append_events(events);
+
+    const auto out = model.export_capture();
+    REQUIRE_EQ(out.records.size(), std::size_t{4});
+    REQUIRE(out.records[0].kind == vss::capture_record_kind::data);
+    REQUIRE_EQ(out.records[0].offset_ms, 0);
+
+    REQUIRE(out.records[1].kind == vss::capture_record_kind::line_break);
+    REQUIRE_EQ(out.records[1].offset_ns, std::int64_t{10'000'000});
+    REQUIRE_EQ(out.records[1].duration_ns, std::int64_t{88'000});
+    REQUIRE(out.records[1].measured);
+    REQUIRE_EQ(out.records[1].port, std::string("dmx"));
+
+    REQUIRE(out.records[2].kind == vss::capture_record_kind::line_break);
+    REQUIRE_EQ(out.records[2].offset_ns, std::int64_t{20'000'000});
+    REQUIRE_EQ(out.records[2].duration_ns, std::int64_t{8700});
+    REQUIRE(!out.records[2].measured);
+
+    REQUIRE(out.records[3].kind == vss::capture_record_kind::data);
+    REQUIRE_EQ(out.records[3].offset_ms, 30);
+}
+
 TEST_CASE("monitor: payloads kept for the capture export are bounded")
 {
     vss::gui::MonitorModel model;
@@ -2003,6 +2076,117 @@ TEST_CASE("send: a repeat stops when its port goes away")
     // It did not move to the other port.
     panel.repeat_tick();
     REQUIRE(backend.sent().empty());
+}
+
+TEST_CASE(
+    "send: a break is advanced, has a length of 1 to 10000000 microseconds")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.show();
+    QPushButton* button = find_button(panel, QStringLiteral("Break"));
+    REQUIRE(button != nullptr);
+    // Simple view has no break row.
+    REQUIRE(!button->isVisibleTo(&panel));
+    panel.set_advanced(true);
+    REQUIRE(button->isVisibleTo(&panel));
+    REQUIRE_EQ(button->accessibleName(), QStringLiteral("Send break"));
+
+    // The length starts at a millisecond and is held in range.
+    REQUIRE_EQ(panel.break_length(), 1000);
+    panel.set_break_length(0);
+    REQUIRE_EQ(panel.break_length(), 1);
+    panel.set_break_length(20'000'000);
+    REQUIRE_EQ(panel.break_length(), 10'000'000);
+    panel.set_break_length(88);
+
+    // A loopback port can show a break; the button sends it with the length.
+    panel.set_selected_port(*loop);
+    REQUIRE(panel.break_enabled());
+    REQUIRE(panel.break_reason().isEmpty());
+    QString status;
+    QObject::connect(&panel, &vss::gui::SendPanel::status_message,
+                     [&status](const QString& message) { status = message; });
+    button->click();
+    REQUIRE_EQ(backend.breaks_sent().size(), std::size_t{1});
+    REQUIRE_EQ(backend.breaks_sent().back().first, *loop);
+    REQUIRE_EQ(backend.breaks_sent().back().second, 88);
+    REQUIRE(status.contains(QStringLiteral("88")));
+    // A loopback port is not a wire: no note about the timer.
+    REQUIRE(panel.break_note().isEmpty());
+}
+
+TEST_CASE("send: the break button is off, with a reason, for a port that "
+          "cannot show one")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto port = backend.attach_serial(QStringLiteral("device"),
+                                            QStringLiteral("serial://COM9"),
+                                            vss::serial_settings{}, false);
+    REQUIRE(port.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*port);
+    REQUIRE(!panel.break_enabled());
+    REQUIRE_EQ(panel.break_reason(),
+               QStringLiteral("This port cannot show a break."));
+    REQUIRE(panel.break_note().isEmpty());
+    panel.send_break_now();
+    REQUIRE(backend.breaks_sent().empty());
+
+    // A real serial port that can: on, and it says how exact the length is.
+    backend.set_can_send_break(*port, true);
+    QApplication::processEvents();
+    panel.set_selected_port(*port);
+    REQUIRE(panel.break_enabled());
+    REQUIRE(panel.break_note().contains(QStringLiteral("about a millisecond")));
+    panel.send_break_now();
+    REQUIRE_EQ(backend.breaks_sent().size(), std::size_t{1});
+}
+
+TEST_CASE("send: a refused break is reported and nothing else happens")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*loop);
+    QString error;
+    QObject::connect(&panel, &vss::gui::SendPanel::error_message,
+                     [&error](const QString& message) { error = message; });
+    backend.fail_next(vss::make_error_code(vss::errc::not_open));
+    panel.send_break_now();
+    REQUIRE(!error.isEmpty());
+    REQUIRE(backend.breaks_sent().empty());
+}
+
+TEST_CASE("inspector: breaks are counted beside the bytes once there is one")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::InspectorPanel panel(backend);
+    panel.set_selected_port(*loop);
+    QApplication::processEvents();
+    const auto traffic = [&panel]
+    {
+        for (QLabel* label : panel.findChildren<QLabel*>())
+        {
+            if (label->text().startsWith(QStringLiteral("RX ")))
+                return label->text();
+        }
+        return QStringLiteral("<missing>");
+    };
+    REQUIRE(!traffic().contains(QStringLiteral("breaks")));
+    REQUIRE(backend.send_break(*loop, 100).has_value());
+    QApplication::processEvents();
+    REQUIRE(traffic().contains(QStringLiteral("breaks: 0 in, 1 out")));
 }
 
 TEST_CASE("send: the heading follows the selected port")

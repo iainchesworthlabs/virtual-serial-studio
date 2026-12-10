@@ -19,7 +19,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <span>
+#include <string_view>
 
 namespace vss::gui
 {
@@ -162,6 +164,89 @@ bool has_hash(const host::service_plugin& plugin)
     return plugin.hash != plug::plugin_hash{};
 }
 
+/// The number a declared value holds, as a double.
+std::optional<double> number_of(const plug::parameter_value& value)
+{
+    if (const auto* whole = std::get_if<std::int64_t>(&value))
+        return static_cast<double>(*whole);
+    if (const auto* real = std::get_if<double>(&value))
+        return *real;
+    return std::nullopt;
+}
+
+/// A bundle section's setting as the form draws it, or nothing for a kind the
+/// form cannot draw (a duration, a path or a secret).
+std::optional<plugin_setting_view>
+setting_view_of(const plug::parameter& setting)
+{
+    plugin_setting_view view;
+    view.id = from_std(setting.id);
+    const std::string_view label = setting.label.best("");
+    view.label = from_std(label.empty() ? setting.id : std::string(label));
+    view.help = from_std(std::string(setting.help.best("")));
+    view.unit = from_std(setting.unit);
+    view.max_length =
+        static_cast<int>(std::min<std::uint32_t>(setting.max_length, 1u << 20));
+    switch (setting.type)
+    {
+    case plug::parameter_type::boolean:
+        view.type = plugin_setting_type::boolean;
+        if (const auto* on = std::get_if<bool>(&setting.default_value))
+            view.default_bool = *on;
+        break;
+    case plug::parameter_type::integer:
+    case plug::parameter_type::number:
+        view.type = setting.type == plug::parameter_type::integer
+                        ? plugin_setting_type::integer
+                        : plugin_setting_type::number;
+        view.default_number = number_of(setting.default_value).value_or(0);
+        if (const auto low = number_of(setting.min))
+        {
+            view.has_minimum = true;
+            view.minimum = *low;
+        }
+        if (const auto high = number_of(setting.max))
+        {
+            view.has_maximum = true;
+            view.maximum = *high;
+        }
+        if (const auto by = number_of(setting.step); by && *by > 0)
+            view.step = *by;
+        break;
+    case plug::parameter_type::choice:
+        view.type = plugin_setting_type::choice;
+        for (const plug::parameter_choice& option : setting.choices)
+        {
+            plugin_setting_choice choice;
+            choice.value = from_std(option.value);
+            const std::string_view words = option.label.best("");
+            choice.label =
+                from_std(words.empty() ? option.value : std::string(words));
+            view.choices.push_back(std::move(choice));
+        }
+        if (const auto* text = std::get_if<std::string>(&setting.default_value))
+            view.default_text = from_std(*text);
+        break;
+    case plug::parameter_type::string:
+    case plug::parameter_type::bytes:
+        view.type = setting.type == plug::parameter_type::string
+                        ? plugin_setting_type::text
+                        : plugin_setting_type::bytes;
+        if (const auto* text = std::get_if<std::string>(&setting.default_value))
+            view.default_text = from_std(*text);
+        break;
+    case plug::parameter_type::port:
+    case plug::parameter_type::link:
+        view.type = plugin_setting_type::place;
+        break;
+    case plug::parameter_type::duration:
+    case plug::parameter_type::path:
+    case plug::parameter_type::secret:
+        return std::nullopt;
+    }
+    return view;
+}
+
 void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
 {
     view.description = from_std(declared.description);
@@ -218,6 +303,20 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             beside = true;
         }
     }
+    for (const plug::bundle_section& section : declared.bundle_sections)
+    {
+        plugin_bundle_section_view added;
+        added.id = from_std(section.id);
+        const std::string_view title = section.title.best("");
+        added.title = from_std(title.empty() ? section.id : std::string(title));
+        added.sensitive = section.sensitive;
+        for (const plug::parameter& setting : section.parameters)
+        {
+            if (auto shown = setting_view_of(setting))
+                added.settings.push_back(std::move(*shown));
+        }
+        view.bundle_sections.push_back(std::move(added));
+    }
     view.timing =
         in_line ? plugin_timing::in_path
                 : (beside ? plugin_timing::beside : plugin_timing::by_studio);
@@ -272,6 +371,32 @@ void fill_view_from_manifest(plugin_view& view, const plug::manifest& declared)
             permission.scope << from_std(scope);
         view.permissions.push_back(permission);
     }
+}
+
+std::vector<std::string> reserved_bundle_sections(std::string_view plugin_id,
+                                                  bool official)
+{
+    if (!official)
+        return {};
+    if (plugin_id == "com.virtualserialstudio.diagnostics")
+        return {"traffic", "notes"};
+    if (plugin_id == "com.virtualserialstudio.protocol")
+        return {"triggers"};
+    return {};
+}
+
+std::string bundle_section_id(std::string_view plugin_id, bool official,
+                              std::string_view declared_id)
+{
+    const std::vector<std::string> reserved =
+        reserved_bundle_sections(plugin_id, official);
+    if (std::find(reserved.begin(), reserved.end(), declared_id) !=
+        reserved.end())
+        return std::string(declared_id);
+    std::string own(plugin_id);
+    own.push_back('.');
+    own.append(declared_id);
+    return own;
 }
 
 QString sandbox_missing_text(const host::sandbox_report& report)
@@ -376,11 +501,23 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
         }
         // What the manifest says, when the service could read it.
         if (plugin.declared.has_value())
+        {
             fill_from_manifest(view, *plugin.declared);
+            // A section goes by the id the host knows it by.
+            for (std::size_t at = 0; at < view.bundle_sections.size(); ++at)
+            {
+                view.bundle_sections[at].id = from_std(bundle_section_id(
+                    plugin.id, plugin.level == plug::trust_level::official,
+                    plugin.declared->bundle_sections[at].id));
+            }
+        }
         if (view.name.isEmpty())
             view.name = path_text(plugin.directory.filename());
         if (view.id.isEmpty())
             view.id = view.name;
+
+        view.bundle_granted =
+            contains(plugin.granted, plug::permission::bundle_section);
 
         // What was asked and what the plugin gets.
         for (const plug::permission_request& request : plugin.asked)
@@ -425,6 +562,13 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
         {
             view.has_licence_report = true;
             view.licence_report_reason = plugin.licence_report->reason;
+        }
+        if (plugin.adapter.has_value())
+        {
+            view.has_adapter_state = true;
+            view.adapter_listening = plugin.adapter->listening;
+            view.adapter_address = from_std(plugin.adapter->address);
+            view.adapter_protocol = from_std(plugin.adapter->protocol);
         }
 
         // What Studio runs of this plugin. A plugin that is not running keeps

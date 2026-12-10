@@ -117,6 +117,8 @@ port_view make_port(
     view.stats = info.stats;
     view.supports_control_lines = info.supports_control_lines;
     view.open = info.open;
+    view.can_send_break =
+        info.can_show_break || info.kind == vss::endpoint_kind::mock;
     view.peer_format = info.peer_format;
     view.clients = info.clients;
     view.studio_only = info.kind == vss::endpoint_kind::mock ||
@@ -177,6 +179,7 @@ bool same_port_shape(const port_view& left, const port_view& right)
            left.kind == right.kind && left.state == right.state &&
            left.serial == right.serial && left.lines == right.lines &&
            left.open == right.open &&
+           left.can_send_break == right.can_send_break &&
            left.supports_control_lines == right.supports_control_lines &&
            left.studio_only == right.studio_only && left.peer == right.peer &&
            left.peer_format == right.peer_format &&
@@ -197,7 +200,9 @@ bool same_port(const port_view& left, const port_view& right)
            left.stats.read_ops == right.stats.read_ops &&
            left.stats.write_ops == right.stats.write_ops &&
            left.stats.errors == right.stats.errors &&
-           left.stats.dropped == right.stats.dropped;
+           left.stats.dropped == right.stats.dropped &&
+           left.stats.breaks_rx == right.stats.breaks_rx &&
+           left.stats.breaks_tx == right.stats.breaks_tx;
 }
 
 /// Everything about a link except its traffic counters.
@@ -412,6 +417,12 @@ vss::result<void> EngineStudioBackend::inject_fault(vss::endpoint_id id,
     else if (fault == vss::fault_kind::disconnect)
         rebuild();
     return injected;
+}
+
+vss::result<void> EngineStudioBackend::send_break(vss::endpoint_id id,
+                                                  int length_us)
+{
+    return studio_.send_break(id, std::chrono::microseconds(length_us));
 }
 
 vss::result<void> EngineStudioBackend::set_echo(vss::endpoint_id id, bool on)

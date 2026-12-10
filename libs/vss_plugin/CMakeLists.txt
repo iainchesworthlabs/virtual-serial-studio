@@ -13,6 +13,7 @@ add_library(vss_plugin
   src/api_capture.cpp
   src/api_codec.cpp
   src/api_decoder.cpp
+  src/api_engine.cpp
   src/api_fixture.cpp
   src/api_generator.cpp
   src/api_instance.cpp

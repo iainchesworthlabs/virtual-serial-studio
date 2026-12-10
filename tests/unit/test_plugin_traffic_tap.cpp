@@ -176,6 +176,40 @@ TEST_CASE("traffic tap: bytes sent on a link are seen as tx at the target")
     REQUIRE_EQ(text_of(got.items[0]), std::string("hello"));
 }
 
+TEST_CASE("traffic tap: a break is one item, in order with the data around it")
+{
+    using namespace std::chrono_literals;
+    auto hub = start_hub();
+    auto port = add_mock(*hub, "port");
+    traffic_tap tap(*hub, {place_of("P", port)});
+    follower after(*hub);
+
+    after.send(port, "AB");
+    const time_point began = clock_type::now();
+    make_break(*port.endpoint, 88us, began, true);
+    // A begin and an end are one break: only the end is queued.
+    make_break_pair(*port.endpoint, 2ms, clock_type::now());
+    after.send(port, "CD");
+
+    const auto got = collect(tap, 4);
+    REQUIRE_EQ(got.items.size(), std::size_t{4});
+    REQUIRE(got.items[0].kind == tap_item_kind::data);
+    REQUIRE(got.items[1].kind == tap_item_kind::line_break);
+    REQUIRE(got.items[2].kind == tap_item_kind::line_break);
+    REQUIRE(got.items[3].kind == tap_item_kind::data);
+    REQUIRE_EQ(text_of(got.items[0]), std::string("AB"));
+    REQUIRE_EQ(text_of(got.items[3]), std::string("CD"));
+    REQUIRE_EQ(got.items[1].start, began);
+    REQUIRE_EQ(got.items[1].duration, 88us);
+    REQUIRE(got.items[1].measured);
+    REQUIRE(got.items[1].direction == data_direction::rx);
+    REQUIRE_EQ(got.items[2].duration, 2ms);
+    // `when` is the time of the item: the start of a whole break, and the end
+    // of one that was made from a begin and an end.
+    REQUIRE_EQ(got.items[1].when, began);
+    REQUIRE_EQ(got.items[2].when, got.items[2].start + 2ms);
+}
+
 TEST_CASE("traffic tap: a full queue drops, counts and keeps the oldest")
 {
     auto hub = start_hub();

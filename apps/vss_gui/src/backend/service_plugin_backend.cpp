@@ -10,8 +10,13 @@
 
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/api_capture.hpp>
+#include <vss/plugin/api_decoder.hpp>
+#include <vss/plugin/api_engine.hpp>
 #include <vss/plugin/api_licence.hpp>
+#include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
+#include <vss/plugin/host/engine_point.hpp>
+#include <vss/plugin/host/trigger_point.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/timeline_point.hpp>
 #include <vss/plugin/install.hpp>
@@ -19,6 +24,7 @@
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/parameters.hpp>
 #include <vss/plugin/trust_store.hpp>
+#include <vss/studio/studio.hpp>
 
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -176,6 +182,140 @@ bool is_running(const host::service_plugin& plugin)
            state != plug::run_state::quarantined;
 }
 
+/// What the host said when it did not prepare a section, as a problem. The
+/// host's own words are matched, never the plugin's.
+plugin_bundle_problem problem_of(const host::bundle_outcome& outcome)
+{
+    if (outcome.cancelled)
+        return plugin_bundle_problem::cancelled;
+    const std::string& reason = outcome.reason;
+    if (reason == "the plugin has stopped" ||
+        reason == "the plugin's host is closing")
+        return plugin_bundle_problem::plugin_stopped;
+    if (reason == "the plugin did not answer in time")
+        return plugin_bundle_problem::no_answer;
+    if (reason == "the plugin may not add a section to a bundle" ||
+        reason == "the section is not one the plugin may offer")
+        return plugin_bundle_problem::not_allowed;
+    if (outcome.failure.has_value())
+        return plugin_bundle_problem::files_not_accepted;
+    return plugin_bundle_problem::not_prepared;
+}
+
+/// Reads the files of a section that the host measured, each once, and checks
+/// them again against the size and hash it measured. What the page previews
+/// and writes is what this returns. Slow thread.
+plugin_bundle_result read_prepared(quint64 request,
+                                   const host::bundle_prepared& prepared)
+{
+    plugin_bundle_result result;
+    result.request = request;
+    const std::string prefix = "bundles/" + prepared.verified.id + "/";
+    for (const host::verified_file& file : prepared.verified.files)
+    {
+        if (!file.path.starts_with(prefix) || file.path.size() == prefix.size())
+        {
+            result.problem = plugin_bundle_problem::files_not_accepted;
+            result.files.clear();
+            return result;
+        }
+        std::error_code ignored;
+        const fs::file_status status =
+            fs::symlink_status(file.full_path, ignored);
+        std::ifstream in(file.full_path, std::ios::binary);
+        if (ignored || status.type() != fs::file_type::regular || !in ||
+            file.size > host::max_section_bytes)
+        {
+            result.problem = plugin_bundle_problem::files_unreadable;
+            result.files.clear();
+            return result;
+        }
+        QByteArray bytes(static_cast<qsizetype>(file.size), Qt::Uninitialized);
+        in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        char extra = 0;
+        const bool whole =
+            static_cast<std::uint64_t>(in.gcount()) == file.size &&
+            !in.read(&extra, 1) && in.gcount() == 0;
+        const std::string hash = plug::to_hex(plug::sha512_of(std::string_view(
+            bytes.constData(), static_cast<std::size_t>(bytes.size()))));
+        if (!whole || hash != file.sha512)
+        {
+            result.problem = plugin_bundle_problem::files_unreadable;
+            result.files.clear();
+            return result;
+        }
+        plugin_bundle_file kept;
+        kept.name = QString::fromUtf8(
+            file.path.data() + prefix.size(),
+            static_cast<qsizetype>(file.path.size() - prefix.size()));
+        kept.data = std::move(bytes);
+        result.files.push_back(std::move(kept));
+    }
+    return result;
+}
+
+} // namespace
+
+/// The bundle handler of each running plugin, by plugin id. Touched on the
+/// service's strand only.
+struct plugin_bundle_points
+{
+    std::map<std::string, host::bundle_point*, std::less<>> points;
+};
+
+namespace
+{
+
+/// A bundle handler that is findable while it lives. It is made, called and
+/// destroyed on the service's strand, as every handler is, so the table needs
+/// no lock.
+class tracked_bundle_point final : public host::bundle_point
+{
+public:
+    using host::bundle_point::prepare;
+
+    tracked_bundle_point(std::unique_ptr<host::bundle_point> inner,
+                         std::shared_ptr<plugin_bundle_points> table,
+                         std::string plugin_id)
+        : inner_(std::move(inner)), table_(std::move(table)),
+          plugin_id_(std::move(plugin_id))
+    {
+        table_->points[plugin_id_] = this;
+    }
+
+    ~tracked_bundle_point() override
+    {
+        // Ends what waits first, so that the answers are made while the
+        // handler can still be found to be gone.
+        inner_.reset();
+        const auto found = table_->points.find(plugin_id_);
+        if (found != table_->points.end() && found->second == this)
+            table_->points.erase(found);
+    }
+
+    bool take(const vss::plugin::api_message& message) override
+    {
+        return inner_->take(message);
+    }
+    void plugin_ready() override { inner_->plugin_ready(); }
+    void instances_changed() override { inner_->instances_changed(); }
+    void plugin_gone() override { inner_->plugin_gone(); }
+    void prepare(host::bundle_ask ask, host::bundle_done done,
+                 host::bundle_progress progress) override
+    {
+        inner_->prepare(std::move(ask), std::move(done), std::move(progress));
+    }
+    bool cancel(std::string_view section) override
+    {
+        return inner_->cancel(section);
+    }
+
+private:
+    std::unique_ptr<host::bundle_point> inner_;
+    std::shared_ptr<plugin_bundle_points> table_;
+    std::string plugin_id_;
+};
+
 } // namespace
 
 std::optional<licence_file_ref> licence_file_in_use(const licence_view& view)
@@ -228,10 +368,205 @@ service_plugin_options default_service_plugin_options()
     return options;
 }
 
+namespace
+{
+
+std::vector<std::string> place_names_of(const std::string& params)
+{
+    const QJsonObject settings =
+        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
+    std::vector<std::string> places;
+    const auto add = [&places](const QString& name)
+    {
+        const std::string text = name.trimmed().toStdString();
+        if (!text.empty() &&
+            std::find(places.begin(), places.end(), text) == places.end())
+            places.push_back(text);
+    };
+    const QStringList keys{QStringLiteral("places"), QStringLiteral("place"),
+                           QStringLiteral("port")};
+    for (const QString& key : keys)
+    {
+        const QJsonValue value = settings.value(key);
+        if (value.isString())
+            add(value.toString());
+        else if (value.isArray())
+        {
+            for (const QJsonValue item : value.toArray())
+                add(item.toString());
+        }
+    }
+    return places;
+}
+
+/// An engine error as the plain code the handler turns into an answer.
+template <class T> error_code error_of(const result<T>& outcome)
+{
+    return outcome.has_error() ? outcome.error() : error_code{};
+}
+
+vss::fault_kind fault_for(plug::line_fault fault)
+{
+    switch (fault)
+    {
+    case plug::line_fault::parity:
+        return vss::fault_kind::parity;
+    case plug::line_fault::framing:
+        return vss::fault_kind::framing;
+    case plug::line_fault::overrun:
+        return vss::fault_kind::overrun;
+    case plug::line_fault::break_signal:
+        return vss::fault_kind::break_condition;
+    case plug::line_fault::hang_up:
+        return vss::fault_kind::hangup;
+    case plug::line_fault::disconnect:
+        return vss::fault_kind::disconnect;
+    }
+    return vss::fault_kind::parity;
+}
+
+} // namespace
+
+host::engine_owner ServicePluginBackend::make_engine_owner(
+    const std::shared_ptr<const host::plugin_instances>& instances) const
+{
+    host::engine_owner owner;
+    vss::studio* const studio = options_.studio;
+    // The engine operations are done on the studio, so a program with none
+    // offers none.
+    if (studio == nullptr)
+        return owner;
+    const auto port_of =
+        [this](std::string_view name) -> std::shared_ptr<vss::endpoint>
+    {
+        std::shared_ptr<const plugin_endpoint_table> table;
+        {
+            const std::scoped_lock lock(mutex_);
+            table = writable_;
+        }
+        if (!table)
+            return nullptr;
+        const auto found = table->find(name);
+        return found == table->end() ? nullptr : found->second;
+    };
+    // An instance acts on the places the user set up for it, and on the
+    // ports of a link that is one of them.
+    owner.may_act = [this, instances, port_of](std::uint64_t instance,
+                                               std::string_view place)
+    {
+        if (!instances)
+            return false;
+        const auto view = instances->find(instance);
+        if (!view.has_value())
+            return false;
+        const std::shared_ptr<vss::endpoint> target = port_of(place);
+        if (!target)
+            return false;
+        std::shared_ptr<const plugin_place_table> places;
+        {
+            const std::scoped_lock lock(mutex_);
+            places = places_;
+        }
+        for (const std::string& name : place_names_of(view->spec.params))
+        {
+            if (name == place)
+                return true;
+            if (!places)
+                continue;
+            const auto found = places->find(name);
+            if (found == places->end() ||
+                found->second.kind != host::place_kind::link)
+                continue;
+            const auto& ends = found->second.tap.endpoints;
+            if (std::find(ends.begin(), ends.end(), target->id()) != ends.end())
+                return true;
+        }
+        return false;
+    };
+    owner.fault = [studio, port_of](std::string_view place,
+                                    plug::line_fault fault) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->inject_fault(port->id(), fault_for(fault)));
+    };
+    owner.lines = [port_of](std::string_view place,
+                            const plug::engine_lines_message& asked)
+        -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        vss::control_lines lines = port->lines();
+        if (asked.cts)
+            lines.set(vss::control_line::cts, *asked.cts);
+        if (asked.dsr)
+            lines.set(vss::control_line::dsr, *asked.dsr);
+        if (asked.dcd)
+            lines.set(vss::control_line::dcd, *asked.dcd);
+        if (asked.ri)
+            lines.set(vss::control_line::ri, *asked.ri);
+        port->set_peer_inputs(lines);
+        return {};
+    };
+    owner.write = [port_of](std::string_view place,
+                            vss::byte_buffer data) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        port->write(vss::bytes_view(data));
+        return {};
+    };
+    owner.slot = [studio, port_of](std::string_view place,
+                                   std::string_view slot,
+                                   vss::bytes_view value) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->set_slot(port->id(), slot, value));
+    };
+    owner.rules_generation =
+        [studio, port_of](std::string_view place) -> std::optional<std::uint64_t>
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return std::nullopt;
+        return studio->rules_generation(port->id());
+    };
+    owner.install_rules =
+        [studio](std::shared_ptr<const vss::rules::compiled_rule_set> set,
+                 bool replace, std::vector<vss::rules::problem>& problems)
+        -> vss::result<std::uint64_t>
+    {
+        const auto installed =
+            replace ? studio->replace_rules(std::move(set), {}, &problems)
+                    : studio->install_rules(std::move(set), {}, &problems);
+        if (installed.has_error())
+            return installed.error();
+        return installed.value().generation;
+    };
+    owner.remove_rules = [studio, port_of](std::string_view place,
+                                           std::uint64_t generation)
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return;
+        // Only the set this plugin put there: a set of the user's that took
+        // its place is not removed.
+        if (studio->rules_generation(port->id()) == generation)
+            static_cast<void>(studio->remove_rules(port->id()));
+    };
+    return owner;
+}
+
 ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
                                            QObject* parent)
     : PluginBackend(parent), options_(std::move(options)),
-      guard_(boost::asio::make_work_guard(io_))
+      guard_(boost::asio::make_work_guard(io_)),
+      bundle_points_(std::make_shared<plugin_bundle_points>())
 {
     // The service writes the trust store and the plugins write their data
     // here; neither makes the folders above them.
@@ -258,7 +593,17 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
     {
         service.plan.capabilities.push_back(
             std::string(plug::timeline_capability));
+        // A decoder that needs it gets a serial break as an item of its
+        // stream, with a start time and a length (API 1.2).
+        service.plan.capabilities.push_back(
+            std::string(plug::events_break_capability));
     }
+    // The host takes `remote.call` and `remote.event` for the Remote plugin.
+    service.plan.capabilities.push_back(std::string(host::remote_capability));
+    // The engine operations that this program can do for a plugin.
+    for (std::string& name :
+         host::engine_capabilities(make_engine_owner(nullptr)))
+        service.plan.capabilities.push_back(std::move(name));
     // Studio's other engine capabilities are not offered to plugins yet.
     service.licence = [this]
     {
@@ -601,36 +946,12 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 const auto view = instances->find(number);
                 if (!view.has_value())
                     return std::nullopt;
-                const QJsonObject settings =
-                    QJsonDocument::fromJson(
-                        QByteArray::fromStdString(view->spec.params))
-                        .object();
                 host::decoder_target target;
-                const auto add = [&target](const QString& name)
-                {
-                    const std::string text = name.trimmed().toStdString();
-                    if (!text.empty() &&
-                        std::find(target.places.begin(), target.places.end(),
-                                  text) == target.places.end())
-                        target.places.push_back(text);
-                };
-                const QStringList keys{QStringLiteral("places"),
-                                       QStringLiteral("place"),
-                                       QStringLiteral("port")};
-                for (const QString& key : keys)
-                {
-                    const QJsonValue value = settings.value(key);
-                    if (value.isString())
-                        add(value.toString());
-                    else if (value.isArray())
-                    {
-                        for (const QJsonValue item : value.toArray())
-                            add(item.toString());
-                    }
-                }
+                target.places = place_names_of(view->spec.params);
                 if (target.places.empty() || target.places.size() > 64)
                     return std::nullopt;
                 target.store = store_for(id, number, true);
+                target.log = triggers_;
                 return target;
             }));
     }
@@ -678,9 +999,13 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         handlers.push_back(
             host::make_generator_point(context, std::move(owner)));
     }
-    // A section of the support bundle: the handler is here so that a plugin's
-    // answer is taken, but the support bundle dialog does not ask for one yet.
-    handlers.push_back(host::make_bundle_point(context, slow_.get_executor()));
+    // A section of the support bundle: the support bundle dialog asks for one
+    // through `prepare_bundle_section`, which finds this handler by plugin id.
+    handlers.push_back(std::make_unique<tracked_bundle_point>(
+        host::make_bundle_point(
+            context, slow_.get_executor(),
+            reserved_bundle_sections(context.plugin_id, context.official)),
+        bundle_points_, context.plugin_id));
     // The licence file, as it was read on the slow thread: a copy of bytes
     // held here, never a read on the service's strand.
     handlers.push_back(host::make_licence_point(
@@ -696,6 +1021,11 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 return std::nullopt;
             return *bytes;
         }));
+    // Faults, lines, writes, rule sets and slots for what a plugin decided.
+    handlers.push_back(
+        host::make_engine_point(context, make_engine_owner(context.instances)));
+    // What the decoders found, for a plugin that asks afterwards.
+    handlers.push_back(host::make_trigger_point(context, triggers_));
     handlers.push_back(host::make_secret_point(
         context, [this](const host::secret_to_show& secret,
                         std::function<void(bool)> done)
@@ -704,7 +1034,89 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         context, [this](const host::control_approval_request& request,
                         std::function<void(bool)> done)
         { ask_control(request, std::move(done)); }));
+    // What an adapter says it listens on, for the plugin's page.
+    handlers.push_back(host::make_adapter_point(context));
+    // The other computer of a seat: only the official Remote plugin may be
+    // asked to send a request there, and only it may hand back what the
+    // other computer sends.
+    if (host::remote_point_allowed(context))
+    {
+        host::remote_hooks hooks;
+        hooks.attached = [this](std::shared_ptr<host::remote_relay> relay)
+        {
+            {
+                const std::scoped_lock lock(mutex_);
+                remote_relay_ = std::move(relay);
+            }
+            notify_remote_state_changed();
+        };
+        hooks.event = [this](host::remote_event_in event)
+        {
+            plugin_remote_event out;
+            out.event = QByteArray::fromStdString(event.event);
+            out.data =
+                QByteArray(reinterpret_cast<const char*>(event.data.data()),
+                           static_cast<qsizetype>(event.data.size()));
+            notify_remote_event(std::move(out));
+        };
+        handlers.push_back(host::make_remote_point(context, std::move(hooks)));
+    }
     return handlers;
+}
+
+bool ServicePluginBackend::remote_ready() const
+{
+    std::shared_ptr<host::remote_relay> relay;
+    {
+        const std::scoped_lock lock(mutex_);
+        relay = remote_relay_;
+    }
+    return relay != nullptr && relay->ready();
+}
+
+quint64 ServicePluginBackend::remote_call(const QString& call,
+                                          const QByteArray& args,
+                                          const QByteArray& data,
+                                          int timeout_ms)
+{
+    if (down_.load())
+        return 0;
+    std::shared_ptr<host::remote_relay> relay;
+    {
+        const std::scoped_lock lock(mutex_);
+        relay = remote_relay_;
+    }
+    const quint64 number = next_remote_call_.fetch_add(1);
+    host::remote_ask ask;
+    ask.call = call.toStdString();
+    ask.args = args.isEmpty() ? std::string("{}") : args.toStdString();
+    const auto* const first =
+        reinterpret_cast<const std::uint8_t*>(data.constData());
+    ask.data.assign(first, first + data.size());
+    ask.timeout = std::chrono::milliseconds(timeout_ms);
+    const auto finish = [this, number](host::remote_outcome outcome)
+    {
+        plugin_remote_answer answer;
+        answer.request = number;
+        answer.answered = outcome.answered;
+        answer.error_value = QString::fromStdString(outcome.value);
+        answer.message = QString::fromStdString(outcome.message);
+        answer.result = QByteArray::fromStdString(outcome.result);
+        answer.data =
+            QByteArray(reinterpret_cast<const char*>(outcome.data.data()),
+                       static_cast<qsizetype>(outcome.data.size()));
+        notify_remote_answered(answer);
+    };
+    if (!relay)
+    {
+        host::remote_outcome none;
+        none.value = "plugin_unavailable";
+        none.message = "the Remote plugin is not running";
+        finish(std::move(none));
+        return number;
+    }
+    relay->call(std::move(ask), finish);
+    return number;
 }
 
 void ServicePluginBackend::ask_secret(const host::secret_to_show& secret,
@@ -816,6 +1228,129 @@ void ServicePluginBackend::answer_control(quint64 id, bool allowed)
         control_done_.erase(found);
     }
     done(allowed);
+}
+
+quint64 ServicePluginBackend::prepare_bundle_section(
+    const plugin_bundle_request& request)
+{
+    const quint64 number = next_bundle_.fetch_add(1);
+    const auto fail = [this, number](plugin_bundle_problem problem)
+    {
+        plugin_bundle_result result;
+        result.request = number;
+        result.problem = problem;
+        notify_bundle_prepared(result);
+    };
+    if (down_.load())
+    {
+        fail(plugin_bundle_problem::plugin_stopped);
+        return number;
+    }
+    boost::asio::post(
+        io_,
+        [this, number, fail, plugin = request.plugin_id.toStdString(),
+         section = request.section.toStdString(),
+         settings = request.settings.toStdString()]
+        {
+            if (down_.load())
+                return;
+            const auto point = bundle_points_->points.find(plugin);
+            if (point == bundle_points_->points.end())
+            {
+                fail(plugin_bundle_problem::plugin_stopped);
+                return;
+            }
+            // The title and the sensitivity come from the manifest of the
+            // copy that runs, never from the page.
+            host::bundle_ask ask;
+            ask.section = section;
+            ask.settings = settings;
+            bool declared = false;
+            const auto now = service_->snapshot();
+            for (const host::service_plugin& each : now->plugins)
+            {
+                if (each.id != plugin || !each.declared.has_value() ||
+                    !each.run)
+                    continue;
+                const bool official = each.level == plug::trust_level::official;
+                for (const plug::bundle_section& wanted :
+                     each.declared->bundle_sections)
+                {
+                    if (bundle_section_id(plugin, official, wanted.id) !=
+                        section)
+                        continue;
+                    const std::string_view title = wanted.title.best("");
+                    ask.title = title.empty() ? wanted.id : std::string(title);
+                    ask.sensitive = wanted.sensitive;
+                    declared = true;
+                }
+            }
+            if (!declared)
+            {
+                fail(plugin_bundle_problem::not_allowed);
+                return;
+            }
+            bundle_waiting_.emplace(number, std::pair{plugin, section});
+            point->second->prepare(
+                std::move(ask),
+                [this, number](host::bundle_outcome outcome)
+                {
+                    bundle_waiting_.erase(number);
+                    if (!down_.load())
+                        finish_bundle(number, std::move(outcome));
+                },
+                [this, number](std::uint64_t done, std::uint64_t total)
+                {
+                    if (!down_.load())
+                        notify_bundle_progress(number, done, total);
+                });
+        });
+    return number;
+}
+
+void ServicePluginBackend::cancel_bundle_section(quint64 request)
+{
+    if (down_.load())
+        return;
+    boost::asio::post(io_,
+                      [this, request]
+                      {
+                          if (down_.load())
+                              return;
+                          const auto waiting = bundle_waiting_.find(request);
+                          if (waiting == bundle_waiting_.end())
+                              return;
+                          const auto point = bundle_points_->points.find(
+                              waiting->second.first);
+                          if (point == bundle_points_->points.end())
+                              return;
+                          // The handler answers every request it holds for the
+                          // section, this one among them, with `cancelled`.
+                          const std::string section = waiting->second.second;
+                          point->second->cancel(section);
+                      });
+}
+
+void ServicePluginBackend::finish_bundle(quint64 request,
+                                         host::bundle_outcome done)
+{
+    if (!done.prepared.has_value())
+    {
+        plugin_bundle_result result;
+        result.request = request;
+        result.problem = problem_of(done);
+        notify_bundle_prepared(result);
+        return;
+    }
+    // The files are read where nothing else waits for it.
+    boost::asio::post(slow_,
+                      [this, request, prepared = std::move(*done.prepared)]
+                      {
+                          if (down_.load())
+                              return;
+                          notify_bundle_prepared(
+                              read_prepared(request, prepared));
+                      });
 }
 
 void ServicePluginBackend::answer_all_prompts_no()
@@ -995,6 +1530,8 @@ void ServicePluginBackend::after_change()
                 }
             }
             notify_snapshot_changed();
+            // Whether the Remote plugin is ready follows the plugin's run.
+            notify_remote_state_changed();
         });
 }
 

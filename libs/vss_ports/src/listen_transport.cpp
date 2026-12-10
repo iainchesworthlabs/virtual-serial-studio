@@ -550,6 +550,44 @@ public:
         break_sink_ = std::move(sink);
     }
 
+    /// A break the hub sends out through this port.  RFC 2217 has no command
+    /// that sets a break at the client, and none that carries its length, so
+    /// a client that asked for it (SET-LINESTATE-MASK with 0x10) is told with
+    /// one NOTIFY-LINESTATE when the break ends, after the bytes sent before
+    /// it.  A `begin` is not told.
+    void write_break(const line_break& item, io_handler handler)
+    {
+        asio::post(strand_,
+                   [self = shared_from_this(), item,
+                    handler = std::move(handler)]() mutable
+                   {
+                       VSS_PROFILE_ZONE("ports.listen.write_break");
+                       if (self->closed_)
+                       {
+                           self->complete(std::move(handler),
+                                          asio::error::operation_aborted, 0);
+                           return;
+                       }
+                       if (item.ends_break())
+                       {
+                           const auto targets = self->clients_;
+                           for (const auto& peer : targets)
+                           {
+                               auto& slot = peer->session;
+                               if (!slot || !slot->com_port_active())
+                                   continue;
+                               const std::string text = slot->break_notice();
+                               if (!text.empty())
+                                   self->enqueue(
+                                       peer,
+                                       std::make_shared<std::string>(text),
+                                       true);
+                           }
+                       }
+                       self->complete(std::move(handler), {}, 0);
+                   });
+    }
+
     /// Only the RFC 2217 role has control lines.
     bool has_lines() const noexcept { return serial_role(); }
 
@@ -1486,6 +1524,17 @@ void listen_transport::set_notice_sink(notice_sink sink)
 void listen_transport::set_break_sink(break_sink sink)
 {
     state_->set_break_sink(std::move(sink));
+}
+
+bool listen_transport::can_deliver_break() const noexcept
+{
+    return state_->serial_role();
+}
+
+void listen_transport::async_write_break(const line_break& item,
+                                         io_handler handler)
+{
+    state_->write_break(item, std::move(handler));
 }
 
 } // namespace vss

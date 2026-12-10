@@ -479,6 +479,31 @@ QString MonitorModel::export_text() const
     return lines.join(QLatin1Char('\n'));
 }
 
+namespace
+{
+
+/// A row the capture export writes: a chunk of bytes, or a break that has
+/// ended (a `begin` is only half of one; its `end` is the record).
+bool exportable(const traffic_row& row)
+{
+    if (row.dropped || row.when == vss::time_point{})
+        return false;
+    if (row.is_break)
+        return row.phase != vss::break_phase::begin;
+    return !row.data.empty();
+}
+
+/// When the row began: a chunk when it moved, a break when it started.
+vss::time_point row_start(const traffic_row& row)
+{
+    if (row.is_break && row.phase == vss::break_phase::end)
+        return row.when - std::chrono::duration_cast<vss::clock_type::duration>(
+                              row.length);
+    return row.when;
+}
+
+} // namespace
+
 capture_export MonitorModel::export_capture() const
 {
     capture_export out;
@@ -487,11 +512,12 @@ capture_export MonitorModel::export_capture() const
     for (const int index : visible_)
     {
         const traffic_row& row = rows_[static_cast<std::size_t>(index)];
-        if (row.dropped || row.data.empty() || row.when == vss::time_point{})
+        if (!exportable(row))
             continue;
-        if (!have_origin || row.when < origin)
+        const vss::time_point start = row_start(row);
+        if (!have_origin || start < origin)
         {
-            origin = row.when;
+            origin = start;
             have_origin = true;
         }
     }
@@ -511,17 +537,25 @@ capture_export MonitorModel::export_capture() const
     for (const int index : visible_)
     {
         const traffic_row& row = rows_[static_cast<std::size_t>(index)];
-        if (row.dropped || row.data.empty() || row.when == vss::time_point{})
+        if (!exportable(row))
             continue;
         vss::capture_record record;
-        record.offset_ms =
-            std::chrono::duration_cast<std::chrono::milliseconds>(row.when -
-                                                                  origin)
-                .count();
+        record.offset_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                               row_start(row) - origin)
+                               .count();
+        record.offset_ms = record.offset_ns / 1'000'000;
         record.port = row.port.toStdString();
         record.direction = row.direction == traffic_direction::tx
                                ? vss::data_direction::tx
                                : vss::data_direction::rx;
+        if (row.is_break)
+        {
+            record.kind = vss::capture_record_kind::line_break;
+            record.duration_ns = row.length.count();
+            record.measured = row.measured;
+            out.records.push_back(std::move(record));
+            continue;
+        }
         record.data.assign(reinterpret_cast<const vss::byte*>(row.data.data()),
                            reinterpret_cast<const vss::byte*>(row.data.data()) +
                                row.data.size());
@@ -530,7 +564,7 @@ capture_export MonitorModel::export_capture() const
     std::stable_sort(
         out.records.begin(), out.records.end(),
         [](const vss::capture_record& a, const vss::capture_record& b)
-        { return a.offset_ms < b.offset_ms; });
+        { return vss::capture_offset_ns(a) < vss::capture_offset_ns(b); });
     return out;
 }
 

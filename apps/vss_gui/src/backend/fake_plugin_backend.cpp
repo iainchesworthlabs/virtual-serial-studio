@@ -390,6 +390,60 @@ void FakePluginBackend::answer_control(quint64 id, bool allowed)
     control_answers_.emplace_back(id, allowed);
 }
 
+quint64
+FakePluginBackend::prepare_bundle_section(const plugin_bundle_request& request)
+{
+    fake_bundle_request seen;
+    seen.number = next_request_++;
+    seen.plugin_id = request.plugin_id;
+    seen.section = request.section;
+    seen.settings = request.settings;
+    bundle_requests_.push_back(seen);
+    bundle_open_.push_back(seen.number);
+    return seen.number;
+}
+
+void FakePluginBackend::cancel_bundle_section(quint64 request)
+{
+    bundle_cancels_.push_back(request);
+    // As the service does: a request that waits ends as cancelled.
+    fail_bundle(request, plugin_bundle_problem::cancelled);
+}
+
+void FakePluginBackend::report_bundle_progress(quint64 request, quint64 done,
+                                               quint64 total)
+{
+    notify_bundle_progress(request, done, total);
+}
+
+void FakePluginBackend::finish_bundle(quint64 request,
+                                      std::vector<plugin_bundle_file> files)
+{
+    const auto found =
+        std::find(bundle_open_.begin(), bundle_open_.end(), request);
+    if (found == bundle_open_.end())
+        return;
+    bundle_open_.erase(found);
+    plugin_bundle_result result;
+    result.request = request;
+    result.files = std::move(files);
+    notify_bundle_prepared(result);
+}
+
+void FakePluginBackend::fail_bundle(quint64 request,
+                                    plugin_bundle_problem problem)
+{
+    const auto found =
+        std::find(bundle_open_.begin(), bundle_open_.end(), request);
+    if (found == bundle_open_.end())
+        return;
+    bundle_open_.erase(found);
+    plugin_bundle_result result;
+    result.request = request;
+    result.problem = problem;
+    notify_bundle_prepared(result);
+}
+
 void FakePluginBackend::ask_secret(const plugin_secret_request& request)
 {
     Q_EMIT secret_requested(request);
@@ -398,6 +452,51 @@ void FakePluginBackend::ask_secret(const plugin_secret_request& request)
 void FakePluginBackend::ask_control(const plugin_control_request& request)
 {
     Q_EMIT control_requested(request);
+}
+
+quint64 FakePluginBackend::remote_call(const QString& call,
+                                       const QByteArray& args,
+                                       const QByteArray& data, int timeout_ms)
+{
+    if (!remote_supported_)
+        return 0;
+    remote_request seen;
+    seen.number = next_remote_++;
+    seen.call = call;
+    seen.args = args;
+    seen.data = data;
+    seen.timeout_ms = timeout_ms;
+    remote_requests_.push_back(seen);
+    return seen.number;
+}
+
+void FakePluginBackend::answer_remote(quint64 number, const QByteArray& result)
+{
+    plugin_remote_answer answer;
+    answer.request = number;
+    answer.answered = true;
+    answer.result = result;
+    Q_EMIT remote_answered(answer);
+}
+
+void FakePluginBackend::fail_remote(quint64 number, const QString& value,
+                                    const QString& message)
+{
+    plugin_remote_answer answer;
+    answer.request = number;
+    answer.error_value = value;
+    answer.message = message;
+    Q_EMIT remote_answered(answer);
+}
+
+void FakePluginBackend::send_remote_event(const QByteArray& event,
+                                          const QByteArray& data,
+                                          quint64 dropped)
+{
+    plugin_remote_event one;
+    one.event = event;
+    one.data = data;
+    Q_EMIT remote_events(QList<plugin_remote_event>{one}, dropped);
 }
 
 // -- samples ------------------------------------------------------------------

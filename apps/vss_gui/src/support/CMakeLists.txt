@@ -15,6 +15,8 @@ add_library(vss_gui_support STATIC
   build_stamp.hpp
   bundle.cpp
   bundle.hpp
+  bundle_settings_form.cpp
+  bundle_settings_form.hpp
   check_row.cpp
   check_row.hpp
   console.hpp
@@ -54,6 +56,10 @@ add_library(vss_gui_support STATIC
   permission_rows.hpp
   redact.cpp
   redact.hpp
+  remote_dialog.cpp
+  remote_dialog.hpp
+  remote_model.cpp
+  remote_model.hpp
   running_setup.cpp
   running_setup.hpp
   settings.cpp
