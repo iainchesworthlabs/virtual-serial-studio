@@ -53,8 +53,10 @@ on:
   push:
     branches: [develop, site]
 
+# A pull request has a group of its own. When it is merged, its "closed" event has the ref of develop, and in a group
+# by ref it would cancel the run of the push to develop.
 concurrency:
-  group: docs-${{ github.ref }}
+  group: docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}

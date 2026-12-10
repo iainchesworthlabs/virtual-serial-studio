@@ -858,6 +858,44 @@ private:
         return true;
     }
 
+    /// Adds a break that has ended, in order with the data around it.  A
+    /// decoder that needs `events_break` gets the `break` item, with its
+    /// length; any other gets the old `line_error` of kind break at the time
+    /// the break began, as that item has no length.  `front` is the first
+    /// item of the backlog and is gone when this returns, which is true.
+    bool add_break(run& r, const tap_item& front, std::size_t index,
+                   std::vector<decoder_item>& items)
+    {
+        const std::size_t way =
+            front.direction == data_direction::tx ? 1U : 0U;
+        const std::uint64_t started = time_of(r, index, front.start);
+        if (context_.needs(events_break_capability))
+        {
+            decoder_break_item item;
+            item.place = front.place;
+            item.direction = direction_of(front.direction);
+            item.offset = r.offsets[index][way];
+            item.t_ns = started;
+            item.duration_ns = static_cast<std::uint64_t>(
+                std::max<std::int64_t>(front.duration.count(), 0));
+            item.end_ns = started + item.duration_ns;
+            item.measured = front.measured;
+            items.push_back(std::move(item));
+        }
+        else
+        {
+            decoder_line_error_item item;
+            item.place = front.place;
+            item.t_ns = started;
+            item.kind = decoder_line_error::line_break;
+            items.push_back(std::move(item));
+        }
+        ++r.counts.breaks;
+        r.backlog.pop_front();
+        r.front_used = 0;
+        return true;
+    }
+
     /// Adds the first item of the backlog, or as much of it as the room
     /// takes, to the message.  False when no more can be added.
     bool add_item(run& r, tap_item& front, std::vector<decoder_item>& items,
@@ -933,40 +971,7 @@ private:
             return true;
         }
         case tap_item_kind::line_break:
-        {
-            // A break that has ended, in order with the data around it.  A
-            // decoder that needs `events_break` gets the `break` item, with
-            // its length; any other gets the old `line_error` of kind break at
-            // the time the break began, as that item has no length.
-            const std::size_t way =
-                front.direction == data_direction::tx ? 1U : 0U;
-            const std::uint64_t started = time_of(r, index, front.start);
-            if (context_.needs(events_break_capability))
-            {
-                decoder_break_item item;
-                item.place = front.place;
-                item.direction = direction_of(front.direction);
-                item.offset = r.offsets[index][way];
-                item.t_ns = started;
-                item.duration_ns = static_cast<std::uint64_t>(
-                    std::max<std::int64_t>(front.duration.count(), 0));
-                item.end_ns = started + item.duration_ns;
-                item.measured = front.measured;
-                items.push_back(std::move(item));
-            }
-            else
-            {
-                decoder_line_error_item item;
-                item.place = front.place;
-                item.t_ns = started;
-                item.kind = decoder_line_error::line_break;
-                items.push_back(std::move(item));
-            }
-            ++r.counts.breaks;
-            r.backlog.pop_front();
-            r.front_used = 0;
-            return true;
-        }
+            return add_break(r, front, index, items);
         case tap_item_kind::error:
         case tap_item_kind::bus_fault:
             // Not in the stream: see the header.
