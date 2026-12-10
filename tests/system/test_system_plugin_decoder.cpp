@@ -248,6 +248,7 @@ struct rig
         decoder_target out;
         out.places = places;
         out.store = store;
+        out.log = log;
         return out;
     }
 
@@ -388,6 +389,8 @@ struct rig
     mock_endpoint serial;
     std::shared_ptr<vss::endpoint> wire;
     std::shared_ptr<decode_store> store;
+    std::shared_ptr<vss::plugin::host::trigger_log> log =
+        std::make_shared<vss::plugin::host::trigger_log>();
     std::shared_ptr<plugin_instances> instances;
     std::vector<asked> instance_requests{};
     std::vector<instance_spec> wanted{};
@@ -978,6 +981,13 @@ TEST_CASE("plugin decoder: frames and triggers go into the store")
     REQUIRE_EQ(view->triggers->items[0]->value.code,
                std::string("modbus.exception"));
     REQUIRE_EQ(fixture.refused(), std::size_t{0});
+
+    // The same trigger is in the log that `triggers.query` reads, with the
+    // id of the plugin and the plugin's number of the instance.
+    const auto page = fixture.log->read({});
+    REQUIRE_EQ(page.triggers.size(), std::size_t{1});
+    REQUIRE_EQ(page.triggers[0]->from, std::string("com.example.decoder"));
+    REQUIRE_EQ(page.triggers[0]->trigger.code, std::string("modbus.exception"));
 }
 
 TEST_CASE("plugin decoder: markup is text, and a control character is "

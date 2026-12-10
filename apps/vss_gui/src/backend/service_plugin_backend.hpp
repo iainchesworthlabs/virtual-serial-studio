@@ -27,10 +27,12 @@
 #include <vss/plugin/host/control_point.hpp>
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/host/decoder_point.hpp>
+#include <vss/plugin/host/engine_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/licence_point.hpp>
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
+#include <vss/plugin/host/trigger_log.hpp>
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -46,6 +48,11 @@
 #include <set>
 #include <thread>
 #include <vector>
+
+namespace vss
+{
+class studio;
+}
 
 namespace vss::gui
 {
@@ -73,6 +80,10 @@ struct service_plugin_options
     /// Studio's hub, for the plugins that record. Null: no plugin can record.
     /// It must outlive the backend.
     vss::hub* hub = nullptr;
+    /// Studio, for the engine operations a plugin may ask for (faults, lines,
+    /// writes, rule sets, slots). Null: a plugin is told this build cannot do
+    /// them. It must outlive the backend.
+    vss::studio* studio = nullptr;
     /// Where the instances the user asked of each plugin are kept, so that
     /// they come back at the next start. Empty: they are not kept.
     std::filesystem::path instances_file;
@@ -207,6 +218,12 @@ private:
     void load_instances();
     std::optional<vss::plugin::host::capture_place>
     find_place(std::string_view name) const;
+    /// What this program can do for a plugin that decided something (a
+    /// fault, a line, a write, a rule set, a slot). Without a studio it has
+    /// no function set.
+    vss::plugin::host::engine_owner make_engine_owner(
+        const std::shared_ptr<const vss::plugin::host::plugin_instances>&
+            instances) const;
     std::shared_ptr<vss::plugin::host::decode_store>
     store_for(const std::string& plugin_id, std::uint64_t instance, bool make);
     void forget_stores(const std::string& plugin_id,
@@ -243,6 +260,9 @@ private:
     std::vector<pending_removal> removals_;
     /// Plugins switched off to be replaced once they have stopped.
     std::vector<pending_add> replacements_;
+    /// Every trigger of every decoder of this run, for `triggers.query`.
+    std::shared_ptr<vss::plugin::host::trigger_log> triggers_ =
+        std::make_shared<vss::plugin::host::trigger_log>();
     std::shared_ptr<const plugin_place_table> places_;
     std::shared_ptr<const plugin_endpoint_table> writable_;
     /// The answers owed for the dialogs asked for and not yet answered.

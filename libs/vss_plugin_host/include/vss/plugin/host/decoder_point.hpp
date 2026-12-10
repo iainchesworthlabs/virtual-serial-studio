@@ -74,6 +74,7 @@
 #include <vss/plugin/host/capture_point.hpp>
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/host/extension.hpp>
+#include <vss/plugin/host/trigger_log.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -94,6 +95,10 @@ struct decoder_target
     std::vector<std::string> places;
     /// Kept by the owner, who reads it from the GUI thread.
     std::shared_ptr<decode_store> store;
+    /// Where every trigger that the store takes is also put, for the plugins
+    /// that ask afterwards (`triggers.query`, trigger_point.hpp).  May be
+    /// null.
+    std::shared_ptr<trigger_log> log;
 };
 
 /// The binding of an instance, or nothing when the owner has none for it

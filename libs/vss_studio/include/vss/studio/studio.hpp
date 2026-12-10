@@ -372,6 +372,14 @@ public:
     result<void> raise_signal(endpoint_id place, std::string_view signal,
                               bytes_view carried, time_point cause);
 
+    /// Puts new bytes in the slot `slot` of a port's rule set.  A reply
+    /// that the set builds after the call has them; one built before has
+    /// the old bytes.  `errc::not_found` for a port with no set or a slot
+    /// the set does not have, and `errc::invalid_argument` for more than
+    /// `rules::max_slot_bytes`.
+    result<void> set_slot(endpoint_id place, std::string_view slot,
+                          bytes_view value);
+
     /// Suspends a port's rule set, and ends a suspension (see
     /// `rules::scheduler::suspend`).  A set that fires faster than its
     /// budget is suspended by the engine and stays so until it is resumed;

@@ -517,6 +517,176 @@ struct decoder_stop_message
                            const decoder_stop_message&) = default;
 };
 
+// -- asking the host for the triggers it has kept (sections 20.4 and 20.8 (b))
+
+/// The most triggers one `triggers.result` carries.  A trigger at all of its
+/// limits is about a kilobyte, and a header is at most 64 KiB.
+inline constexpr std::size_t max_trigger_rows = 32;
+/// The most places `trigger_stats.result` counts one by one.
+inline constexpr std::size_t max_trigger_stat_places = 64;
+/// The most places one `triggers.query` names.
+inline constexpr std::size_t max_trigger_query_places = 128;
+/// The number of kinds of trigger.
+inline constexpr std::size_t trigger_kind_count = 11;
+
+/// One trigger as the host kept it: what `trigger.publish` said, and the
+/// host's own stamp.
+struct trigger_row
+{
+    /// The host's number for it, from 1, in the order the host took the
+    /// triggers of every decoder, and never used twice.
+    std::uint64_t id = 0;
+    /// The id of the plugin whose decoder published it: plain text of 1 to
+    /// `max_api_name` bytes.
+    std::string from;
+    /// The host's time when it took the trigger, in nanoseconds on the
+    /// host's clock.
+    std::uint64_t received_ns = 0;
+    /// What the plugin published.  `instance` is the plugin's own number
+    /// for the decoder.  Without `traffic.tap` the host leaves out
+    /// `expected`, `actual` and `text`, since they can show bytes.
+    trigger_publish_message trigger;
+
+    friend bool operator==(const trigger_row&, const trigger_row&) = default;
+};
+
+/// Asks for the triggers that the host has kept, as an agent client does with
+/// `triggers.query`.  Permission `ports.read`.  The host answers
+/// `triggers.result`.
+struct triggers_query_message
+{
+    static constexpr std::string_view op() noexcept { return "triggers.query"; }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept { return api_role::request; }
+
+    /// The triggers with an `id` after this one.  0 is all that are kept.
+    std::uint64_t since = 0;
+    /// Only these kinds.  A list with none means every kind.  None twice.
+    std::vector<trigger_kind> kinds;
+    /// Only these places (0 to `max_trigger_query_places`).  None means every place.
+    std::vector<std::string> places;
+    /// 1 to `max_trigger_rows`.
+    std::uint64_t limit = 16;
+
+    friend bool operator==(const triggers_query_message&,
+                           const triggers_query_message&) = default;
+};
+
+/// The answer to `triggers.query`.
+struct triggers_result_message
+{
+    static constexpr std::string_view op() noexcept
+    {
+        return "triggers.result";
+    }
+    static constexpr api_side from() noexcept { return api_side::host; }
+    static constexpr api_role role() noexcept { return api_role::answer; }
+
+    /// 0 to `max_trigger_rows` triggers, oldest first, all after `since`.
+    std::vector<trigger_row> triggers;
+    /// The `id` of the newest trigger ever taken, whether or not it matched.
+    /// 0 when there is none.  A reader asks again with `since` set to the
+    /// last `id` it saw, or to this when `more` is false.
+    std::uint64_t last = 0;
+    /// True when triggers after `since` were dropped to keep the host's
+    /// memory in bounds, so what is listed does not follow what the reader
+    /// had.
+    bool gap = false;
+    /// True when more triggers match than the list holds.
+    bool more = false;
+
+    friend bool operator==(const triggers_result_message&,
+                           const triggers_result_message&) = default;
+};
+
+/// Asks for the counts of the triggers.  Permission `ports.read`.  The host
+/// answers `trigger_stats.result`.
+struct trigger_stats_message
+{
+    static constexpr std::string_view op() noexcept { return "trigger_stats"; }
+    static constexpr api_side from() noexcept { return api_side::plugin; }
+    static constexpr api_role role() noexcept { return api_role::request; }
+
+    friend bool operator==(const trigger_stats_message&,
+                           const trigger_stats_message&) = default;
+};
+
+/// A count for one kind of trigger.
+struct trigger_kind_count_entry
+{
+    trigger_kind kind = trigger_kind::framing;
+    std::uint64_t count = 0;
+
+    friend bool operator==(const trigger_kind_count_entry&,
+                           const trigger_kind_count_entry&) = default;
+};
+
+/// A count for one place.
+struct trigger_place_count_entry
+{
+    std::string place;
+    std::uint64_t count = 0;
+
+    friend bool operator==(const trigger_place_count_entry&,
+                           const trigger_place_count_entry&) = default;
+};
+
+/// The answer to `trigger_stats`.  The counts are of the triggers that the
+/// host has taken since it started, the dropped ones included.
+struct trigger_stats_result_message
+{
+    static constexpr std::string_view op() noexcept
+    {
+        return "trigger_stats.result";
+    }
+    static constexpr api_side from() noexcept { return api_side::host; }
+    static constexpr api_role role() noexcept { return api_role::answer; }
+
+    std::uint64_t total = 0;
+    /// Triggers that are not kept any more.
+    std::uint64_t dropped = 0;
+    /// The `id` of the newest, as in `triggers.result`.
+    std::uint64_t last = 0;
+    /// One entry for each kind that has a count, in the order of
+    /// `trigger_kind`.
+    std::vector<trigger_kind_count_entry> kinds;
+    /// The places with the most triggers, at most `max_trigger_stat_places`,
+    /// most first.
+    std::vector<trigger_place_count_entry> places;
+    /// The count of triggers at places that are not in `places`.
+    std::uint64_t other_places = 0;
+
+    friend bool operator==(const trigger_stats_result_message&,
+                           const trigger_stats_result_message&) = default;
+};
+
+template <>
+result<triggers_query_message>
+decode_as<triggers_query_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<triggers_query_message>(const triggers_query_message&, std::uint64_t);
+template <>
+result<triggers_result_message>
+decode_as<triggers_result_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<triggers_result_message>(const triggers_result_message&,
+                                   std::uint64_t);
+template <>
+result<trigger_stats_message>
+decode_as<trigger_stats_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<trigger_stats_message>(const trigger_stats_message&, std::uint64_t);
+template <>
+result<trigger_stats_result_message>
+decode_as<trigger_stats_result_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<trigger_stats_result_message>(const trigger_stats_result_message&,
+                                        std::uint64_t);
+
 template <>
 result<decoder_create_message>
 decode_as<decoder_create_message>(const api_message&, std::string*);
