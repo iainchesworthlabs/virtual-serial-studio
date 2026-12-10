@@ -66,8 +66,8 @@ of these as things that a licence adds.
   not work yet:
     - Studio does not run the Recorded device fixture of the Diagnostics plugin.
     - **Tools → Remote computer...** cannot record on the other computer.
-    - The DMX512 decoder reads a packet wrongly on a port that also gives a
-      break as a zero byte.
+    - Studio does not see a break that arrives at a real serial port. The LIN and
+      DMX512 decoders find no frames on one.
     - There are no official plugin files for macOS.
 - **A driver signed by Microsoft.** The Windows driver is not production-signed.
   Windows loads it when test signing is on. Windows also loads it after
