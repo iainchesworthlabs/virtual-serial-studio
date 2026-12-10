@@ -141,16 +141,24 @@ settings from builds that used an earlier name.
     | Calls to Windows | `trace.txt` (off until you turn it on) |
     | Licence | `licence.txt` (the licence number, edition, term and state, when a licence is installed) |
 
+    A plugin can add rows of its own. The plugin must run, and you must allow it to
+    add to the bundle. Its row reads **Added by** and the name of the plugin.
+
+    The row is off until you tick it. Studio then asks the plugin for the files.
+    The row shows the progress and has a **Cancel** button.
+
     **Calls to Windows** adds each call that failed, from Studio to Windows or to
     its serial library. It adds the code that Windows gave and the calls around
     it. Two more rows are *Licensee name* and *This computer's name*. They are off
     until you turn them on, and they add those names to `licence.txt`.
 
     The zip starts with `manifest.json`. It lists the parts that you chose. The
-    bytes your ports sent and received are never included. Studio replaces
-    passwords, tokens and keys with `[redacted]`. It shortens the path of your
-    home folder to `~`. It leaves out your computer and user names, device serial
-    numbers and the licence file.
+    parts that Studio makes never hold the bytes your ports sent and received. A
+    part from a plugin can hold them, so read it before you save.
+
+    Studio replaces passwords, tokens and keys with `[redacted]`. It shortens the
+    path of your home folder to `~`. It leaves out your computer and user names,
+    device serial numbers and the licence file.
 
     The right side of the dialog shows each file exactly as Studio will save it.
     For a file longer than 256 kB, it shows the first 256 kB. The saved file is

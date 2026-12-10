@@ -72,7 +72,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <tr><th scope="row">The official plugin Remote control and monitoring</th><td>Only when you allow its network permission, give it a role and pair one other computer.</td><td>The control API of Studio, over TLS 1.3, to that one computer. The plugin is in the Pro release 1.0.0-beta.1.</td></tr>
 <tr><th scope="row">The command line</th><td>Never by itself.</td><td>It makes no update check. It opens only the ports you give it.</td></tr>
 </tbody></table></div>
-<p>There is no telemetry, no usage data, no crash report and no account. A licence is checked on your computer and never sent anywhere, because there is no activation server. A support bundle is a file you save and send yourself, and it never holds the bytes of your traffic.</p>
+<p>There is no telemetry, no usage data, no crash report and no account. A licence is checked on your computer and never sent anywhere, because there is no activation server. A support bundle is a file you save and send yourself. It holds the bytes of your traffic only if you tick a plugin part that has them.</p>
 <ul class="vss-links"><li><a href="../privacy/">Privacy</a></li><li><a href="../quality/#no-telemetry">No telemetry</a></li></ul>
 </div></section>
 
@@ -90,7 +90,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div>
 <h2>Where its protection stops</h2>
 <ul class="vss-ticks">
-<li>The gateway has no TLS, so it cannot serve another computer. The official plugin Remote control and monitoring does that over TLS 1.3 for one paired computer. It is in the Pro release 1.0.0-beta.1, and it does nothing until you set it up. Tools, Remote computer... in Studio uses it to control or watch the other computer.</li>
+<li>The gateway has no TLS, so it cannot serve another computer. The official plugin Remote control and monitoring does that over TLS 1.3 for one paired computer. It is in the Pro release 1.0.0-beta.2, and it does nothing until you set it up. Tools, Remote computer... in Studio uses it to control or watch the other computer.</li>
 <li>An optional TCP listener, off unless you ask for it, listens on <code>127.0.0.1</code> and <code>::1</code> and nowhere else. The token crosses that connection in clear text. This is acceptable on one computer. It is the reason the listener cannot be put on a network.</li>
 <li>Any other user of the computer can connect to that port. Without a token they get nothing.</li>
 </ul>

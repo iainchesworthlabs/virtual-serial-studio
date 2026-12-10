@@ -10,7 +10,7 @@ What is built today:
   not installed), and the Licence and Support pages in the window. A licence
   is read and shown. The control gateway reads it to report the edition, and the
   plugin host asks whether it covers an official plugin before it starts one.
-  The three official plugins in the Pro release 1.0.0-beta.1 are what it gates,
+  The three official plugins in the Pro release 1.0.0-beta.2 are what it gates,
   and each one checks the licence itself ([licensing](licensing.md)).
 * **The support bundle.**
 * **Plugins.** The checks (the manifest, the hashes, the signature, the key and
@@ -23,7 +23,7 @@ What is built today:
   replay of a recording, the licence file, codes shown to the user and a session
   with the control gateway. Fixtures run by the engine, behaviour modifiers and
   automation adapters beyond these are not built. The three official plugins are
-  in the Pro release 1.0.0-beta.1, a pre-release that has Windows and Linux
+  in the Pro release 1.0.0-beta.2, a pre-release that has Windows and Linux
   files. A plugin someone else writes runs the same way, after the user
   decides about it ([plugins](plugins.md)).
 * **The control endpoint.** The per-user agent and the control gateway, with
@@ -58,7 +58,7 @@ plugin files for macOS, and the language bindings other than Python.
 The base application and the test-signed driver are the Community edition. Pro
 and Enterprise add plugins (connectivity, automation, monitoring), the Microsoft-signed driver and support.
 This is the design. The three official plugins exist, in the Pro release
-1.0.0-beta.1, and a licence is what lets them run. There is no Microsoft-signed
+1.0.0-beta.2, and a licence is what lets them run. There is no Microsoft-signed
 driver and no support offer yet.
 
 | | Community | Pro | Enterprise |
@@ -188,7 +188,7 @@ owner approves.
 ### Automation and test harness plugins (Pro)
 
 Planned for the first version. Of these plugins, only Remote control and
-monitoring exists. It is in the Pro release 1.0.0-beta.1, and the rest are not
+monitoring exists. It is in the Pro release 1.0.0-beta.2, and the rest are not
 built. The Python client of the control endpoint is built and is in the
 Community edition (see below).
 
@@ -231,8 +231,8 @@ Remote control and monitoring between the two computers of a seat (one
 controlling or watching a running Studio on the other) use the same endpoint and
 the same access levels, as the Pro plugin Remote control and monitoring. The
 plugin and its TLS 1.3 connection are built, and they are in the Pro release
-1.0.0-beta.1. Studio has no control yet to control or watch another computer
-through it.
+1.0.0-beta.2. In Studio, **Tools, Remote computer...** controls or watches the
+other computer through it. Recording on the other computer is not built.
 
 ### Controlling responses and timing (Pro)
 
