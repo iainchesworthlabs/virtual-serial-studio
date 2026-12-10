@@ -72,6 +72,10 @@ BundleSettingsForm::BundleSettingsForm(
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(6);
 
+    // One row for each setting the plugin declared, in its order. The type of
+    // the setting picks the control, and the control starts at the plugin's
+    // default. A change of any of them is reported as one signal, so that the
+    // dialog asks the plugin again.
     for (const plugin_setting_view& setting : section.settings)
     {
         QWidget* control = nullptr;
@@ -127,6 +131,8 @@ BundleSettingsForm::BundleSettingsForm(
         case plugin_setting_type::place:
         {
             auto* combo = new QComboBox(this);
+            // The first entry has no place, so that nothing is chosen for
+            // the user.
             combo->addItem(QCoreApplication::translate("SupportBundleDialog",
                                                        "Not chosen"),
                            QString());
@@ -163,6 +169,9 @@ BundleSettingsForm::BundleSettingsForm(
         }
         }
 
+        // What every control has, whatever its type: a name for a screen
+        // reader, a target tall enough to hit, an id for the tests and the
+        // plugin's help under it.
         control->setAccessibleName(name);
         control->setMinimumHeight(kControlHeight);
         control->setObjectName(QStringLiteral("bundleSetting_") + setting.id);
