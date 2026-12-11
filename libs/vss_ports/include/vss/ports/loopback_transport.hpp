@@ -77,8 +77,8 @@ private:
     /// holds `mutex_`.
     std::vector<line_break> take_due_breaks_locked();
     /// Completes `handler` as `complete_on` does, and in the same task
-    /// reports `items` to the break sink after it, so a break keeps its
-    /// place against the bytes of the completion.
+    /// reports `items`, the breaks behind its bytes, to the break sink before
+    /// it (#transport::set_break_sink).
     void complete_with(io_handler handler, boost::system::error_code ec,
                        std::size_t count, std::vector<line_break> items);
     /// Removes and returns the parked read. The caller holds `mutex_`.
