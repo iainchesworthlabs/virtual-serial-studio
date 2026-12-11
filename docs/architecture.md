@@ -721,10 +721,12 @@ direction, the owner policy, the delay line, the bus wire and the counters to bo
 before it.
 
 * **Into the engine.** A transport reports a break with `transport::set_break_sink`. It reports it in the same task as
-  the read completion that carried the bytes before the break, and straight after that completion. So the endpoint sees
-  them in order. `endpoint::receive_break` does the same for a test or a tool. The endpoint counts the break
-  (`breaks_rx`). It does not count a `begin`, so it counts a break once. The endpoint routes the break and publishes an
-  `rx` `line_break` event.
+  the read completion that carries the bytes before the break, and before it calls that completion. The endpoint holds
+  the break until the completion arrives, then takes the bytes and after them the break, in one task of its strand. So
+  the bytes of the next read cannot get in between, whichever thread runs it. A report made after the completion can
+  race with that next read. `endpoint::receive_break` takes a break from a test or a tool, with no read to wait for.
+  The endpoint counts the break (`breaks_rx`). It does not count a `begin`, so it counts a break once. The endpoint
+  routes the break and publishes an `rx` `line_break` event.
 * **Out of the engine.** A break written to an endpoint is queued with the bytes (`endpoint::write_break`). It is shown
   to the transport in its turn with `transport::async_write_break`. A transport that cannot show one
   (`can_deliver_break()` false, the default) is not asked. The endpoint logs "break not delivered" once for the port and

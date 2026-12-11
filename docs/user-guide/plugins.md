@@ -325,7 +325,7 @@ on the other computer yet.
 ## Installing the official plugins
 
 The official plugins are in the Pro release, which has a version number of its own.
-The Pro release 1.0.0-beta.2 goes with Studio v1.0.0-beta.2. It is a pre-release. It has
+The Pro release 1.0.0-beta.3 goes with Studio v1.0.0-beta.3. It is a pre-release. It has
 three plugins: Diagnostics and replay, Protocol decoding and triggers, and Remote
 control and monitoring.
 
