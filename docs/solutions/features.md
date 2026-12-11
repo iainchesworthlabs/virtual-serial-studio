@@ -53,7 +53,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <li><strong>Watch traffic</strong>, a read-only copy of a port that never drives its control lines.</li>
 <li><strong>Export capture</strong> and <code>vss_cli capture</code> save every byte with its time, as <code>.cap</code>, <code>.csv</code> or <code>.jsonl</code>.</li>
 <li><code>vss_cli play</code> sends a recording back into a port at the times that it was made. It can do this once or in a loop, at a speed that you set.</li>
-<li>A decoder for a protocol, from the official plugin Protocol decoding and triggers. It is in the Pro release 1.0.0-beta.3, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
+<li>A decoder for a protocol, from the official plugin Protocol decoding and triggers. It is in the Pro release 1.0.0-beta.4, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
 </ul>
 
 <h2>Automate</h2>

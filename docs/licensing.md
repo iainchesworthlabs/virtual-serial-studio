@@ -10,7 +10,7 @@ plugins and nothing else. The Licence page and the Support page ask what a
 licence grants, the control gateway reads the licence to say which edition is in
 force, and the plugin host asks whether a licence covers an official plugin
 before it starts one. The three official plugins are in the Pro release
-1.0.0-beta.3, and each one checks the licence itself.
+1.0.0-beta.4, and each one checks the licence itself.
 
 The screens are specified in
 `docs/gui-design/docs/screens/09-licence-and-support.md`.
@@ -22,7 +22,7 @@ GPL gives them that right. So the check in Studio is not the lock. It tells an
 honest customer where they stand, and it tells Studio what to offer.
 
 What is sold is what a patched Studio cannot give. Of these, only the official
-plugins exist, in the Pro release 1.0.0-beta.3:
+plugins exist, in the Pro release 1.0.0-beta.4:
 
 * official plugins, which are commercial programs in their own processes and
   check the licence themselves;
@@ -790,7 +790,7 @@ The owner settled the gaps found in the licence review on 16 November 2026:
     sends the id of the licence it verified, and a pair with different ids is
     refused with one plain sentence. This needs no server and counts nothing.
     Built in the Remote control and monitoring plugin of the Pro release
-    1.0.0-beta.3.
+    1.0.0-beta.4.
 18. **Trust the customer.** There is no hardware fingerprint, no MAC address and
     no count of installations. A customer who bought a licence is trusted to
     keep to the terms. A check is meant to tell an honest customer where they
