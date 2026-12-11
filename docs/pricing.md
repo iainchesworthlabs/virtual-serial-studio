@@ -40,7 +40,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <li>Everything in Community</li>
 <li>A licence file that you import into Studio. It is checked on your computer, with no server and no activation</li>
 <li>Support, details on request</li>
-<li>Three official plugins, in the beta Pro release 1.0.0-beta.2. <a href="../products/plugins/#official-plugins">What they do</a></li>
+<li>Three official plugins, in the beta Pro release 1.0.0-beta.3. <a href="../products/plugins/#official-plugins">What they do</a></li>
 <li>A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>Control or a view of Studio on another computer, with TLS. In Studio, Tools, Remote computer... uses the plugin. Recording on the other computer is <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
@@ -76,7 +76,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr><th scope="row">Plugins that you choose to trust</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">The source, and signed releases with a bill of materials</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr class="vss-group"><th scope="colgroup" colspan="4">In the beta</th></tr>
-<tr><th scope="row">Three official plugins, in the beta Pro release 1.0.0-beta.2</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
+<tr><th scope="row">Three official plugins, in the beta Pro release 1.0.0-beta.3</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Control or a view of another computer from Studio, with TLS (Tools, Remote computer...)</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr class="vss-group"><th scope="colgroup" colspan="4">Planned</th></tr>
 <tr><th scope="row">A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>

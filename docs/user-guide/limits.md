@@ -61,7 +61,7 @@ of these as things that a licence adds.
 
 - **Parts of the official plugins.** The plugin host, the **Plugins** page and
   `vss_cli plugin run` work. They run any plugin you add. The Pro release
-  1.0.0-beta.2 has three official plugins (see [Installing the official
+  1.0.0-beta.3 has three official plugins (see [Installing the official
   plugins](plugins.md#installing-the-official-plugins)). Some parts of them do
   not work yet:
     - Studio does not run the Recorded device fixture of the Diagnostics plugin.

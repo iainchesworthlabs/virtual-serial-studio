@@ -4,7 +4,7 @@ title: Plugins
 title_tag: "Plugins for Virtual Serial Studio: Virtual Serial Studio"
 description: "Plugins add decoders, generators and recording to Studio. You install one, decide whether to trust it and switch it on, and each runs apart from Studio."
 ---
-<!-- OWNER DECISION: official plugins. The three plugins in the section "Official plugins" are taken from the plugin.json files of the Pro repository (virtual-serial-studio-pro, edition pro) and are in the Pro release 1.0.0-beta.2. The page says that a customer asks for the files through Support, since Studio never downloads a plugin; the owner may want another route. Still needed: (1) whether Enterprise is named beside Pro; (2) the macOS files, which the Pro repository does not make yet. -->
+<!-- OWNER DECISION: official plugins. The three plugins in the section "Official plugins" are taken from the plugin.json files of the Pro repository (virtual-serial-studio-pro, edition pro) and are in the Pro release 1.0.0-beta.3. The page says that a customer asks for the files through Support, since Studio never downloads a plugin; the owner may want another route. Still needed: (1) whether Enterprise is named beside Pro; (2) the macOS files, which the Pro repository does not make yet. -->
 <!-- OWNER DECISION: how a plugin author gets the plugin API and a manifest guide. Today there is the plugin API reference in the developer pages and the design in docs/plugins.md; there is no SDK package beyond the licence reader in sdk/licence-reader. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Products</p>
@@ -65,7 +65,7 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <div class="vss-intro">
 <h2 id="official-plugins">Official plugins</h2>
 <p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support.</p>
-<p>Three official plugins are in the Pro release 1.0.0-beta.2. It is a pre-release, and it goes with Studio v1.0.0-beta.2. We send the files to Pro customers, and they are not on the Downloads page. The release has a plugin folder, a Windows installer, a <code>.deb</code> package and a <code>.rpm</code> package for each plugin. These are for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
+<p>Three official plugins are in the Pro release 1.0.0-beta.3. It is a pre-release, and it goes with Studio v1.0.0-beta.3. We send the files to Pro customers, and they are not on the Downloads page. The release has a plugin folder, a Windows installer, a <code>.deb</code> package and a <code>.rpm</code> package for each plugin. These are for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">What it does for you</th><th scope="col">Edition</th></tr></thead>
