@@ -23,6 +23,7 @@
 #include <vss/plugin/licence.hpp>
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/policy.hpp>
+#include <vss/plugin/protocol.hpp>
 #include <vss/plugin/revocations.hpp>
 #include <vss/plugin/signature.hpp>
 #include <vss/plugin/trust_store.hpp>
@@ -46,7 +47,7 @@ struct inspect_context
     /// The later of the system's date and the latest date ever seen.
     std::chrono::sys_days today;
     /// The plugin API this host speaks.
-    api_version host_api{1, 0};
+    api_version host_api = plugin_api_version;
     /// The engine capabilities of this build, by name.
     std::vector<std::string> capabilities;
     /// How far this computer can keep a plugin apart.  No sandbox is built
