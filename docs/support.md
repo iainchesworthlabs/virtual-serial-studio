@@ -29,7 +29,7 @@ Open an issue on the project's [GitHub issues](https://github.com/iainchesworthl
 - The steps to repeat it.
 - The text of any message.
 
-The smallest setup or command that shows the problem helps most. **File, Support bundle** saves a ZIP with the version, the driver state, your setup, the event log and the serial ports on your computer. It never holds the bytes your ports sent or received, and you can read each file before you save it. Studio sends nothing. You attach it yourself if you want to.
+The smallest setup or command that shows the problem helps most. **File, Support bundle** saves a ZIP with the version, the driver state, your setup, the event log and the serial ports on your computer. It does not hold the bytes your ports sent or received, unless you tick a part from a plugin that holds them. You can read each file before you save it. Studio sends nothing. You attach it yourself if you want to.
 
 **Do not attach a capture or any data taken from a customer's equipment, or from equipment that is not yours.** Make a small one that shows the problem.
 

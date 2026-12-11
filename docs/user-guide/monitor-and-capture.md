@@ -36,8 +36,12 @@ and not the bytes, because the hub does not publish them.
   length. If a device did not report the length, it reads **Break, at least**
   followed by the length. While the break is held, it reads **Break, running**.
   A break goes over the links, delays and buses that carry data. The Log shows it
-  as a **Break** event. A capture file holds data only, so a break is not in the
-  file.
+  as a **Break** event. A capture file holds a break as a record of its own (see
+  [Capture files](#capture-files)).
+- To send a break, use **Break** in the **Send** panel of the Advanced view. Choose
+  the port, then the length in microseconds, from 1 to 10,000,000. When the port
+  cannot show a break, the button is off and its tooltip says why. On a real
+  serial port, the length is accurate to about a millisecond.
 - To resize a column, drag a divider. You can also use `Ctrl+Alt+Left` and
   `Ctrl+Alt+Right` with the cursor in the table. `Ctrl+Alt+0` fits a column to
   its heading and contents. Studio keeps the widths. **Open in monitor** on a

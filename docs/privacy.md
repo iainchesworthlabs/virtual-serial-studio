@@ -26,7 +26,7 @@ The command line makes no update check.
 
 A licence file is checked on your computer, and nothing about it is sent. The file holds the name of the person or organisation it was issued to. It can also hold a contact and an email address. They stay on your computer, are shown to you, and are left out of a support bundle unless you turn the row on.
 
-A support bundle is a file that you save and send yourself, if you choose to. It never holds the bytes your ports sent or received.
+A support bundle is a file that you save and send yourself, if you choose to. It does not hold the bytes your ports sent or received, unless you tick a part from a plugin that holds them.
 
 <a href="../security/#network">Security</a> lists these connections in a table.
 
