@@ -90,7 +90,7 @@ something after it, or tag a later commit.
 
 Make the first release of a new version a pre-release, such as `v1.0.0-beta.1`. It runs
 the whole publish path (checksums, signing, attestation, the GitHub Release) as a
-pre-release, takes its notes from the pending fragments, needs no change to
+pre-release, takes its notes from the new fragments, needs no change to
 `CHANGELOG.md` and does not move `main`. The `1.0.0` line goes `v1.0.0-beta.1`, then
 release candidates (`v1.0.0-rc.1`), then `v1.0.0`. Tag the final release after the last
 pre-release has been unpacked and tried on each system. The private Pro repository
@@ -104,7 +104,8 @@ against (`PUBLISHING.md` there), so tag the public release first.
    the tag and these two disagree.
 2. Run `python3 tools/changelog.py --release <version>` to fold the fragments
    in `changelog.d/` into `CHANGELOG.md` for a final release, in the same pull
-   request. A pre-release takes its notes from the pending fragments.
+   request. A pre-release takes its notes from the pending fragments that the
+   release before it did not have.
 3. Tag the merged commit on `develop` and push the tag. The `package` jobs
    build, the owner approves the `release` environment, and the `publish` job
    signs, attests and publishes. For a final release it then moves `main` to
@@ -162,10 +163,10 @@ projects in this organisation, so a reader sees the same thing every time:
    release is for in the user's words: the biggest things first, what is new, what
    changed, what a user should know before installing.
 2. **The changelog section**, as `### Added`, `### Changed`, `### Fixed` and
-   `### Security` lists, copied from `CHANGELOG.md` (for a release candidate, from
-   `python3 tools/changelog.py --dry-run`). Each entry is a bold headline and a
-   plain-language explanation (`changelog.d/README.md`). Relative links are
-   rewritten to the tagged files.
+   `### Security` lists: the section of `CHANGELOG.md` for a final release, and for
+   a pre-release the fragments that the release before it did not have. Each entry
+   is a bold headline and a plain-language explanation (`changelog.d/README.md`).
+   Relative links are rewritten to the tagged files.
 3. **`## Install`**: a table of the file for each system and how to install it
    (the installer, then the archive), what is signed and what is not, the
    machine requirements (glibc 2.42 on Linux; the Windows driver and what to do
@@ -177,9 +178,12 @@ projects in this organisation, so a reader sees the same thing every time:
 5. **For a pre-release, a closing block quote** that says what has been tested on
    which system and what has not, and asks for reports.
 
-The publish job writes the section from the changelog (item 2). Writing the
-summary, the install section and the closing note is a step of the release, done
-after the publish job has run and before the release is announced:
+The publish job writes item 2 with `tools/ci/release_notes.py`, and for a
+pre-release the heading of item 1. GitHub takes at most 125,000 characters in a
+release page, so the script cuts longer notes between two entries and links to
+the whole list. Writing the summary, the install section and the closing note is a
+step of the release, done after the publish job has run and before the release is
+announced:
 
 ```bash
 gh release view v0.1.0 --json body --jq .body > notes.md   # edit: add 1, 3, 4, 5
