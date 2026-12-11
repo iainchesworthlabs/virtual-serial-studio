@@ -1591,10 +1591,15 @@ TEST_CASE("update feed: an older serial is a rollback and the same one is not")
 
 // -- the keys built in ------------------------------------------------------
 
-TEST_CASE("update feed: this build has no update keys yet")
+TEST_CASE("update feed: the build trusts the owner's keys and no test key")
 {
-    REQUIRE(builtin_feed_keys().empty());
-    REQUIRE(product_feed_keys().empty());
+    // The first key is the one the release job signs with; the second stands
+    // by.
+    REQUIRE_EQ(builtin_feed_keys().size(), std::size_t{2});
+    REQUIRE_EQ(builtin_feed_keys()[0].key_id, std::string("upd-2026-a"));
+    REQUIRE_EQ(builtin_feed_keys()[1].key_id, std::string("upd-2026-b"));
+    REQUIRE(builtin_feed_keys()[0].key != builtin_feed_keys()[1].key);
+    REQUIRE_EQ(product_feed_keys().size(), builtin_feed_keys().size());
     // No key from the product list can be a test key, and none is.
     for (const sf::trusted_key& key : product_feed_keys())
     {
@@ -1606,11 +1611,9 @@ TEST_CASE("update feed: this build has no update keys yet")
         REQUIRE(!key.key_id.starts_with(sf::test_key_prefix));
         REQUIRE_EQ(key.purpose, std::string(feed_purpose));
     }
-    // So the product list reads nothing: a build without the owner's keys
-    // cannot check for updates, and the test key does not stand in for them.
+    // So a feed signed with the test key is not one the program accepts.
     const auto keys = product_feed_keys();
-    REQUIRE_EQ(code_of(read_feed(signed_text(good_payload()), keys, 0)),
-               std::string("no_update_keys"));
+    REQUIRE(!read_feed(signed_text(good_payload()), keys, 0));
 }
 
 TEST_CASE("update feed: the constants are the ones the design gives")

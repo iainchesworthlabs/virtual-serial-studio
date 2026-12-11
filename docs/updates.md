@@ -35,8 +35,8 @@ The parts in Studio, with tests:
 | The screens: the banner, the status bar chip, the Updates tab of About, the Updates group of Settings, Help > Check for updates and the update dialog | `apps/vss_gui/src/shell/`, `apps/vss_gui/src/support/` |
 | The policy key `update_check` | `libs/vss_plugin` (the policy reader) |
 
-**The list of feed keys built into the program is empty**, so a build says "This build cannot check for updates"
-and makes no request until the owner adds the public halves (section 5).
+The program is built with the public halves of the feed key `upd-2026-a` and the standby `upd-2026-b` (section 5),
+so it can check once a release carries a signed feed.
 
 Not built: the plugin rows and the plugin install hand-over (section 8), a silent Windows upgrade and the other
 later work of section 7.3. Known limits of what is built:
@@ -322,8 +322,8 @@ The feed keys are **not** in the official plugin key list. That list holds the t
 verifier refuses any other (`docs/plugins.md`, section 8.9); the owner decided the same for licence keys. The
 feed, the licences and the plugins share the envelope and nothing else.
 
-**The owner makes the keys.** Nothing in this work creates, holds or reads a private key. Until the owner adds the
-public halves, the list is empty, a check answers "This build cannot check for updates", and the tests use the
+**The owner makes the keys.** Nothing in this work holds or reads a private key. A build whose list of public
+halves is empty answers a check with "This build cannot check for updates". The tests use the
 throwaway test key that the licence tests use (`Vss::license_test_keys`, a key id that starts with `test-`, which
 the product list never returns).
 

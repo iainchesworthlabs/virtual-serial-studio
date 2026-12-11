@@ -241,8 +241,17 @@ The job does this:
 
 **What the owner does, once.**
 
-- Make the keys `upd-<year>-a` and `upd-<year>-b` on your own computer, as the licence keys were
-  made ([Licensing](licensing.md), "Where the private keys live"). The second stays offline.
+- Make the keys `upd-<year>-a` and `upd-<year>-b` on your own computer with
+  `tools/plugin_sign.py keygen`, which writes the PEM file that `update_feed.py` signs with:
+
+  ```
+  python3 tools/plugin_sign.py keygen --out upd-2026-a.key --key-id upd-2026-a
+  python3 tools/plugin_sign.py keygen --out upd-2026-b.key --key-id upd-2026-b --passphrase-prompt
+  ```
+
+  Each prints the public half as 64 hex characters. The first file has no passphrase, because the release job
+  cannot type one. The second has one and stays offline. A key from `vss_license keygen` does not work here: it
+  is in another format.
 - Add the two public halves to `libs/vss_update/src/trusted_keys_release.cpp`, with the first
   key first, in the form that the comment in that file describes. `update_feed.py` reads the file
   as text and refuses one that it cannot read exactly. A key with a window (`not_after`,
