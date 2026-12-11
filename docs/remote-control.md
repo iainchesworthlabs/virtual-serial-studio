@@ -16,7 +16,7 @@ owner has decided that `vss_agent` and `vss_gate` will be in the installers and 
   and the links; `sessions.list` and `sessions.kick`; `audit.verify`; the edition in `status`; and the Python
   client. All of it is in the Community edition and none of it asks for a licence.
 - **Not in this repository:** TLS and the remote case (L3). The gateway has no TLS. The Pro plugin Remote control and
-  monitoring has it, in the Pro release 1.0.0-beta.3: it connects one paired computer over TLS 1.3 and relays the
+  monitoring has it, in the Pro release 1.0.0-beta.4: it connects one paired computer over TLS 1.3 and relays the
   control API of section 9. [L3](#l3-tls-for-the-remote-case) says how the plugin differs from the
   design. In Studio, **Tools, Remote computer...** uses the plugin to control or watch the other computer.
 - **Not built:** the OAuth 2.0 and OpenID
@@ -252,7 +252,7 @@ enable dialog says so in plain words (section 12).
 
 ### L3: TLS for the remote case
 
-The Pro plugin Remote control and monitoring (the Pro release 1.0.0-beta.3) builds this level, and it follows the
+The Pro plugin Remote control and monitoring (the Pro release 1.0.0-beta.4) builds this level, and it follows the
 change that the owner made to decision 4 of section 14. It differs from the text below. Each computer makes a
 self-signed ECDSA P-256 certificate that lasts ten years, and each side trusts only the SHA-256 of the public key of
 the other. The two computers pair one time with a code that Studio shows. No token crosses the wire, and the plugin
@@ -893,7 +893,7 @@ what each built and what its tests prove.
 | 2 | **Tokens and scopes**: the store, generation, hashing, verification, constant-time compare, rate limiting, revocation, expiry; scopes and ceilings; `vss_cli control token`; token-leak canary tests; the full operation table | slice 1 | Built |
 | 3 | **Read-only monitor**: `events.subscribe`, `traffic.subscribe` with `monitor.data`, the per-session read-only agent connection, the status chip and sessions list in the GUI, live view | slice 2; agent.md PR 5 and decision 10 for `read_only` | Built, but for Studio's side: the chip and the sessions list are specified in `docs/gui-design/docs/screens/13-remote-control.md` and not coded. `sessions.list` and `sessions.kick` are built, with `vss_cli control sessions` and `kick` |
 | 4 | L2 and the control scopes (`control.*`), `expect.bytes`, runs and the JUnit report; the trigger operations of section 9, once the plugin framework and the agent carry triggers | slice 3 | Built: loopback TCP, `ports.create`, `ports.remove`, `ports.rename`, `links.connect`, `links.disconnect`, `ports.send`, `expect.bytes`, runs and the JUnit report. Not built: the trigger operations, and the other `control.*` operations that [What is not built](#what-is-not-built) lists |
-| 5 | L3: TLS, certificates, pinning, pairing bundle, rotation | decision 1 (TLS library) | Not in this repository: it belongs to the Pro plugin. The plugin in the Pro release 1.0.0-beta.3 has TLS 1.3, pinned keys and pairing with a code. Rotation is not built there |
+| 5 | L3: TLS, certificates, pinning, pairing bundle, rotation | decision 1 (TLS library) | Not in this repository: it belongs to the Pro plugin. The plugin in the Pro release 1.0.0-beta.4 has TLS 1.3, pinned keys and pairing with a code. Rotation is not built there |
 | 6 | Recording and fetch | agent.md PR 5 | Not built |
 | 7 | The level 3 authenticator interface, the policy table, and the first OIDC plugin | slice 4, plugin framework | Not built, and not in this repository: it belongs to the Pro plugin |
 | 8 | Adapters (Python first, C ABI) | slices 2 to 4 | The Python client is built and is in the Community edition. The C ABI and the bindings on it are Pro and not built |
