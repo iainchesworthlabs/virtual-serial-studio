@@ -35,8 +35,8 @@ The parts in Studio, with tests:
 | The screens: the banner, the status bar chip, the Updates tab of About, the Updates group of Settings, Help > Check for updates and the update dialog | `apps/vss_gui/src/shell/`, `apps/vss_gui/src/support/` |
 | The policy key `update_check` | `libs/vss_plugin` (the policy reader) |
 
-The program is built with the public half of the feed key `upd-2026-a` (section 5), so it can check once a release
-carries a signed feed.
+The program is built with the public halves of the feed key `upd-2026-a` and the standby `upd-2026-b` (section 5),
+so it can check once a release carries a signed feed.
 
 Not built: the plugin rows and the plugin install hand-over (section 8), a silent Windows upgrade and the other
 later work of section 7.3. Known limits of what is built:

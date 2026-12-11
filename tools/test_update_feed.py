@@ -1657,7 +1657,7 @@ class ReadFeedKeysTests(ToolTestCase):
 
     def test_the_file_in_the_repository_signs_with_the_first_key(self) -> None:
         keys = uf.read_feed_keys(str(REAL_KEYS_FILE))
-        self.assertEqual(keys[0].key_id, "upd-2026-a")
+        self.assertEqual([key.key_id for key in keys], ["upd-2026-a", "upd-2026-b"])
 
     def test_two_keys_in_the_order_of_the_file(self) -> None:
         keys = self.read(keys_cpp(TWO_KEYS))

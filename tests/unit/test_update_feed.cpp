@@ -1593,9 +1593,12 @@ TEST_CASE("update feed: an older serial is a rollback and the same one is not")
 
 TEST_CASE("update feed: the build trusts the owner's keys and no test key")
 {
-    REQUIRE(!builtin_feed_keys().empty());
-    // The first key is the one the release job signs with.
-    REQUIRE_EQ(builtin_feed_keys().front().key_id, std::string("upd-2026-a"));
+    // The first key is the one the release job signs with; the second stands
+    // by.
+    REQUIRE_EQ(builtin_feed_keys().size(), std::size_t{2});
+    REQUIRE_EQ(builtin_feed_keys()[0].key_id, std::string("upd-2026-a"));
+    REQUIRE_EQ(builtin_feed_keys()[1].key_id, std::string("upd-2026-b"));
+    REQUIRE(builtin_feed_keys()[0].key != builtin_feed_keys()[1].key);
     REQUIRE_EQ(product_feed_keys().size(), builtin_feed_keys().size());
     // No key from the product list can be a test key, and none is.
     for (const sf::trusted_key& key : product_feed_keys())

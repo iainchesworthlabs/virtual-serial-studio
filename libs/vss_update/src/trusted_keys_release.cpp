@@ -6,9 +6,9 @@
 // The public keys this program trusts to sign the update feed. Public halves
 // only: a private key is never in this repository.
 //
-// `upd-2026-a` signs. It was made on the owner's own computer with
-// `tools/plugin_sign.py keygen` (docs/releasing.md, "The update feed"). A
-// standby key, `upd-<year>-b`, is added after it: its private half is never on
+// The owner made both keys on their own computer with
+// `tools/plugin_sign.py keygen` (docs/releasing.md, "The update feed").
+// `upd-2026-a` signs. `upd-2026-b` is the standby: its private half is never on
 // an online system, and it is trusted here already so that it can take over at
 // once if the first key leaks.
 //
@@ -57,6 +57,12 @@ constexpr public_key upd_2026_a{0xc3, 0x89, 0x78, 0x03, 0x47, 0x62, 0x59, 0xc6,
                                 0x75, 0x53, 0x9c, 0x50, 0x83, 0xeb, 0xce, 0x56,
                                 0xcf, 0x94, 0x7e, 0x27, 0xd5, 0x87, 0x9d, 0x09};
 
+// be9ce2773b3710a11fd089013c916adb108987047f7c084fc26cb6c5cdb8dd6d
+constexpr public_key upd_2026_b{0xbe, 0x9c, 0xe2, 0x77, 0x3b, 0x37, 0x10, 0xa1,
+                                0x1f, 0xd0, 0x89, 0x01, 0x3c, 0x91, 0x6a, 0xdb,
+                                0x10, 0x89, 0x87, 0x04, 0x7f, 0x7c, 0x08, 0x4f,
+                                0xc2, 0x6c, 0xb6, 0xc5, 0xcd, 0xb8, 0xdd, 0x6d};
+
 trusted_key make(std::string_view key_id, std::string_view purpose,
                  const public_key& key)
 {
@@ -71,8 +77,9 @@ trusted_key make(std::string_view key_id, std::string_view purpose,
 
 std::span<const trusted_key> builtin_feed_keys()
 {
-    static const std::array<trusted_key, 1> keys{
-        make("upd-2026-a", feed_purpose, upd_2026_a)};
+    static const std::array<trusted_key, 2> keys{
+        make("upd-2026-a", feed_purpose, upd_2026_a),
+        make("upd-2026-b", feed_purpose, upd_2026_b)};
     return keys;
 }
 
