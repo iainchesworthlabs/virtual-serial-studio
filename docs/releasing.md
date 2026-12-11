@@ -78,7 +78,7 @@ and exits with 1 until all are met, so run it again after each fix.
 | The scheduled analyses are green and recent | The newest completed run on `develop` of Nightly, Platform matrix, Static analysis, CodeQL, MSVC analysis and the nightly Fuzz (only its scheduled runs; a push run is a 60-second run) is a success, is no more than two days old, and ran on the commit to release or an ancestor of it. A run that timed out or was cancelled is not a success. Only a scheduled fuzz run clears the Fuzz condition: a run started by hand (`gh workflow run fuzz.yml -f mode=nightly`) is not told apart from a 60-second push run, so after a failed night, fix it and wait for the next one |
 | `docs/signing-key.asc` and `SECURITY.md` are in the repository | The publish job fails after signing when the key is missing |
 | The signing secrets exist | `REPO_GPG_PRIVATE_KEY`, `REPO_GPG_PASSPHRASE`, `RELEASE_BOT_APP_ID` and `RELEASE_BOT_PRIVATE_KEY`, plus the two `WIN_TESTSIGN_*` secrets while `SIGN_WINDOWS` is `test` |
-| The `release` environment has a required reviewer | The owner approves the publish job there |
+| The `release` environment exists and accepts `v*` tags only | The publish and feed jobs run in it. It has no required reviewer: pushing the tag is the decision to release. The tag rule keeps a run on a branch away from its secret |
 
 The dry run takes about an hour and builds the tip of `develop` as it is when it starts. A
 merge in that hour moves the tip, and the three conditions about the commit start again. So
@@ -107,8 +107,8 @@ against (`PUBLISHING.md` there), so tag the public release first.
    request. A pre-release takes its notes from the pending fragments that the
    release before it did not have.
 3. Tag the merged commit on `develop` and push the tag. The `package` jobs
-   build, the owner approves the `release` environment, and the `publish` job
-   signs, attests and publishes. For a final release it then moves `main` to
+   build, and the `publish` job, which runs in the `release` environment without
+   waiting for anyone, signs, attests and publishes. For a final release it then moves `main` to
    the tag. After the update feed is attached, the `site` job moves the branch
    `site` to the tag, which publishes the site (see [The site](#the-site)).
 
@@ -206,7 +206,8 @@ These are not in the repository and an agent does not create them.
   if the secret is ever a different key the run fails; the owner then updates both.
 - The organisation secrets `REPO_GPG_PASSPHRASE`, `RELEASE_BOT_APP_ID` and
   `RELEASE_BOT_PRIVATE_KEY`.
-- The `release` environment with the owner as required reviewer.
+- The `release` environment, with a deployment rule that accepts tags that match `v*` and nothing else. It has no
+  required reviewer.
 - For a test-signed Windows package: `SIGN_WINDOWS=test` and the secrets
   `WIN_TESTSIGN_PFX_BASE64` and `WIN_TESTSIGN_PFX_PASSWORD`.
 - For a signed and notarised macOS package: the Developer ID certificate, a notary API key,
@@ -220,8 +221,7 @@ These are not in the repository and an agent does not create them.
 
 Studio will learn which release is the newest from one small signed file, the update feed
 ([Online updates](updates.md)). The `feed` job of `release.yml` makes it. It runs after the
-publish job, on a tag only, in the `release` environment, so the owner approves it as well as
-the publish job. A pull request never starts it and never reaches the secret.
+publish job, on a tag only, in the `release` environment. A pull request never starts it and never reaches the secret.
 
 The job does this:
 
@@ -233,8 +233,8 @@ The job does this:
    newest pre-release by the version in the tag, and writes the payload (`payload`). The serial is
    the number of published releases, so it rises with every release.
    The summary that Studio shows is the release's notes as plain text, without the Markdown
-   marks, cut to 2000 bytes. The job waits for the owner's approval, so the notes can be edited
-   before it runs.
+   marks, cut to 2000 bytes. The job starts as soon as the publish job ends, so write the notes
+   before the tag is pushed.
 3. It signs the payload with the secret and the first key in `trusted_keys_release.cpp` (`sign`).
    The key is written to a file that no other user can read, in the runner's temporary folder, and
    the last step removes it whatever happens. No step prints it.

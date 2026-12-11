@@ -5,8 +5,8 @@ name: Publish the site
 # the shared publish-site.yml of icl-common-infra, the same for every repository that has a site:
 #
 #   plan     lists the site files that `site` would change, in the job summary, and
-#   release  waits for the approval of the environment `site-release`, then makes one commit on top of `site` that holds
-#            those files, and pushes it to `site`. The Docs workflow deploys on that push.
+#   release  runs in the environment `site-release`, makes one commit on top of `site` that holds those files, and
+#            pushes it to `site`. The Docs workflow deploys on that push.
 #
 # The site files are the ones in tools/docs/site_paths.json, and the `paths:` below are the same list
 # (tools/ci/test_publish_site.py checks that they are equal). The application code, the build files, the workflows and
@@ -14,8 +14,7 @@ name: Publish the site
 #
 #   gh workflow run publish-site.yml --ref develop
 #
-# The owner adds a required reviewer to the environment (docs/ci.md has the command). An environment with no reviewer does
-# not wait, so until the owner does that, the workflow publishes at once.
+# The environment has no required reviewer, so the workflow publishes at once: the merge to develop is the decision.
 
 on:
   push:
@@ -42,7 +41,7 @@ on:
       - "tools/ci/test_publish_site.py"
   workflow_dispatch:
 
-# One publish at a time, in the order of the pushes. A run that waits for approval is not cancelled by a later one.
+# One publish at a time, in the order of the pushes. A run that waits for an earlier one is not cancelled by a later one.
 concurrency:
   group: publish-site
   cancel-in-progress: false
