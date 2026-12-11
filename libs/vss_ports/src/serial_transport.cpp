@@ -15,6 +15,8 @@
 #include <boost/asio/post.hpp>
 #include <boost/virtual_serial.hpp>
 
+#include <array>
+#include <cstdint>
 #include <utility>
 
 namespace vss {
@@ -122,7 +124,29 @@ vs::flow_control_mode to_vs(flow_control_mode value) noexcept
     return vs::flow_control_mode::none;
 }
 
+/// Gives a read the next thing the decoder has: data, or a break as the error
+/// the serial library uses for one.
+void complete_from(break_mark_decoder& decoder,
+                   boost::asio::mutable_buffer buffer,
+                   const transport::io_handler& handler)
+{
+    const auto next = decoder.read(
+        {static_cast<std::uint8_t*>(buffer.data()), buffer.size()});
+    handler(next.is_break ? boost::system::error_code(
+                                vs::make_error_code(vs::error::break_detected))
+                          : boost::system::error_code{},
+            next.count);
+}
+
 } // namespace
+
+struct serial_transport::marked_input
+{
+    explicit marked_input(break_mark_format format) : decoder(format) {}
+
+    break_mark_decoder decoder;
+    std::array<std::uint8_t, 4096> raw{};
+};
 
 vs::serial_config to_serial_config(const serial_settings& settings)
 {
@@ -202,6 +226,7 @@ serial_transport::serial_transport(const executor_type& executor,
     port_ = std::make_unique<vs::any_serial_port>(std::move(port));
     lines_.set(control_line::dtr, true);
     lines_.set(control_line::rts, true);
+    watch_for_breaks();
 }
 
 serial_transport::serial_transport(const executor_type& executor,
@@ -255,6 +280,7 @@ serial_transport::serial_transport(const executor_type& executor,
     port_ = std::make_unique<vs::any_serial_port>(std::move(port));
     lines_.set(control_line::dtr, true);
     lines_.set(control_line::rts, true);
+    watch_for_breaks();
 }
 
 serial_transport::serial_transport(
@@ -347,9 +373,72 @@ void serial_transport::async_read_some(boost::asio::mutable_buffer buffer,
         });
         return;
     }
+    if (marked_)
+    {
+        async_read_marked(buffer, std::move(handler));
+        return;
+    }
     // Pass the handler through untouched: the serial library completes it on
     // the handler's associated executor, which is the endpoint's strand.
     port_->async_read_some(buffer, std::move(handler));
+}
+
+void serial_transport::async_read_marked(boost::asio::mutable_buffer buffer,
+                                         io_handler handler)
+{
+    // What the last read of the device held, after its first break or past the
+    // end of the caller's buffer.
+    if (marked_->decoder.ready())
+    {
+        boost::asio::post(
+            executor_, [marked = marked_, buffer, handler = std::move(handler)]
+            { complete_from(marked->decoder, buffer, handler); });
+        return;
+    }
+    port_->async_read_some(
+        boost::asio::buffer(marked_->raw),
+        [marked = marked_, buffer, handler = std::move(handler)](
+            boost::system::error_code ec, std::size_t count)
+        {
+            if (ec)
+            {
+                handler(ec, 0);
+                return;
+            }
+            marked->decoder.feed({marked->raw.data(), count});
+            // Part of a mark, or a change of the modem lines, is a read with
+            // no bytes: the endpoint re-reads the lines and reads on.
+            if (!marked->decoder.ready())
+            {
+                handler({}, 0);
+                return;
+            }
+            complete_from(marked->decoder, buffer, handler);
+        });
+}
+
+void serial_transport::watch_for_breaks()
+{
+    if (kind_ != endpoint_kind::physical || !port_ ||
+        port_->native_handle() == 0)
+        return;
+    if (const auto format = native::mark_breaks(port_->native_handle()))
+        marked_ = std::make_shared<marked_input>(*format);
+}
+
+void serial_transport::stop_watching_for_breaks()
+{
+    if (!marked_ || !port_ || !port_->is_open())
+        return;
+    // The port is closing, so a driver that refuses changes nothing.
+    static_cast<void>(native::unmark_breaks(port_->native_handle()));
+}
+
+void serial_transport::set_notice_sink(notice_sink sink)
+{
+    if (sink && kind_ == endpoint_kind::physical && port_ &&
+        port_->native_handle() != 0 && !marked_)
+        sink("this port's driver does not report breaks");
 }
 
 void serial_transport::async_write_some(boost::asio::const_buffer buffer,
@@ -443,6 +532,7 @@ void serial_transport::close()
     if (!port_)
         return;
     VSS_PROFILE_ZONE("ports.serial.close");
+    stop_watching_for_breaks();
     boost::system::error_code closed;
     trace::call_scope scope("serial.close", 0, target_);
     port_->close(closed);

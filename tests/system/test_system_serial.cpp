@@ -10,6 +10,7 @@
 
 #include "support/test_support.hpp"
 
+#include <vss/core/line_break.hpp>
 #include <vss/ports/native_lines.hpp>
 #include <vss/ports/serial_transport.hpp>
 #include <vss/ports/vcom_driver.hpp>
@@ -271,6 +272,68 @@ TEST_CASE("system: the native control line layer drives a real device")
 
     REQUIRE_EQ(native::write_line(handle, control_line::cts, true),
                make_error_code(errc::unsupported));
+}
+
+TEST_CASE("system: a break on a real port is read as a break between the "
+          "bytes around it")
+{
+    const auto pair = require_pair();
+    // A pseudo terminal pair, as CI makes for Linux and macOS, has no line to
+    // hold low.
+    if (!pair.com0com)
+        VSS_SKIP("only a com0com pair is known to carry a break");
+
+    // What the receiving port read, in order: bytes as they are, a break as
+    // `[break]`.  Outside the studio's scope, as above.
+    event_recorder events;
+    studio app;
+    subscription_guard recording(
+        app.engine(), event_filter{},
+        [recorder = events](const endpoint_event& event)
+        { recorder.record(event); });
+
+    const auto sender = app.attach_serial(
+        "sender", "serial://" + pair.a + "?baud=115200", fast_settings());
+    REQUIRE(sender);
+    const auto receiver = app.attach_serial(
+        "receiver", "serial://" + pair.b + "?baud=115200", fast_settings());
+    REQUIRE(receiver);
+
+    const auto read = [&]
+    {
+        std::string out;
+        for (const auto& event : events.snapshot())
+        {
+            if (event.endpoint != (*receiver)->id() ||
+                event.direction != data_direction::rx)
+                continue;
+            if (event.kind == event_kind::data && event.data)
+                out += to_string(bytes_view(*event.data));
+            else if (event.kind == event_kind::line_break)
+                out += "[break]";
+        }
+        return out;
+    };
+
+    REQUIRE((*sender)->write_sync(as_bytes("ab"), 3000ms));
+    REQUIRE(wait_for_rx(**receiver, 2, 5000ms));
+
+    line_break item;
+    item.phase = break_phase::complete;
+    item.duration = 20ms;
+    (*sender)->write_break(item);
+    REQUIRE(wait_until([&] { return (*receiver)->stats().breaks_rx == 1; },
+                       5000ms));
+
+    // The two bytes that a serial driver or a decoder could mistake for part
+    // of a mark arrive as they were sent.
+    const std::string after{'\x00', '\xff', '\xec', 'c', 'd'};
+    REQUIRE((*sender)->write_sync(as_bytes(after), 3000ms));
+    REQUIRE(wait_for_rx(**receiver, 2 + after.size(), 5000ms));
+    const std::string expected = "ab[break]" + after;
+    REQUIRE(wait_until([&] { return read() == expected; }, 5000ms));
+    REQUIRE_EQ((*receiver)->stats().breaks_rx, std::uint64_t{1});
+    REQUIRE((*receiver)->is_open());
 }
 
 TEST_CASE("system: a bridge rolls back when the second port fails")

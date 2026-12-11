@@ -21,6 +21,28 @@ error_code last_error()
     return error_code(errno, boost::system::system_category());
 }
 
+/// Turns `PARMRK` on or off.  A break is only marked when it is neither
+/// ignored nor turned into a signal, and a data byte `FF` is only doubled when
+/// the eighth bit is kept.
+result<void> set_parity_marks(std::intptr_t handle, bool on)
+{
+    termios settings{};
+    if (::tcgetattr(static_cast<int>(handle), &settings) != 0)
+        return last_error();
+    if (on)
+    {
+        settings.c_iflag &= ~static_cast<tcflag_t>(IGNBRK | BRKINT | ISTRIP);
+        settings.c_iflag |= static_cast<tcflag_t>(PARMRK);
+    }
+    else
+    {
+        settings.c_iflag &= ~static_cast<tcflag_t>(PARMRK);
+    }
+    if (::tcsetattr(static_cast<int>(handle), TCSANOW, &settings) != 0)
+        return last_error();
+    return {};
+}
+
 } // namespace
 
 result<native::modem_status> platform_read_modem_status(std::intptr_t handle)
@@ -43,6 +65,18 @@ result<void> platform_set_break(std::intptr_t handle, bool active)
     if (::ioctl(static_cast<int>(handle), active ? TIOCSBRK : TIOCCBRK) != 0)
         return last_error();
     return {};
+}
+
+result<break_mark_format> platform_mark_breaks(std::intptr_t handle)
+{
+    if (const auto done = set_parity_marks(handle, true); !done)
+        return done.error();
+    return break_mark_format::termios;
+}
+
+result<void> platform_unmark_breaks(std::intptr_t handle)
+{
+    return set_parity_marks(handle, false);
 }
 
 result<void> platform_write_line(std::intptr_t handle, control_line line,
