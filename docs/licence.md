@@ -31,7 +31,7 @@ A Pro or Enterprise licence is one signed file with the extension `.vsslic`. It 
 
 - **Install it.** Choose **Help, Licence, Import licence**, or use the command line. It takes effect at once, with no restart. An administrator can install one for every user of a computer.
 - **See what it says.** **Help, Licence** shows the licence number, who it was issued to, and its term. It also shows how many seats the licence counts and the computers it names, when it names any. The edition shown in the status bar opens the same page.
-- **What it covers.** A licence lists what it turns on, such as official plugins and the driver signed by Microsoft. Today it turns on the three official plugins of the Pro release 1.0.0-beta.3, which is a pre-release. The driver signed by Microsoft does not exist yet. <span class="vss-chip vss-chip--plan">Planned</span>
+- **What it covers.** A licence lists what it turns on, such as official plugins and the driver signed by Microsoft. Today it turns on the three official plugins of the Pro release 1.0.0-beta.4, which is a pre-release. The driver signed by Microsoft does not exist yet. <span class="vss-chip vss-chip--plan">Planned</span>
 - **Keep it safe.** The licence names the person or organisation it was issued to. It stays on your computer and is left out of a support bundle unless you turn that row on.
 
 The guide has [where the licence files go](user-guide/licences.md) on each system.

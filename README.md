@@ -33,7 +33,7 @@ abstraction that lets the transport be replaced.
 | Put several programs on one multi-drop line | A `bus` link: each port hears every other and never itself, with a `join` to a listen-only tap |
 | Record traffic with exact times | `vss_cli capture` and the monitor's **Export capture** write every byte as `.cap`, CSV or JSON Lines |
 | Script a device | `vss_cli respond` makes a port answer from a JSON script of rules, and the serial library's mock backend is exposed as an endpoint (**Ports, Mock fixture**) |
-| Run a plugin | **Tools, Plugins...** decides about and switches on an installed plugin, and `vss_cli plugin run <id>` runs one. A plugin is a program of its own, in a sandbox on Windows and without one on Linux and macOS. Three official Pro plugins are in the private Pro release 1.0.0-beta.3 (see [docs/plugins.md](docs/plugins.md)) |
+| Run a plugin | **Tools, Plugins...** decides about and switches on an installed plugin, and `vss_cli plugin run <id>` runs one. A plugin is a program of its own, in a sandbox on Windows and without one on Linux and macOS. Three official Pro plugins are in the private Pro release 1.0.0-beta.4 (see [docs/plugins.md](docs/plugins.md)) |
 | Save and reload a topology | Validated JSON documents, opened by the GUI and by `vss_cli run` |
 | Measure the data path | `vss_cli bench` and a CI performance suite with enforced floors |
 
@@ -45,7 +45,7 @@ abstraction that lets the transport be replaced.
 - [docs/scenarios.md](docs/scenarios.md) — worked recipes for share, join, bridge and loopback.
 - [docs/control-how-to.md](docs/control-how-to.md) — drive ports from the command line or a Python test script: make ports, send and wait for bytes, keep a JUnit report.
 - [docs/agent.md](docs/agent.md) and [docs/remote-control.md](docs/remote-control.md) — the per-user agent and the control gateway, both first slices that are built from source and not installed.
-- [docs/plugins.md](docs/plugins.md), [docs/plugin-api-reference.md](docs/plugin-api-reference.md), [docs/licensing.md](docs/licensing.md), [docs/editions.md](docs/editions.md) and [docs/response-timing.md](docs/response-timing.md) — the designs for plugins and their API, licence files, the editions and response timing rules. Studio runs plugins (the Plugins page and `vss_cli plugin run`). The three official plugins are in the Pro release 1.0.0-beta.3, and a licence is what lets them run. Nothing in the window or the command line uses the response timing rules.
+- [docs/plugins.md](docs/plugins.md), [docs/plugin-api-reference.md](docs/plugin-api-reference.md), [docs/licensing.md](docs/licensing.md), [docs/editions.md](docs/editions.md) and [docs/response-timing.md](docs/response-timing.md) — the designs for plugins and their API, licence files, the editions and response timing rules. Studio runs plugins (the Plugins page and `vss_cli plugin run`). The three official plugins are in the Pro release 1.0.0-beta.4, and a licence is what lets them run. Nothing in the window or the command line uses the response timing rules.
 - [docs/profiling.md](docs/profiling.md) — Tracy zones and how to capture a trace.
 - [docs/posix-virtual-ports.md](docs/posix-virtual-ports.md) — stable virtual ports on Linux and macOS.
 - [docs/windows-com-driver.md](docs/windows-com-driver.md) — the optional Windows COM port driver.

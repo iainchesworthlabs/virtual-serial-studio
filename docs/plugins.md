@@ -11,7 +11,7 @@ repeat them.
 Studio runs plugins. The checks that come before a plugin runs are a library, `libs/vss_plugin`. The plugin host,
 `libs/vss_plugin_host`, starts each installed plugin that may run as a process of its own, keeps it running and stops
 it. The window has a Plugins page (**Tools, Plugins...**), and `vss_cli plugin run <id>` runs one plugin from a command
-line. Each of these has tests. **The three official plugins are in the Pro release 1.0.0-beta.3**, a pre-release that
+line. Each of these has tests. **The three official plugins are in the Pro release 1.0.0-beta.4**, a pre-release that
 has files for Windows and Linux. They are Diagnostics and replay (section 19), Protocol decoding and triggers (section
 20) and Remote control and monitoring ([remote control](remote-control.md)). A plugin that someone else writes runs the same way, after the user decides about it.
 
@@ -1853,7 +1853,7 @@ The owner chose this as the first plugin to frame the API with. It is an officia
 what it does, derives what the API must offer, and lists what the earlier sections lacked. It designs the plugin
 only as far as the API needs.
 
-**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.3. It records the places the user chooses,
+**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.4. It records the places the user chooses,
 and it plays a recording with the timing of the recording or a scaled timing. It has a bundle section for traffic and
 one for notes, and the support bundle dialog of Studio offers both.
 The plugin also has the `recorded-device` fixture, and Studio does not run fixtures yet. The rest of this section is
@@ -2108,7 +2108,7 @@ The owner chose this as the second plugin to frame the API with. It is an offici
 Studio as automated test equipment. As in section 19, this section says what the plugin does, derives what the API
 must offer, and lists what the earlier sections lacked.
 
-**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.3. It has decoders for Modbus RTU, Modbus
+**What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.4. It has decoders for Modbus RTU, Modbus
 ASCII, NMEA 0183, MIDI, LIN and DMX512, a decoder that reads a protocol description file, and a decoder for Jandy
 AquaLink. The MIDI, LIN and DMX512 decoders are not checked against a device, and the AquaLink decoder is not checked
 against a controller. It reads the trigger rules file of section 20.8, and it has a bundle section for triggers

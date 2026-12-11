@@ -39,7 +39,7 @@ vss_cli play bus.cap --uri=serial://COM6 --speed=2</code></pre>
 <li>The Monitor keeps the latest 10,000 rows, and its preview stops at 256 bytes. For a record that is never cut short, use <code>vss_cli capture</code> or <strong>Export capture</strong>.</li>
 <li>Times are whole milliseconds. The order of the rows is the order in which Studio saw the bytes.</li>
 <li>A <code>.cap</code> file holds one port, so use <code>--port</code> to pick it. A <code>.jsonl</code> file keeps the port names. The command <code>vss_cli play</code> reads both. It does not read <code>.csv</code>.</li>
-<li>Studio decodes a protocol only through a plugin that has a decoder. The official plugin Protocol decoding and triggers has decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512. It is in the Pro release 1.0.0-beta.3, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
+<li>Studio decodes a protocol only through a plugin that has a decoder. The official plugin Protocol decoding and triggers has decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512. It is in the Pro release 1.0.0-beta.4, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
 </ul>
 
 <h2>More</h2>
