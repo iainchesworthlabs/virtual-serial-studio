@@ -1655,8 +1655,9 @@ class ReadFeedKeysTests(ToolTestCase):
         self.assertNotIn("\n", caught.exception.message)
         return caught.exception.message
 
-    def test_the_file_in_the_repository_lists_no_key(self) -> None:
-        self.assertEqual(uf.read_feed_keys(str(REAL_KEYS_FILE)), [])
+    def test_the_file_in_the_repository_signs_with_the_first_key(self) -> None:
+        keys = uf.read_feed_keys(str(REAL_KEYS_FILE))
+        self.assertEqual(keys[0].key_id, "upd-2026-a")
 
     def test_two_keys_in_the_order_of_the_file(self) -> None:
         keys = self.read(keys_cpp(TWO_KEYS))
@@ -1807,9 +1808,10 @@ class ReadFeedKeysTests(ToolTestCase):
         done = self.run_tool("keys", "--keys-from", path)
         self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "upd-2026-a\nupd-2026-b\n", ""))
 
-    def test_the_keys_command_in_the_repository_prints_nothing(self) -> None:
+    def test_the_keys_command_in_the_repository_names_the_signing_key_first(self) -> None:
         done = self.run_tool("keys", "--keys-from", REAL_KEYS_FILE)
-        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertEqual(done.stdout.splitlines()[0], "upd-2026-a")
 
     def test_the_keys_command_refuses_a_file_it_cannot_read(self) -> None:
         path = self.write("keys.cpp", keys_cpp([("upd-2026-a", bytes(31))]).encode("utf-8"))
@@ -1880,14 +1882,13 @@ class VerifyWithKeysTests(ToolTestCase):
         feed = self.sign(KEY, "upd-2026-a")
         empty = self.write("empty.cpp", keys_cpp([]).encode("utf-8"))
         bad = self.write("bad.json", feed.read_bytes().replace(b"serial", b"seria1"))
-        for keys in (REAL_KEYS_FILE, empty):
-            done = self.verify(feed, keys=keys)
-            self.assertEqual((done.returncode, done.stdout), (3, ""), keys)
-            self.assertIn("trusts none", done.stderr)
-            self.assertEqual(len(done.stderr.strip().splitlines()), 1)
-            # It is the answer for a file that does not verify as well.
-            self.assertEqual(self.verify(bad, keys=keys).returncode, 3)
-            self.assertEqual(self.verify(self.root / "none.json", keys=keys).returncode, 3)
+        done = self.verify(feed, keys=empty)
+        self.assertEqual((done.returncode, done.stdout), (3, ""))
+        self.assertIn("trusts none", done.stderr)
+        self.assertEqual(len(done.stderr.strip().splitlines()), 1)
+        # It is the answer for a file that does not verify as well.
+        self.assertEqual(self.verify(bad, keys=empty).returncode, 3)
+        self.assertEqual(self.verify(self.root / "none.json", keys=empty).returncode, 3)
         self.assertNotEqual(self.verify(bad).returncode, 3)
         self.assertEqual(uf.EXIT_NO_KEYS, 3)
 
@@ -1915,8 +1916,9 @@ class VerifyWithKeysTests(ToolTestCase):
         feed = self.sign(KEY, "upd-2026-a")
         data = feed.read_bytes()
         self.assertEqual(uf.verify_with_keys_file(data, "feed.json", str(self.keys)), 12)
+        empty = self.write("empty.cpp", keys_cpp([]).encode("utf-8"))
         with self.assertRaises(uf.NoKeys):
-            uf.verify_with_keys_file(data, "feed.json", str(REAL_KEYS_FILE))
+            uf.verify_with_keys_file(data, "feed.json", str(empty))
         other = self.write(
             "other.cpp", keys_cpp([("upd-2026-a", BYTES_A)]).encode("utf-8")
         )

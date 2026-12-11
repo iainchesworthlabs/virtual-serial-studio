@@ -1,0 +1,1 @@
+**Studio can check for updates.** The program now has the key that checks the update information, so **Help → Check for updates...** works once a release carries that information. The automatic check stays off until you say yes.

@@ -838,7 +838,15 @@ class ReleaseFeed(unittest.TestCase):
 
     def test_a_feed_when_the_build_trusts_no_key_is_found(self) -> None:
         self.publish(self.signed_feed())
-        problems = check_release_data.check_feed(self.root, self.site, REAL_KEYS_FILE)
+        empty = Path(self.tmp.name) / "empty.cpp"
+        empty.write_text(
+            # In two parts, as in keys_file_text.
+            "// SPDX-" "License-Identifier: GPL-3.0-or-later\n"
+            "namespace vss::update\n{\n"
+            "std::span<const trusted_key> builtin_feed_keys()\n{\n    return {};\n}\n}\n",
+            encoding="utf-8",
+        )
+        problems = check_release_data.check_feed(self.root, self.site, empty)
         self.assertEqual(len(problems), 1)
         self.assertIn("trusts no update feed key", problems[0])
 
@@ -892,15 +900,15 @@ class ReleaseFeed(unittest.TestCase):
 
 
 class ReleaseFeedOfTheRepository(unittest.TestCase):
-    def test_the_repository_has_no_feed_key_yet_and_a_feed_would_be_found_today(self) -> None:
-        self.assertEqual(update_feed.read_feed_keys(str(REAL_KEYS_FILE)), [])
+    def test_a_feed_that_the_repositorys_keys_did_not_sign_is_found(self) -> None:
+        self.assertEqual(update_feed.read_feed_keys(str(REAL_KEYS_FILE))[0].key_id, "upd-2026-a")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         site = Path(tmp.name)
         (site / "updates" / "v1").mkdir(parents=True)
         (site / RELEASE_FEED).write_bytes(b"{}")
         problems = check_release_data.check_feed(REPO, site)
-        self.assertTrue(any("trusts no update feed key" in problem for problem in problems), problems)
+        self.assertTrue(any(problem.startswith(RELEASE_FEED + ": ") for problem in problems), problems)
 
     def test_the_command_has_a_help_and_the_default_keys_are_the_repositorys(self) -> None:
         self.assertEqual(REPO / check_release_data.KEYS_FILE, REAL_KEYS_FILE)

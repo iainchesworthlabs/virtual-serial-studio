@@ -95,11 +95,6 @@ of these as things that a licence adds.
 - **Features that depend on the licence.** An edition does not turn any control
   of Studio on or off. Studio reads and shows the licence. The plugin host asks
   if the licence covers an official plugin before it starts one.
-- **Update checks.** The code to check for an update, and to download and check
-  one, is there. A build checks only when a key is built in. The key checks the
-  update information. No build has a key yet. So **Help → Check for updates...**
-  is disabled with "This build cannot check for updates." The check is never
-  made, and nothing is sent. See [Updates](updates.md#a-build-with-no-update-key).
 - **The agent and the control gateway in a package.** `vss_agent` and `vss_gate`
   are built from source and started manually. No installer or package holds
   them, and Studio does not use the agent.
