@@ -739,7 +739,11 @@ before it.
 * **From a real device.** The serial library reports a break from a device or an RFC 2217 server as the read fault
   `break_detected`. The endpoint still counts the fault. It also makes one `complete` break, in order with the bytes it
   read before. The length is one character time of the port's format, and it is not measured. The library does not
-  report a break from the serial ports of the operating system. For those ports no break is made.
+  report a break from the serial ports of the operating system, so `serial_transport` finds those itself. It asks the
+  device to mark them in the data (`native::mark_breaks`): `PARMRK` on Linux and macOS, and
+  `IOCTL_SERIAL_LSRMST_INSERT` on Windows. `break_mark_decoder` takes the marks out, drops the zero byte that arrives
+  with a break, and completes a read with `break_detected` where each break was. A Windows driver that refuses the
+  request makes no break, and the port's log says so.
 * **Links.** A delay line holds a break for the link's delay with the bytes. A link counts breaks in
   `link_stats::breaks`, once for each port that receives one. Breaks add nothing to `bytes` or `messages`. A `monitor`
   copies a break by its `direction`, with modem lines on or off.

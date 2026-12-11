@@ -7,6 +7,9 @@
 #include "../native_lines_platform.hpp"
 
 #include <windows.h>
+// After windows.h, which they need.
+#include <ntddser.h>
+#include <winioctl.h>
 
 namespace vss::detail
 {
@@ -25,6 +28,43 @@ HANDLE as_handle(std::intptr_t handle) noexcept
     // The integer is a HANDLE that the caller got from the operating system.
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     return reinterpret_cast<HANDLE>(handle);
+}
+
+/// Asks the serial driver to put reports of the line into the data, each
+/// after `escape`.  An escape of zero ends them.
+result<void> insert_line_reports(HANDLE port, UCHAR escape)
+{
+    const HANDLE done = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (done == nullptr)
+        return last_error();
+
+    OVERLAPPED overlapped{};
+    // The port is open for overlapped use and its reads and writes complete on
+    // a completion port.  The low bit of the event keeps the completion of
+    // this request away from it.
+    // NOLINTNEXTLINE(performance-no-int-to-ptr)
+    overlapped.hEvent =
+        reinterpret_cast<HANDLE>(reinterpret_cast<ULONG_PTR>(done) | 1U);
+
+    DWORD returned = 0;
+    DWORD failure = ERROR_SUCCESS;
+    if (!::DeviceIoControl(port, IOCTL_SERIAL_LSRMST_INSERT, &escape,
+                           sizeof(escape), nullptr, 0, &returned, &overlapped))
+    {
+        failure = ::GetLastError();
+        if (failure == ERROR_IO_PENDING)
+        {
+            failure = ::GetOverlappedResult(port, &overlapped, &returned, TRUE)
+                          ? ERROR_SUCCESS
+                          : ::GetLastError();
+        }
+    }
+    ::CloseHandle(done);
+
+    if (failure != ERROR_SUCCESS)
+        return error_code(static_cast<int>(failure),
+                          boost::system::system_category());
+    return {};
 }
 
 } // namespace
@@ -66,6 +106,20 @@ result<void> platform_write_line(std::intptr_t handle, control_line line,
     if (!::EscapeCommFunction(as_handle(handle), function))
         return last_error();
     return {};
+}
+
+result<break_mark_format> platform_mark_breaks(std::intptr_t handle)
+{
+    if (const auto done =
+            insert_line_reports(as_handle(handle), break_mark_escape);
+        !done)
+        return done.error();
+    return break_mark_format::serial_driver;
+}
+
+result<void> platform_unmark_breaks(std::intptr_t handle)
+{
+    return insert_line_reports(as_handle(handle), 0);
 }
 
 result<void> platform_set_break(std::intptr_t handle, bool active)

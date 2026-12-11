@@ -65,4 +65,28 @@ result<void> set_break(std::intptr_t handle, bool active)
     return done;
 }
 
+result<break_mark_format> mark_breaks(std::intptr_t handle)
+{
+    if (handle == 0)
+        return make_error_code(errc::not_open);
+
+    VSS_PROFILE_ZONE("ports.native.mark_breaks");
+    trace::call_scope scope("native.mark_breaks", 0, "breaks marked");
+    auto done = detail::platform_mark_breaks(handle);
+    scope.finish(done ? boost::system::error_code{} : done.error());
+    return done;
+}
+
+result<void> unmark_breaks(std::intptr_t handle)
+{
+    if (handle == 0)
+        return make_error_code(errc::not_open);
+
+    VSS_PROFILE_ZONE("ports.native.unmark_breaks");
+    trace::call_scope scope("native.unmark_breaks", 0, "breaks not marked");
+    auto done = detail::platform_unmark_breaks(handle);
+    scope.finish(done ? boost::system::error_code{} : done.error());
+    return done;
+}
+
 } // namespace vss::native
