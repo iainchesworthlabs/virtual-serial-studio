@@ -90,7 +90,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div>
 <h2>Where its protection stops</h2>
 <ul class="vss-ticks">
-<li>The gateway has no TLS, so it cannot serve another computer. The official plugin Remote control and monitoring does that over TLS 1.3 for one paired computer. It is in the Pro release 1.0.0-beta.2, and it does nothing until you set it up. Tools, Remote computer... in Studio uses it to control or watch the other computer.</li>
+<li>The gateway has no TLS, so it cannot serve another computer. The official plugin Remote control and monitoring does that over TLS 1.3 for one paired computer. It is in the Pro release 1.0.0-beta.3, and it does nothing until you set it up. Tools, Remote computer... in Studio uses it to control or watch the other computer.</li>
 <li>An optional TCP listener, off unless you ask for it, listens on <code>127.0.0.1</code> and <code>::1</code> and nowhere else. The token crosses that connection in clear text. This is acceptable on one computer. It is the reason the listener cannot be put on a network.</li>
 <li>Any other user of the computer can connect to that port. Without a token they get nothing.</li>
 </ul>
