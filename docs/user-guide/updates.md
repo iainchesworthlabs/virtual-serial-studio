@@ -165,9 +165,9 @@ in `<folder>`." It also offers **Show in folder**.
 ## A build with no update key
 
 Studio checks the signature of the update information against keys that are
-built into the program. In the source of this version, the list of keys is empty.
-A program built from it cannot check for updates, and it makes no request to
-check. In such a build:
+built into the program. The releases of Studio have such a key. A program that
+somebody built with an empty list of keys cannot check for updates, and it makes
+no request to check. In such a build:
 
 - **Help → Check for updates...** is disabled, and its tooltip says "This build
   cannot check for updates."
@@ -181,7 +181,7 @@ check. In such a build:
   answer is stored. Nothing runs on the timer.
 - No request is made, so nothing is sent to anyone.
 
-A release that is built with the keys behaves as the rest of this page says. If
+A build that has a key behaves as the rest of this page says. If
 your administrator also turns update checks off, the sentence is "Update
 checks are turned off by your administrator." in place of this one.
 
