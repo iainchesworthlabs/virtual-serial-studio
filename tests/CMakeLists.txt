@@ -22,6 +22,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_control_token_file.cpp
   unit/test_debug_redact.cpp
   unit/test_debug_server.cpp
+  unit/test_break_order.cpp
   unit/test_debug_trace_text.cpp
   unit/test_document.cpp
   unit/test_driver_package.cpp

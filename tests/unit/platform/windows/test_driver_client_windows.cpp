@@ -757,10 +757,13 @@ TEST_CASE("driver client: against the real driver, a break falls between the byt
     };
 
     // What the hub saw, in order: the bytes, and a letter for each break item.
+    // A break is reported just before the read it comes after completes, so it
+    // goes in the log behind that read's bytes.
     struct seen
     {
         std::mutex mutex;
         std::string log;
+        std::string reported;
         std::vector<line_break> breaks;
         std::vector<time_point> stamps;
     };
@@ -778,9 +781,9 @@ TEST_CASE("driver client: against the real driver, a break falls between the byt
             [record](const line_break& item)
             {
                 const std::lock_guard lock(record->mutex);
-                record->log += item.phase == break_phase::begin ? "[b]"
-                               : item.phase == break_phase::end ? "[e]"
-                                                                : "[c]";
+                record->reported += item.phase == break_phase::begin ? "[b]"
+                                    : item.phase == break_phase::end ? "[e]"
+                                                                     : "[c]";
                 record->breaks.push_back(item);
             });
 
@@ -801,6 +804,7 @@ TEST_CASE("driver client: against the real driver, a break falls between the byt
                     {
                         const std::lock_guard lock(record->mutex);
                         record->log.append(buffer->data(), n);
+                        record->log += std::exchange(record->reported, {});
                     }
                     arm();
                 });

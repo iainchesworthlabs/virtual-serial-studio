@@ -26,6 +26,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 using namespace vss;
@@ -633,11 +634,13 @@ TEST_CASE("rfc2217: the listener reports a client's break as a begin and an end 
     listen_transport transport(running.io.get_executor(), address, ec);
     REQUIRE(!ec);
 
-    // What the endpoint is told, in the order it is told it.
+    // What the endpoint is told, in the order it puts it in: the bytes of a
+    // read, then the breaks reported just before that read completed.
     struct log
     {
         std::mutex mutex;
         std::string order;
+        std::string reported;
         std::vector<line_break> breaks;
     };
     auto seen = std::make_shared<log>();
@@ -645,7 +648,8 @@ TEST_CASE("rfc2217: the listener reports a client's break as a begin and an end 
         [seen](const line_break& item)
         {
             std::lock_guard lock(seen->mutex);
-            seen->order += item.phase == break_phase::begin ? "[begin]" : "[end]";
+            seen->reported +=
+                item.phase == break_phase::begin ? "[begin]" : "[end]";
             seen->breaks.push_back(item);
         });
 
@@ -669,8 +673,8 @@ TEST_CASE("rfc2217: the listener reports a client's break as a begin and an end 
             {
                 {
                     std::lock_guard lock(seen->mutex);
-                    if (count != 0)
-                        seen->order += std::string(buffer->data(), count);
+                    seen->order += std::string(buffer->data(), count);
+                    seen->order += std::exchange(seen->reported, {});
                 }
                 promise->set_value();
             });
@@ -689,8 +693,6 @@ TEST_CASE("rfc2217: the listener reports a client's break as a begin and an end 
         if (seen->order == "ab[begin]cd[end]e")
             break;
     }
-    // The next read may be the one that carries the break: keep reading until
-    // the whole sequence is in.
     {
         std::lock_guard lock(seen->mutex);
         REQUIRE_EQ(seen->order, std::string("ab[begin]cd[end]e"));

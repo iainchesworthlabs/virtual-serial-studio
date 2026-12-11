@@ -1216,16 +1216,17 @@ private:
                 due.push_back(break_marks_.front().item);
                 break_marks_.pop_front();
             }
-            // The breaks go in the same task as the completion, after it, so
-            // they cannot overtake the bytes before them.
+            // The breaks are reported in the same task as the completion and
+            // before it: the endpoint puts them after this read's bytes, and
+            // before those of the next read (transport::set_break_sink).
             asio::post(executor_,
                        [handler = std::move(taken->handler), count,
                         due = std::move(due), sink = std::move(sink)]() mutable
                        {
-                           handler({}, count);
                            if (sink)
                                for (const line_break& item : due)
                                    sink(item);
+                           handler({}, count);
                        });
         }
         if (received_.size() < receive_limit)
