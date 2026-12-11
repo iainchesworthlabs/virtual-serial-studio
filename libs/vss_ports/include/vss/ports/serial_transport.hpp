@@ -65,6 +65,8 @@ public:
     void cancel() override;
 
     bool is_line_error(boost::system::error_code ec) const noexcept override;
+    /// Says so in the log when a real port's driver cannot report breaks.
+    void set_notice_sink(notice_sink sink) override;
     std::optional<line_format> peer_format() const override;
 
     /// A scripted fixture takes a break and says nothing.  A real serial port
@@ -74,8 +76,9 @@ public:
     /// Windows).  Any other port has no way to show one.
     bool can_deliver_break() const noexcept override;
     void async_write_break(const line_break& item, io_handler handler) override;
-    /// The serial library's `break_detected` fault, from a real device or
-    /// an RFC 2217 server, is a break.
+    /// The serial library's `break_detected` fault is a break.  An RFC 2217
+    /// server's reports arrive as it; so do the breaks a real port receives,
+    /// which this transport finds in the data (#break_mark_decoder).
     bool is_break_error(boost::system::error_code ec) const noexcept override;
 
     bool supports_control_lines() const noexcept override;
@@ -97,6 +100,18 @@ public:
     boost::virtual_serial::mock_port* mock() const noexcept { return mock_; }
 
 private:
+    /// What a real port needs to read breaks: the decoder and the bytes as the
+    /// device gave them.  Shared with a read that is under way, which may
+    /// complete after the transport has gone.
+    struct marked_input;
+
+    /// Asks a real port to mark the breaks it receives.
+    void watch_for_breaks();
+    /// Puts the port back as it was, for the next program that opens it.
+    void stop_watching_for_breaks();
+    void async_read_marked(boost::asio::mutable_buffer buffer,
+                           io_handler handler);
+
     serial_transport(const executor_type& executor,
                      std::unique_ptr<boost::virtual_serial::any_serial_port> port,
                      std::string uri, endpoint_kind kind,
@@ -110,6 +125,8 @@ private:
     endpoint_kind kind_ = endpoint_kind::physical;
     boost::virtual_serial::mock_port* mock_ = nullptr;
     control_lines lines_;
+    /// Set when the port is a real one whose driver marks breaks.
+    std::shared_ptr<marked_input> marked_;
     /// Holds a physical port's line low for the length of a `complete` break.
     std::optional<boost::asio::steady_timer> break_timer_;
     /// False once the transport has gone, for a timer that fires after it.

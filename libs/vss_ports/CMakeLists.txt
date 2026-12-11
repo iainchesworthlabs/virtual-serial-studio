@@ -5,6 +5,7 @@
 #
 
 add_library(vss_ports
+  src/break_marks.cpp
   src/com0com.cpp
   src/driver_package.cpp
   src/driver_setup.cpp

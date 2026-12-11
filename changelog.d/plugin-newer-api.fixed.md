@@ -1,0 +1,1 @@
+**A plugin that needs a newer plugin API than 1.0 runs again.** Studio checked every plugin as if it spoke plugin API 1.0 only, and reported that such a plugin does not work with this plugin API. The official plugin Protocol decoding and triggers of the Pro release 1.0.0-beta.3 needs 1.2, so it did not run.

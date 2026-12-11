@@ -269,6 +269,9 @@ private:
                           boost::system::error_code ec);
     /// Hands the transport the sink for its breaks.
     void attach_break_sink(const std::shared_ptr<transport>& current);
+    /// The breaks the transport of \p generation reported for the read that is
+    /// completing, in order, and takes them off what is held.
+    std::vector<line_break> take_reported_breaks(std::uint64_t generation);
     void emit_break(data_direction direction, const line_break& item);
     void handle_read_failure(std::uint64_t generation,
                              const boost::system::error_code& ec,
@@ -300,6 +303,15 @@ private:
     /// strand only.  At most one read is armed per generation, so two never
     /// share `read_buffer_`.
     std::optional<std::uint64_t> read_armed_;
+    /// A break the transport reported, waiting for the read completion it
+    /// comes with (#transport::set_break_sink).
+    struct reported_break
+    {
+        std::uint64_t generation = 0;
+        line_break item;
+    };
+    std::mutex reported_breaks_mutex_;
+    std::vector<reported_break> reported_breaks_;
     /// When a line error was last logged, and how many were left out since
     /// (on the strand only), so a line that errs on every byte logs once a
     /// second and not once a byte.

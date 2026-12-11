@@ -9,6 +9,7 @@
 
 #include <vss/core/control_lines.hpp>
 #include <vss/core/error.hpp>
+#include <vss/ports/break_marks.hpp>
 
 #include <cstdint>
 
@@ -35,6 +36,13 @@ bool supported() noexcept;
 result<modem_status> read_modem_status(std::intptr_t handle);
 result<void> write_line(std::intptr_t handle, control_line line, bool state);
 result<void> set_break(std::intptr_t handle, bool active);
+
+/// Asks the device to mark the breaks it receives in the data read from it,
+/// and says which way it marks them (#break_mark_decoder).  Fails when the
+/// device's driver cannot.
+result<break_mark_format> mark_breaks(std::intptr_t handle);
+/// Ends what #mark_breaks started.
+result<void> unmark_breaks(std::intptr_t handle);
 
 } // namespace vss::native
 

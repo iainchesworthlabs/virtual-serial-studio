@@ -18,6 +18,7 @@
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/policy.hpp>
+#include <vss/plugin/protocol.hpp>
 #include <vss/plugin/trust_store.hpp>
 #include <vss/plugin/verify.hpp>
 
@@ -143,6 +144,8 @@ struct plugin_spec
     std::vector<std::string> points{};
     /// The engine capability the manifest needs; none when empty.
     std::string capability{};
+    /// The oldest plugin API the manifest accepts.
+    std::string api_min = "1.0";
 };
 
 /// `text` as a JSON string, quotes included.
@@ -164,8 +167,9 @@ std::string manifest_text(const plugin_spec& spec)
     out.append(json_text(spec.name));
     out.append(",\n  \"version\": \"1.2.0\",\n");
     out.append("  \"author\": { \"name\": \"Example Ltd\" },\n");
-    out.append("  \"requires\": { \"api\": { \"min\": \"1.0\", ");
-    out.append("\"max\": \"1.x\" }");
+    out.append("  \"requires\": { \"api\": { \"min\": ");
+    out.append(json_text(spec.api_min));
+    out.append(", \"max\": \"1.x\" }");
     if (!spec.capability.empty())
     {
         out.append(", \"capabilities\": [ ");
@@ -555,6 +559,20 @@ TEST_CASE("plugin run: a plugin that needs events_break runs")
     const place where;
     plugin_spec spec;
     spec.capability = "events_break";
+    static_cast<void>(trusted_plugin(where, spec));
+
+    const cli_result result =
+        run_cli(words_for(where, spec.id, {"--seconds", "1"}));
+    require_exit(result, 0);
+    REQUIRE(contains(result.output, "state: running; "));
+}
+
+TEST_CASE("plugin run: a plugin that needs the newest plugin API runs")
+{
+    const place where;
+    plugin_spec spec;
+    spec.api_min = std::to_string(vss::plugin::plugin_api_version.major) + "." +
+                   std::to_string(vss::plugin::plugin_api_version.minor);
     static_cast<void>(trusted_plugin(where, spec));
 
     const cli_result result =

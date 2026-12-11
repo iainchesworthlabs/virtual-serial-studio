@@ -1184,6 +1184,9 @@ TEST_CASE("plugin install: a context for this computer has the built-in list "
     const inspect_context context = context_for_this_computer(options, &notes);
     REQUIRE(context.official.has_value());
     REQUIRE(context.today == today);
+    // The plugin API that this build speaks, so that a plugin which needs the
+    // newest of it is not refused.
+    REQUIRE(context.host_api == plugin_api_version);
     REQUIRE(context.user_keys.empty());
     REQUIRE(context.administrator_keys.empty());
     REQUIRE(context.sandbox == sandbox_level::none);

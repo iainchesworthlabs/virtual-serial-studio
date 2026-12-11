@@ -1,0 +1,1 @@
+**A serial break no longer moves behind the bytes that followed it.** When a break and the data after it arrived together, for example in one packet from an RFC 2217 server or client, Studio could sometimes show, record and forward that data first and the break after it. The break now stays where it was sent.

@@ -613,7 +613,7 @@ public:
     /// The endpoint's read waits here. What it gets is made from what the driver
     /// gave, in order: bytes, the break calls among them, and the bytes written
     /// while a break was held after its end (tx_order.hpp). A break is reported
-    /// to the sink straight after the completion that carried the bytes before it.
+    /// to the sink just before the completion that carries the bytes before it.
     void async_read_some(boost::asio::mutable_buffer buffer,
                          io_handler handler) override
     {
@@ -1212,10 +1212,13 @@ private:
                 [handler = std::move(slot->handler), ec, count, sink,
                  after = std::move(after)]() mutable
                 {
-                    handler(ec, count);
+                    // The breaks behind these bytes are reported first: the
+                    // endpoint puts them after the bytes
+                    // (transport::set_break_sink).
                     if (sink)
                         for (const auto& item : after)
                             sink(item);
+                    handler(ec, count);
                 });
         }
         if (start)

@@ -123,10 +123,11 @@ void endpoint::start()
 
 void endpoint::attach_break_sink(const std::shared_ptr<transport>& current)
 {
-    // A break reaches the strand in the order the transport reports it, which
-    // is the order of its read completions.  The sink holds the endpoint
-    // weakly, as the notice sink does, and the generation of the transport it
-    // was given to, so a break of a transport since replaced is dropped.
+    // The transport reports a break just before it completes the read the
+    // break comes after, so the break is held for that completion (#do_read).
+    // The sink holds the endpoint weakly, as the notice sink does, and the
+    // generation of the transport it was given to, so a break of a transport
+    // since replaced is dropped.
     const std::uint64_t generation = generation_.load();
     current->set_break_sink(
         [weak = weak_from_this(), generation](const line_break& item)
@@ -134,13 +135,22 @@ void endpoint::attach_break_sink(const std::shared_ptr<transport>& current)
             const auto self = weak.lock();
             if (!self)
                 return;
-            boost::asio::post(self->strand_,
-                              [self, generation, item]
-                              {
-                                  if (generation == self->generation_.load())
-                                      self->on_break_read(generation, item);
-                              });
+            std::lock_guard lock(self->reported_breaks_mutex_);
+            self->reported_breaks_.push_back({generation, item});
         });
+}
+
+std::vector<line_break> endpoint::take_reported_breaks(std::uint64_t generation)
+{
+    std::vector<line_break> taken;
+    std::lock_guard lock(reported_breaks_mutex_);
+    for (const reported_break& held : reported_breaks_)
+        if (held.generation == generation)
+            taken.push_back(held.item);
+    // Those of an older transport have no read left to come with.
+    std::erase_if(reported_breaks_, [generation](const reported_break& held)
+                  { return held.generation <= generation; });
+    return taken;
 }
 
 void endpoint::receive_break(const line_break& item)
@@ -436,15 +446,23 @@ void endpoint::do_read()
     current->async_read_some(
         boost::asio::buffer(read_buffer_),
         [self, generation](boost::system::error_code ec, std::size_t count) {
-            boost::asio::post(self->strand_, [self, generation, ec, count] {
-                // A read that belongs to a transport since replaced by
-                // reopen() is no news: drop it.
-                if (generation == self->generation_.load())
-                {
+            boost::asio::post(
+                self->strand_,
+                [self, generation, ec, count,
+                 breaks = self->take_reported_breaks(generation)] {
+                    // A read that belongs to a transport since replaced by
+                    // reopen() is no news: drop it.
+                    if (generation != self->generation_.load())
+                        return;
                     self->read_armed_.reset();
                     self->on_read(generation, ec, count);
-                }
-            });
+                    // The breaks behind this read's bytes, in this same task:
+                    // the next read's completion is a later one, so its bytes
+                    // cannot get in between.
+                    for (const line_break& item : breaks)
+                        if (generation == self->generation_.load())
+                            self->on_break_read(generation, item);
+                });
         });
 }
 

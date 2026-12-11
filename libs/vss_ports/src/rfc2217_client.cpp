@@ -556,16 +556,17 @@ struct rfc2217_client_transport::state
             std::lock_guard lock(mutex);
             sink = breaks;
         }
-        // The breaks go in the same task as the completion, straight after
-        // it, so they cannot overtake the bytes before them.
+        // The breaks are reported in the same task as the completion and
+        // before it: the endpoint puts them after this read's bytes, and
+        // before those of the next read (transport::set_break_sink).
         asio::post(executor,
                    [handler = std::move(taken.handler), count,
                     due = std::move(due), sink = std::move(sink)]() mutable
                    {
-                       handler({}, count);
                        if (sink)
                            for (const line_break& item : due)
                                sink(item);
+                       handler({}, count);
                    });
         read_more();
     }

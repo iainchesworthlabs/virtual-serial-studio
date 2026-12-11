@@ -235,12 +235,13 @@ void loopback_transport::complete_with(io_handler handler,
                       [handler = std::move(handler), ec, count,
                        items = std::move(items), sink = break_sink_]() mutable
                       {
-                          handler(ec, count);
-                          // The same task, straight after the completion:
-                          // both only post to the endpoint's strand.
+                          // The same task, and before the completion: the
+                          // endpoint puts them after this read's bytes
+                          // (transport::set_break_sink).
                           if (sink)
                               for (const line_break& item : items)
                                   sink(item);
+                          handler(ec, count);
                       });
 }
 
