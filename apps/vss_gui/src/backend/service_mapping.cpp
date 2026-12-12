@@ -271,6 +271,10 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         {
             if (!std::holds_alternative<std::monostate>(setting.default_value))
                 continue;
+            // A setting that may be left out is neither asked for nor a
+            // reason the point cannot be started.
+            if (!setting.required)
+                continue;
             const bool text = setting.type == plug::parameter_type::string ||
                               setting.type == plug::parameter_type::port ||
                               setting.type == plug::parameter_type::link;

@@ -712,6 +712,11 @@ validation validate(std::span<const parameter> declared,
             item.value = wanted.default_value;
             item.defaulted = true;
         }
+        else if (!wanted.required)
+        {
+            // Optional and not given: the plugin gets no value for it.
+            continue;
+        }
         else
         {
             out.errors.push_back(refuse(wanted.id,

@@ -851,6 +851,12 @@ Parameters are the only way a user's settings reach a plugin. Types, all with li
 | `path` | `file` or `directory`, `must_exist`, read or write | A browse button; the chosen path is checked against the grant |
 | `secret` | `max_length` | A hidden field. The value is stored by the agent in the plugin's private data only, never in the topology, a log or a support bundle |
 
+A setting with no default must be given before an instance can be made. A setting can say `"required": false`: then
+the user may leave it out, and the plugin is sent no value for it, so the plugin must work without it. It is for a
+file, a secret or another setting that only adds something, such as the trigger rules file of a decoder. `required`
+is `true` when the manifest does not say, and a setting with a default is never missing.  A decoder is not given its
+place by a setting: Studio adds the port or link the user chose, as `place`, to the instance's settings.
+
 Labels and help texts come from the manifest, may be given in several languages (`labels.en`, `labels.de` and so on,
 the best match is shown), are plain text only, and have limits. **A manifest string is data, never markup, and is
 never used as a format string.** The GUI wraps its own words in `tr()`; a plugin's words are shown as they are.

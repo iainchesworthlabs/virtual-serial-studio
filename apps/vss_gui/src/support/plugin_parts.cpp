@@ -495,6 +495,10 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
                 else
                     other_setting = true;
             }
+            // A decoder that does not name a setting for the place is given
+            // the place as `place`, which the host adds to its settings.
+            if (choice.place_setting.isEmpty())
+                choice.place_setting = QStringLiteral("place");
             choice.usable = enabled && !other_setting;
             choice.reason = reason;
             if (enabled && other_setting)

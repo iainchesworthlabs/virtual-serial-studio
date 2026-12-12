@@ -57,7 +57,8 @@ fs::path make_plugin(const fs::path& root, const std::string& more_args = {},
                      const std::string& more_permissions = {},
                      const std::string& point_extra = {},
                      const std::string& version = "1.2.0",
-                     const std::string& contributes = {})
+                     const std::string& contributes = {},
+                     const std::string& kind = "generator")
 {
     const fs::path program = fs::absolute(fs::path(VSS_TEST_PLUGIN_PROGRAM));
     const fs::path directory = root / kPluginId;
@@ -88,8 +89,8 @@ fs::path make_plugin(const fs::path& root, const std::string& more_args = {},
     manifest += "  \"permissions\": [ { \"name\": \"ports.read\", "
                 "\"required\": true, \"reason\": \"To read the ports.\" }" +
                 more_permissions + " ],\n";
-    manifest += "  \"extension_points\": [ { \"kind\": \"generator\", "
-                "\"id\": \"pulse\", \"name\": \"Pulse\"" +
+    manifest += "  \"extension_points\": [ { \"kind\": \"" +
+                kind + "\", \"id\": \"pulse\", \"name\": \"Pulse\"" +
                 point_extra + " } ],\n";
     manifest += contributes;
     manifest += "  \"files\": [";
@@ -703,6 +704,56 @@ TEST_CASE("service backend: what a plugin reports of its licence check reaches "
     REQUIRE(view != nullptr);
     REQUIRE(view->licence_report_reason == vss::license::reason::expired);
     backend.shut_down();
+}
+
+TEST_CASE(
+    "service backend: a decoder is made with the place it was given, and an "
+    "optional file is not needed")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {},
+                R"(, { "name": "traffic.tap", "required": true, )"
+                R"("reason": "To read the traffic." })",
+                R"(, "timing": { "class": "async" }, "parameters": [ )"
+                R"({ "id": "triggers", "type": "path", "kind": "file", )"
+                R"("access": "read", "must_exist": true, )"
+                R"("required": false, "label": "Rules" } ])",
+                "1.2.0", {}, "decoder");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(backend, id,
+                   {QStringLiteral("ports.read"), QStringLiteral("traffic.tap")});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+    // Nothing is asked for and nothing needs setting up.
+    const plugin_view view = *find_view(backend.snapshot(), id);
+    REQUIRE(view.adds.front().decoder);
+    REQUIRE(view.adds.front().asks.empty());
+    REQUIRE(!view.adds.front().needs_settings);
+
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("place"), QStringLiteral("Alpha")}});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            return now != nullptr && now->instances.size() == 1;
+        },
+        60000));
+    backend.shut_down();
+    const std::string kept = read_file(root / "settings" / "instances.json");
+    REQUIRE(kept.find("Alpha") != std::string::npos);
+    REQUIRE(kept.find("triggers") == std::string::npos);
 }
 
 TEST_CASE(

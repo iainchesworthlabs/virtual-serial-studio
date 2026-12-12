@@ -509,6 +509,35 @@ TEST_CASE("plugin parameters: a parameter with no default must be given")
         parameter_errc::missing_required));
 }
 
+TEST_CASE("plugin parameters: a setting that says it is not required may be left out")
+{
+    const std::vector<parameter> declared = declare(
+        R"j({ "id": "triggers", "label": "Rules", "type": "path",
+              "required": false },
+            { "id": "secret", "label": "Pairing", "type": "secret",
+              "required": false },
+            { "id": "count", "label": "Count", "type": "int",
+              "required": false, "default": 3 },
+            { "id": "need", "label": "Need", "type": "string" })j");
+    REQUIRE(!declared[0].required);
+    REQUIRE(!declared[1].required);
+    REQUIRE(declared[3].required);
+
+    // Left out, it is not an error and has no value: not even a default.
+    const validation result = validate(declared, given("need", text("x")));
+    REQUIRE(result.ok());
+    REQUIRE_EQ(result.values.size(), static_cast<std::size_t>(2));
+    REQUIRE_EQ(result.values[0].id, std::string("count"));
+    REQUIRE(result.values[0].defaulted);
+    REQUIRE_EQ(result.values[1].id, std::string("need"));
+
+    // A setting that is required is still refused when it is missing.
+    const validation none = validate(declared, {});
+    REQUIRE(!none.ok());
+    REQUIRE_EQ(none.errors.size(), static_cast<std::size_t>(1));
+    REQUIRE_EQ(none.errors.front().id, std::string("need"));
+}
+
 TEST_CASE("plugin parameters: a name that is not declared is refused with that name")
 {
     const std::vector<parameter> declared =

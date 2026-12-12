@@ -179,8 +179,9 @@ struct validation
 
 /// Checks the values given against the parameters an extension point (or a
 /// bundle section) declares.  Each declared parameter takes the given value
-/// or else its default.  A parameter with no default must be given.  The
-/// limits are those of docs/plugins.md, section 7.8:
+/// or else its default.  A parameter with no default must be given, unless
+/// its declaration says `required: false`: then it is left out of `values`
+/// when it is not given.  The limits are those of docs/plugins.md, section 7.8:
 ///
 /// - `bool`: true or false.
 /// - `int`: a whole number inside `min` and `max` when they are declared.
