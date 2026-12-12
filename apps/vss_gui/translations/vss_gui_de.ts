@@ -20682,6 +20682,11 @@ Netzwerke: %5</translation>
             <translation>Studio fordert das entfernte Gerät auf, diese Einstellungen zu verwenden.</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>Ein Programm, das sich verbindet, legt seine eigene Geschwindigkeit fest. Dies sind die Werte, mit denen der Port startet und die der damit verknüpfte Port bis dahin verwendet. Das Anwenden startet den Server neu.</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>Das Testgerät verhält sich wie ein Gerät mit diesen Werten.</translation>

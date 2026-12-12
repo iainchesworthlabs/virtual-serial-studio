@@ -20772,6 +20772,11 @@ Networks: %5</source>
             <translation>يطلب Studio من الجهاز البعيد استخدام هذه الإعدادات.</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>البرنامج الذي يتصل يحدد سرعته بنفسه. هذه هي القيم التي يبدأ بها المنفذ، وهي التي يستخدمها المنفذ المرتبط به حتى ذلك الحين. يؤدي التطبيق إلى إعادة تشغيل الخادم.</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>يتصرف جهاز المحاكاة كجهاز مضبوط على هذه القيم.</translation>

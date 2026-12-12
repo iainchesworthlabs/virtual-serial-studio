@@ -20682,6 +20682,11 @@ Networks: %5</source>
             <translation>Studio מבקש מההתקן המרוחק להשתמש בהגדרות האלה.</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>תוכנית שמתחברת קובעת בעצמה את המהירות. אלה הערכים שהיציאה מתחילה בהם, ושהיציאה המקושרת אליה משתמשת בהם עד אז. החלה מפעילה מחדש את השרת.</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>התקן הדמה מתנהג כהתקן שמוגדר לערכים האלה.</translation>

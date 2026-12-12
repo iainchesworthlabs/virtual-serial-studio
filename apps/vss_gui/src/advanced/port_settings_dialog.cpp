@@ -79,7 +79,9 @@ settings_kind settings_kind_of(const port_view& port)
     case vss::endpoint_kind::physical:
         return settings_kind::device;
     case vss::endpoint_kind::rfc2217:
-        return settings_kind::remote;
+        // Only a listener has a count of connected clients.
+        return port.clients.has_value() ? settings_kind::server
+                                        : settings_kind::remote;
     case vss::endpoint_kind::mock:
         return settings_kind::fixture;
     case vss::endpoint_kind::tcp:
@@ -96,7 +98,7 @@ settings_kind settings_kind_of(const port_view& port)
 bool settings_restart(settings_kind kind)
 {
     return kind == settings_kind::device || kind == settings_kind::remote ||
-           kind == settings_kind::fixture;
+           kind == settings_kind::server || kind == settings_kind::fixture;
 }
 
 PortSettingsDialog::PortSettingsDialog(StudioBackend& backend,
@@ -170,6 +172,11 @@ void PortSettingsDialog::build()
         break;
     case settings_kind::remote:
         note = tr("Studio asks the remote device to use these settings.");
+        break;
+    case settings_kind::server:
+        note = tr("A program that connects sets its own speed. These are the "
+                  "values the port starts with, and the ones the port linked "
+                  "to it uses until then. Applying restarts the server.");
         break;
     case settings_kind::fixture:
         note = tr("The fixture behaves as a device set to these values.");

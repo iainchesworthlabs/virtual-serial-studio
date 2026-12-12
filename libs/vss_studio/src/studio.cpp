@@ -79,7 +79,10 @@ open_transport(const transport::executor_type& executor, const std::string& uri,
             return nullptr;
         }
         auto listening =
-            std::make_shared<listen_transport>(executor, *address, ec);
+            settings != nullptr
+                ? std::make_shared<listen_transport>(executor, *address,
+                                                     *settings, ec)
+                : std::make_shared<listen_transport>(executor, *address, ec);
         if (ec)
             return nullptr;
         return listening;
@@ -1177,16 +1180,36 @@ result<void> studio::reconfigure_port_untraced(endpoint_id id,
     }
 
     const std::string_view uri = record.uri;
-    if (is_listen_uri(record.uri) || uri.starts_with("tcp://") ||
-        uri.starts_with("udp://"))
+    if (uri.starts_with("tcp://") || uri.starts_with("udp://"))
         return make_error_code(errc::unsupported);
+
+    // An RFC 2217 listener has a speed and framing to give to the clients and
+    // to the port linked to it.  TCP and UDP have none.
+    std::string address = record.uri;
+    const bool listener = is_listen_uri(record.uri);
+    if (listener)
+    {
+        auto wanted = parse_listen_uri(record.uri);
+        if (!wanted || wanted->protocol != listen_protocol::rfc2217)
+            return make_error_code(errc::unsupported);
+        // A listener asked to take any free port must come back on the one it
+        // has, or the clients would not find it.
+        if (wanted->port == 0)
+        {
+            if (const auto bound = parse_listen_uri(record.advertised))
+            {
+                wanted->port = bound->port;
+                address = make_listen_uri(*wanted);
+            }
+        }
+    }
 
     // A real serial device lets one handle have it open at a time (Windows
     // answers a second open with "Access is denied"), so the old handle is
     // closed, on the endpoint's strand and waited for, before the new one is
-    // opened.  A network client has no such limit and keeps the order of
-    // opening first.
-    const bool exclusive = record.kind == "physical";
+    // opened.  A listener holds its address, and the new one wants the same.
+    // A network client has no such limit and keeps the order of opening first.
+    const bool exclusive = record.kind == "physical" || listener;
     if (exclusive)
     {
         auto closed = std::make_shared<std::promise<void>>();
@@ -1196,7 +1219,7 @@ result<void> studio::reconfigure_port_untraced(endpoint_id id,
     }
 
     boost::system::error_code ec;
-    auto fresh = open_address(record.uri, &settings, ec);
+    auto fresh = open_address(address, &settings, ec);
     if (ec || !fresh)
     {
         const error_code why = ec ? ec : make_error_code(errc::internal);
@@ -1205,7 +1228,7 @@ result<void> studio::reconfigure_port_untraced(endpoint_id id,
         {
             boost::system::error_code ignored;
             if (auto back = open_address(
-                    record.uri, record.settings_given ? &record.serial : nullptr,
+                    address, record.settings_given ? &record.serial : nullptr,
                     ignored))
                 static_cast<void>(hand_over(id, found, std::move(back)));
         }
@@ -1213,7 +1236,17 @@ result<void> studio::reconfigure_port_untraced(endpoint_id id,
     }
     if (const auto reopened = hand_over(id, found, std::move(fresh)); !reopened)
         return reopened.error();
+    if (address != record.uri)
+    {
+        std::lock_guard lock(record_mutex_);
+        if (const auto it = records_.find(id); it != records_.end())
+            it->second.uri = address;
+    }
     store(true);
+    // The port linked to a listener runs at the listener's speed, so it learns
+    // the new one now and not when a client next sets its own.
+    if (listener)
+        hub_->route_format(id);
     return {};
 }
 

@@ -21,6 +21,18 @@ DTR and RTS are the endpoint's output lines, so a linked port sees them as
 DSR, CTS and DCD. The CTS, DSR, DCD and RI that reach the endpoint are
 sent to the client as modem state.
 
+An RFC 2217 server has a speed and framing. A client that asks for them is told
+what the port has. A client that sets them changes them. If you give the port
+settings in **Settings** for the port, it starts with those.
+
+A port that is linked to the server is told the speed of the server. An example
+is an RFC 2217 client in front of a device. The device then runs at the speed
+that the program on the other side expects. This is the speed that the last
+client set, or the speed that you gave the port.
+
+When you change the settings of a server, Studio closes it and opens it again
+on the same address. The clients connect again.
+
 ## An RFC 2217 client
 
 `rfc2217://host:port` is Studio's own RFC 2217 client. It makes the connection

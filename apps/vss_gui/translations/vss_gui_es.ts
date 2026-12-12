@@ -20682,6 +20682,11 @@ Redes: %5</translation>
             <translation>Studio pide al dispositivo remoto que use estos ajustes.</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>Un programa que se conecta fija su propia velocidad. Estos son los valores con los que empieza el puerto y los que usa hasta entonces el puerto enlazado con él. Al aplicar, el servidor se reinicia.</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>El dispositivo simulado se comporta como un dispositivo configurado con estos valores.</translation>

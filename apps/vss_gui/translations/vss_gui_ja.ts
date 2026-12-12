@@ -20658,6 +20658,11 @@ Networks: %5</source>
             <translation>Studio はリモートデバイスにこの設定を使うよう求めます。</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>接続するプログラムが自分で速度を決めます。ここにあるのはポートが最初に使う値で、リンクされたポートはそれまでこの値を使います。適用するとサーバーが再起動します。</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>フィクスチャは、この値に設定されたデバイスのように動作します。</translation>

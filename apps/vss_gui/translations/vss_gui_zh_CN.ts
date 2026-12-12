@@ -20658,6 +20658,11 @@ Networks: %5</source>
             <translation>Studio 请求远程设备使用这些设置。</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>连接的程序会自行设置速度。这些是串口起始使用的值，与其相连的串口在此之前也使用这些值。应用会重新启动服务器。</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>模拟设备的行为如同设置为这些值的设备。</translation>

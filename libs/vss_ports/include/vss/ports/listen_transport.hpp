@@ -7,6 +7,7 @@
 #pragma once
 
 #include <vss/core/error.hpp>
+#include <vss/core/serial_settings.hpp>
 #include <vss/core/transport.hpp>
 
 #include <atomic>
@@ -154,6 +155,14 @@ public:
     /// cannot be bound.
     listen_transport(const executor_type& executor, listen_address address,
                      error_code& ec, const listen_limits& limits = {});
+
+    /// The same, for a port whose speed and framing someone chose. An RFC 2217
+    /// port tells a client that asks, and the port linked to it (see
+    /// #peer_format), these until a client sets its own. TCP and UDP have no
+    /// speed, so they ignore `settings`.
+    listen_transport(const executor_type& executor, listen_address address,
+                     const serial_settings& settings, error_code& ec,
+                     const listen_limits& limits = {});
     ~listen_transport() override;
 
     listen_transport(const listen_transport&) = delete;
@@ -175,6 +184,14 @@ public:
     bool supports_control_lines() const noexcept override;
     void set_control_line(control_line line, bool state) override;
     control_lines lines() const override;
+
+    /// The speed and framing of an RFC 2217 port: what the last client set
+    /// (SET-BAUDRATE, SET-DATASIZE, SET-PARITY, SET-STOPSIZE), or what was
+    /// chosen for the port with the settings given to the constructor while no
+    /// client has set any. A port linked to this one passes it on, so the
+    /// device behind it runs as the program that opened this port expects.
+    /// Empty for TCP and UDP, and for an RFC 2217 port with neither.
+    std::optional<line_format> peer_format() const override;
 
     /// The port actually bound, which differs from the request when that was 0.
     std::uint16_t local_port() const noexcept;
