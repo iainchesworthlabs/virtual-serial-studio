@@ -17,6 +17,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -214,7 +215,75 @@ TEST_CASE("plugin verify: a policy with only its version has the defaults")
     REQUIRE(!parsed->allow_no_sandbox);
     REQUIRE(parsed->user_plugins);
     REQUIRE(parsed->update_check);
+    REQUIRE(parsed->machine_plugin_folder.empty());
     REQUIRE(!parsed->on_timeout.has_value());
+}
+
+namespace
+{
+
+/// A folder that is absolute on this system, as UTF-8, and the same
+/// folder written as the text of a JSON string.
+struct absolute_folder
+{
+    std::string utf8;
+    std::string json;
+};
+
+absolute_folder an_absolute_folder()
+{
+    const std::u8string wide =
+        (std::filesystem::absolute("shared") / "plugins").u8string();
+    absolute_folder out;
+    out.utf8.assign(wide.begin(), wide.end());
+    for (const char c : out.utf8)
+    {
+        if (c == '\\')
+            out.json += "\\\\";
+        else
+            out.json += c;
+    }
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("plugin verify: a policy can move the machine plugin folder")
+{
+    const absolute_folder folder = an_absolute_folder();
+    const auto parsed = parse_policy(
+        R"({ "policy_version": 1, "machine_plugin_folder": ")" + folder.json +
+        R"(" })");
+    REQUIRE(parsed.has_value());
+    REQUIRE_EQ(parsed->machine_plugin_folder, folder.utf8);
+}
+
+TEST_CASE("plugin verify: the machine plugin folder must be an absolute path")
+{
+    const std::string part = "machine_plugin_folder: must be an absolute path";
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": "" })", part);
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": "plugins" })",
+        part);
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": "../plugins" })",
+        part);
+    const absolute_folder folder = an_absolute_folder();
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": ")" + folder.json +
+            R"(\n" })",
+        part);
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": ")" + folder.json +
+            std::string(2000, 'a') + R"(" })",
+        part);
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": 7 })",
+        "machine_plugin_folder: must be a string");
+    require_policy_refused(
+        R"({ "policy_version": 1, "machine_plugin_folder": null })",
+        "machine_plugin_folder: must be a string");
 }
 
 TEST_CASE("plugin verify: a policy reads every key")
