@@ -886,6 +886,40 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
                 plug::raw_parameter raw;
                 raw.id = each.key().toStdString();
                 raw.value = each.value().toStdString();
+                // The dialog gives text. The description says what each
+                // setting is; a value that does not read as that type is
+                // left as text, and the check below turns it down.
+                for (const plug::parameter& declared : point->parameters)
+                {
+                    if (declared.id != raw.id)
+                        continue;
+                    bool read = false;
+                    switch (declared.type)
+                    {
+                    case plug::parameter_type::boolean:
+                        if (each.value() == QLatin1String("true") ||
+                            each.value() == QLatin1String("false"))
+                            raw.value = each.value() == QLatin1String("true");
+                        break;
+                    case plug::parameter_type::integer:
+                    {
+                        const qlonglong whole = each.value().toLongLong(&read);
+                        if (read)
+                            raw.value = static_cast<std::int64_t>(whole);
+                        break;
+                    }
+                    case plug::parameter_type::number:
+                    {
+                        const double real = each.value().toDouble(&read);
+                        if (read)
+                            raw.value = real;
+                        break;
+                    }
+                    default:
+                        break;
+                    }
+                    break;
+                }
                 given.push_back(std::move(raw));
             }
             const plug::validation checked =

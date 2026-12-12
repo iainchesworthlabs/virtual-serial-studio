@@ -179,6 +179,38 @@ TEST_CASE("service mapping: a run is Available, Starting, Starting again or "
     REQUIRE(one(off).state == plugin_state::starting);
 }
 
+TEST_CASE("service mapping: a runner stopped by a failed start is not Starting")
+{
+    // The host stops a runner for good when the computer cannot keep the
+    // plugin apart. It is still wished on, and it must not read "Starting".
+    host::service_plugin plugin = make_entry("org.example.cannot-start");
+    plugin.enabled = true;
+    auto run = run_in(plug::run_state::stopped);
+    run->last_failure = vss::error_code(plug::plugin_errc::start_failed);
+    run->detail = "the process could not be started";
+    plugin.run = run;
+    plugin_view view = one(plugin);
+    REQUIRE(view.state == plugin_state::stopped);
+    REQUIRE(view.note == plugin_note::could_not_start);
+    REQUIRE(view.wished_on);
+    REQUIRE_EQ(view.reason_code, QStringLiteral("start_failed"));
+    REQUIRE_EQ(view.detail, QStringLiteral("the process could not be started"));
+
+    // Not enough isolation: the same words as when the host knew beforehand.
+    run->last_failure = vss::error_code(plug::plugin_errc::sandbox_insufficient);
+    plugin.run = run;
+    view = one(plugin);
+    REQUIRE(view.state != plugin_state::starting);
+    REQUIRE(view.note == plugin_note::isolation_override ||
+            view.note == plugin_note::isolation_no_override ||
+            view.note == plugin_note::blocked_protection);
+
+    // Stopped with no failure and switched on: about to start.
+    run->last_failure = vss::error_code{};
+    plugin.run = run;
+    REQUIRE(one(plugin).state == plugin_state::starting);
+}
+
 TEST_CASE("service mapping: each reason code leads to its group")
 {
     using code = plug::plugin_errc;
@@ -416,6 +448,65 @@ TEST_CASE("service mapping: a setting that may be left out is not asked for "
     REQUIRE(view.adds[0].asks.empty());
     // A path that must be given still cannot be asked for here.
     REQUIRE(view.adds[1].needs_settings);
+}
+
+TEST_CASE("service mapping: a setting with no default is asked for by its type, "
+          "and only a path or a secret blocks the point")
+{
+    const auto parameter_of = [](const char* id, plug::parameter_type type)
+    {
+        plug::parameter each;
+        each.id = id;
+        each.type = type;
+        each.label.entries.push_back({"", id});
+        return each;
+    };
+    host::service_plugin plugin = make_entry("org.example.settings");
+    plug::manifest declared;
+    declared.id = "org.example.settings";
+    plug::extension_point point;
+    point.kind = plug::extension_kind::generator;
+    point.id = "wanting";
+    point.name.entries.push_back({"", "Wanting"});
+    point.parameters.push_back(parameter_of("on", plug::parameter_type::boolean));
+    point.parameters.push_back(
+        parameter_of("count", plug::parameter_type::integer));
+    point.parameters.push_back(
+        parameter_of("ratio", plug::parameter_type::number));
+    plug::parameter mode = parameter_of("mode", plug::parameter_type::choice);
+    mode.choices.push_back({"fast", {}});
+    mode.choices.push_back({"slow", {}});
+    point.parameters.push_back(mode);
+    point.parameters.push_back(
+        parameter_of("wait", plug::parameter_type::duration));
+    point.parameters.push_back(parameter_of("name", plug::parameter_type::string));
+    // One with a default is never asked for.
+    plug::parameter kept = parameter_of("kept", plug::parameter_type::integer);
+    kept.default_value = std::int64_t{3};
+    point.parameters.push_back(kept);
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+
+    plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{1});
+    const plugin_addition& added = view.adds[0];
+    REQUIRE(!added.needs_settings);
+    REQUIRE_EQ(added.asks.size(), std::size_t{6});
+    REQUIRE(added.asks[0].has_typed);
+    REQUIRE(added.asks[0].typed.type == plugin_setting_type::boolean);
+    REQUIRE(added.asks[1].typed.type == plugin_setting_type::integer);
+    REQUIRE(added.asks[2].typed.type == plugin_setting_type::number);
+    REQUIRE(added.asks[3].typed.type == plugin_setting_type::choice);
+    REQUIRE_EQ(added.asks[3].typed.choices.size(), std::size_t{2});
+    // A duration and a text are one line of text each.
+    REQUIRE(!added.asks[4].has_typed);
+    REQUIRE(!added.asks[5].has_typed);
+
+    // A path or a secret cannot be asked for yet.
+    declared.extension_points[0].parameters.push_back(
+        parameter_of("rules", plug::parameter_type::path));
+    plugin.declared = declared;
+    REQUIRE(one(plugin).adds[0].needs_settings);
 }
 
 TEST_CASE("service mapping: a shadowed copy names the copy that is used, and a "

@@ -87,6 +87,7 @@ enum class plugin_note
     stopped_failures,
     stopped_unresponsive,
     stopped_limit,
+    could_not_start,
     newer_studio_version,
     newer_studio_capability,
     older_plugin,
@@ -119,8 +120,55 @@ enum class plugin_addition_kind
     connection
 };
 
-/// A setting Studio asks for when it makes an instance: it has no default,
-/// and it is text, so one field takes it.
+/// What a setting is, as the form draws it.
+enum class plugin_setting_type
+{
+    boolean,
+    integer,
+    number,
+    choice,
+    text,
+    bytes,
+    /// A port or a link of the setup, by name.
+    place
+};
+
+struct plugin_setting_choice
+{
+    QString value;
+    /// The plugin's own label. Untrusted.
+    QString label;
+};
+
+/// One setting that a plugin declares, for a bundle section
+/// (`contributes.bundle_sections[].parameters`) or for an instance. Every text
+/// is the plugin's. A setting of a kind the form cannot draw is left out.
+struct plugin_setting_view
+{
+    QString id;
+    QString label;
+    QString help;
+    QString unit;
+    /// The default of a text, a choice or a bytes setting.
+    QString default_text;
+    std::vector<plugin_setting_choice> choices;
+    double default_number = 0;
+    double minimum = 0;
+    double maximum = 0;
+    double step = 1;
+    /// The most characters of a text, or bytes of a bytes setting; 0 for no
+    /// limit stated.
+    int max_length = 0;
+    plugin_setting_type type = plugin_setting_type::text;
+    bool default_bool = false;
+    bool has_minimum = false;
+    bool has_maximum = false;
+};
+
+/// A setting Studio asks for when it makes an instance: it has no default.
+/// Text, a port or a link, and a duration or bytes (also typed as text) are
+/// taken by one line of text. A check box, a number or a choice has a control
+/// of its own, drawn from `typed`.
 struct plugin_parameter_ask
 {
     QString id;
@@ -129,6 +177,10 @@ struct plugin_parameter_ask
     QString help;
     /// It names a port or a link of the setup (`port`, `place`, `places`).
     bool place_name = false;
+    /// A setting that has a control of its own: a check box, a spin box or a
+    /// combo box.
+    bool has_typed = false;
+    plugin_setting_view typed;
 };
 
 struct plugin_addition
@@ -241,51 +293,6 @@ struct plugin_use
     QString text;
     /// Selects it on the canvas.
     QString target_id;
-};
-
-/// What a setting of a support bundle section is, as the form draws it.
-enum class plugin_setting_type
-{
-    boolean,
-    integer,
-    number,
-    choice,
-    text,
-    bytes,
-    /// A port or a link of the setup, by name.
-    place
-};
-
-struct plugin_setting_choice
-{
-    QString value;
-    /// The plugin's own label. Untrusted.
-    QString label;
-};
-
-/// One setting that a plugin declares for a bundle section
-/// (`contributes.bundle_sections[].parameters`). Every text is the plugin's.
-/// A setting of a kind the form cannot draw is left out.
-struct plugin_setting_view
-{
-    QString id;
-    QString label;
-    QString help;
-    QString unit;
-    /// The default of a text, a choice or a bytes setting.
-    QString default_text;
-    std::vector<plugin_setting_choice> choices;
-    double default_number = 0;
-    double minimum = 0;
-    double maximum = 0;
-    double step = 1;
-    /// The most characters of a text, or bytes of a bytes setting; 0 for no
-    /// limit stated.
-    int max_length = 0;
-    plugin_setting_type type = plugin_setting_type::text;
-    bool default_bool = false;
-    bool has_minimum = false;
-    bool has_maximum = false;
 };
 
 /// A section a plugin can add to a support bundle.

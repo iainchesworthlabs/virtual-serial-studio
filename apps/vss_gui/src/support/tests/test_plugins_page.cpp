@@ -29,6 +29,7 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QDir>
 #include <QFrame>
 #include <QGuiApplication>
@@ -1489,16 +1490,22 @@ TEST_CASE("decision dialog: the permissions, the isolation line and what a "
     REQUIRE_EQ(dialog.more_banner()->text(),
                QStringLiteral("It asks for more than before:\nConnect to "
                               "updates.example.org."));
-    // The plugin's own reason is a quotation, never part of Studio's sentence.
+    // The plugin's own reason is a quotation, never part of Studio's
+    // sentence, and one line says whose words the quotations are.
     bool quoted_reason = false;
     for (QLabel* label : dialog.findChildren<QLabel*>())
     {
         if (label->text() ==
-            QString::fromUtf8("The plugin says: \xe2\x80\x9cTo check for "
+            QString::fromUtf8("\xe2\x80\x9cTo check for "
                               "updates.\xe2\x80\x9d"))
             quoted_reason = true;
     }
     REQUIRE(quoted_reason);
+    auto* whose = dialog.findChild<QLabel*>(QStringLiteral("decisionReasonsNote"));
+    REQUIRE(whose != nullptr);
+    REQUIRE_EQ(whose->text(),
+               QStringLiteral(
+                   "The words in quotation marks are the plugin's own."));
     REQUIRE_EQ(dialog.isolation_label()->text(),
                QStringLiteral("Studio runs it apart from your files and other "
                               "programs."));
@@ -2892,6 +2899,81 @@ TEST_CASE("plugins page: a point with settings to ask for asks first")
     REQUIRE(env.backend.requests().empty());
 }
 
+TEST_CASE("plugins page: a check box, a number and a choice are asked for with "
+          "their own controls, and leave as text")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin_addition& point = plugin.adds.front();
+    plugin_parameter_ask on;
+    on.id = QStringLiteral("on");
+    on.label = QStringLiteral("Switched on");
+    on.has_typed = true;
+    on.typed.id = on.id;
+    on.typed.label = on.label;
+    on.typed.type = plugin_setting_type::boolean;
+    plugin_parameter_ask count;
+    count.id = QStringLiteral("count");
+    count.label = QStringLiteral("How many");
+    count.has_typed = true;
+    count.typed.id = count.id;
+    count.typed.label = count.label;
+    count.typed.type = plugin_setting_type::integer;
+    count.typed.has_minimum = true;
+    count.typed.minimum = 1;
+    count.typed.has_maximum = true;
+    count.typed.maximum = 9;
+    count.typed.default_number = 1;
+    plugin_parameter_ask mode;
+    mode.id = QStringLiteral("mode");
+    mode.label = QStringLiteral("Mode");
+    mode.has_typed = true;
+    mode.typed.id = mode.id;
+    mode.typed.label = mode.label;
+    mode.typed.type = plugin_setting_type::choice;
+    mode.typed.choices = {{QStringLiteral("fast"), QStringLiteral("Fast")},
+                          {QStringLiteral("slow"), QStringLiteral("Slow")}};
+    point.asks = {on, count, mode};
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+    auto* add = dialog.detail()->findChild<QPushButton*>(
+        QStringLiteral("pluginInstanceAdd"));
+    REQUIRE(add != nullptr);
+    env.backend.clear_requests();
+    add->menu()->actions()[0]->trigger();
+    settle();
+    PluginInstanceDialog* ask = nullptr;
+    for (QWidget* each : QApplication::topLevelWidgets())
+    {
+        if (auto* found = qobject_cast<PluginInstanceDialog*>(each);
+            found != nullptr && found->isVisible())
+            ask = found;
+    }
+    REQUIRE(ask != nullptr);
+    auto* check = qobject_cast<QCheckBox*>(ask->field(QStringLiteral("on")));
+    auto* spin =
+        qobject_cast<QDoubleSpinBox*>(ask->field(QStringLiteral("count")));
+    auto* combo = qobject_cast<QComboBox*>(ask->field(QStringLiteral("mode")));
+    REQUIRE(check != nullptr);
+    REQUIRE(spin != nullptr);
+    REQUIRE(combo != nullptr);
+    // Every control already holds a value, so Add can be pressed at once.
+    REQUIRE(ask->add_button()->isEnabled());
+    check->setChecked(true);
+    spin->setValue(4);
+    combo->setCurrentIndex(1);
+    ask->add_button()->click();
+    settle();
+    REQUIRE_EQ(env.backend.requests().size(), std::size_t{1});
+    const auto& values = env.backend.requests()[0].values;
+    REQUIRE_EQ(values.value(QStringLiteral("on")), QStringLiteral("true"));
+    REQUIRE_EQ(values.value(QStringLiteral("count")), QStringLiteral("4"));
+    REQUIRE_EQ(values.value(QStringLiteral("mode")), QStringLiteral("slow"));
+}
+
 TEST_CASE("plugins page: a plugin that is not running keeps its instances")
 {
     plugin_view plugin = plugin_with_points();
@@ -2925,6 +3007,76 @@ TEST_CASE("plugins page: a plugin that is not running keeps its instances")
         QStringLiteral("pluginInstanceAdd"));
     REQUIRE(add != nullptr);
     REQUIRE(!add->isEnabled());
+}
+
+TEST_CASE("plugins page: what it adds is one line each, a reason is a quotation "
+          "with one note, and data.private has a sentence")
+{
+    plugin_view plugin = plugin_with_points();
+    REQUIRE(plugin.adds.size() >= 2);
+    plugin_permission_view own_data;
+    own_data.id = QStringLiteral("data.private");
+    own_data.required = true;
+    own_data.reason = QStringLiteral("Keeps its key.");
+    plugin.permissions.push_back(own_data);
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+
+    auto* adds = dialog.detail()->findChild<QWidget*>(
+        QStringLiteral("pluginDetailAdds"));
+    REQUIRE(adds != nullptr);
+    // A label for each addition: a line break inside one label would be
+    // removed, since text from a plugin never holds one.
+    REQUIRE_EQ(static_cast<std::size_t>(adds->findChildren<QLabel*>().size()),
+               plugin.adds.size());
+
+    bool sentence = false;
+    bool quotation = false;
+    bool says_prefix = false;
+    for (QLabel* label : dialog.detail()->findChildren<QLabel*>())
+    {
+        const QString text = label->text();
+        if (text == QStringLiteral("Keep its own files in a folder of its own."))
+            sentence = true;
+        if (text == QString::fromUtf8("\xe2\x80\x9cKeeps its key.\xe2\x80\x9d"))
+            quotation = true;
+        if (text.startsWith(QStringLiteral("The plugin says")))
+            says_prefix = true;
+    }
+    REQUIRE(sentence);
+    REQUIRE(quotation);
+    REQUIRE(!says_prefix);
+    auto* whose = dialog.detail()->findChild<QLabel*>(
+        QStringLiteral("pluginDetailReasonsNote"));
+    REQUIRE(whose != nullptr);
+    REQUIRE_EQ(whose->text(),
+               QStringLiteral(
+                   "The words in quotation marks are the plugin's own."));
+}
+
+TEST_CASE("plugins page: an Add button that cannot be pressed says why")
+{
+    plugin_view plugin = plugin_with_points();
+    for (plugin_addition& point : plugin.adds)
+        point.needs_settings = true;
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+    auto* add = dialog.detail()->findChild<QPushButton*>(
+        QStringLiteral("pluginInstanceAdd"));
+    REQUIRE(add != nullptr);
+    REQUIRE(!add->isEnabled());
+    auto* why = dialog.detail()->findChild<QLabel*>(
+        QStringLiteral("pluginInstanceAddWhy"));
+    REQUIRE(why != nullptr);
+    REQUIRE(why->text().startsWith(QStringLiteral("Nothing can be added")));
 }
 
 TEST_CASE("plugins page: what the plugin said of its licence, and licence.read")

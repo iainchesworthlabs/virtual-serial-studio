@@ -264,9 +264,11 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         addition.type_id = from_std(point.id);
         addition.max_instances = static_cast<int>(point.max_instances);
         addition.decoder = point.kind == plug::extension_kind::decoder;
-        // A setting with no default must be given. Studio asks for the ones
-        // that are text in a small dialog; a point with another kind of
-        // setting that has no default cannot be started yet.
+        // A setting with no default must be given. Studio asks for it in a
+        // small dialog: a line of text for text, a port, a link, a duration
+        // or bytes, and a check box, a number or a choice for those types. A
+        // path or a secret cannot be asked for yet, so a point with one
+        // cannot be started from the page.
         for (const plug::parameter& setting : point.parameters)
         {
             if (!std::holds_alternative<std::monostate>(setting.default_value))
@@ -277,8 +279,14 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
                 continue;
             const bool text = setting.type == plug::parameter_type::string ||
                               setting.type == plug::parameter_type::port ||
-                              setting.type == plug::parameter_type::link;
-            if (!text)
+                              setting.type == plug::parameter_type::link ||
+                              setting.type == plug::parameter_type::duration ||
+                              setting.type == plug::parameter_type::bytes;
+            const bool typed = setting.type == plug::parameter_type::boolean ||
+                               setting.type == plug::parameter_type::integer ||
+                               setting.type == plug::parameter_type::number ||
+                               setting.type == plug::parameter_type::choice;
+            if (!text && !typed)
             {
                 addition.needs_settings = true;
                 continue;
@@ -291,6 +299,14 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             ask.help = from_std(std::string(setting.help.best("")));
             ask.place_name = setting.id == "port" || setting.id == "place" ||
                              setting.id == "places";
+            if (typed)
+            {
+                if (auto drawn = setting_view_of(setting))
+                {
+                    ask.typed = std::move(*drawn);
+                    ask.has_typed = true;
+                }
+            }
             addition.asks.push_back(std::move(ask));
         }
         addition.description =
@@ -827,6 +843,34 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
             }
             case plug::run_state::stopped:
                 break;
+            }
+            // Stopped after a start that failed, and still wished on. The
+            // host does not try again by itself, so this is not "Starting".
+            if (plugin.enabled && run.last_failure.failed())
+            {
+                view.wished_on = true;
+                view.reason_code = code_text(run.last_failure);
+                if (!run.detail.empty())
+                    view.detail = from_std(run.detail);
+                if (is_plugin_code(run.last_failure,
+                                   plug::plugin_errc::sandbox_insufficient))
+                {
+                    const bool policy_forbids = inputs.rules.has_value() &&
+                                                !inputs.rules->allow_no_sandbox;
+                    if (override_allowed)
+                        finish(plugin_state::needs_isolation,
+                               plugin_note::isolation_override);
+                    else
+                        finish(plugin_state::blocked,
+                               policy_forbids
+                                   ? plugin_note::blocked_protection
+                                   : plugin_note::isolation_no_override);
+                }
+                else
+                {
+                    finish(plugin_state::stopped, plugin_note::could_not_start);
+                }
+                continue;
             }
         }
         // No run, or one that is stopped: Off when the user did not switch

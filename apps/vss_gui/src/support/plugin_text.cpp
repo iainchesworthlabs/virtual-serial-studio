@@ -306,6 +306,9 @@ QString permission_sentence(const plugin_permission_view& permission)
     if (id == QLatin1String("fs.write"))
         return QCoreApplication::translate(
             "PluginsDialog", "Write files in a folder you choose.");
+    if (id == QLatin1String("data.private"))
+        return QCoreApplication::translate(
+            "PluginsDialog", "Keep its own files in a folder of its own.");
     if (id == QLatin1String("net.listen"))
     {
         const QString address = plain_text(permission.scope.join(
@@ -734,6 +737,13 @@ plugin_note_text note_for(const plugin_view& plugin)
                 "it.",
                 nullptr, plugin.failure_count),
             {plugin_action::start_again, plugin_action::show_log});
+        break;
+    case plugin_note::could_not_start:
+        set(kind::danger,
+            QCoreApplication::translate(
+                "PluginsDialog",
+                "Studio could not start it. The details say why."),
+            {plugin_action::start_again, plugin_action::copy_details});
         break;
     case plugin_note::stopped_unresponsive:
         set(kind::danger,
