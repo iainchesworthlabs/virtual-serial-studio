@@ -589,7 +589,7 @@ class ContactForm(unittest.TestCase):
 
 
 class Drafts(unittest.TestCase):
-    """check_site_drafts: the licence, privacy and pricing pages say DRAFT in their main content while they are built."""
+    """check_site_drafts: the licence and privacy pages say DRAFT in their main content while they are built."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -603,13 +603,13 @@ class Drafts(unittest.TestCase):
         (self.site / address).mkdir(parents=True, exist_ok=True)
         (self.site / address / "index.html").write_text(html, encoding="utf-8")
 
-    def test_the_pages_are_the_three_of_the_plan(self) -> None:
-        self.assertEqual(check_site_pages.DRAFT_PAGES, ["licensing/", "privacy/", "pricing/"])
+    def test_the_pages_are_the_licence_and_privacy_pages(self) -> None:
+        self.assertEqual(check_site_pages.DRAFT_PAGES, ["licensing/", "privacy/"])
 
     def test_no_page_built_is_not_an_error_and_is_named(self) -> None:
         self.assertEqual(check_site_pages.check_site_drafts(self.site), [])
         # privacy/ is a required page (FIXED), so fixed_site builds it, with the word.
-        self.assertEqual(check_site_pages.absent_drafts(self.site), ["licensing/", "pricing/"])
+        self.assertEqual(check_site_pages.absent_drafts(self.site), ["licensing/"])
 
     def test_a_page_with_the_word_passes(self) -> None:
         for address in check_site_pages.DRAFT_PAGES:
@@ -619,7 +619,7 @@ class Drafts(unittest.TestCase):
 
     def test_a_page_without_the_word_is_found(self) -> None:
         self.put("privacy/", front("privacy", body="<h1>Privacy</h1><p>Final text.</p>"))
-        self.put("pricing/", front("pricing", body="<h1>Pricing</h1><p>DRAFT prices.</p>"))
+        self.put("licensing/", front("licensing", body="<h1>Licensing</h1><p>DRAFT text.</p>"))
         problems = check_site_pages.check_site_drafts(self.site)
         self.assertEqual(len(problems), 1)
         self.assertIn("privacy/index.html: the main content does not contain the word DRAFT", problems[0])
@@ -633,9 +633,9 @@ class Drafts(unittest.TestCase):
         self.assertEqual(len(check_site_pages.check_site_drafts(self.site)), 1)
 
     def test_it_is_the_word_and_not_part_of_one(self) -> None:
-        self.put("pricing/", front("pricing", body="<h1>Pricing</h1><p>DRAFTS and REDRAFT.</p>"))
+        self.put("licensing/", front("licensing", body="<h1>Licensing</h1><p>DRAFTS and REDRAFT.</p>"))
         self.assertEqual(len(check_site_pages.check_site_drafts(self.site)), 1)
-        self.put("pricing/", front("pricing", body="<h1>Pricing</h1><p>This is a DRAFT.</p>"))
+        self.put("licensing/", front("licensing", body="<h1>Licensing</h1><p>This is a DRAFT.</p>"))
         self.assertEqual(check_site_pages.check_site_drafts(self.site), [])
 
     def test_a_material_page_counts_its_article(self) -> None:
@@ -645,14 +645,14 @@ class Drafts(unittest.TestCase):
         self.assertEqual(check_site_pages.check_site_drafts(self.site), [])
 
     def test_the_whole_check_includes_it_and_the_command_names_what_is_absent(self) -> None:
-        self.put("pricing/", front("pricing", body="<h1>Pricing</h1><p>Final.</p>"))
-        self.assertIn("pricing/index.html: the main content does not contain the word DRAFT", "\n".join(check_site_pages.check_site(self.site, REPO)))
-        self.put("pricing/", front("pricing", body="<h1>Pricing</h1><p>DRAFT</p>"))
+        self.put("licensing/", front("licensing", body="<h1>Licensing</h1><p>Final.</p>"))
+        self.assertIn("licensing/index.html: the main content does not contain the word DRAFT", "\n".join(check_site_pages.check_site(self.site, REPO)))
+        self.put("licensing/", front("licensing", body="<h1>Licensing</h1><p>DRAFT</p>"))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(check_site_pages.main(["--site", str(self.site), "--root", str(REPO)]), 0)
         self.assertIn("Site pages: ok", out.getvalue())
-        self.assertIn("Site drafts: licensing/ not in the built site yet", out.getvalue())
+        self.assertNotIn("Site drafts:", out.getvalue())
 
 
 def openssl_problem() -> str:

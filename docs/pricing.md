@@ -2,14 +2,13 @@
 template: marketing.html
 title: Pricing
 title_tag: "Pricing and editions: Virtual Serial Studio"
-description: "Community is free under the GPL and is the whole application. Pro and Enterprise are quoted on request. What each edition gives you, and what is planned."
+description: "Community is free under the GPL and is the whole application. Pro is $49.99 per seat. Enterprise is quoted on request. What each edition gives you, and what is planned."
 ---
-<!-- OWNER DECISION: the editions follow docs/editions.md and docs/licensing.md, corrected against the code. Nothing below is decided in the repository except that Community is free under GPL-3.0-or-later. Undecided and shown here as "Price on request" or "details on request": the prices; the definition of a seat (docs/editions.md says a seat is two computers, and Studio's Licence page says so, but this page does not state it); the terms and length of a trial; the support channel, the hours and the response times; the supported versions; the update policy; the warranty and liability wording; the sales channel; which Pro features ship first; and the terms of an Enterprise agreement. Settle all of it before this page is relied on. -->
+<!-- OWNER DECISION: the editions follow docs/editions.md and docs/licensing.md, corrected against the code. Nothing below is decided in the repository except that Community is free under GPL-3.0-or-later. The owner set the Pro price at $49.99 per seat on 2026-12-12; the period it covers (docs/editions.md says an annual licence) and the currency are not stated on this page yet. A seat is two computers, as docs/editions.md and Studio's Licence page say. Undecided and shown here as "Price on request" or "details on request": the Enterprise price; the terms and length of a trial; the support channel, the hours and the response times; the supported versions; the update policy; the warranty and liability wording; the sales channel; which Pro features ship first; and the terms of an Enterprise agreement. Settle all of it before this page is relied on. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pricing</p>
 <h1>Three editions</h1>
-<p class="icl-lead">Community is the whole application, and it is free. Pro and Enterprise add a licence file, support and terms agreed with you. Their prices are on request.</p>
-<div class="icl-callout"><strong>DRAFT</strong><p>The prices, terms and support for Pro and Enterprise are not decided, so this page does not state them. Anything marked Planned is not available yet.</p></div>
+<p class="icl-lead">Community is the whole application, and it is free. Pro adds a licence file and support, and costs $49.99 per seat. Enterprise adds terms written for your organisation, and its price is on request.</p>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
@@ -35,7 +34,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <p class="vss-kicker">For a test lab</p>
 <h3>Pro</h3>
 <p class="vss-plan__for">Your lab depends on Studio every day, and you want a licence on file and someone to ask.</p>
-<p class="vss-plan__price">Price on request<small>Terms on request</small></p>
+<p class="vss-plan__price">$49.99<small>per seat. A seat is two computers.</small></p>
 <ul>
 <li>Everything in Community</li>
 <li>A licence file that you import into Studio. It is checked on your computer, with no server and no activation</li>
@@ -84,8 +83,8 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr class="vss-group"><th scope="colgroup" colspan="4">Licence and support</th></tr>
 <tr><th scope="row">GNU General Public License, version 3 or later</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Licence file</th><td>None needed</td><td>Imported in Studio</td><td>Imported in Studio</td></tr>
-<tr><th scope="row">Price</th><td>Free</td><td>Price on request</td><td>Price on request</td></tr>
-<tr><th scope="row">Seats and computers</th><td>Not counted</td><td>Written into the licence file</td><td>Agreed with you</td></tr>
+<tr><th scope="row">Price</th><td>Free</td><td>$49.99 per seat</td><td>Price on request</td></tr>
+<tr><th scope="row">Seats and computers</th><td>Not counted</td><td>One seat is two computers. The number of seats is written into the licence file</td><td>Agreed with you</td></tr>
 <tr><th scope="row">Support</th><td>Help on GitHub, with no promised response time</td><td>Details on request</td><td>Details on request</td></tr>
 <tr><th scope="row">Fixes for</th><td>The newest release only</td><td>Details on request</td><td>Details on request</td></tr>
 </tbody></table></div>
