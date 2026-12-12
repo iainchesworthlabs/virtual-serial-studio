@@ -142,6 +142,8 @@ struct report
     policy_state policy = policy_state::none;
     fs::path policy_file;
     std::string policy_detail;
+    /// Why the policy's machine plugin folder is not used, or empty.
+    std::string folder_notice;
 
     plug::discovery found;
 
@@ -176,6 +178,7 @@ report gather(const list_options& options)
             plug::plugin_locations_for(programs);
         roots = places.roots;
         out.policy_file = places.policy_file;
+        out.folder_notice = places.notice;
         if (!places.policy_file.empty())
         {
             const plug::loaded_policy loaded =
@@ -409,6 +412,11 @@ std::string text_of(const report& result)
         out += plain(result.policy_detail);
         out += '\n';
         break;
+    }
+    if (!result.folder_notice.empty())
+    {
+        out += plain(result.folder_notice);
+        out += '\n';
     }
     out += '\n';
 

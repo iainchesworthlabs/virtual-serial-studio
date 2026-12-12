@@ -351,8 +351,8 @@ To install and switch on a plugin:
 
 The three ways to install a plugin:
 
-- **The Windows installer.** It asks for administrator rights one time. It installs the plugin for everyone on the computer, in `%ProgramData%\VirtualSerialStudio\plugins`. The entry in Apps and features removes the plugin folder and does not remove the plugin's data.
-- **The package on Linux.** Install the `.deb` or the `.rpm` with the package tool of your system. It installs the plugin for everyone on the computer, in `/usr/local/share/virtual-serial-studio/plugins`.
+- **The Windows installer.** It asks for administrator rights one time. It installs the plugin for everyone on the computer, in `%ProgramData%\Virtual Serial Studio\plugins`. To use a different folder, start the installer with `/PLUGINDIR=<folder>`, and set the same folder in the policy file (see [Move the machine folder](#move-the-machine-folder)). The entry in Apps and features removes the plugin folder and does not remove the plugin's data.
+- **The package on Linux.** Install the `.deb` or the `.rpm` with the package tool of your system. It installs the plugin for everyone on the computer, in `/usr/local/share/virtual-serial-studio/plugins`. The package cannot use a different folder. If your administrator moved the machine folder, use `vss_cli plugin install --for-everyone <folder>` instead.
 - **The folder from the zip file.** Unzip the file. Run `vss_cli plugin verify <folder>`, then `vss_cli plugin install <folder>`. You can also choose **Add a plugin...** in the window. This installs the plugin for you only. Add `--for-everyone` to the command to install it for everyone. The sections below describe these steps.
 
 You can also import the licence file with `vss_cli licence import <file>`. A plugin
@@ -842,6 +842,25 @@ the same id, Studio uses the plugin in the first folder.
 `<install>/bin`. Studio's own folder is next to it. It is called
 `studio-plugins` and not `plugins`, because the Linux package already keeps
 Qt's own plug-ins in `<install>/plugins`.
+
+### Move the machine folder
+
+An administrator can put the machine folder in a different place. Add the key
+`machine_plugin_folder` to the policy file. The value is an absolute path:
+
+```json
+{
+  "policy_version": 1,
+  "machine_plugin_folder": "D:\\Plugins\\Virtual Serial Studio"
+}
+```
+
+Studio then looks in that folder in place of the machine folder in the table.
+The policy file stays where the table shows it. Studio uses the new folder only
+when nobody but an administrator can change it. If the folder is not there yet,
+Studio checks the nearest folder above it that is. When the folder is not safe,
+Studio does not look in it, and `vss_cli plugin list` says why.
+`vss_cli plugin install --for-everyone` installs into the new folder.
 
 Studio uses a value from the environment only when the value is an absolute path.
 When Studio cannot find the folder of the user, it leaves the folder out. Studio

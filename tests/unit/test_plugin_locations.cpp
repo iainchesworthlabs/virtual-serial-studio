@@ -7,14 +7,19 @@
 // system.  The exact folders of each system are in the platform tests.
 //
 
+#include <vss/plugin/access.hpp>
 #include <vss/plugin/discover.hpp>
 #include <vss/plugin/locations.hpp>
+#include <vss/plugin/policy.hpp>
 
 #include "scratch_directory.hpp"
 #include "test_framework.hpp"
 
+#include <cstddef>
 #include <filesystem>
+#include <string>
 
+using namespace vss;
 using namespace vss::plugin;
 using vss_test_support::scratch_directory;
 
@@ -144,4 +149,111 @@ TEST_CASE("plugin locations: nothing is created")
     const fs::path programs = scratch.path() / "install" / "bin";
     static_cast<void>(plugin_locations_for(programs));
     REQUIRE(!fs::exists(scratch.path() / "install"));
+}
+
+// -- the policy moves the machine folder --------------------------------------
+
+namespace
+{
+
+/// A policy that moves the machine folder to `folder`.
+policy moved_to(const fs::path& folder)
+{
+    policy rules;
+    const std::u8string text = folder.u8string();
+    rules.machine_plugin_folder.assign(text.begin(), text.end());
+    return rules;
+}
+
+/// A probe that gives the same answer for every path, and keeps the path
+/// it was asked about.
+write_access_probe always(write_access answer, fs::path& asked)
+{
+    return [answer, &asked](const fs::path& path,
+                            std::string*) -> result<write_access>
+    {
+        asked = path;
+        return answer;
+    };
+}
+
+} // namespace
+
+TEST_CASE("plugin locations: a policy with no folder moves nothing")
+{
+    const scratch_directory scratch;
+    plugin_locations found = plugin_locations_for(scratch.path() / "bin");
+    const plugin_locations before = found;
+
+    fs::path asked;
+    apply_policy_folder(found, policy{},
+                        always(write_access::administrators_only, asked));
+
+    REQUIRE(found.roots.size() == before.roots.size());
+    REQUIRE(find_root(found, plugin_scope::for_everyone)->directory ==
+            find_root(before, plugin_scope::for_everyone)->directory);
+    REQUIRE(found.notice.empty());
+    REQUIRE(asked.empty());
+}
+
+TEST_CASE("plugin locations: the policy folder replaces the machine folder")
+{
+    const scratch_directory scratch;
+    plugin_locations found = plugin_locations_for(scratch.path() / "bin");
+    const std::size_t count = found.roots.size();
+    const fs::path moved = scratch.path() / "shared" / "plugins";
+
+    fs::path asked;
+    apply_policy_folder(found, moved_to(moved),
+                        always(write_access::administrators_only, asked));
+
+    REQUIRE(found.roots.size() == count);
+    REQUIRE(find_root(found, plugin_scope::for_everyone)->directory == moved);
+    REQUIRE(found.notice.empty());
+    // The folder is not there, so the nearest one that is was asked about.
+    REQUIRE(asked == scratch.path());
+    // The order, widest first, is kept.
+    REQUIRE(found.roots[1].scope == plugin_scope::for_everyone);
+}
+
+TEST_CASE("plugin locations: a policy folder anyone can write is not used")
+{
+    const scratch_directory scratch;
+    plugin_locations found = plugin_locations_for(scratch.path() / "bin");
+    const fs::path moved = scratch.path() / "shared" / "plugins";
+
+    fs::path asked;
+    apply_policy_folder(found, moved_to(moved),
+                        always(write_access::others_too, asked));
+
+    REQUIRE(find_root(found, plugin_scope::for_everyone) == nullptr);
+    REQUIRE(!found.notice.empty());
+    REQUIRE(found.notice.find("not an administrator") != std::string::npos);
+    REQUIRE(find_root(found, plugin_scope::with_studio) != nullptr);
+}
+
+TEST_CASE("plugin locations: a policy folder that cannot be examined is not used")
+{
+    const scratch_directory scratch;
+    plugin_locations found = plugin_locations_for(scratch.path() / "bin");
+
+    apply_policy_folder(
+        found, moved_to(scratch.path() / "plugins"),
+        [](const fs::path&, std::string*) -> result<write_access>
+        { return make_error_code(errc::io_error); });
+
+    REQUIRE(find_root(found, plugin_scope::for_everyone) == nullptr);
+    REQUIRE(found.notice.find("cannot be examined") != std::string::npos);
+}
+
+TEST_CASE("plugin locations: the real check refuses a folder in a scratch folder")
+{
+    // A scratch folder is the tester's own, so it is not the computer's.
+    const scratch_directory scratch;
+    plugin_locations found = plugin_locations_for(scratch.path() / "bin");
+
+    apply_policy_folder(found, moved_to(scratch.path() / "plugins"));
+
+    REQUIRE(find_root(found, plugin_scope::for_everyone) == nullptr);
+    REQUIRE(!found.notice.empty());
 }
