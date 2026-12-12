@@ -407,7 +407,10 @@ TEST_CASE("half-duplex: a chunk is heard when its last byte has left the wire")
     // has heard them: the clock has not moved.
     fixture.send(0, "poll");
     REQUIRE_EQ(fixture.stats(bus).bytes, std::uint64_t{8});
-    REQUIRE_EQ(fixture.stats(bus).messages, std::uint64_t{2});
+    // The hub adds to the bytes and then, a moment later, to the messages, so
+    // the second count can be one behind when the first is read.
+    REQUIRE(wait_until([&] { return fixture.stats(bus).messages == 2; },
+                       5000ms));
     fixture.clock.advance(40ms - 1ns);
     // However often the wire looks, the chunk is not due yet.
     REQUIRE_EQ(fixture.ports[1].written(), std::string());
