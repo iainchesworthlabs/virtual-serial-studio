@@ -83,6 +83,7 @@ Order, top to bottom: the heading; why and what to do; the licence report, when 
 | State | Kind | Text | Actions |
 |---|---|---|---|
 | Starting | info | "Starting." or, after a failure, "It stopped unexpectedly. Starting again in <n> seconds (attempt <a> of 5)." (`%n`) | "Start now" |
+| Stopped after a start that failed | danger | "Studio could not start it. The details say why." (Not "Starting": the host does not try again by itself.) | "Start again", "Copy details" |
 | Needs your decision, first time | warn | "You have not decided whether to run this plugin." | "Review and decide" |
 | Needs your decision, changed | warn | "This plugin changed since you approved it. Review it again before it runs." | "Review and decide" |
 | Blocked, official only | info | "Your administrator allows only official plugins. This one is not official." | none |
@@ -139,7 +140,7 @@ Timing sentences, as a muted line under the value, which is also its accessible 
 - "In the path of the data": "Data on a link waits for this plugin, for up to <n> microseconds each time."
 - "Beside the data": "This plugin watches and acts, and data never waits for it."
 
-**Permissions.** A section headed "What it may do", a list with one row for each permission the plugin declares: a check mark or a dash, the permission sentence, and for one the user turned down the muted word "Not allowed". The plugin's own reason, when it gives one, is a second line in quotes: "The plugin says: “<reason>”". Permission sentences:
+**Permissions.** A section headed "What it may do", a list with one row for each permission the plugin declares: a check mark or a dash, the permission sentence, and for one the user turned down the muted word "Not allowed". The plugin's own reason, when it gives one, is a second line in quotes: "“<reason>”". One muted line under the heading, when any permission has a reason, says whose words they are: "The words in quotation marks are the plugin's own." Permission sentences:
 
 | Permission | Sentence |
 |---|---|
@@ -157,6 +158,7 @@ Timing sentences, as a muted line under the value, which is also its accessible 
 | `net.outbound` | "Connect to <hosts>." |
 | `process.spawn` | "Start other programs." |
 | `bundle.section` | "Add a section to a support bundle. You see it and choose whether to include it." |
+| `data.private` | "Keep its own files in a folder of its own." |
 
 `traffic.tap`, `modifier.inline`, `net.listen`, `net.outbound`, `fs.write` and `process.spawn` are drawn as amber rows with the warning icon. Button under the list: "Change what it may do..." (opens the decision dialog on its permissions step; disabled for a plugin an administrator installed, with the tooltip "Set by your administrator").
 
@@ -324,8 +326,8 @@ Context `PluginsDialog`. A section headed "What it runs", between the permission
 - One row for each instance: the name of its extension point from the description (plain text), its state in words on the right, and a quiet button "Remove" (accessible name "Remove <point name>"). States: "Not running" (the plugin is not running; the instance is kept), "Waiting", "Starting", "Running", "Stopping", "Refused".
 - A refused instance shows Studio's sentence under its row (muted): "The plugin does not offer this." (the description has no such point), "The plugin allows no more of these.", "The plugin did not answer." or "The plugin turned it down."; and when the plugin gave a reason of its own, "The plugin says: “<reason>”" as plain text.
 - While the plugin still has older settings than the ones set, the muted line "Sending the new settings".
-- A quiet button "Add..." opens a menu with one entry for each extension point of the plugin. An entry is disabled when the plugin allows no more of that point (tooltip "The plugin allows no more of these.") and when the point has a setting with no default, which Studio cannot ask for yet (tooltip "This needs settings that Studio cannot ask for yet."). Adding makes the instance with the next free number and the default settings, and calls the service with the whole new list. The button is disabled for a plugin that cannot be used, needs a newer Studio, is blocked or is not used.
-- A point with a setting that has no default (a port or a link to name, or plain text) asks for it first, in the dialog "Add <point name>" below. A point with another kind of setting that has no default (a number, a path, a secret) cannot be added from the page yet: its entry in the menu is disabled with the tooltip "This needs settings that Studio cannot ask for yet.". Forms for changing an instance's settings afterwards are not part of this release: `Settings forms`, below, are the design.
+- A quiet button "Add..." opens a menu with one entry for each extension point of the plugin. An entry is disabled when the plugin allows no more of that point (tooltip "The plugin allows no more of these.") and when the point has a setting with no default, which Studio cannot ask for yet (tooltip "This needs settings that Studio cannot ask for yet."). Adding makes the instance with the next free number and the default settings, and calls the service with the whole new list. The button is disabled for a plugin that cannot be used, needs a newer Studio, is blocked or is not used. When it is disabled for any other reason, because no entry can be chosen, a muted caption under it says why: "Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet." or "The plugin allows no more of what it adds.".
+- A point with a setting that has no default asks for it first, in the dialog "Add <point name>" below: a line of text for text, a duration and bytes, a combo box of the ports and links for a port or a link, and the controls of "Settings forms" for a check box, a number and a choice. Those controls start with a value, so Add can be pressed at once when they are all there is. The values leave as text and the backend gives each the type the description declares before it is checked. A point with a path or a secret that has no default cannot be added from the page yet: its entry in the menu is disabled with the tooltip "This needs settings that Studio cannot ask for yet.". Forms for changing an instance's settings afterwards are not part of this release: `Settings forms`, below, are the design.
 
 ### Support bundle sections
 A plugin that declares sections for the support bundle is answered when it sends `bundle.result`, so that nothing is refused as an unknown message. The support bundle dialog does not ask a plugin for a section in this release: nothing is added to a bundle from a plugin, and no row for one is shown.
