@@ -289,6 +289,8 @@ std::optional<fs::path> target_of(const options& given, std::string_view who)
                  "computer; give one with --root\n",
                  static_cast<int>(who.size()), who.data(),
                  given.for_everyone ? "for everyone" : "for you");
+    if (!places.notice.empty())
+        std::fprintf(stderr, "%s\n", places.notice.c_str());
     return std::nullopt;
 }
 

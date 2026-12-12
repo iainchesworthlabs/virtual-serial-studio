@@ -24481,6 +24481,31 @@ Networks: %5</source>
             <source>Listening</source>
             <translation>في وضع الاستماع</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>الاحتفاظ بملفاتها الخاصة في مجلد خاص بها.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>الكلمات الموضوعة بين علامتي اقتباس هي كلمات الإضافة نفسها.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>لا يمكن إضافة شيء من هنا بعد. كل ما تضيفه هذه الإضافة يحتاج إلى ملف أو سر، ولا يستطيع Studio طلبهما بعد.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>الإضافة لا تسمح بالمزيد مما تضيفه.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>تعذّر على Studio بدء تشغيلها. التفاصيل تذكر السبب.</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>

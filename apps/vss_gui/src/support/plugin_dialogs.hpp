@@ -41,6 +41,8 @@ class NoteBanner;
 namespace vss::gui::support
 {
 
+class BundleSettingsForm;
+
 /// "Decide about a plugin" (width 640). Opens from "Review and decide", from
 /// switching on a plugin that needs a decision, and from "Change what it may
 /// do...".
@@ -330,6 +332,8 @@ private:
     void update_add();
 
     QList<QPair<QString, QWidget*>> fields_;
+    /// The settings that have a control of their own, by id.
+    QList<QPair<QString, BundleSettingsForm*>> typed_;
     QPushButton* cancel_ = nullptr;
     QPushButton* add_ = nullptr;
 };

@@ -1,0 +1,1 @@
+**An administrator can move the folder of the plugins that are installed for everyone.** Add `"machine_plugin_folder": "<absolute path>"` to the policy file. Studio uses the folder only when nobody but an administrator can change it. `vss_cli plugin list` says why when it does not.

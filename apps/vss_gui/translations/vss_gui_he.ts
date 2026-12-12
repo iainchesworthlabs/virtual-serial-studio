@@ -24331,6 +24331,31 @@ Networks: %5</source>
             <source>Listening</source>
             <translation>מאזין</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>שמירת הקבצים שלו בתיקייה משלו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>המילים במירכאות הן של התוסף עצמו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>עדיין אי אפשר להוסיף כאן דבר. כל מה שהתוסף הזה מוסיף דורש קובץ או סוד, ו-Studio עדיין לא יכול לבקש אותם.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>התוסף אינו מאפשר עוד ממה שהוא מוסיף.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>Studio לא הצליח להפעיל אותו. הפרטים מסבירים מדוע.</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>

@@ -149,6 +149,26 @@ TEST_CASE("decoders: a decoder is offered with its place and a plugin that "
     REQUIRE(decoder_choices(snapshot).empty());
 }
 
+TEST_CASE("decoders: a decoder that names no place setting is given `place`")
+{
+    plugin_snapshot snapshot = all_samples();
+    plugin_view decoder = snapshot.plugins.front();
+    decoder.state = plugin_state::available;
+    decoder.adds.clear();
+    plugin_addition one;
+    one.kind = plugin_addition_kind::link_behaviour;
+    one.type_name = QStringLiteral("Modbus RTU");
+    one.type_id = QStringLiteral("modbus-rtu");
+    one.decoder = true;
+    decoder.adds.push_back(one);
+    snapshot.plugins = {decoder};
+
+    const auto choices = decoder_choices(snapshot);
+    REQUIRE_EQ(choices.size(), std::size_t{1});
+    REQUIRE(choices[0].usable);
+    REQUIRE_EQ(choices[0].place_setting, QStringLiteral("place"));
+}
+
 TEST_CASE("plugin tiles: only what the user switched on shows, enabled only "
           "while it runs, and a disabled tile says why")
 {

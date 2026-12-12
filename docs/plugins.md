@@ -851,6 +851,12 @@ Parameters are the only way a user's settings reach a plugin. Types, all with li
 | `path` | `file` or `directory`, `must_exist`, read or write | A browse button; the chosen path is checked against the grant |
 | `secret` | `max_length` | A hidden field. The value is stored by the agent in the plugin's private data only, never in the topology, a log or a support bundle |
 
+A setting with no default must be given before an instance can be made. A setting can say `"required": false`: then
+the user may leave it out, and the plugin is sent no value for it, so the plugin must work without it. It is for a
+file, a secret or another setting that only adds something, such as the trigger rules file of a decoder. `required`
+is `true` when the manifest does not say, and a setting with a default is never missing.  A decoder is not given its
+place by a setting: Studio adds the port or link the user chose, as `place`, to the instance's settings.
+
 Labels and help texts come from the manifest, may be given in several languages (`labels.en`, `labels.de` and so on,
 the best match is shown), are plain text only, and have limits. **A manifest string is data, never markup, and is
 never used as a format string.** The GUI wraps its own words in `tr()`; a plugin's words are shown as they are.
@@ -1078,7 +1084,8 @@ A policy file `policy.json` in the machine configuration directory (`%ProgramDat
   "user_plugins": true,             // is the per-user plugin directory searched (section 5.2)
   "on_timeout": null,               // "fail_open" | "fail_closed" | null (do not force)
   "permissions_denied": ["net.outbound"],
-  "update_check": true              // may Studio check for updates (default true; false turns it off)
+  "update_check": true,             // may Studio check for updates (default true; false turns it off)
+  "machine_plugin_folder": "<absolute path>"  // where plugins for everyone are (default: the folder in section 5.2)
 }
 ```
 
@@ -1099,6 +1106,13 @@ A policy file `policy.json` in the machine configuration directory (`%ProgramDat
   disabled with "Update checks are turned off by your administrator." It is not a plugin rule, and it does not turn
   the check on: the user's own setting still decides whether the timer check runs (it is off until the user turns it
   on).
+- **`machine_plugin_folder`** is an absolute path in UTF-8, at most 1024 bytes, with no control character. It
+  replaces the machine plugin folder of section 5.2. The policy file does not move. A policy that is not read
+  (missing, not trusted, or not valid) moves nothing. Studio uses the folder only when nobody but an administrator
+  can change it (`who_can_write`; when the folder is not there, the nearest folder above it that is). Otherwise
+  the machine folder is left out of the search, and `vss_cli plugin list` says why. Installing with
+  `--for-everyone` uses the same folder and the same rule. The Windows plugin installer takes the folder with
+  `/PLUGINDIR=`; the Linux packages cannot be moved.
 - **The update check does not fail closed.** A policy file that fails the ownership test above, or does not parse,
   is treated as `official_only` for plugins. The update check ignores such a file and follows the user's setting,
   because the worst an attacker gains by forcing a check is one request for a public file

@@ -1144,6 +1144,8 @@ parameter read_parameter(context& ctx, const json::value& value,
     if (const json::value* const help = reader.take("help"))
         out.help =
             read_localized(ctx, *help, reader.at("help"), max_help_length);
+    if (const json::value* const required = reader.take("required"))
+        out.required = read_bool(ctx, *required, reader.at("required"));
     const json::value* const type = reader.need("type");
     if (type == nullptr || ctx.failed())
         return out;
