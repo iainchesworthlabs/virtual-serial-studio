@@ -196,6 +196,7 @@
 /* The comparison of editions: a mark for what is included, a dash for what is not */
 .vss-compare th:not(:first-child), .vss-compare td { text-align: center; }
 .vss-compare tbody th { text-align: left; }
+.vss-compare + p { text-align: center; }
 .vss-compare .vss-group th { padding-top: var(--icl-space-5); background: transparent; color: var(--app-link); font-size: var(--icl-step--1); letter-spacing: 0.06em; text-transform: uppercase; text-align: left; }
 .vss-yes::before { content: "\2713"; font-weight: 800; color: var(--app-link); }
 .vss-no::before { content: "\2014"; color: var(--icl-fg-muted); }
