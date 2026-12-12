@@ -640,10 +640,10 @@ Australian Privacy Act and, for European customers, the GDPR require.
    a trial or an annual licence.
 2. A check on the pull request runs `vss_license issue --dry-run`: it validates
    the request and prints what the licence will say. No key is involved.
-3. The owner merges. The `issue-licence` workflow starts and waits at the
-   `licence-signing` environment, which has the owner as required reviewer,
-   the same arrangement as the `release` environment.
-4. On approval the job signs with the key from the environment secret, runs
+3. The owner merges. The `issue-licence` workflow starts in the
+   `licence-signing` environment. Nothing waits there: the merge is the
+   decision.
+4. The job signs with the key from the environment secret, runs
    `vss_license verify` on the result, commits the licence to `issued/`,
    appends the ledger line, and stops. It prints the licence id and the hash,
    never the key.
@@ -662,7 +662,7 @@ customer as a file.
 
 | Key | Lives | Why |
 |---|---|---|
-| Signing key, `lic-<year>-a` | A secret of the `licence-signing` environment in the private repository. The environment allows the protected default branch only and requires the owner's approval | Signing is gated, logged and repeatable, and the key is not on a laptop |
+| Signing key, `lic-<year>-a` | A secret of the `licence-signing` environment in the private repository. The environment allows the protected default branch only | Signing is gated by the merge, logged and repeatable, and the key is not on a laptop |
 | The same key, backup | Encrypted with a passphrase, on two offline media kept in two places | A lost GitHub account or secret must not end the ability to issue |
 | Standby key, `lic-<year>-b` | Offline only, the same two media. Never uploaded anywhere until it is needed | So that anything that exposes the online key cannot expose the standby too |
 | Plugin signing key | Separate, with its own environment, in the plugin framework's design | Decided: separate keys |
@@ -674,8 +674,8 @@ list. No agent and no CI job creates a key, a secret or an environment.
 The workflow pins every action to a full commit, takes no input from outside
 the repository, never runs on a pull request, and gives the job no permission
 beyond writing to the repository. An environment secret can be read by anyone
-who can change the workflow on the protected branch and get a run approved, so
-the branch protection and the approval are part of the key's protection. The
+who can change the workflow on the protected branch, so the branch protection
+is part of the key's protection. The
 stronger arrangement is a hardware token that never releases the key, with the
 owner signing by hand on their own computer. `vss_license issue --key-file`
 already allows local signing, and adding a token later changes no file format.
@@ -738,7 +738,7 @@ The owner accepted the recommendations of this page on 13 November 2026:
    workflow are private. This replaces the line of the editions page that puts
    the tools in the private repository.
 5. **The Ed25519 implementation.** Vendored Monocypher.
-6. **The signing key.** A secret of an approval-gated environment. A hardware
+6. **The signing key.** A secret of an environment that allows the protected default branch only. A hardware
    token can replace it later with no change to the file format.
 7. **Machine names.** A computer name, with a trailing `*` to match a prefix.
 8. **The running plugin rule.** A plugin that is running when the grace period

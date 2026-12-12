@@ -310,7 +310,7 @@ that only the owner's release job holds, and Studio checks that signature with a
 
 | Key | Holds the private half | Use |
 |---|---|---|
-| `upd-<year>-a` | The `release` environment of the repository, as a secret. That environment already needs the owner's approval before the publish job runs | Signs every feed |
+| `upd-<year>-a` | The `release` environment of the repository, as a secret. The environment accepts a run on a `v*` tag only, so a run on a branch cannot read it | Signs every feed |
 | `upd-<year>-b` | Offline only, with the owner's other standby keys. Never uploaded until it is needed | Takes over at once if the first key leaks, because every build already trusts it |
 
 This is the arrangement the licence keys have (`docs/licensing.md`, "Rotation"), for the same reasons, and it uses

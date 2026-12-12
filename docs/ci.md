@@ -41,7 +41,7 @@ was cancelled or was skipped.
 | `fuzz.yml` | Push to `develop`, every night | Fuzzes each target for 60 seconds, or 10 minutes at night, within a budget for the whole run; see [Fuzzing](fuzzing.md) |
 | `release.yml` | A `v*` tag, every Monday, on request | Builds the packages and publishes them for a tag; see [Releasing](releasing.md) |
 | `docs.yml` | A pull request that changes the docs (also when it closes), a push to `develop` or `site` | Checks the presets and badges against the repository, then builds this site with `mkdocs build --strict` and checks it (see [Documentation site](#documentation-site)). A push to `site` first refreshes the release data and the update feed from GitHub (see [Release data and the update feed](#release-data-and-the-update-feed)). A pull request from this repository gets a preview on the company site, and a push to `site` is checked, so that only site files or a release change it, and then deploys the live site (see [Publishing](#publishing)). The push to `develop` gives the branch a status of its own |
-| `publish-site.yml` | A push to `develop` that changes a site file, on request | Shows which site files would change on the branch `site`, waits for the owner's approval in the environment `site-release`, then publishes them without a release (see [Publishing the site between releases](#publishing-the-site-between-releases)) |
+| `publish-site.yml` | A push to `develop` that changes a site file, on request | Shows which site files would change on the branch `site`, then publishes them without a release (see [Publishing the site between releases](#publishing-the-site-between-releases)) |
 | `cache-hygiene.yml` | After a CI run on `develop`, a closed pull request, on request | Deletes Actions caches that nothing can restore any more, to keep the repository within its cache quota |
 | `dependabot-auto-merge.yml` | Dependabot pull requests | Turns on auto-merge for minor and patch updates of actions |
 
@@ -366,8 +366,8 @@ takes it away. After that release the list can be `tools/docs/**` again.
 1. `plan` compares the site paths of the pushed commit with the site paths of `site`, and writes the files that would change into the
    job summary (A added, M changed, D deleted). When nothing differs it says so and the run ends. When the branch `site` does not exist
    yet it says that and ends: the first release creates it.
-2. `release` runs in the environment `site-release`. When the environment has a required reviewer, the job waits there until the owner
-   approves it. Then it builds one commit: the tree of `site` with each file under a site path replaced by its version in the pushed commit (a site file that the pushed commit no longer has is deleted), and `site` as its only
+2. `release` runs in the environment `site-release`. The environment has no required reviewer, so the job does not wait for anyone.
+   It builds one commit: the tree of `site` with each file under a site path replaced by its version in the pushed commit (a site file that the pushed commit no longer has is deleted), and `site` as its only
    parent. Nothing outside the site paths is touched. It pushes the commit to `site` with the release bot's App token
    (`RELEASE_BOT_APP_ID` and `RELEASE_BOT_PRIVATE_KEY`, the secrets that `release.yml` uses). The push is never forced, so it is a
    fast-forward or it fails. The token reaches git through the environment and is masked, so it is on no command line. The job summary
@@ -375,7 +375,7 @@ takes it away. After that release the list can be `tools/docs/**` again.
 3. The push is what `docs.yml` listens for: it builds the site, and the deploy runs as it does for a release.
 
 Runs go one at a time, in the order of the pushes (`concurrency: publish-site`), and a run that is waiting is not cancelled by a later
-one. Each run publishes the site files of the commit that started it, so approve the newest run when there is more than one. A run whose
+one. Each run publishes the site files of the commit that started it, so the last run leaves `site` with the newest files. A run whose
 commit is already in the history of `site` (a release was cut after it) publishes nothing.
 
 **What is never published this way.** Application code, the build files, the workflows, `CHANGELOG.md` and `README.md` reach `site` only
@@ -388,18 +388,8 @@ the tree of a tag that matches `v*` (the move of a release: a fast-forward to th
 creates the branch passes. Any other push fails the job and lists the files that are not site paths, and the `deploy` job, which needs the
 guard, does not run. A push to `site` runs `docs.yml` as it is on `site`, so a change to that workflow takes effect at the next release.
 
-**The environment `site-release`.** The workflow names the environment and the owner creates it, because a pull request does not change
-repository settings. With a required reviewer on it, the `release` job waits for that person. Without a reviewer the environment does not
-wait, and the workflow publishes at once. This command, in PowerShell 5.1, makes the environment with the owner as the reviewer:
-
-```powershell
-$id = gh api user --jq .id
-$body = ConvertTo-Json -Compress -Depth 5 -InputObject @{ reviewers = @(@{ type = "User"; id = [int]$id }); deployment_branch_policy = $null }
-$file = Join-Path $env:TEMP "site-release.json"
-[System.IO.File]::WriteAllText($file, $body, (New-Object System.Text.UTF8Encoding($false)))
-gh api --method PUT repos/iainchesworthlabs/virtual-serial-studio/environments/site-release --input $file
-Remove-Item $file
-```
+**The environment `site-release`.** The workflow names the environment. It has no required reviewer and needs none: a change reaches
+`develop` through a pull request, and that merge is the decision to publish. The workflow publishes at once.
 
 The release bot must be allowed to push to `site` in the rulesets, as it is for a release (step 4 of [Publishing](#publishing)).
 

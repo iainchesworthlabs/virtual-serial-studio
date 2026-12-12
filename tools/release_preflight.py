@@ -164,13 +164,15 @@ def judge_secrets(names: set[str] | None, sign_windows: str | None) -> Result:
     return Result("Signing secrets", True, f"{len(wanted)} present (SIGN_WINDOWS={sign_windows or 'false'})")
 
 
-def judge_environment(env: dict | None) -> Result:
+def judge_environment(env: dict | None, policies: list | None) -> Result:
     if env is None:
         return Result("release environment", False, "not found")
-    reviewers = [r for rule in env.get("protection_rules", []) if rule.get("type") == "required_reviewers" for r in rule["reviewers"]]
-    if not reviewers:
-        return Result("release environment", False, "exists but has no required reviewer")
-    return Result("release environment", True, f"{len(reviewers)} required reviewer(s)")
+    if policies is None:
+        return Result("release environment", None, "the deployment rules could not be read")
+    names = sorted(f"{p.get('type', 'branch')} {p.get('name')}" for p in policies)
+    if names != ["tag v*"]:
+        return Result("release environment", False, "must accept v* tags only, but accepts " + (", ".join(names) or "every branch and tag"))
+    return Result("release environment", True, "accepts v* tags only")
 
 
 def judge_files(root: Path = ROOT) -> list[Result]:
@@ -290,7 +292,14 @@ def collect(repo: str, tag: str | None, commit: str | None = None) -> list[Resul
         sign = next((v["value"] for v in variables if v.get("name") == "SIGN_WINDOWS"), None)
     results.append(judge_secrets(secret_names, sign))
     environment = gh(f"repos/{repo}/environments/release")
-    results.append(judge_environment(environment if isinstance(environment, dict) else None))
+    policies: list | None = None
+    if isinstance(environment, dict):
+        if (environment.get("deployment_branch_policy") or {}).get("custom_branch_policies"):
+            listed = gh(f"repos/{repo}/environments/release/deployment-branch-policies")
+            policies = listed.get("branch_policies") if isinstance(listed, dict) else None
+        else:
+            policies = []
+    results.append(judge_environment(environment if isinstance(environment, dict) else None, policies))
     return results
 
 
