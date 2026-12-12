@@ -24208,6 +24208,31 @@ Networks: %5</source>
             <source>Listening</source>
             <translation>待ち受け中</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>専用のフォルダーに自身のファイルを保存します。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>引用符で囲まれた言葉はプラグイン自身のものです。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>ここからはまだ何も追加できません。このプラグインが追加するものはすべて、ファイルまたはシークレットが必要ですが、Studio はまだそれらを尋ねることができません。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>プラグインは、追加するものをこれ以上許可していません。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>Studio はこれを開始できませんでした。詳細に理由が記載されています。</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>

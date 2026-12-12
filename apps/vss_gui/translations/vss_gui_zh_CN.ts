@@ -24208,6 +24208,31 @@ Networks: %5</source>
             <source>Listening</source>
             <translation>正在监听</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>在其专属文件夹中保存自己的文件。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>引号中的文字来自插件本身。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>目前还无法从这里添加任何内容。此插件添加的所有内容都需要文件或密钥，而 Studio 暂时还不能询问这些。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>插件不允许再添加更多此类内容。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>Studio 无法启动它。详细信息说明了原因。</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>

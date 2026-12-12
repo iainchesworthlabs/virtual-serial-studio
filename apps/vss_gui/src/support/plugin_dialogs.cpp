@@ -6,6 +6,8 @@
 
 #include "support/plugin_dialogs.hpp"
 
+#include "support/bundle_settings_form.hpp"
+
 #include "support/plugin_widgets.hpp"
 #include "theme/scaled_font.hpp"
 #include "theme/theme.hpp"
@@ -23,6 +25,9 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -237,12 +242,16 @@ void PluginDecisionDialog::build()
             fingerprint_);
     if (!plugin_.adds.empty())
     {
-        QStringList lines;
-        for (const plugin_addition& addition : plugin_.adds)
-            lines << addition_text(addition);
-        auto* adds = make_plain_label(lines.join(QLatin1Char('\n')), this,
-                                      text_style::body, true);
+        // One label for each addition. Text from a plugin never holds a line
+        // break, so a break in one label would be removed.
+        auto* adds = new QWidget(this);
         adds->setObjectName(QStringLiteral("decisionAdds"));
+        auto* adds_layout = new QVBoxLayout(adds);
+        adds_layout->setContentsMargins(0, 0, 0, 0);
+        adds_layout->setSpacing(2);
+        for (const plugin_addition& addition : plugin_.adds)
+            adds_layout->addWidget(make_plain_label(
+                addition_text(addition), adds, text_style::body, true));
         add_row(
             form,
             QCoreApplication::translate("PluginDecisionDialog", "What it adds"),
@@ -255,15 +264,26 @@ void PluginDecisionDialog::build()
         QCoreApplication::translate("PluginDecisionDialog", "It asks to:"),
         this, text_style::heading);
     body->addWidget(asks);
+    // A reason is shown in quotation marks, and this one line says whose
+    // words they are.
+    if (std::any_of(plugin_.permissions.begin(), plugin_.permissions.end(),
+                    [](const plugin_permission_view& each)
+                    { return !each.reason.isEmpty(); }))
+    {
+        auto* whose = make_muted_label(
+            QCoreApplication::translate(
+                "PluginsDialog",
+                "The words in quotation marks are the plugin's own."),
+            this, text_style::caption);
+        whose->setObjectName(QStringLiteral("decisionReasonsNote"));
+        body->addWidget(whose);
+    }
     for (const plugin_permission_view& permission : plugin_.permissions)
     {
         const QString sentence = permission_sentence(permission);
         const bool amber = is_amber_permission(permission.id);
-        const QString reason = permission.reason.isEmpty()
-                                   ? QString()
-                                   : QCoreApplication::translate(
-                                         "PluginsDialog", "The plugin says: %1")
-                                         .arg(quoted(permission.reason));
+        const QString reason =
+            permission.reason.isEmpty() ? QString() : quoted(permission.reason);
         if (permission.required)
         {
             QFrame* row = make_permission_row(
@@ -925,6 +945,29 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
     QFormLayout* form = make_form(this);
     for (const plugin_parameter_ask& ask : point.asks)
     {
+        if (ask.has_typed)
+        {
+            // A check box, a spin box or a combo box, drawn by the form that
+            // the bundle sections use. Its control already holds a value.
+            plugin_bundle_section_view one;
+            one.settings.push_back(ask.typed);
+            auto* drawn = new BundleSettingsForm(one, place_names, this);
+            if (drawn->controls().isEmpty())
+            {
+                delete drawn;
+                continue;
+            }
+            typed_.append({ask.id, drawn});
+            fields_.append({ask.id, drawn->controls().first()});
+            // A check box carries its own words; the others have a label.
+            if (ask.typed.type == plugin_setting_type::boolean)
+                form->addRow(QString(), drawn);
+            else
+                form->addRow(
+                    make_plain_label(ask.label, this, text_style::body, true),
+                    drawn);
+            continue;
+        }
         QWidget* field = nullptr;
         if (ask.place_name)
         {
@@ -974,7 +1017,9 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
         QStringLiteral("instanceAdd"));
     connect(cancel_, &QPushButton::clicked, this, &QDialog::reject);
     connect(add_, &QPushButton::clicked, this, &QDialog::accept);
-    add_->setEnabled(false);
+    // Settings that start with a value, a check box or a number, may be all
+    // there is, so the button is not disabled before the fields are looked at.
+    update_add();
     if (!fields_.isEmpty())
         setTabOrder(fields_.last().second, cancel_);
     setTabOrder(cancel_, add_);
@@ -987,6 +1032,28 @@ QMap<QString, QString> PluginInstanceDialog::values() const
     QMap<QString, QString> out;
     for (const auto& each : fields_)
     {
+        const auto typed = std::find_if(
+            typed_.begin(), typed_.end(), [&each](const auto& form)
+            { return form.first == each.first; });
+        if (typed != typed_.end())
+        {
+            // A typed setting leaves as text, and the backend gives it the
+            // type the description declares.
+            const QJsonObject json =
+                QJsonDocument::fromJson(typed->second->settings_json().toUtf8())
+                    .object();
+            const QJsonValue value = json.value(each.first);
+            QString text;
+            if (value.isBool())
+                text = value.toBool() ? QStringLiteral("true")
+                                      : QStringLiteral("false");
+            else if (value.isDouble())
+                text = QString::number(value.toDouble(), 'g', 17);
+            else
+                text = value.toString();
+            out.insert(each.first, text);
+            continue;
+        }
         QString text;
         if (const auto* box = qobject_cast<QComboBox*>(each.second))
             text = box->currentText();

@@ -551,8 +551,13 @@ result<app_container> prepare_container(const sandbox_profile& profile)
     constexpr DWORD read = FILE_GENERIC_READ | FILE_EXECUTE;
     // Everything but changing who may reach the directory.
     constexpr DWORD change = FILE_ALL_ACCESS & ~(WRITE_DAC | WRITE_OWNER);
+    // A plugin installed for everyone sits in a folder that an ordinary user
+    // may read but not give rights on. That is not a failure here: if the
+    // folder already lets a container read it, the program starts, and if it
+    // does not, the start below falls back and says so.
     if (const error_code failed =
-            grant(profile.plugin_directory, container.sid.get(), read))
+            grant(profile.plugin_directory, container.sid.get(), read);
+        failed && failed != system_error(ERROR_ACCESS_DENIED))
         return failed;
     if (const error_code failed =
             grant(profile.data_directory, container.sid.get(), change))

@@ -24247,6 +24247,31 @@ Networks: %5</source>
             <source>Listening</source>
             <translation>הערט צו</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>האַלטן זײַנע אײגענע טעקעס אין אַן אײגענער טעקע.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>די ווערטער אין ציטירצייכנס זענען פֿון דעם פּלאַגין אַלײן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>מען קען נאָך גאָרנישט צולייגן פֿון דאָ. אַלץ וואָס דער פּלאַגין לייגט צו דאַרף אַ טעקע אָדער אַ סוד, און Studio קען זיי נאָך נישט פֿרעגן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>דער פּלאַגין דערלויבט נישט מער פֿון דעם וואָס ער לייגט צו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>Studio האָט נישט געקענט אים אָנהייבן. די פּרטים זאָגן פֿאַרוואָס.</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
