@@ -867,9 +867,22 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
             // The settings a plugin starts with are its defaults and what the
             // person gave, checked against the description. A point with a
             // setting that has no default and was not given cannot be made.
+            // A decoder reads the place the user chose. When it declares no
+            // setting called `place`, the place is not one of its settings:
+            // it is added to the checked settings below, where the host
+            // reads it from.
+            const QString place_key = QStringLiteral("place");
+            const bool declares_place = std::any_of(
+                point->parameters.begin(), point->parameters.end(),
+                [](const plug::parameter& each) { return each.id == "place"; });
+            const bool implicit_place =
+                point->kind == plug::extension_kind::decoder &&
+                !declares_place && values.contains(place_key);
             std::vector<plug::raw_parameter> given;
             for (auto each = values.begin(); each != values.end(); ++each)
             {
+                if (implicit_place && each.key() == place_key)
+                    continue;
                 plug::raw_parameter raw;
                 raw.id = each.key().toStdString();
                 raw.value = each.value().toStdString();
@@ -919,6 +932,17 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
             spec.type = point->id;
             spec.params =
                 plug::to_json(checked.values, plug::value_source::user);
+            if (implicit_place)
+            {
+                QJsonObject settings =
+                    QJsonDocument::fromJson(
+                        QByteArray::fromStdString(spec.params))
+                        .object();
+                settings.insert(place_key, values.value(place_key));
+                spec.params =
+                    QJsonDocument(settings).toJson(QJsonDocument::Compact)
+                        .toStdString();
+            }
             kept.list.push_back(std::move(spec));
             save_instances();
             service_->set_instances(id, kept.list);

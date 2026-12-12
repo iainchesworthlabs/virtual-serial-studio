@@ -418,6 +418,38 @@ TEST_CASE("service mapping: permissions, manifest and the key of a plugin")
     REQUIRE(view.installed_for == plugin_installed_for::you_only);
 }
 
+TEST_CASE("service mapping: a setting that may be left out is not asked for "
+          "and does not stop a point being added")
+{
+    host::service_plugin plugin = make_entry("org.example.thing");
+    plug::manifest declared;
+    declared.id = "org.example.thing";
+    const auto point_with = [](const char* id, bool required)
+    {
+        plug::extension_point point;
+        point.kind = plug::extension_kind::decoder;
+        point.id = id;
+        point.name.entries.push_back({"", id});
+        plug::parameter setting;
+        setting.id = "triggers";
+        setting.type = plug::parameter_type::path;
+        setting.required = required;
+        point.parameters.push_back(setting);
+        return point;
+    };
+    declared.extension_points.push_back(point_with("optional", false));
+    declared.extension_points.push_back(point_with("needed", true));
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{2});
+    REQUIRE(view.adds[0].decoder);
+    REQUIRE(!view.adds[0].needs_settings);
+    REQUIRE(view.adds[0].asks.empty());
+    // A path that must be given still cannot be asked for here.
+    REQUIRE(view.adds[1].needs_settings);
+}
+
 TEST_CASE("service mapping: a setting with no default is asked for by its type, "
           "and only a path or a secret blocks the point")
 {
