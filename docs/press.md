@@ -27,7 +27,7 @@ description: "The facts a writer needs about Virtual Serial Studio: what it does
 <dt>Newest release</dt><dd>Version <!-- releases:version -->, a <!-- releases:kind -->. <a href="<!-- releases:url -->">The release on GitHub</a>.</dd>
 <dt>Systems</dt><dd>Windows on x86-64, macOS on Apple silicon, and Linux on x86-64.</dd>
 <dt>Licence</dt><dd>GNU General Public License, version 3 or later (<code>GPL-3.0-or-later</code>). Free to use, with the source.</dd>
-<dt>Editions</dt><dd>Community, free. Pro, $49.99 per seat. Enterprise, price on request. <a href="../pricing/">Pricing</a></dd>
+<dt>Editions</dt><dd>Community, free. Pro, $49.99 USD per seat per year. Enterprise, price on request. <a href="../pricing/">Pricing</a></dd>
 <dt>Written in</dt><dd>C++23, with Qt for the window and Boost.Asio and Boost.VirtualSerial for the ports.</dd>
 <dt>Source</dt><dd><a href="https://github.com/iainchesworthlabs/virtual-serial-studio">github.com/iainchesworthlabs/virtual-serial-studio</a></dd>
 <dt>Downloads</dt><dd><a href="../downloads/">Downloads</a>, with a signature for every file and a checksum list. <a href="../downloads/#verify">How to verify</a></dd>
