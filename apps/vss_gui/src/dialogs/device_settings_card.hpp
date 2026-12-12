@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_GUI_DIALOGS_DEVICE_SETTINGS_CARD_HPP
-#define VSS_GUI_DIALOGS_DEVICE_SETTINGS_CARD_HPP
+#pragma once
 
 #include <vss/core/serial_settings.hpp>
 
@@ -60,5 +59,3 @@ private:
 };
 
 } // namespace vss::gui
-
-#endif // VSS_GUI_DIALOGS_DEVICE_SETTINGS_CARD_HPP
