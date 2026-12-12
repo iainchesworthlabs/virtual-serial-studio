@@ -257,6 +257,14 @@ feed_result session::feed(std::string_view bytes)
     return result;
 }
 
+void session::start_from(const serial_settings& settings)
+{
+    settings_.baud_rate = settings.baud_rate;
+    settings_.data_bits = settings.data_bits;
+    settings_.parity = settings.parity;
+    settings_.stop_bits = settings.stop_bits;
+}
+
 void session::negotiate(unsigned char verb, unsigned char code,
                         feed_result& result)
 {
@@ -382,14 +390,20 @@ void session::command(unsigned char code, const std::string& value,
             // Zero asks for the current rate; a rate out of range is refused
             // by answering with the rate that is still in force.
             if (rate != 0 && rate <= max_baud_rate)
+            {
                 settings_.baud_rate = rate;
+                result.format_set = true;
+            }
         }
         put_subnegotiation(result.reply, code, baud_bytes(settings_.baud_rate));
         break;
     }
     case cmd_set_datasize:
         if (first >= 5 && first <= 8)
+        {
             settings_.data_bits = first;
+            result.format_set = true;
+        }
         put_subnegotiation(result.reply, code, one_byte(settings_.data_bits));
         break;
     case cmd_set_parity:
@@ -413,6 +427,8 @@ void session::command(unsigned char code, const std::string& value,
         default:
             break;
         }
+        if (first >= 1 && first <= 5)
+            result.format_set = true;
         put_subnegotiation(result.reply, code,
                            one_byte(parity_code(settings_.parity)));
         break;
@@ -431,6 +447,8 @@ void session::command(unsigned char code, const std::string& value,
         default:
             break;
         }
+        if (first >= 1 && first <= 3)
+            result.format_set = true;
         put_subnegotiation(result.reply, code,
                            one_byte(stop_code(settings_.stop_bits)));
         break;

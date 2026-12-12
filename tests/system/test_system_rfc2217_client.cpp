@@ -388,3 +388,169 @@ TEST_CASE("system: an address that nobody listens on is refused when the port "
     (*server)->close();
     REQUIRE(wait_until([&] { return !(*client)->is_open(); }, 5000ms));
 }
+
+namespace
+{
+
+/// A stand-in for the RFC 2217 server in front of a real device: it
+/// negotiates as a server does and keeps the settings the client asked for.
+class device_server
+{
+public:
+    explicit device_server(unsigned baud)
+        : acceptor_(io_,
+                    boost::asio::ip::tcp::endpoint(
+                        boost::asio::ip::make_address("127.0.0.1"), 0))
+        , socket_(io_)
+    {
+        // The device is already running at this speed.
+        serial_settings settings;
+        settings.baud_rate = baud;
+        session_.start_from(settings);
+    }
+
+    std::uint16_t port() const { return acceptor_.local_endpoint().port(); }
+
+    void accept()
+    {
+        acceptor_.accept(socket_);
+        boost::asio::write(socket_, boost::asio::buffer(session_.greeting()));
+    }
+
+    /// Reads and answers until `done` is true or the time is up.
+    template <class Done>
+    bool serve_until(Done done, std::chrono::milliseconds limit)
+    {
+        const auto end = std::chrono::steady_clock::now() + limit;
+        std::array<char, 512> buffer{};
+        while (std::chrono::steady_clock::now() < end)
+        {
+            boost::system::error_code ec;
+            if (socket_.available(ec) == 0 || ec)
+            {
+                if (done())
+                    return true;
+                std::this_thread::sleep_for(2ms);
+                continue;
+            }
+            const std::size_t count =
+                socket_.read_some(boost::asio::buffer(buffer), ec);
+            if (ec)
+                return done();
+            const auto fed =
+                session_.feed(std::string_view(buffer.data(), count));
+            if (!fed.reply.empty())
+                boost::asio::write(socket_, boost::asio::buffer(fed.reply), ec);
+        }
+        return done();
+    }
+
+    unsigned baud_rate() const { return session_.settings().baud_rate; }
+
+private:
+    boost::asio::io_context io_;
+    boost::asio::ip::tcp::acceptor acceptor_;
+    boost::asio::ip::tcp::socket socket_;
+    rfc2217::session session_;
+};
+
+serial_settings at_baud(unsigned baud)
+{
+    serial_settings settings;
+    settings.baud_rate = baud;
+    return settings;
+}
+
+} // namespace
+
+TEST_CASE("system: a client of a listener sets the speed of the device the "
+          "listener is linked to")
+{
+    device_server device(115200);
+
+    // The studio opens the device's server at the dialog's default, 115200,
+    // and puts a server of its own in front of it.
+    studio app;
+    const auto toward_device = app.attach_serial(
+        "device", "rfc2217://127.0.0.1:" + std::to_string(device.port()),
+        at_baud(115200));
+    REQUIRE(toward_device);
+    device.accept();
+    REQUIRE(device.serve_until([&] { return device.baud_rate() == 115200; },
+                               5000ms));
+
+    const auto listener =
+        app.attach_serial("server", "rfc2217-listen://127.0.0.1:0");
+    REQUIRE(listener);
+    REQUIRE(app.connect("device", "server"));
+
+    // A program on another computer opens the listener at 9600.
+    studio user;
+    const auto client = user.attach_serial(
+        "client",
+        "rfc2217://127.0.0.1:" + std::to_string(bound_port(app, **listener)) +
+            "?baud=9600",
+        at_baud(9600));
+    REQUIRE(client);
+
+    // The device must be told, or it keeps 115200 and every byte is a
+    // framing error.
+    REQUIRE(device.serve_until([&] { return device.baud_rate() == 9600; },
+                               5000ms));
+}
+
+TEST_CASE("system: a listener with a speed of its own gives it to the device it "
+          "is linked to")
+{
+    device_server device(115200);
+
+    studio app;
+    const auto toward_device = app.attach_serial(
+        "device", "rfc2217://127.0.0.1:" + std::to_string(device.port()),
+        at_baud(115200));
+    REQUIRE(toward_device);
+    device.accept();
+
+    const auto listener = app.attach_serial(
+        "server", "rfc2217-listen://127.0.0.1:0", at_baud(9600));
+    REQUIRE(listener);
+    REQUIRE(app.connect("device", "server"));
+    REQUIRE(device.serve_until([&] { return device.baud_rate() == 9600; },
+                               5000ms));
+
+    // It can be changed afterwards, and the device follows. The listener comes
+    // back on the address it had, so a client can still find it.
+    const std::string address = app.advertised_path((*listener)->id());
+    REQUIRE(app.reconfigure_port((*listener)->id(), at_baud(19200)));
+    REQUIRE(device.serve_until([&] { return device.baud_rate() == 19200; },
+                               5000ms));
+    REQUIRE_EQ(app.advertised_path((*listener)->id()), address);
+    REQUIRE_EQ(vss_test::require_value(app.port_settings((*listener)->id()))
+                   .baud_rate,
+               19200u);
+}
+
+TEST_CASE("system: a listener that is reconfigured keeps listening, and a "
+          "client of it still gets the speed it was given")
+{
+    studio app;
+    const auto listener = app.attach_serial(
+        "server", "rfc2217-listen://127.0.0.1:0", at_baud(9600));
+    REQUIRE(listener);
+    REQUIRE((*listener)->is_open());
+    REQUIRE(app.reconfigure_port((*listener)->id(), at_baud(38400)));
+
+    // A client that asks what the port is set to is told what it was given.
+    studio user;
+    const auto client = user.attach_serial(
+        "client",
+        "rfc2217://127.0.0.1:" + std::to_string(bound_port(app, **listener)));
+    REQUIRE(client);
+    REQUIRE(wait_until(
+        [&]
+        {
+            const auto format = (*client)->peer_format();
+            return format && format->baud_rate == 38400;
+        },
+        5000ms));
+}

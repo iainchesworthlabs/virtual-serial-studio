@@ -145,7 +145,8 @@ items:
   "Differs from *name* in baud rate or framing". In the same case, `vss_cli run`
   prints `warning: link 3: members run at different baud rates or framing: ...`.
   For a real serial port and an RFC 2217 client, Studio uses the speed at which
-  they were opened. Studio still carries the bytes across a mismatch. A program
+  they were opened. For an RFC 2217 server it uses the speed that its last
+  client set, or the speed that you gave it. Studio still carries the bytes across a mismatch. A program
   that is set to 19200 on a 9600 line works in Studio. It fails on a real wire,
   and this warning tells you. The comparison leaves out a port whose speed is not
   known. An unknown speed is never a warning.

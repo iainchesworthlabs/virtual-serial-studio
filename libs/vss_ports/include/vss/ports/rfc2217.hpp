@@ -29,6 +29,10 @@ struct feed_result
     std::string reply;
     /// The client changed DTR, RTS or break.
     bool outputs_changed = false;
+    /// The client set the baud rate, the data bits, the parity or the stop
+    /// bits.  Setting what they already were counts: the client chose it.
+    /// Asking for them, or a value that is out of range, does not.
+    bool format_set = false;
     /// The client turned break on (SET-CONTROL 5) or off (6), in the order it
     /// did, each with `at` the number of payload bytes in `data` that came
     /// before it, so a break keeps its place among the bytes.
@@ -75,6 +79,11 @@ public:
     /// bit with SET-LINESTATE-MASK.  RFC 2217 has no field for the length of
     /// the break, so the notice carries the fact and nothing more.
     std::string break_notice() const;
+
+    /// Makes the port answer with `settings` until the client sets its own,
+    /// for a server whose port has a speed that someone chose.  Call it before
+    /// the first #feed.  Only the speed and framing are used.
+    void start_from(const serial_settings& settings);
 
     /// The settings the client asked for, starting from 9600 8N1.
     const serial_settings& settings() const noexcept { return settings_; }

@@ -35,6 +35,10 @@ enum class settings_kind
     device,
     /// An RFC 2217 client: the remote device is asked to use them.
     remote,
+    /// An RFC 2217 server: a program that connects sets its own, so these are
+    /// what the port starts with and what the port linked to it uses until
+    /// then.  Applying restarts the server.
+    server,
     /// A mock fixture: behaves as a device set to them.
     fixture,
     /// A virtual port: the program sets its own speed; the values are saved.

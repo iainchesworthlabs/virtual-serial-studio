@@ -230,6 +230,66 @@ TEST_CASE("rfc2217: baud rate, framing and flow control are accepted")
     REQUIRE_EQ(result.reply, command(101, bytes({0, 0, 0, iac, iac})));
 }
 
+TEST_CASE("rfc2217: a session says when the client chose a speed or framing")
+{
+    rfc2217::session session = ready_session();
+
+    // Asking is not choosing.
+    auto result = session.feed(command(1, bytes({0, 0, 0, 0})));
+    REQUIRE(!result.format_set);
+    result = session.feed(command(2, bytes({0})));
+    REQUIRE(!result.format_set);
+    result = session.feed(command(3, bytes({0})));
+    REQUIRE(!result.format_set);
+    result = session.feed(command(4, bytes({0})));
+    REQUIRE(!result.format_set);
+
+    // A value out of range is refused, which is not choosing either.
+    result = session.feed(command(2, bytes({9})));
+    REQUIRE(!result.format_set);
+    result = session.feed(command(3, bytes({9})));
+    REQUIRE(!result.format_set);
+    result = session.feed(command(4, bytes({9})));
+    REQUIRE(!result.format_set);
+
+    // Each of the four counts, and so does the rate a session already had:
+    // the client chose it.
+    result = session.feed(command(1, bytes({0, 0, 0x25, 0x80})));
+    REQUIRE_EQ(session.settings().baud_rate, 9600U);
+    REQUIRE(result.format_set);
+    REQUIRE(session.feed(command(2, bytes({7}))).format_set);
+    REQUIRE(session.feed(command(3, bytes({3}))).format_set);
+    REQUIRE(session.feed(command(4, bytes({2}))).format_set);
+
+    // Flow control and the lines are not part of the format.
+    REQUIRE(!session.feed(command(5, bytes({3}))).format_set);
+    REQUIRE(!session.feed(command(5, bytes({8}))).format_set);
+}
+
+TEST_CASE("rfc2217: a session can start from the settings someone chose")
+{
+    rfc2217::session session;
+    serial_settings chosen;
+    chosen.baud_rate = 19200;
+    chosen.data_bits = 7;
+    chosen.parity = parity_mode::odd;
+    chosen.stop_bits = stop_bits_mode::two;
+    session.start_from(chosen);
+    static_cast<void>(session.greeting());
+    static_cast<void>(session.feed(bytes({iac, do_option, com_port})));
+
+    // A client that asks is told what was chosen.
+    auto result = session.feed(command(1, bytes({0, 0, 0, 0})));
+    REQUIRE_EQ(result.reply, command(101, bytes({0, 0, 0x4B, 0})));
+    REQUIRE(!result.format_set);
+    result = session.feed(command(2, bytes({0})));
+    REQUIRE_EQ(result.reply, command(102, bytes({7})));
+    result = session.feed(command(3, bytes({0})));
+    REQUIRE_EQ(result.reply, command(103, bytes({2})));
+    result = session.feed(command(4, bytes({0})));
+    REQUIRE_EQ(result.reply, command(104, bytes({2})));
+}
+
 TEST_CASE("rfc2217: DTR, RTS and break are the outputs the client drives")
 {
     rfc2217::session session = ready_session();
@@ -399,6 +459,72 @@ TEST_CASE("rfc2217: a client opens the endpoint like a serial port")
     const std::string notified = command(107, bytes({0x10 | 0x01}));
     REQUIRE_EQ(receive(client, notified.size()), notified);
     REQUIRE(transport.lines().cts());
+}
+
+TEST_CASE("rfc2217: a listener has the speed that was chosen for it, then the "
+          "one a client sets")
+{
+    loop running;
+    listen_address address;
+    address.protocol = listen_protocol::rfc2217;
+    address.host = "127.0.0.1";
+
+    // Nobody chose a speed and no client has set one: there is none to give.
+    error_code ec;
+    listen_transport plain(running.io.get_executor(), address, ec);
+    REQUIRE(!ec);
+    REQUIRE(!plain.peer_format().has_value());
+
+    // TCP has no speed, whatever it is given.
+    listen_address tcp_address = address;
+    tcp_address.protocol = listen_protocol::tcp;
+    serial_settings chosen;
+    chosen.baud_rate = 19200;
+    chosen.data_bits = 7;
+    chosen.parity = parity_mode::even;
+    chosen.stop_bits = stop_bits_mode::two;
+    listen_transport tcp(running.io.get_executor(), tcp_address, chosen, ec);
+    REQUIRE(!ec);
+    REQUIRE(!tcp.peer_format().has_value());
+
+    listen_transport transport(running.io.get_executor(), address, chosen, ec);
+    REQUIRE(!ec);
+    auto format = transport.peer_format();
+    REQUIRE(format.has_value());
+    REQUIRE_EQ(format->baud_rate, 19200U);
+    REQUIRE_EQ(format->data_bits, 7U);
+    REQUIRE(format->parity == parity_mode::even);
+    REQUIRE(format->stop_bits == stop_bits_mode::two);
+
+    asio::io_context client_io;
+    asio::ip::tcp::socket client(client_io);
+    client.connect({asio::ip::make_address("127.0.0.1"),
+                    transport.local_port()});
+    rfc2217::session reference;
+    const std::string greeting = reference.greeting();
+    REQUIRE_EQ(receive(client, greeting.size()), greeting);
+
+    // A client that asks is told the speed that was chosen, and asking does
+    // not change it.
+    asio::write(client, asio::buffer(bytes({iac, do_option, com_port}) +
+                                     command(1, bytes({0, 0, 0, 0}))));
+    const std::string asked = command(101, bytes({0, 0, 0x4B, 0}));
+    REQUIRE_EQ(receive(client, asked.size()), asked);
+    REQUIRE_EQ(transport.peer_format()->baud_rate, 19200U);
+
+    // A client that sets one replaces it, and the endpoint hears of it through
+    // a read of no bytes, so that the port linked to this one is told.
+    asio::write(client, asio::buffer(command(1, bytes({0, 0, 0x96, 0}))));
+    const std::string set = command(101, bytes({0, 0, 0x96, 0}));
+    REQUIRE_EQ(receive(client, set.size()), set);
+    const auto heard = read_from(transport);
+    REQUIRE(!heard.error);
+    REQUIRE(heard.text.empty());
+    format = transport.peer_format();
+    REQUIRE(format.has_value());
+    REQUIRE_EQ(format->baud_rate, 38400U);
+    REQUIRE_EQ(format->data_bits, 7U);
+    REQUIRE(format->parity == parity_mode::even);
 }
 
 TEST_CASE("rfc2217: a plain TCP listener has no control lines")

@@ -7,6 +7,7 @@
 #include "test_framework.hpp"
 
 #include "backend/fake_studio_backend.hpp"
+#include "dialogs/device_settings_card.hpp"
 #include "dialogs/network_endpoint.hpp"
 #include "dialogs/network_uri.hpp"
 #include "widgets/notes.hpp"
@@ -14,6 +15,7 @@
 #include <boost/asio/error.hpp>
 
 #include <QApplication>
+#include <QComboBox>
 #include <QPushButton>
 #include <QRadioButton>
 
@@ -213,6 +215,53 @@ TEST_CASE("network dialog: RFC 2217 can wait for other computers")
     show(client);
     client.set_transport(vss::gui::network_transport::rfc2217);
     REQUIRE_EQ(client.role(), vss::gui::network_role::client);
+}
+
+TEST_CASE("network dialog: a real device is opened at the speed set for it")
+{
+    vss::gui::FakeStudioBackend backend;
+    configure(backend);
+    vss::gui::NetworkEndpointDialog dialog(backend);
+    show(dialog);
+
+    // A real device is the port to share, so its settings are shown, at the
+    // default until they are changed.
+    REQUIRE_EQ(dialog.device_path(), QStringLiteral("COM3"));
+    auto* card = dialog.device_settings();
+    REQUIRE(card != nullptr);
+    REQUIRE(card->isVisible());
+    REQUIRE_EQ(dialog.source_uri(), QStringLiteral("serial://COM3?baud=115200"));
+    REQUIRE(card->summary_text().startsWith(QStringLiteral("115200 baud")));
+
+    // The user opens the fields and types the speed of the device.
+    card->change_button()->click();
+    REQUIRE(card->fields_visible());
+    const auto combos = card->findChildren<QComboBox*>();
+    REQUIRE(!combos.isEmpty());
+    combos.front()->setCurrentText(QStringLiteral("9600"));
+    REQUIRE_EQ(dialog.source_uri(), QStringLiteral("serial://COM3?baud=9600"));
+    REQUIRE(card->summary_text().startsWith(QStringLiteral("9600 baud")));
+    REQUIRE(dialog.findChild<QComboBox*>(QStringLiteral("networkDeviceCombo"))
+                ->itemText(
+                    dialog.findChild<QComboBox*>(
+                              QStringLiteral("networkDeviceCombo"))
+                        ->findData(QStringLiteral("COM3")))
+                .contains(QStringLiteral("9600")));
+
+    // Other framing goes in the address as well, and the command shows it.
+    vss::serial_settings framed;
+    framed.baud_rate = 9600;
+    framed.data_bits = 7;
+    framed.parity = vss::parity_mode::even;
+    card->set_settings(framed);
+    dialog.set_server_address(QStringLiteral("192.168.1.50"));
+    dialog.set_port(4001);
+    REQUIRE_EQ(dialog.source_uri(),
+               QStringLiteral("serial://COM3?baud=9600&data=7&parity=even"));
+    REQUIRE_EQ(dialog.command(),
+               QStringLiteral("vss_cli bridge "
+                              "serial://COM3?baud=9600&data=7&parity=even "
+                              "tcp://192.168.1.50:4001"));
 }
 
 TEST_CASE("network dialog: server role appears only with the capability")
@@ -439,6 +488,8 @@ TEST_CASE("network dialog: a port in Studio is served as it is, not opened "
     // again as a real device.
     REQUIRE_EQ(dialog.selected_port(), *made);
     REQUIRE(dialog.source_uri().isEmpty());
+    // Its settings are its own, so the card for a real device is not shown.
+    REQUIRE(!dialog.device_settings()->isVisible());
     REQUIRE(!dialog.device_paths().contains(QStringLiteral("COM134")));
 
     dialog.set_transport(vss::gui::network_transport::rfc2217);
