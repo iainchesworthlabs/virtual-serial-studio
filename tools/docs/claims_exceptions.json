@@ -56,12 +56,6 @@
       "approved_by": ""
     },
     {
-      "file": "docs/licensing.md",
-      "phrase": "get a run approved",
-      "reason": "A person approves a workflow run in the release environment, not a claim about the program.",
-      "approved_by": ""
-    },
-    {
       "file": "docs/updates.md",
       "phrase": "is not an approved dependency",
       "reason": "A quotation from docs/gui-design/design-deviations.md about a library, not a claim about the program.",

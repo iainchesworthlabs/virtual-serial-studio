@@ -72,7 +72,7 @@ Organisation side, in this order: settings part 1 (repository settings, security
 - Run `admin/apply.sh` for each repository: dry run first, then `--apply`.
 - Delete the obsolete deploy key and the `VIRTUAL_SERIAL_DEPLOY_KEY` secret. The studio no longer uses them: nothing in `.github` or `cmake` refers to either.
 - Confirm that a Dependabot pull request reaches the merge queue with `MERGE_QUEUE_TOKEN`. Until then it is unverified.
-- Create the `release` environment reviewer and approve each release deployment.
+- Create the `release` environment with a deployment rule for `v*` tags only. It has no required reviewer: pushing a release tag is the decision to release.
 - Create release tags.
 - Provide the public certificate chain for the Windows test-signing leaf (done: root and intermediate PEM files).
 

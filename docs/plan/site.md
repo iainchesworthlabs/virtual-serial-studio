@@ -229,7 +229,7 @@ Written out as exact PowerShell 5.1 commands when each one is due. In order:
 5. Confirm that `support@virtual-serial-studio.com` is an address or alias of the iCloud mailbox that the zone's MX records point at. I change no DNS.
 6. Create the `site` branch at a `develop` commit, and any ruleset that lets the release App move it.
 7. Redeploy the contact endpoint after icl-3.
-8. Tag the release, approve the `release` environment, publish.
+8. Tag the release, which publishes it.
 9. Set the repository homepage and description.
 10. Fill in `approved_by` on any claims exceptions.
 
