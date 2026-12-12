@@ -54,11 +54,11 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
 <h2>Editions</h2>
-<p>Community is the whole application, free. Pro and Enterprise add a licence file, support and terms agreed with you, and are quoted on request.</p>
+<p>Community is the whole application, free. Pro adds a licence file and support, at $49.99 per seat. Enterprise adds terms written for your organisation, and is quoted on request.</p>
 </div>
 <ul class="vss-plans">
 <li class="vss-plan"><h3>Community</h3><p class="vss-plan__price">Free<small>GPL-3.0-or-later</small></p><p class="vss-plan__for">Studio and the source, with help on GitHub.</p><a class="icl-button icl-button--ghost" href="downloads/">Download</a></li>
-<li class="vss-plan"><h3>Pro</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">A licence file and support, for labs that depend on Studio.</p><a class="icl-button icl-button--ghost" href="pricing/">See Pro</a></li>
+<li class="vss-plan"><h3>Pro</h3><p class="vss-plan__price">$49.99<small>per seat</small></p><p class="vss-plan__for">A licence file and support, for labs that depend on Studio.</p><a class="icl-button icl-button--ghost" href="pricing/">See Pro</a></li>
 <li class="vss-plan"><h3>Enterprise</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">Terms written for your organisation, with seats, computers and a support agreement.</p><a class="icl-button icl-button--ghost" href="pricing/">See Enterprise</a></li>
 </ul>
 <ul class="vss-links"><li><a href="pricing/">Compare the editions</a></li><li><a href="licensing/">Licensing</a></li></ul>

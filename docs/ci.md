@@ -173,7 +173,7 @@ tab order, and the consent box with its link to the company's privacy text. Styl
 `FIXED` in the script lists the files that must be in the built site: the home page, the guide, developer, Downloads, Privacy and Support
 pages (the company's contract asks for the last two), `theme.css`, `icon.svg` and `icl-app.json`.
 
-The pages `licensing/`, `privacy/` and `pricing/` are drafts until the owner says they are not. `check_site_drafts` in the same script
+The pages `licensing/` and `privacy/` are drafts until the owner says they are not. `check_site_drafts` in the same script
 fails when one of them is in the built site and its main content no longer contains the word DRAFT. A page that is not built yet is not
 an error, and the script says which are not there. The check goes when the owner takes the marks off.
 

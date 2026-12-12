@@ -48,10 +48,10 @@ import site_tools  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 FIXED = ["index.html", "guide/index.html", "developers/index.html", "downloads/index.html", "privacy/index.html", "support/index.html",
          "theme.css", "icon.svg", "icl-app.json"]
-# The pages that are drafts until the owner says they are not: the licence and privacy texts are for a solicitor, and the prices are not
-# decided (docs/plan/site.md, decision D). While one of them is built it must say DRAFT in its main content. One that is not built yet
-# is not an error.
-DRAFT_PAGES = ["licensing/", "privacy/", "pricing/"]
+# The pages that are drafts until the owner says they are not: the licence and privacy texts are for a solicitor. While one of them is
+# built it must say DRAFT in its main content. One that is not built yet is not an error. The pricing page left the list when the owner
+# set the Pro price.
+DRAFT_PAGES = ["licensing/", "privacy/"]
 DRAFT_WORD = re.compile(r"\bDRAFT\b")
 ALLOWED_HOSTS = {"github.com", "www.gnu.org"}
 
@@ -143,7 +143,7 @@ def check_site_drafts(site: Path) -> list[str]:
     for address in DRAFT_PAGES:
         path = site / address / "index.html"
         if path.is_file() and not DRAFT_WORD.search(" ".join(site_tools.parse(path).main_text)):
-            problems.append(f"{address}index.html: the main content does not contain the word DRAFT. The licence, privacy and pricing pages keep "
+            problems.append(f"{address}index.html: the main content does not contain the word DRAFT. The licence and privacy pages keep "
                             "their DRAFT marks until the owner says they can go")
     return problems
 
