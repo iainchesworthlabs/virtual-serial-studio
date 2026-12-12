@@ -267,6 +267,10 @@ struct parameter
     /// A unit shown beside the control, such as "ms".  Integer and number.
     std::string unit;
     parameter_value default_value;
+    /// A setting with no default must be given when `true`, which is the
+    /// usual case. With `false` and no default, the setting may be left out
+    /// and the plugin gets no value for it. A default makes this moot.
+    bool required = true;
     /// Integer, number (as that type) and duration (nanoseconds).
     parameter_value min;
     parameter_value max;

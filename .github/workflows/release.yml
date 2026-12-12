@@ -60,12 +60,13 @@ jobs:
           version="${TAG#v}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+      # The same script that writes the notes when the release is published, so that a release that
+      # has none stops here, before the packages are built.
       - name: Check the release has notes
-        uses: iainchesworthlabs/icl-common-infra/actions/release-notes@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
-        with:
-          version: ${{ steps.tag.outputs.version }}
-          prerelease: ${{ steps.tag.outputs.prerelease }}
-          output-file: ${{ runner.temp }}/notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: bash tools/ci/release_notes.sh . "$RUNNER_TEMP/notes.md" "$VERSION" "$TAG" false
 
   # The documentation site is built strictly and checked first, so that a broken page stops a release in a
   # minute and not after the packages have been built (docs/ci.md, "Documentation site").
@@ -428,6 +429,9 @@ jobs:
       pre-release-script: tools/ci/release_prepare.sh
       spdx-sbom: sbom.spdx.json
       verify-script: tools/ci/release_verify.sh
+      # The notes are made here, because the changes waiting for a final release are more than GitHub
+      # takes in one page (tools/ci/release_notes.py).
+      notes-script: tools/ci/release_notes.sh
     secrets:
       REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
       REPO_GPG_PASSPHRASE: ${{ secrets.REPO_GPG_PASSPHRASE }}

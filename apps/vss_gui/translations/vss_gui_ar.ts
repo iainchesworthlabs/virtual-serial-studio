@@ -2216,6 +2216,85 @@
         </message>
     </context>
     <context>
+        <name>DeviceSettingsCard</name>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="42" />
+            <source>Device settings</source>
+            <translation>إعدادات الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="51" />
+            <source>Change</source>
+            <translation>تغيير</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="55" />
+            <source>Change device settings</source>
+            <translation>تغيير إعدادات الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="79" />
+            <location filename="../src/dialogs/device_settings_card.cpp" line="92" />
+            <source>None</source>
+            <translation>بلا</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="80" />
+            <source>Odd</source>
+            <translation>فردي</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="81" />
+            <source>Even</source>
+            <translation>زوجي</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="82" />
+            <source>Mark</source>
+            <translation>العلامة</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="83" />
+            <source>Space</source>
+            <translation>الفراغ</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="93" />
+            <source>Hardware (RTS and CTS)</source>
+            <translation>عتادي (RTS وCTS)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="95" />
+            <source>Software (XON and XOFF)</source>
+            <translation>برمجي (XON وXOFF)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="97" />
+            <source>Baud rate</source>
+            <translation>معدل الباود</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="98" />
+            <source>Data bits</source>
+            <translation>بتات البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="99" />
+            <source>Parity</source>
+            <translation>التكافؤ</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="100" />
+            <source>Stop bits</source>
+            <translation>بتات التوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="101" />
+            <source>Flow control</source>
+            <translation>التحكم في التدفق</translation>
+        </message>
+    </context>
+    <context>
         <name>Disclosure</name>
         <message>
             <location filename="../src/widgets/controls.cpp" line="655" />
@@ -20772,6 +20851,11 @@ Networks: %5</source>
             <translation>يطلب Studio من الجهاز البعيد استخدام هذه الإعدادات.</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>البرنامج الذي يتصل يحدد سرعته بنفسه. هذه هي القيم التي يبدأ بها المنفذ، وهي التي يستخدمها المنفذ المرتبط به حتى ذلك الحين. يؤدي التطبيق إلى إعادة تشغيل الخادم.</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>يتصرف جهاز المحاكاة كجهاز مضبوط على هذه القيم.</translation>
@@ -24396,6 +24480,31 @@ Networks: %5</source>
             <location filename="../src/support/plugins_dialog.cpp" line="1256" />
             <source>Listening</source>
             <translation>في وضع الاستماع</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>الاحتفاظ بملفاتها الخاصة في مجلد خاص بها.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>الكلمات الموضوعة بين علامتي اقتباس هي كلمات الإضافة نفسها.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>لا يمكن إضافة شيء من هنا بعد. كل ما تضيفه هذه الإضافة يحتاج إلى ملف أو سر، ولا يستطيع Studio طلبهما بعد.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>الإضافة لا تسمح بالمزيد مما تضيفه.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>تعذّر على Studio بدء تشغيلها. التفاصيل تذكر السبب.</translation>
         </message>
     </context>
     <context>

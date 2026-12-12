@@ -380,7 +380,7 @@ class listen_transport::state : public std::enable_shared_from_this<state>
 {
 public:
     state(const executor_type& executor, listen_address address,
-          listen_limits limits)
+          listen_limits limits, const serial_settings* settings = nullptr)
         : executor_(executor)
         , strand_(asio::make_strand(executor))
         , address_(std::move(address))
@@ -389,6 +389,9 @@ public:
         , datagrams_(strand_)
         , accept_timer_(strand_)
     {
+        // Only the RFC 2217 role has a speed and framing to give.
+        if (settings != nullptr && address_.protocol == listen_protocol::rfc2217)
+            format_ = format_of(*settings);
     }
 
     error_code open()
@@ -622,6 +625,14 @@ public:
         return control_lines::from_bits(inputs_.bits | outputs_.bits);
     }
 
+    /// The speed and framing of the port: what the last client set, or what
+    /// was chosen for the port when none has.  Empty for a role with none.
+    std::optional<line_format> format() const
+    {
+        std::lock_guard lock(format_mutex_);
+        return format_;
+    }
+
     bool is_open() const noexcept { return open_.load(); }
     std::uint16_t port() const noexcept { return port_.load(); }
     std::size_t peers() const noexcept { return peers_.load(); }
@@ -770,6 +781,17 @@ private:
                 if (self->serial_role())
                 {
                     made->session.emplace();
+                    // A client that asks what the port is set to is told what
+                    // was chosen for it, or what the last client set.
+                    if (const auto known = self->format())
+                    {
+                        serial_settings start;
+                        start.baud_rate = known->baud_rate;
+                        start.data_bits = known->data_bits;
+                        start.parity = known->parity;
+                        start.stop_bits = known->stop_bits;
+                        made->session->start_from(start);
+                    }
                     self->enqueue(made,
                                   std::make_shared<std::string>(
                                       made->session->greeting()),
@@ -907,6 +929,24 @@ private:
                 session.modem_state(current_inputs(), true);
             if (!text.empty())
                 enqueue(peer, std::make_shared<std::string>(text), true);
+        }
+        if (fed.format_set)
+        {
+            // What the client chose is the speed and framing of this port,
+            // and the ports linked to it are told through the same read that
+            // reports a change of lines.
+            const serial_settings& chosen = session.settings();
+            line_format format;
+            format.baud_rate = chosen.baud_rate;
+            format.data_bits = chosen.data_bits;
+            format.parity = chosen.parity;
+            format.stop_bits = chosen.stop_bits;
+            {
+                std::lock_guard lock(format_mutex_);
+                format_ = format;
+            }
+            std::lock_guard lock(read_mutex_);
+            lines_dirty_ = true;
         }
         if (fed.outputs_changed)
         {
@@ -1400,6 +1440,10 @@ private:
     control_lines inputs_;
     control_lines outputs_;
 
+    /// The speed and framing of the RFC 2217 role (see #format).
+    mutable std::mutex format_mutex_;
+    std::optional<line_format> format_;
+
     /// Where notices go. close() clears it from any thread.
     std::mutex notice_mutex_;
     transport::notice_sink notice_sink_;
@@ -1409,6 +1453,23 @@ private:
     std::atomic<std::size_t> peers_{0};
     std::atomic<std::size_t> refused_{0};
 };
+
+listen_transport::listen_transport(const executor_type& executor,
+                                   listen_address address,
+                                   const serial_settings& settings,
+                                   error_code& ec, const listen_limits& limits)
+    : state_(std::make_shared<state>(executor, std::move(address), limits,
+                                     &settings))
+{
+    ec = state_->open();
+    if (!ec)
+        state_->start();
+}
+
+std::optional<line_format> listen_transport::peer_format() const
+{
+    return state_->format();
+}
 
 listen_transport::listen_transport(const executor_type& executor,
                                    listen_address address, error_code& ec,

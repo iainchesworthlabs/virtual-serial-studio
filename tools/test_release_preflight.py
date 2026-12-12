@@ -227,11 +227,21 @@ class Secrets(unittest.TestCase):
 
 
 class Environment(unittest.TestCase):
-    def test_a_reviewer_is_required(self):
-        reviewed = {"protection_rules": [{"type": "required_reviewers", "reviewers": [{"reviewer": {}}]}]}
-        self.assertTrue(tool.judge_environment(reviewed).met)
-        self.assertFalse(tool.judge_environment({"protection_rules": []}).met)
-        self.assertFalse(tool.judge_environment(None).met)
+    def test_the_environment_accepts_release_tags_only_and_needs_no_reviewer(self):
+        env = {"protection_rules": []}
+        self.assertTrue(tool.judge_environment(env, [{"name": "v*", "type": "tag"}]).met)
+        self.assertFalse(tool.judge_environment(None, None).met)
+
+    def test_any_other_deployment_rule_is_unmet(self):
+        env = {"protection_rules": []}
+        open_to_all = tool.judge_environment(env, [])
+        self.assertFalse(open_to_all.met)
+        self.assertIn("every branch and tag", open_to_all.detail)
+        self.assertFalse(tool.judge_environment(env, [{"name": "v*", "type": "branch"}]).met)
+        self.assertFalse(tool.judge_environment(env, [{"name": "v*", "type": "tag"}, {"name": "develop", "type": "branch"}]).met)
+
+    def test_rules_that_cannot_be_read_are_unknown(self):
+        self.assertIsNone(tool.judge_environment({"protection_rules": []}, None).met)
 
 
 class Files(unittest.TestCase):

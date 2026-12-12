@@ -2216,6 +2216,85 @@
         </message>
     </context>
     <context>
+        <name>DeviceSettingsCard</name>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="42" />
+            <source>Device settings</source>
+            <translation>Geräteeinstellungen</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="51" />
+            <source>Change</source>
+            <translation>Ändern</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="55" />
+            <source>Change device settings</source>
+            <translation>Geräteeinstellungen ändern</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="79" />
+            <location filename="../src/dialogs/device_settings_card.cpp" line="92" />
+            <source>None</source>
+            <translation>Keine</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="80" />
+            <source>Odd</source>
+            <translation>Ungerade</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="81" />
+            <source>Even</source>
+            <translation>Gerade</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="82" />
+            <source>Mark</source>
+            <translation>Mark</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="83" />
+            <source>Space</source>
+            <translation>Space</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="93" />
+            <source>Hardware (RTS and CTS)</source>
+            <translation>Hardware (RTS und CTS)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="95" />
+            <source>Software (XON and XOFF)</source>
+            <translation>Software (XON und XOFF)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="97" />
+            <source>Baud rate</source>
+            <translation>Baudrate</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="98" />
+            <source>Data bits</source>
+            <translation>Datenbits</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="99" />
+            <source>Parity</source>
+            <translation>Parität</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="100" />
+            <source>Stop bits</source>
+            <translation>Stoppbits</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="101" />
+            <source>Flow control</source>
+            <translation>Flusssteuerung</translation>
+        </message>
+    </context>
+    <context>
         <name>Disclosure</name>
         <message>
             <location filename="../src/widgets/controls.cpp" line="655" />
@@ -20682,6 +20761,11 @@ Netzwerke: %5</translation>
             <translation>Studio fordert das entfernte Gerät auf, diese Einstellungen zu verwenden.</translation>
         </message>
         <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>Ein Programm, das sich verbindet, legt seine eigene Geschwindigkeit fest. Dies sind die Werte, mit denen der Port startet und die der damit verknüpfte Port bis dahin verwendet. Das Anwenden startet den Server neu.</translation>
+        </message>
+        <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="165" />
             <source>The fixture behaves as a device set to these values.</source>
             <translation>Das Testgerät verhält sich wie ein Gerät mit diesen Werten.</translation>
@@ -24246,6 +24330,31 @@ Netzwerke: %5</translation>
             <location filename="../src/support/plugins_dialog.cpp" line="1256" />
             <source>Listening</source>
             <translation>Wartet auf Verbindung</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>Eigene Dateien in einem eigenen Ordner ablegen.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>Die Wörter in Anführungszeichen stammen vom Plug-in selbst.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>Von hier aus lässt sich noch nichts hinzufügen. Alles, was dieses Plug-in hinzufügt, braucht eine Datei oder ein Geheimnis, und Studio kann diese noch nicht abfragen.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>Das Plug-in erlaubt nichts mehr von dem, was es hinzufügt.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>Studio konnte es nicht starten. Die Details nennen den Grund.</translation>
         </message>
     </context>
     <context>

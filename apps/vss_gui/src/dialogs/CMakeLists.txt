@@ -10,6 +10,8 @@ add_library(vss_gui_dialogs STATIC
   common.hpp
   connect_ports.cpp
   connect_ports.hpp
+  device_settings_card.cpp
+  device_settings_card.hpp
   network_endpoint.cpp
   network_endpoint.hpp
   network_uri.cpp

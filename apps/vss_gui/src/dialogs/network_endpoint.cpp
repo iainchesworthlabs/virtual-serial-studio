@@ -7,6 +7,7 @@
 #include "dialogs/network_endpoint.hpp"
 
 #include "dialogs/common.hpp"
+#include "dialogs/device_settings_card.hpp"
 #include "dialogs/network_uri.hpp"
 #include "support/elevated_step.hpp"
 #include "support/firewall_dialog.hpp"
@@ -175,6 +176,19 @@ void NetworkEndpointDialog::build()
            "or let Studio make a new port."),
         body);
     layout->addWidget(device_row_);
+
+    // A real device is opened with the speed and framing set here, so a device
+    // that runs at 9600 baud is not opened at the default.
+    device_card_ = new DeviceSettingsCard(body);
+    layout->addWidget(device_card_);
+    connect(device_card_, &DeviceSettingsCard::settings_changed, this,
+            [this]
+            {
+                refresh_device_labels();
+                clear_error();
+                update_result();
+                update_address_blocks();
+            });
 
     // Transport choice. The ids 0, 1 and 2 are cast straight to
     // network_transport by the current_changed handler below.
@@ -601,7 +615,25 @@ QString NetworkEndpointDialog::device_label(const device_view& device) const
     const QString path = device.path;
     return tr("%1, %2 (%3)")
         .arg(path, tr("real device"),
-             serial_short_label(vss::serial_settings{}));
+             serial_short_label(device_card_ == nullptr
+                                    ? vss::serial_settings{}
+                                    : device_card_->settings()));
+}
+
+void NetworkEndpointDialog::refresh_device_labels()
+{
+    for (int row = 0; row < device_combo_->count(); ++row)
+    {
+        const QString path = device_combo_->itemData(row).toString();
+        for (const device_view& device : devices_)
+        {
+            if (device.path == path)
+            {
+                device_combo_->setItemText(row, device_label(device));
+                break;
+            }
+        }
+    }
 }
 
 void NetworkEndpointDialog::set_advanced(bool advanced)
@@ -832,6 +864,7 @@ bool NetworkEndpointDialog::edit_port(vss::endpoint_id id)
     editing_ = id;
     setWindowTitle(tr("Network port settings"));
     device_row_->hide();
+    device_card_->hide();
     anyway_->setText(tr("Apply anyway and keep trying"));
     anyway_->setAccessibleName(tr("Apply anyway and keep trying"));
     primary_->setText(tr("Apply"));
@@ -863,7 +896,9 @@ QString NetworkEndpointDialog::source_uri() const
         return {};
     if (device_path_.contains(QStringLiteral("://")))
         return device_path_;
-    return serial_uri(device_path_, vss::serial_settings{});
+    return serial_uri(device_path_, device_card_ == nullptr
+                                        ? vss::serial_settings{}
+                                        : device_card_->settings());
 }
 
 QString NetworkEndpointDialog::command() const
@@ -876,6 +911,10 @@ QString NetworkEndpointDialog::command() const
 
 void NetworkEndpointDialog::update_address_blocks()
 {
+    // The settings card belongs to a real device that Studio opens; the other
+    // choices are ports that have settings of their own.
+    if (device_card_ != nullptr)
+        device_card_->setVisible(editing_ == 0 && !source_uri().isEmpty());
     if (address_block_ == nullptr)
         return;
     address_block_->set_text(effective_uri(), tr("Address"));

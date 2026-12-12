@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
+#include <string>
 #include <utility>
 
 namespace vss::plugin
@@ -37,7 +39,7 @@ constexpr std::array known_keys{
     "policy_version"sv, "allow"sv,           "allow_keys"sv,
     "deny_plugins"sv,   "min_sandbox"sv,     "allow_no_sandbox"sv,
     "user_plugins"sv,   "on_timeout"sv,      "permissions_denied"sv,
-    "update_check"sv};
+    "update_check"sv,   "machine_plugin_folder"sv};
 
 std::string_view view_of(const json::string& text) noexcept
 {
@@ -81,6 +83,21 @@ bool flag(reading& state, const json::value& value, std::string_view where,
         return fallback;
     }
     return value.get_bool();
+}
+
+/// Whether `text` can be the machine plugin folder: an absolute path of at
+/// most `max_folder_length` bytes with no control character.  A name that
+/// is relative would be taken from whatever folder a program starts in.
+bool is_machine_folder(std::string_view text)
+{
+    if (text.empty() || text.size() > max_folder_length)
+        return false;
+    if (std::ranges::any_of(text, [](char c) {
+            return static_cast<unsigned char>(c) < 0x20 || c == 0x7f;
+        }))
+        return false;
+    const std::u8string wide(text.begin(), text.end());
+    return std::filesystem::path(wide).is_absolute();
 }
 
 /// A list of strings with no entry twice, each accepted by `valid`.
@@ -364,6 +381,21 @@ result<policy> parse_policy(std::string_view text, std::string* explain)
     {
         out.update_check =
             flag(state, *value, "update_check", out.update_check);
+    }
+    if (const json::value* const value =
+            object.if_contains("machine_plugin_folder"))
+    {
+        if (const auto text_value =
+                word(state, *value, "machine_plugin_folder"))
+        {
+            if (!is_machine_folder(*text_value))
+                state.fail("machine_plugin_folder",
+                           "must be an absolute path of at most " +
+                               std::to_string(max_folder_length) +
+                               " bytes with no control character");
+            else
+                out.machine_plugin_folder = std::string(*text_value);
+        }
     }
     // `on_timeout` may be null, which keeps the default.
     if (const json::value* const value = object.if_contains("on_timeout");

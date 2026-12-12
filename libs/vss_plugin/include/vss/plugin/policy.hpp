@@ -37,6 +37,7 @@ inline constexpr std::size_t max_policy_depth = 4;
 inline constexpr std::size_t max_policy_keys = 256;
 inline constexpr std::size_t max_policy_plugins = 1024;
 inline constexpr std::size_t max_key_id_length = 64;
+inline constexpr std::size_t max_folder_length = 1024;
 
 /// Which plugins may run at all.
 enum class allow_level
@@ -90,6 +91,11 @@ struct policy
     /// Whether Studio may check for updates. False turns off the timer
     /// check and the check by hand (docs/updates.md, section 6.3).
     bool update_check = true;
+    /// The folder that holds the plugins installed for everyone on this
+    /// computer, as an absolute path in UTF-8.  Empty keeps the folder this
+    /// system names (`plugin_locations_for`).  The file's key is
+    /// `machine_plugin_folder`.
+    std::string machine_plugin_folder;
     /// Forces what an in-line plugin's bytes do when it does not answer.
     std::optional<timeout_action> on_timeout;
     /// Permissions no plugin gets, whatever the user decides.

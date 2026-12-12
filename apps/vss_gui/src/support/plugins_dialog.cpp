@@ -1202,13 +1202,17 @@ void PluginsDialog::refresh_detail()
 
     if (!view.adds.empty())
     {
-        QStringList lines;
+        // One label for each addition. Text from a plugin never holds a line
+        // break, so a break in one label would be removed.
+        auto* adds_box = new QWidget(root);
+        auto* adds_layout = new QVBoxLayout(adds_box);
+        adds_layout->setContentsMargins(0, 0, 0, 0);
+        adds_layout->setSpacing(2);
         for (const plugin_addition& each : view.adds)
-            lines << addition_text(each);
+            adds_layout->addWidget(make_plain_label(
+                addition_text(each), adds_box, text_style::body, true));
         row(QCoreApplication::translate("PluginsDialog", "What it adds"),
-            make_plain_label(lines.join(QLatin1Char('\n')), root,
-                             text_style::body, true),
-            QStringLiteral("pluginDetailAdds"));
+            adds_box, QStringLiteral("pluginDetailAdds"));
     }
     if (!plain_text(view.description).isEmpty())
     {
@@ -1518,14 +1522,26 @@ void PluginsDialog::refresh_detail()
             root, text_style::heading);
         permissions_heading->setObjectName(QStringLiteral("pluginDetailMayDo"));
         layout->addWidget(permissions_heading);
+        // A reason is shown in quotation marks, and this one line says whose
+        // words they are.
+        const bool has_reason = std::any_of(
+            view.permissions.begin(), view.permissions.end(),
+            [](const plugin_permission_view& each)
+            { return !each.reason.isEmpty(); });
+        if (has_reason)
+        {
+            auto* whose = make_muted_label(
+                QCoreApplication::translate(
+                    "PluginsDialog",
+                    "The words in quotation marks are the plugin's own."),
+                root, text_style::caption);
+            whose->setObjectName(QStringLiteral("pluginDetailReasonsNote"));
+            layout->addWidget(whose);
+        }
         for (const plugin_permission_view& each : view.permissions)
         {
             const QString reason =
-                each.reason.isEmpty()
-                    ? QString()
-                    : QCoreApplication::translate("PluginsDialog",
-                                                  "The plugin says: %1")
-                          .arg(quoted(each.reason));
+                each.reason.isEmpty() ? QString() : quoted(each.reason);
             QFrame* line = make_permission_row(
                 permission_sentence(each), is_amber_permission(each.id),
                 !each.turned_down,
@@ -1715,6 +1731,26 @@ void PluginsDialog::refresh_detail()
                             view.state != plugin_state::not_used;
         add_instance->setEnabled(usable && offered > 0);
         layout->addWidget(add_instance, 0, Qt::AlignLeft);
+        // A button that cannot be pressed says why, in words beside it.
+        if (usable && offered == 0)
+        {
+            const bool settings_block = std::any_of(
+                view.adds.begin(), view.adds.end(),
+                [](const plugin_addition& each) { return each.needs_settings; });
+            auto* why = make_muted_label(
+                settings_block
+                    ? QCoreApplication::translate(
+                          "PluginsDialog",
+                          "Nothing can be added from here yet. Everything this "
+                          "plugin adds needs a file or a secret, and Studio "
+                          "cannot ask for those yet.")
+                    : QCoreApplication::translate(
+                          "PluginsDialog",
+                          "The plugin allows no more of what it adds."),
+                root, text_style::caption);
+            why->setObjectName(QStringLiteral("pluginInstanceAddWhy"));
+            layout->addWidget(why);
+        }
     }
 
     // -- where it is used

@@ -567,6 +567,25 @@ TEST_CASE("canvas: port Settings change a fixture and say what they do")
     REQUIRE(!degraded.apply_button()->isEnabled());
 }
 
+TEST_CASE("canvas: an RFC 2217 server is told apart from an RFC 2217 client")
+{
+    vss::gui::port_view client;
+    client.kind = vss::endpoint_kind::rfc2217;
+    REQUIRE(vss::gui::settings_kind_of(client) ==
+            vss::gui::settings_kind::remote);
+
+    // Only a listener has a count of connected clients, even when it is zero.
+    vss::gui::port_view server = client;
+    server.clients = std::size_t{0};
+    REQUIRE(vss::gui::settings_kind_of(server) ==
+            vss::gui::settings_kind::server);
+
+    // Both restart when the settings are applied; the server keeps its
+    // address, which the engine test covers.
+    REQUIRE(vss::gui::settings_restart(vss::gui::settings_kind::server));
+    REQUIRE(vss::gui::settings_restart(vss::gui::settings_kind::remote));
+}
+
 TEST_CASE("canvas: port Settings can give the same settings to every port "
           "linked to this one")
 {

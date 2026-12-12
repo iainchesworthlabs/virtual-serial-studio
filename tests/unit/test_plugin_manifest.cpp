@@ -2359,6 +2359,19 @@ TEST_CASE("plugin manifest: duration parameters")
     REQUIRE_EQ(nanoseconds("86400000000000ns"), 86'400'000'000'000);
 }
 
+TEST_CASE("plugin manifest: a setting is required unless it says it is not")
+{
+    const manifest plain = parse_ok(param_text("\"type\": \"bool\""));
+    REQUIRE(plain.extension_points[0].parameters[0].required);
+
+    const manifest optional =
+        parse_ok(param_text("\"type\": \"path\", \"required\": false"));
+    REQUIRE(!optional.extension_points[0].parameters[0].required);
+
+    expect_invalid(param_text("\"type\": \"path\", \"required\": \"no\""),
+                   at_param(".required: must be true or false"));
+}
+
 TEST_CASE("plugin manifest: path parameters")
 {
     const std::string head = "\"type\": \"path\", ";
