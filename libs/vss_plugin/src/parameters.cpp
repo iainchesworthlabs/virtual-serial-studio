@@ -691,6 +691,8 @@ validation validate(std::span<const parameter> declared,
     {
         const parameter& wanted = declared[i];
         const bool is_secret = wanted.type == parameter_type::secret;
+        const bool has_default =
+            !std::holds_alternative<std::monostate>(wanted.default_value);
         checked_parameter item;
         item.id = wanted.id;
         item.type = wanted.type;
@@ -702,20 +704,17 @@ validation validate(std::span<const parameter> declared,
                 continue;
             }
         }
-        else if (is_secret && source == value_source::setup)
+        else if ((is_secret && source == value_source::setup) ||
+                 (!has_default && !wanted.required))
         {
-            // A setup holds no secret, so there is nothing to ask for.
+            // A setup holds no secret, so there is nothing to ask for. A
+            // setting that may be left out and was not given has no value.
             continue;
         }
-        else if (!std::holds_alternative<std::monostate>(wanted.default_value))
+        else if (has_default)
         {
             item.value = wanted.default_value;
             item.defaulted = true;
-        }
-        else if (!wanted.required)
-        {
-            // Optional and not given: the plugin gets no value for it.
-            continue;
         }
         else
         {
