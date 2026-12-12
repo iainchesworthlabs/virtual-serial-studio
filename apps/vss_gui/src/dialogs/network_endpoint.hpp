@@ -28,6 +28,7 @@ namespace vss::gui
 {
 
 class CodeBlock;
+class DeviceSettingsCard;
 class FormRow;
 class InlineError;
 class NoteBanner;
@@ -102,6 +103,10 @@ public:
     std::optional<vss::link_id> result_link() const { return result_link_; }
     int result_port() const { return result_port_; }
 
+    /// The speed and framing a real device is opened with.  Shown only while
+    /// a real device is the port to share.
+    DeviceSettingsCard* device_settings() const { return device_card_; }
+
     QPushButton* primary_button() const { return primary_; }
     /// "Create anyway and keep trying", shown when a client was refused.
     QPushButton* anyway_button() const { return anyway_; }
@@ -126,6 +131,8 @@ private:
     QString effective_uri() const;
     bool validate(QString& error) const;
     QString device_label(const device_view& device) const;
+    /// The speed in the label of each real device follows the settings card.
+    void refresh_device_labels();
 
     StudioBackend& backend_;
     bool advanced_ = false;
@@ -141,6 +148,7 @@ private:
 
     QComboBox* device_combo_ = nullptr;
     FormRow* device_row_ = nullptr;
+    DeviceSettingsCard* device_card_ = nullptr;
     SegmentedControl* transport_control_ = nullptr;
     QWidget* role_row_ = nullptr;
     QRadioButton* server_radio_ = nullptr;
