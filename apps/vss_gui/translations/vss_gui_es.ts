@@ -24247,6 +24247,31 @@ Redes: %5</translation>
             <source>Listening</source>
             <translation>A la escucha</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Keep its own files in a folder of its own.</source>
+            <translation>Guardar sus propios archivos en una carpeta propia.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The words in quotation marks are the plugin's own.</source>
+            <translation>Las palabras entre comillas son del propio complemento.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
+            <translation>Todavía no se puede añadir nada desde aquí. Todo lo que añade este complemento necesita un archivo o un secreto, y Studio aún no puede pedirlos.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>The plugin allows no more of what it adds.</source>
+            <translation>El complemento no permite más de lo que añade.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Studio could not start it. The details say why.</source>
+            <translation>Studio no pudo iniciarlo. Los detalles explican el motivo.</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
