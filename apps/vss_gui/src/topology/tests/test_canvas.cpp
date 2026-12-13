@@ -757,6 +757,122 @@ TEST_CASE("canvas: a bus is extended in place and the step is undone")
     REQUIRE_EQ(backend.links().front().sources.size(), 3);
 }
 
+TEST_CASE("canvas: a port is taken off a bus in place and the step is undone")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto c = *backend.create_mock_port(QStringLiteral("c"), {},
+                                             QStringLiteral("scripted"));
+    const auto bus = backend.bus({a, b, c}, {});
+    REQUIRE(bus.has_value());
+
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, nullptr, nullptr, nullptr);
+    REQUIRE(canvas.remove_bus_member(c, *bus));
+    // The bus is the same link, with the two ports that stayed on it.
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, *bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+    REQUIRE(!backend.links().front().sources.contains(c));
+    // Taking a port off never takes the port away.
+    REQUIRE(backend.port(c).has_value());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{3});
+
+    // A bus of two members is not reduced, and the reason comes from the
+    // backend, which is where that rule lives.
+    REQUIRE(!canvas.remove_bus_member(a, *bus));
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+    REQUIRE(backend.links().front().sources.contains(a));
+
+    // Undo puts the port back on the bus; redo takes it off again.
+    REQUIRE(undo.undo());
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+    REQUIRE(backend.links().front().sources.contains(c));
+    REQUIRE(undo.redo());
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+    REQUIRE(!backend.links().front().sources.contains(c));
+    REQUIRE(backend.port(c).has_value());
+}
+
+TEST_CASE("canvas: the bus menu and a member's menu offer to take a port off")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto c = *backend.create_mock_port(QStringLiteral("c"), {},
+                                             QStringLiteral("scripted"));
+    const auto d = *backend.create_mock_port(QStringLiteral("d"), {},
+                                             QStringLiteral("scripted"));
+    const auto e = *backend.create_mock_port(QStringLiteral("e"), {},
+                                             QStringLiteral("scripted"));
+    const auto three = backend.bus({a, b, c}, {});
+    const auto two = backend.bus({d, e}, {});
+    REQUIRE(three.has_value());
+    REQUIRE(two.has_value());
+
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+    view.set_capabilities(caps);
+    view.set_editing(true);
+    view.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+
+    // Every member of a bus of three is on the menu of the bus itself.
+    const QStringList bus_labels = view.link_menu_labels(*three);
+    REQUIRE(bus_labels.contains(QStringLiteral("Take a off the bus")));
+    REQUIRE(bus_labels.contains(QStringLiteral("Take b off the bus")));
+    REQUIRE(bus_labels.contains(QStringLiteral("Take c off the bus")));
+    // A member's own menu says the same about itself.
+    REQUIRE(view.node_menu_labels(b)
+                .contains(QStringLiteral("Take b off the bus")));
+
+    // A bus of two has no member to spare, so neither menu offers it.
+    for (const QString& label : view.link_menu_labels(*two))
+        REQUIRE(!label.contains(QStringLiteral("off the bus")));
+    for (const QString& label : view.node_menu_labels(d))
+        REQUIRE(!label.contains(QStringLiteral("off the bus")));
+
+    // The menu of a member asks for that port and the bus it is on.
+    vss::endpoint_id taken = 0;
+    vss::link_id off = 0;
+    QObject::connect(&view, &topo::TopologyView::bus_remove_requested,
+                     [&](vss::endpoint_id port, vss::link_id bus)
+                     {
+                         taken = port;
+                         off = bus;
+                     });
+    const QPoint at = view.mapFromScene(view.node_rect(a).center());
+    QContextMenuEvent context(QContextMenuEvent::Mouse, at,
+                              view.viewport()->mapToGlobal(at));
+    QApplication::sendEvent(view.viewport(), &context);
+    QApplication::processEvents();
+    QMenu* menu = view.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() == QStringLiteral("Take a off the bus"))
+            action->trigger();
+    }
+    menu->close();
+    QApplication::processEvents();
+    REQUIRE_EQ(taken, a);
+    REQUIRE_EQ(off, *three);
+}
+
 TEST_CASE("canvas: link Settings keep the jitter within the delay")
 {
     canvas_fixture fixture;

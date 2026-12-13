@@ -96,6 +96,9 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
     connect(view_, &topology::TopologyView::bus_extend_requested, this,
             [this](vss::endpoint_id port, vss::link_id bus)
             { extend_bus(port, bus); });
+    connect(view_, &topology::TopologyView::bus_remove_requested, this,
+            [this](vss::endpoint_id port, vss::link_id bus)
+            { remove_bus_member(port, bus); });
     connect(view_, &topology::TopologyView::bus_with_requested, this,
             &CanvasController::bus_with_requested);
     connect(view_, &topology::TopologyView::network_requested, this,
@@ -316,6 +319,90 @@ bool CanvasController::extend_bus(vss::endpoint_id port, vss::link_id bus)
                  });
          }});
     Q_EMIT message(tr("Put %1 on the bus with %2.").arg(name, anchor_name));
+    return true;
+}
+
+bool CanvasController::remove_bus_member(vss::endpoint_id port,
+                                         vss::link_id bus)
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.remove_bus_member");
+    const auto view = backend_.port(port);
+    const auto link = backend_.link(bus);
+    if (!view || !link)
+        return false;
+    // The step names a member that stays on the bus, so it is found again by
+    // name after another undo made the bus with a new id.
+    vss::endpoint_id anchor = 0;
+    for (const vss::endpoint_id member : link->sources)
+    {
+        if (member != port)
+        {
+            anchor = member;
+            break;
+        }
+    }
+    const auto kept = backend_.port(anchor);
+    if (!kept)
+        return false;
+    const auto gone = batch([&] { return backend_.remove_member(bus, port); });
+    if (!gone)
+    {
+        // A bus of two members is refused here, by the backend, which is the
+        // one place that rule is kept.
+        Q_EMIT message(tr("Could not take %1 off the bus: %2")
+                           .arg(view->name, error_text(gone.error())));
+        return false;
+    }
+    const QString name = view->name;
+    const QString anchor_name = kept->name;
+    const auto bus_of = [this](const QString& member) -> vss::link_id
+    {
+        for (const link_view& candidate : backend_.links())
+        {
+            if (candidate.shape != link_shape::bus)
+                continue;
+            for (const vss::endpoint_id id : candidate.sources)
+            {
+                const auto source = backend_.port(id);
+                if (source && source->name == member)
+                    return candidate.id;
+            }
+        }
+        return 0;
+    };
+    const auto id_of = [this](const QString& member) -> vss::endpoint_id
+    {
+        for (const port_view& candidate : backend_.ports())
+        {
+            if (candidate.name == member)
+                return candidate.id;
+        }
+        return 0;
+    };
+    undo_.push(
+        {tr("Take off bus"),
+         [this, name, anchor_name, bus_of, id_of]
+         {
+             return batch(
+                 [&]
+                 {
+                     const vss::link_id found = bus_of(anchor_name);
+                     return found != 0 &&
+                            backend_.add_member(found, id_of(name)).has_value();
+                 });
+         },
+         [this, name, anchor_name, bus_of, id_of]
+         {
+             return batch(
+                 [&]
+                 {
+                     const vss::link_id found = bus_of(anchor_name);
+                     return found != 0 &&
+                            backend_.remove_member(found, id_of(name))
+                                .has_value();
+                 });
+         }});
+    Q_EMIT message(tr("Took %1 off the bus.").arg(name));
     return true;
 }
 

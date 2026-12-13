@@ -81,6 +81,10 @@ public:
     bool wire(vss::endpoint_id from, vss::endpoint_id to, wire_kind kind);
     /// Puts `port` on the bus `bus` in place, with an undo step.
     bool extend_bus(vss::endpoint_id port, vss::link_id bus);
+    /// Takes `port` off the bus `bus` in place, with an undo step.  The port
+    /// stays and the other members keep the bus; the backend refuses a bus of
+    /// two members, and the menus do not offer it.
+    bool remove_bus_member(vss::endpoint_id port, vss::link_id bus);
     bool wire_new(vss::endpoint_id from, slot_kind kind, wire_kind wire,
                   std::optional<QPointF> at = {});
     bool duplicate(const QVector<vss::endpoint_id>& ports);
