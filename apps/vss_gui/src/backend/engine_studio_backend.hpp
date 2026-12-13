@@ -190,6 +190,10 @@ public:
                                                     const QString& name,
                                                     const QString& uri,
                                                     bool keep_trying) override;
+    vss::result<network_attach_view>
+    attach_network_alone(const QString& name, const QString& uri,
+                         const vss::serial_settings& settings,
+                         bool keep_trying) override;
     vss::result<void> set_network_address(vss::endpoint_id id,
                                           const QString& uri,
                                           bool keep_trying) override;

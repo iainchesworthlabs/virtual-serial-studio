@@ -5121,6 +5121,26 @@ Networks: %5</source>
             <source>The other computer did not answer or refused the connection. You can create the port anyway. It waits, and connects when the other computer answers.</source>
             <translation>דער אַנדערער קאָמפּיוטער האָט נישט געענטפֿערט אָדער אָפּגעלייגט די פֿאַרבינדונג. איר קענט מאַכן דעם פּאָרט סײַ ווי סײַ. ער ווארט און פֿאַרבינדט זיך ווען דער אַנדערער קאָמפּיוטער ענטפֿערט.</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>גאָרנישט, נאָר דער נעץ־פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>אַנדערע קאָמפּיוטערס קענען זיך פֿאַרבינדן מיט דעם קאָמפּיוטער אויף פּאָרט %1. ער איז נאָך נישט פֿאַרבונדן מיט עפּעס. פֿאַרבינדט אים מיט אַ פּאָרט אין Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studio פֿאַרבינדט זיך מיט %1 אויף פּאָרט %2. ער איז נאָך נישט פֿאַרבונדן מיט עפּעס. פֿאַרבינדט אים מיט אַ פּאָרט אין Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>דער פּאָרט האָט נישט געקענט אָננעמען די פּאַראַמעטערס</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -15370,6 +15390,26 @@ Networks: %5</source>
             <location filename="../src/dialogs/network_endpoint.cpp" line="835" />
             <source>The address may be in use, or the other computer refused the connection. Check the address and try again.</source>
             <translation>דער אַדרעס איז אפֿשר אין באַנוץ, אָדער דער אַנדערער קאָמפּיוטער האָט אָפּגעזאָגט די פֿאַרבינדונג. קאָנטראָלירט דעם אַדרעס און פּרובירט נאָך אַ מאָל.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>גאָרנישט, נאָר דער נעץ־פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>אַנדערע קאָמפּיוטערס קענען זיך פֿאַרבינדן מיט דעם קאָמפּיוטער אויף פּאָרט %1. ער איז נאָך נישט פֿאַרבונדן מיט עפּעס. פֿאַרבינדט אים מיט אַ פּאָרט אין Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studio פֿאַרבינדט זיך מיט %1 אויף פּאָרט %2. ער איז נאָך נישט פֿאַרבונדן מיט עפּעס. פֿאַרבינדט אים מיט אַ פּאָרט אין Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>דער פּאָרט האָט נישט געקענט אָננעמען די פּאַראַמעטערס</translation>
         </message>
     </context>
     <context>

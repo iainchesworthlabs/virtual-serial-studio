@@ -5118,6 +5118,26 @@ Networks: %5</source>
             <source>The other computer did not answer or refused the connection. You can create the port anyway. It waits, and connects when the other computer answers.</source>
             <translation>相手のコンピューターが応答しないか、接続を拒否しました。それでもポートを作成できます。待機し、相手のコンピューターが応答したら接続します。</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>なし（ネットワークポートのみ）</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>他のコンピューターは、ポート%1でこのPCに接続できます。まだ何にもリンクされていないので、Studio 内のポートにリンクしてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studioはポート%2で%1に接続します。まだ何にもリンクされていないので、Studio 内のポートにリンクしてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>ポートがこの設定を受け付けませんでした</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -15361,6 +15381,26 @@ Networks: %5</source>
             <location filename="../src/dialogs/network_endpoint.cpp" line="835" />
             <source>The address may be in use, or the other computer refused the connection. Check the address and try again.</source>
             <translation>アドレスが使用中か、相手のコンピューターが接続を拒否した可能性があります。アドレスを確認して、もう一度やり直してください。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>なし（ネットワークポートのみ）</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>他のコンピューターは、ポート%1でこのPCに接続できます。まだ何にもリンクされていないので、Studio 内のポートにリンクしてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studioはポート%2で%1に接続します。まだ何にもリンクされていないので、Studio 内のポートにリンクしてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>ポートがこの設定を受け付けませんでした</translation>
         </message>
     </context>
     <context>

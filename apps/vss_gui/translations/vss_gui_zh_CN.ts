@@ -5118,6 +5118,26 @@ Networks: %5</source>
             <source>The other computer did not answer or refused the connection. You can create the port anyway. It waits, and connects when the other computer answers.</source>
             <translation>另一台计算机没有应答或拒绝了连接。你仍可以创建该端口。它会等待，在另一台计算机应答时连接。</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>无，仅网络端口</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>其他计算机可以通过端口 %1 连接到此电脑。它尚未链接到任何对象，请将它链接到 Studio 中的端口。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studio 通过端口 %2 连接到 %1。它尚未链接到任何对象，请将它链接到 Studio 中的端口。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>串口无法使用这些设置</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -15361,6 +15381,26 @@ Networks: %5</source>
             <location filename="../src/dialogs/network_endpoint.cpp" line="835" />
             <source>The address may be in use, or the other computer refused the connection. Check the address and try again.</source>
             <translation>地址可能已被占用，或对方计算机拒绝了连接。请检查地址后重试。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>无，仅网络端口</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>其他计算机可以通过端口 %1 连接到此电脑。它尚未链接到任何对象，请将它链接到 Studio 中的端口。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studio 通过端口 %2 连接到 %1。它尚未链接到任何对象，请将它链接到 Studio 中的端口。</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>串口无法使用这些设置</translation>
         </message>
     </context>
     <context>

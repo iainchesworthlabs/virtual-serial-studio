@@ -64,8 +64,13 @@ public:
     /// a real device or "A new port in Studio".
     vss::endpoint_id selected_port() const;
     bool new_port_selected() const;
+    /// The network port is made on its own, with no Studio port beside it and
+    /// nothing linked to it (the choice "Nothing, only the network port").
+    /// Offered with the capability `network_edit`.
+    bool no_port_selected() const;
     bool select_port(vss::endpoint_id id);
     bool select_new_port();
+    bool select_no_port();
 
     /// Opens the dialog on a network port that is there, to change it: server
     /// or client, the address, the bind port and the rest of the address.  The
@@ -144,6 +149,9 @@ private:
     QString device_path_;
     vss::endpoint_id preselected_ = 0;
     vss::endpoint_id editing_ = 0;
+    /// The speed and framing the edited port had when the dialog opened, so
+    /// that Apply changes them only when the person did.
+    vss::serial_settings editing_serial_;
     QString last_error_;
 
     QComboBox* device_combo_ = nullptr;
