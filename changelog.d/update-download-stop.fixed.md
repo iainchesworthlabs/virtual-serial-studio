@@ -1,0 +1,1 @@
+**A stopped update download now always ends.** On a fast network, the whole file could arrive before you chose **Cancel**, or before Studio found that it could not save the file. The download then stayed in the downloading state and never ended. It now ends at once as cancelled, or as a save that failed.
