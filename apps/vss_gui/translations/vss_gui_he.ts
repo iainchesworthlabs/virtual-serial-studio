@@ -20755,6 +20755,21 @@ Networks: %5</source>
             <translation>להניח את %1 על האפיק עם %2.</translation>
         </message>
         <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="352" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>לא ניתן להוריד את %1 מהאפיק: %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="383" />
+            <source>Take off bus</source>
+            <translation>הורדה מהאפיק</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="405" />
+            <source>Took %1 off the bus.</source>
+            <translation>%1 הוסר מהאפיק.</translation>
+        </message>
+        <message>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="721" />
             <source>Network port changed.</source>
             <translation>יציאת הרשת שונתה.</translation>
@@ -21377,6 +21392,12 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2823" />
             <source>Add %1 to the bus with %2</source>
             <translation>הוספת %1 לאפיק עם %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
+            <source>Take %1 off the bus</source>
+            <translation>הורד את %1 מהאפיק</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2837" />

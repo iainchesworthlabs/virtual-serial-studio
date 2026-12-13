@@ -20755,6 +20755,21 @@ Netzwerke: %5</translation>
             <translation>%1 mit %2 auf den Bus legen.</translation>
         </message>
         <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="352" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>%1 konnte nicht vom Bus genommen werden: %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="383" />
+            <source>Take off bus</source>
+            <translation>Vom Bus nehmen</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="405" />
+            <source>Took %1 off the bus.</source>
+            <translation>%1 wurde vom Bus genommen.</translation>
+        </message>
+        <message>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="721" />
             <source>Network port changed.</source>
             <translation>Netzwerkport geändert.</translation>
@@ -21377,6 +21392,12 @@ Netzwerke: %5</translation>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2823" />
             <source>Add %1 to the bus with %2</source>
             <translation>%1 mit %2 zum Bus hinzufügen</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
+            <source>Take %1 off the bus</source>
+            <translation>%1 vom Bus nehmen</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2837" />

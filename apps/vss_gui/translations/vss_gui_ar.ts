@@ -20837,6 +20837,21 @@ Networks: %5</source>
             <translation>وضع %1 على الناقل مع %2.</translation>
         </message>
         <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="352" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>تعذرت إزالة %1 من الناقل: %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="383" />
+            <source>Take off bus</source>
+            <translation>إزالة من الناقل</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="405" />
+            <source>Took %1 off the bus.</source>
+            <translation>تمت إزالة %1 من الناقل.</translation>
+        </message>
+        <message>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="721" />
             <source>Network port changed.</source>
             <translation>تم تغيير المنفذ الشبكي.</translation>
@@ -21475,6 +21490,12 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2823" />
             <source>Add %1 to the bus with %2</source>
             <translation>إضافة %1 إلى الناقل مع %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
+            <source>Take %1 off the bus</source>
+            <translation>إزالة %1 من الناقل</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2837" />
