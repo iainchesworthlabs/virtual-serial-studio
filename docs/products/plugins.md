@@ -65,7 +65,7 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <div class="vss-intro">
 <h2 id="official-plugins">Official plugins</h2>
 <p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support.</p>
-<p>Three official plugins are in the Pro release 1.0.0-beta.5. It is a pre-release, and it goes with Studio v1.0.0-beta.5. We send the files to Pro customers, and they are not on the Downloads page. The release has a zip file with the plugin folder for each plugin. It also has one Windows installer, one <code>.deb</code> package and one <code>.rpm</code> package that hold all the plugins. These are for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
+<p>Three official plugins are in the Pro release 1.0.0-beta.5. It is a pre-release, and it goes with Studio v1.0.0-beta.5. We send the files to Pro customers, and they are not on the Downloads page. The release has a zip file with the plugin folder for each plugin. It also has one Windows installer, one <code>.deb</code> package and one <code>.rpm</code> package that hold all the plugins, for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">What it does for you</th><th scope="col">Edition</th></tr></thead>
