@@ -3280,6 +3280,10 @@ Réseaux : %5</translation>
             <source>, breaks: %1 in, %2 out</source>
             <translation>, breaks : %1 reçus, %2 envoyés</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>, erreurs : %1</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4809,6 +4813,10 @@ Réseaux : %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="1127" />
             <source>No traffic on %1 yet. %2.</source>
             <translation>Pas encore de trafic sur %1. %2.</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>Décodé</translation>
         </message>
     </context>
     <context>
@@ -10481,8 +10489,8 @@ Réseaux : %5</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="2518" />
-            <source>Decoding %1 as %2. What it finds is in Decoded traffic, under Tools.</source>
-            <translation>Décodage de %1 comme %2. Ce qui est trouvé se voit dans Outils, Trafic décodé.</translation>
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>Décodage de %1 comme %2. Le Moniteur montre les trames dans sa vue Décodé.</translation>
         </message>
         <message>
             <source>Panes</source>
@@ -14539,6 +14547,10 @@ Réseaux : %5</translation>
             <source>, breaks: %1 in, %2 out</source>
             <translation>, breaks : %1 reçus, %2 envoyés</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>, erreurs : %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -15167,6 +15179,10 @@ Réseaux : %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="622" />
             <source>JSON Lines (*.jsonl)</source>
             <translation>Lignes JSON (*.jsonl)</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>Décodé</translation>
         </message>
     </context>
     <context>

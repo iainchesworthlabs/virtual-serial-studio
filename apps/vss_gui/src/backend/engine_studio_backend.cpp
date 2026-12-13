@@ -1319,6 +1319,11 @@ void EngineStudioBackend::note_failure(const gui_event& event)
         break;
     case vss::event_kind::error:
     {
+        // A framing, parity or overrun fault is about bytes on the far line;
+        // the connection carried on.  Counted as a connection event, one a
+        // second changes every port view and the window rebuilds itself.
+        if (event.message.startsWith(QLatin1String("line error: ")))
+            break;
         const QString text =
             event.error.isEmpty() ? event.message : event.error;
         if (text.isEmpty())

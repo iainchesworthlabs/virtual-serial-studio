@@ -404,11 +404,9 @@ void EventLogPanel::apply_metrics()
             .width();
     };
     int port = cell(caption, QStringLiteral("0000000000"));
-    for (int r = 0; r < table_->rowCount(); ++r)
-    {
-        if (const auto* item = table_->item(r, 1))
-            port = std::max(port, cell(caption, item->text().left(24)));
-    }
+    // The names seen, not the rows: there are up to 2000 rows and few names.
+    for (const QString& name : std::as_const(ports_))
+        port = std::max(port, cell(caption, name.left(24)));
     int event = 0;
     for (const QString& word :
          {tr("Started"), tr("Stopped"), tr("Control lines"), tr("Error"),
@@ -432,7 +430,7 @@ void EventLogPanel::append(const event_batch& events)
     VSS_PROFILE_ZONE("gui.advanced.event_log.append");
     const QString now =
         QTime::currentTime().toString(QStringLiteral("HH:mm:ss.zzz"));
-    bool wider_port = false;
+    const qsizetype ports_before = ports_.size();
     for (const gui_event& event : events)
     {
         if (event.kind == vss::event_kind::data)
@@ -448,10 +446,10 @@ void EventLogPanel::append(const event_batch& events)
             detail = tr("No details.");
         add_row(now, event.name, kind_text(event.kind), detail,
                 category_of(event.kind));
-        wider_port = wider_port || !event.name.isEmpty();
     }
-    // A longer port name than any before widens the Port column.
-    if (wider_port)
+    // A port not seen before may need a wider Port column.  Only then: this
+    // measures the whole table's columns.
+    if (ports_.size() != ports_before)
         apply_metrics();
     update_empty();
 }

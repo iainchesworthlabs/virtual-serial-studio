@@ -3280,6 +3280,10 @@ Networks: %5</source>
             <source>, breaks: %1 in, %2 out</source>
             <translation>, breaks: %1 התקבלו, %2 נשלחו</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>, שגיאות: %1</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4809,6 +4813,10 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="1127" />
             <source>No traffic on %1 yet. %2.</source>
             <translation>עדיין אין תעבורה ב-%1. %2.</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>מפוענח</translation>
         </message>
     </context>
     <context>
@@ -10481,8 +10489,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="2518" />
-            <source>Decoding %1 as %2. What it finds is in Decoded traffic, under Tools.</source>
-            <translation>מפענח את %1 כ-%2. מה שנמצא מופיע בכלים, תחת ״תעבורה מפוענחת״.</translation>
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>מפענח את %1 כ-%2. המוניטור מציג את המסגרות בתצוגת ״מפוענח״.</translation>
         </message>
         <message>
             <source>Panes</source>
@@ -14539,6 +14547,10 @@ Networks: %5</source>
             <source>, breaks: %1 in, %2 out</source>
             <translation>, breaks: %1 התקבלו, %2 נשלחו</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>, שגיאות: %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -15167,6 +15179,10 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="622" />
             <source>JSON Lines (*.jsonl)</source>
             <translation>שורות JSON (*.jsonl)</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>מפוענח</translation>
         </message>
     </context>
     <context>

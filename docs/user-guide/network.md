@@ -74,6 +74,10 @@ opens the address again, as it does for `tcp://`.
 A framing, parity or overrun error that the server reports for a byte that it
 received badly does not end the connection. The error is counted in the port's
 error total and written to the log (at most once a second). The port stays open.
+
+A serial chip reports a framing error, and sometimes a parity error, together
+with a break. Studio counts the break only. The first time the server reports a
+line state with an error in it, the log shows that state as the server sent it.
 The client also takes part in the Telnet binary and suppress-go-ahead options
 that serial servers expect.
 

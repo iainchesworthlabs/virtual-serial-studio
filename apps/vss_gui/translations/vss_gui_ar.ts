@@ -3282,6 +3282,10 @@ Networks: %5</source>
             <source>, breaks: %1 in, %2 out</source>
             <translation>، Break: %1 مستلمة، %2 مرسلة</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>، أخطاء: %1</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4815,6 +4819,10 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="1127" />
             <source>No traffic on %1 yet. %2.</source>
             <translation>لا توجد حركة بيانات على %1 بعد. %2.</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>مفكوك الترميز</translation>
         </message>
     </context>
     <context>
@@ -10507,8 +10515,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="2518" />
-            <source>Decoding %1 as %2. What it finds is in Decoded traffic, under Tools.</source>
-            <translation>جارٍ فك ترميز %1 على أنه %2. ما يتم العثور عليه موجود في الأدوات، ضمن «البيانات المفكوكة الترميز».</translation>
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>جارٍ فك ترميز %1 على أنه %2. تعرض المراقبة الإطارات في عرض «مفكوك الترميز».</translation>
         </message>
         <message>
             <source>Panes</source>
@@ -14569,6 +14577,10 @@ Networks: %5</source>
             <source>, breaks: %1 in, %2 out</source>
             <translation>، Break: %1 مستلمة، %2 مرسلة</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>، أخطاء: %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -15197,6 +15209,10 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="622" />
             <source>JSON Lines (*.jsonl)</source>
             <translation>أسطر JSON (*.jsonl)</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>مفكوك الترميز</translation>
         </message>
     </context>
     <context>

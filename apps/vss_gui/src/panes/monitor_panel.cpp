@@ -5,7 +5,9 @@
 //
 
 #include "panes/monitor_panel.hpp"
+#include "backend/plugin_backend.hpp"
 #include "language/bidi.hpp"
+#include "support/plugin_text.hpp"
 
 #include "panes/monitor_cell_delegate.hpp"
 #include "panes/monitor_model.hpp"
@@ -299,6 +301,8 @@ void MonitorPanel::build()
     hex_ = new QCheckBox(tr("Hex"), simple_bar_);
     follow_ = new QCheckBox(tr("Follow"), simple_bar_);
     follow_->setChecked(true);
+    decoded_box_ = new QCheckBox(tr("Decoded"), simple_bar_);
+    decoded_box_->setVisible(false);
     all_ports_ = new QLabel(tr("All ports"), simple_bar_);
     all_ports_->setFont(Theme::instance().font(text_style::caption));
     all_ports_->setProperty("muted", true);
@@ -306,6 +310,7 @@ void MonitorPanel::build()
     simple_layout->addWidget(simple_pause_);
     simple_layout->addWidget(clear_);
     simple_layout->addWidget(hex_);
+    simple_layout->addWidget(decoded_box_);
     simple_layout->addWidget(follow_);
     simple_layout->addStretch(1);
     simple_layout->addWidget(all_ports_);
@@ -335,6 +340,8 @@ void MonitorPanel::build()
     mode_->setAccessibleName(tr("Preview format"));
     mode_->add_item(tr("ASCII"));
     mode_->add_item(tr("Hex"), 1);
+    mode_->add_item(tr("Decoded"), 2);
+    mode_->set_item_visible(2, false);
     pause_ = new QPushButton(tr("Pause"), advanced_bar_);
     pause_->setIcon(IconProvider::instance().icon(QStringLiteral("pause"),
                                                   colour_role::ink, 16));
@@ -527,6 +534,8 @@ void MonitorPanel::build()
             [this](bool on)
             {
                 model_->set_hex(on);
+                if (model_->decoded_view())
+                    return;
                 const QSignalBlocker blocker(mode_);
                 mode_->set_current(on ? 1 : 0);
             });
@@ -535,10 +544,17 @@ void MonitorPanel::build()
     connect(mode_, &SegmentedControl::current_changed, this,
             [this](int id)
             {
-                model_->set_hex(id == 1);
-                const QSignalBlocker blocker(hex_);
-                hex_->setChecked(id == 1);
+                // Decoded leaves ASCII or Hex as it was for the other rows.
+                if (id != 2)
+                {
+                    model_->set_hex(id == 1);
+                    const QSignalBlocker blocker(hex_);
+                    hex_->setChecked(id == 1);
+                }
+                set_decoded(id == 2);
             });
+    connect(decoded_box_, &QCheckBox::toggled, this,
+            [this](bool on) { set_decoded(on); });
     // Any change to a filter control re-applies all the filters together.
     connect(port_filter_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int) { update_filters(); });
@@ -1102,8 +1118,158 @@ void MonitorPanel::update_actions()
     if (mode_ != nullptr)
     {
         const QSignalBlocker blocker(mode_);
-        mode_->set_current(model_->hex() ? 1 : 0);
+        mode_->set_current(model_->decoded_view() ? 2 : model_->hex() ? 1 : 0);
     }
+    if (decoded_box_ != nullptr &&
+        decoded_box_->isChecked() != model_->decoded_view())
+    {
+        const QSignalBlocker blocker(decoded_box_);
+        decoded_box_->setChecked(model_->decoded_view());
+    }
+}
+
+void MonitorPanel::set_plugin_backend(PluginBackend* plugins)
+{
+    if (plugins_ == plugins)
+        return;
+    if (plugins_ != nullptr)
+        plugins_->disconnect(this);
+    plugins_ = plugins;
+    decoders_.clear();
+    if (plugins_ != nullptr)
+    {
+        connect(plugins_, &PluginBackend::snapshot_changed, this,
+                [this] { update_decoders(); });
+        connect(plugins_, &QObject::destroyed, this,
+                [this]
+                {
+                    plugins_ = nullptr;
+                    update_decoders();
+                });
+    }
+    update_decoders();
+}
+
+void MonitorPanel::update_decoders()
+{
+    std::vector<decoder_feed> running;
+    const plugin_snapshot_ptr snapshot =
+        plugins_ != nullptr ? plugins_->snapshot() : nullptr;
+    if (snapshot)
+    {
+        for (const plugin_view& plugin : snapshot->plugins)
+        {
+            for (const plugin_instance_view& instance : plugin.instances)
+            {
+                if (!instance.decoder ||
+                    instance.state != plugin_instance_state::running)
+                    continue;
+                decoder_feed feed{plugin.id, instance.number, 0};
+                for (const decoder_feed& old : decoders_)
+                {
+                    if (old.plugin == feed.plugin &&
+                        old.instance == feed.instance)
+                        feed.next = old.next;
+                }
+                running.push_back(std::move(feed));
+            }
+        }
+    }
+    decoders_ = std::move(running);
+
+    const bool any = !decoders_.empty();
+    mode_->set_item_visible(2, any);
+    decoded_box_->setVisible(any);
+    // The controls are wider or narrower by one choice.
+    place_controls();
+    if (!any)
+    {
+        if (decode_timer_ != nullptr)
+            decode_timer_->stop();
+        set_decoded(false);
+        decoded_ports_.clear();
+        model_->set_decoded_ports(decoded_ports_);
+        return;
+    }
+    if (decode_timer_ == nullptr)
+    {
+        decode_timer_ = new QTimer(this);
+        decode_timer_->setInterval(kDecodeIntervalMs);
+        connect(decode_timer_, &QTimer::timeout, this,
+                [this] { read_decoded(); });
+    }
+    if (!decode_timer_->isActive())
+        decode_timer_->start();
+    if (show_decoded_pending_)
+    {
+        show_decoded_pending_ = false;
+        set_decoded(true);
+    }
+    read_decoded();
+}
+
+void MonitorPanel::set_decoded(bool decoded)
+{
+    if (model_->decoded_view() == decoded)
+        return;
+    model_->set_decoded_view(decoded);
+    update_actions();
+    update_empty();
+    follow_if_enabled();
+}
+
+void MonitorPanel::show_decoded_view()
+{
+    if (decoders_.empty())
+        show_decoded_pending_ = true;
+    else
+        set_decoded(true);
+}
+
+void MonitorPanel::read_decoded()
+{
+    if (plugins_ == nullptr || decoders_.empty())
+        return;
+    VSS_PROFILE_ZONE("gui.monitor.read_decoded");
+    std::vector<decoded_row> arrived;
+    QHash<QString, vss::endpoint_id> ports;
+    bool new_port = false;
+    for (decoder_feed& feed : decoders_)
+    {
+        const plugin_frames frames =
+            plugins_->frames_after(feed.plugin, feed.instance, feed.next);
+        feed.next = frames.next;
+        if (frames.rows.empty())
+            continue;
+        if (ports.isEmpty())
+        {
+            for (const auto& port : backend_.ports())
+                ports.insert(port.name, port.id);
+        }
+        for (const plugin_frame_row& frame : frames.rows)
+        {
+            decoded_row row;
+            // A place that is a link has no port of its own.
+            row.endpoint = ports.value(frame.place, 0);
+            row.port = support::plain_text(frame.place);
+            row.received = frame.received;
+            row.bytes = frame.length;
+            row.text = support::plain_text(frame.text);
+            if (row.endpoint != 0 && !decoded_ports_.contains(row.endpoint))
+            {
+                decoded_ports_.insert(row.endpoint);
+                new_port = true;
+            }
+            arrived.push_back(std::move(row));
+        }
+    }
+    if (new_port)
+        model_->set_decoded_ports(decoded_ports_);
+    if (arrived.empty())
+        return;
+    model_->append_frames(arrived);
+    update_empty();
+    follow_if_enabled();
 }
 
 void MonitorPanel::update_empty()

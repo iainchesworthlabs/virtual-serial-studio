@@ -56,6 +56,10 @@ public:
     void refresh();
     /// Forgets the last readiness answer, so the next `refresh` asks again.
     void invalidate_setup() { setup_cache_.invalidate(); }
+    void share_setup(const support::setup_report_cache& other) noexcept
+    {
+        setup_cache_.share(other);
+    }
 
 Q_SIGNALS:
     void job_requested(const QString& job);

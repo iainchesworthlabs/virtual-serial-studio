@@ -537,6 +537,58 @@ TEST_CASE("rfc2217 client: a framing notice is a fault of the line, in order "
     REQUIRE_EQ(last.text, std::string("cd"));
 }
 
+TEST_CASE("rfc2217 client: the framing error a break brings with it is part "
+          "of the break, and an overrun beside it is still a fault")
+{
+    loop running;
+    server remote;
+    error_code ec;
+    rfc2217_client_transport client(running.io.get_executor(), remote.uri(),
+                                    ec);
+    REQUIRE(!ec);
+    recorder seen;
+    seen.attach(client);
+    remote.accept();
+    remote.agree();
+
+    // Break, framing and parity together: a break, and no failed read.
+    remote.send(std::string("ab") +
+                notice(notify_linestate, std::string("\x1C", 1)) + "cd");
+    const auto first = read_from(client);
+    REQUIRE(!first.error);
+    REQUIRE_EQ(first.text, std::string("ab"));
+    REQUIRE(wait_for_count([&] { return seen.break_count(); }, 1));
+    const auto second = read_from(client);
+    REQUIRE(!second.error);
+    REQUIRE_EQ(second.text, std::string("cd"));
+
+    // With an overrun, the overrun is reported and the framing error is not.
+    remote.send(notice(notify_linestate, std::string("\x1A", 1)) + "ef");
+    const auto fault = read_from(client);
+    REQUIRE(client.is_line_error(fault.error));
+    REQUIRE(fault.error.message().find("verrun") != std::string::npos);
+    // Then the break, which is a read of its own with no bytes, then these.
+    REQUIRE_EQ(read_from(client).text, std::string());
+    const auto last = read_from(client);
+    REQUIRE(!last.error);
+    REQUIRE_EQ(last.text, std::string("ef"));
+
+    // The raw state is said once for each value, so the Log shows what the
+    // server sent.
+    remote.send(notice(notify_linestate, std::string("\x1C", 1)) + "gh");
+    REQUIRE_EQ(read_from(client).text, std::string());
+    REQUIRE_EQ(read_from(client).text, std::string("gh"));
+    std::lock_guard lock(seen.mutex);
+    REQUIRE_EQ(seen.notices.size(), std::size_t{2});
+    REQUIRE_EQ(seen.notices[0],
+               std::string("The server reported line state 0x1C (parity error, "
+                           "framing error, break). A break causes a framing or "
+                           "parity error of its own, so only the break is "
+                           "counted."));
+    REQUIRE(seen.notices[1].find("0x1A (overrun, framing error, break)") !=
+            std::string::npos);
+}
+
 TEST_CASE("rfc2217 client: a break at the start of the stream, and two in a "
           "row, are each reported")
 {

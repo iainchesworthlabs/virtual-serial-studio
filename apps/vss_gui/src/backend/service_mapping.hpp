@@ -65,6 +65,12 @@ void fill_view_from_manifest(plugin_view& view,
 plugin_found_ptr
 map_decode_snapshot(const vss::plugin::host::decode_snapshot& window);
 
+/// The frames a decoder store gave for "everything after a number", as the
+/// rows of the Monitor's decoded view.
+plugin_frames map_decoded_frames(
+    const vss::plugin::host::decode_since<vss::plugin::host::decoded_frame>&
+        since);
+
 /// The section ids of a support bundle that a plugin may use besides its own
 /// (docs/plugins.md, section 19.5): `traffic` and `notes` for Diagnostics and
 /// replay and `triggers` for Protocol decoding and triggers, when the plugin

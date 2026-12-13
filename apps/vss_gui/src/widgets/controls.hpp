@@ -45,6 +45,9 @@ public:
 
     int add_item(const QString& text, int id = -1);
     void set_current(int id);
+    /// Shows or hides one segment. A hidden segment that was the current one
+    /// gives way to the first.
+    void set_item_visible(int id, bool visible);
     int current() const;
     int count() const;
     /// 24 px variant for the status bar; the default is 32 px.

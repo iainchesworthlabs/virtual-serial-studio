@@ -84,6 +84,12 @@ public:
     void refresh();
     /// Forgets the last readiness answer, so the next `refresh` asks again.
     void invalidate_setup() { setup_cache_.invalidate(); }
+    /// The readiness answer the bar keeps, for the pages that redraw with it
+    /// to share.
+    const support::setup_report_cache& setup_cache() const noexcept
+    {
+        return setup_cache_;
+    }
 
     EditionChip* edition_chip() const noexcept { return edition_; }
 

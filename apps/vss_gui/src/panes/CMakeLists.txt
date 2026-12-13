@@ -33,6 +33,8 @@ target_link_libraries(vss_gui_panes PUBLIC
   vss_gui_backend
   vss_gui_theme
   Qt6::Widgets)
+# Only for plain_text: a decoder's words are cleaned before they are shown.
+target_link_libraries(vss_gui_panes PRIVATE vss_gui_support)
 
 target_compile_features(vss_gui_panes PUBLIC cxx_std_23)
 target_compile_definitions(vss_gui_panes PRIVATE QT_NO_KEYWORDS)
