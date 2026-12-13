@@ -91,6 +91,7 @@ QString listen_host(QComboBox* combo, QLineEdit* custom)
 
 constexpr const char* kPortToken = "port:";
 constexpr const char* kNewPortToken = "new:";
+constexpr const char* kNoPortToken = "none:";
 
 /// A refusal by the other computer, as opposed to an address that cannot be
 /// used or a setup that is wrong.
@@ -265,7 +266,26 @@ void NetworkEndpointDialog::build()
     client_layout->addWidget(
         new FormRow(tr("Server address"), address_edit_, {}, client_page));
     address_stack_->addWidget(client_page);
-    address_grid->addWidget(address_stack_, 0, 0);
+    // A stack is as tall as its tallest page, shown or not. The server page
+    // is taller than the client page (it can hold a second field), so with
+    // the client page shown its row was stretched and its label and field
+    // moved away from the label of the port field beside it. A page that is
+    // not shown takes no part in the size, and the row is kept at the top.
+    const auto fit_stack = [stack = address_stack_]
+    {
+        for (int index = 0; index < stack->count(); ++index)
+        {
+            const auto policy = index == stack->currentIndex()
+                                    ? QSizePolicy::Preferred
+                                    : QSizePolicy::Ignored;
+            stack->widget(index)->setSizePolicy(policy, policy);
+        }
+        stack->updateGeometry();
+    };
+    connect(address_stack_, &QStackedWidget::currentChanged, this,
+            [fit_stack](int) { fit_stack(); });
+    fit_stack();
+    address_grid->addWidget(address_stack_, 0, 0, Qt::AlignTop);
 
     port_edit_ = new QLineEdit(body);
     port_edit_->setObjectName(QStringLiteral("networkPort"));
@@ -561,11 +581,8 @@ void NetworkEndpointDialog::reload_devices()
     bool chosen = false;
     for (const port_view& port : ports)
     {
-        // A port that is itself a network port is not something to serve.
-        if (port.kind == vss::endpoint_kind::tcp ||
-            port.kind == vss::endpoint_kind::udp ||
-            port.kind == vss::endpoint_kind::rfc2217)
-            continue;
+        // A network port can be served too: a server linked to a client of
+        // another computer relays between the two, and no COM port is made.
         held << port.path.toLower();
         device_combo_->addItem(
             tr("%1, %2 (in Studio)").arg(port.name, port.path),
@@ -579,6 +596,13 @@ void NetworkEndpointDialog::reload_devices()
     }
     device_combo_->addItem(tr("A new port in Studio"),
                            QString::fromLatin1(kNewPortToken));
+    // A network port needs no port of its own: it can stand alone, and be
+    // linked to another network port in Studio afterwards.
+    if (backend_.caps().network_edit)
+    {
+        device_combo_->addItem(tr("Nothing, only the network port"),
+                               QString::fromLatin1(kNoPortToken));
+    }
 
     for (const device_view& device : devices_)
     {
@@ -596,7 +620,8 @@ void NetworkEndpointDialog::reload_devices()
         {
             const QString token = device_combo_->itemData(row).toString();
             if (!token.startsWith(QString::fromLatin1(kPortToken)) &&
-                token != QString::fromLatin1(kNewPortToken))
+                token != QString::fromLatin1(kNewPortToken) &&
+                token != QString::fromLatin1(kNoPortToken))
             {
                 index = row;
                 break;
@@ -749,6 +774,9 @@ void NetworkEndpointDialog::update_result()
     VSS_PROFILE_ZONE("gui.dialogs.network_endpoint.update_result");
     if (result_ == nullptr)
         return;
+    // The sentence says which device the new port serves. A port that is being
+    // changed already has its links, so it has nothing to say.
+    result_->setVisible(editing_ == 0);
     QString device = device_path_.isEmpty() ? tr("the device") : device_path_;
     if (selected_port() != 0)
     {
@@ -766,7 +794,21 @@ void NetworkEndpointDialog::update_result()
     parse_port(port_edit_->text(), port_number);
 
     QString rich;
-    if (server_selected())
+    if (no_port_selected())
+    {
+        // Nothing is linked to the network port yet.
+        rich =
+            server_selected()
+                ? tr("Other computers can connect to this PC on port %1. "
+                     "It is linked to nothing yet, so link it to a port in "
+                     "Studio.")
+                      .arg(bold_name(QString::number(port_number)))
+                : tr("Studio connects to %1 on port %2. It is linked to "
+                     "nothing yet, so link it to a port in Studio.")
+                      .arg(host.isEmpty() ? tr("the server") : bold_name(host),
+                           bold_name(QString::number(port_number)));
+    }
+    else if (server_selected())
     {
         rich = tr("Other computers can connect to this PC on port %1 and talk "
                   "to %2. Data flows both ways, and the Monitor shows both "
@@ -828,6 +870,16 @@ bool NetworkEndpointDialog::new_port_selected() const
     return device_path_ == QString::fromLatin1(kNewPortToken);
 }
 
+bool NetworkEndpointDialog::no_port_selected() const
+{
+    return device_path_ == QString::fromLatin1(kNoPortToken);
+}
+
+bool NetworkEndpointDialog::select_no_port()
+{
+    return set_device_path(QString::fromLatin1(kNoPortToken));
+}
+
 bool NetworkEndpointDialog::select_port(vss::endpoint_id id)
 {
     return set_device_path(QString::fromLatin1(kPortToken) +
@@ -864,7 +916,12 @@ bool NetworkEndpointDialog::edit_port(vss::endpoint_id id)
     editing_ = id;
     setWindowTitle(tr("Network port settings"));
     device_row_->hide();
-    device_card_->hide();
+    // The speed and framing of an RFC 2217 port are its own: the card shows
+    // them (update_address_blocks decides whether it is shown) and Apply sends
+    // a change to the port. A port has no device in this dialog, so the
+    // device that the dialog would otherwise offer is not part of the answer.
+    editing_serial_ = port->serial;
+    device_card_->set_settings(port->serial);
     anyway_->setText(tr("Apply anyway and keep trying"));
     anyway_->setAccessibleName(tr("Apply anyway and keep trying"));
     primary_->setText(tr("Apply"));
@@ -892,7 +949,10 @@ bool NetworkEndpointDialog::select_new_port()
 
 QString NetworkEndpointDialog::source_uri() const
 {
-    if (device_path_.isEmpty() || selected_port() != 0 || new_port_selected())
+    // A port that is being changed has its links already, and the device that
+    // the list would offer is not one of them.
+    if (editing_ != 0 || device_path_.isEmpty() || selected_port() != 0 ||
+        new_port_selected() || no_port_selected())
         return {};
     if (device_path_.contains(QStringLiteral("://")))
         return device_path_;
@@ -911,10 +971,19 @@ QString NetworkEndpointDialog::command() const
 
 void NetworkEndpointDialog::update_address_blocks()
 {
-    // The settings card belongs to a real device that Studio opens; the other
-    // choices are ports that have settings of their own.
+    // The settings card belongs to a real device that Studio opens, or to an
+    // RFC 2217 port that is being changed (a server has a speed to give, a
+    // client one to ask for). The other choices are ports that have settings
+    // of their own.
     if (device_card_ != nullptr)
-        device_card_->setVisible(editing_ == 0 && !source_uri().isEmpty());
+    {
+        const bool device = editing_ == 0 && !source_uri().isEmpty();
+        // An RFC 2217 port has a speed and framing of its own when it is
+        // changed, and when it is made with no port beside it.
+        const bool speed = transport_ == network_transport::rfc2217 &&
+                           (editing_ != 0 || no_port_selected());
+        device_card_->setVisible(device || speed);
+    }
     if (address_block_ == nullptr)
         return;
     address_block_->set_text(effective_uri(), tr("Address"));
@@ -1062,6 +1131,27 @@ bool NetworkEndpointDialog::create(bool keep_trying)
             editing_, target, keep_trying && backend_.caps().network_waiting);
         if (!changed)
             return show_create_error(changed.error(), port_number);
+        // An RFC 2217 port with other speed or framing than it had: the
+        // server gives it to its clients, and a client asks the device for it.
+        if (transport_ == network_transport::rfc2217 && device_card_ != nullptr)
+        {
+            const vss::serial_settings wanted = device_card_->settings();
+            if (!(wanted == editing_serial_))
+            {
+                if (const auto set =
+                        backend_.set_port_settings(editing_, wanted);
+                    !set)
+                {
+                    last_error_ = error_text(set.error());
+                    error_->show_error(
+                        tr("The port could not take these settings"),
+                        last_error_);
+                    backend_.refresh();
+                    return false;
+                }
+                editing_serial_ = wanted;
+            }
+        }
         result_port_ = port_number;
         Q_EMIT bridge_started();
         QDialog::accept();
@@ -1069,7 +1159,21 @@ bool NetworkEndpointDialog::create(bool keep_trying)
     }
 
     std::optional<vss::link_id> link;
-    if (source.isEmpty())
+    if (no_port_selected())
+    {
+        // The network port alone: no Studio port is made, and nothing is
+        // linked to it until the person links it.
+        const vss::serial_settings settings =
+            transport_ == network_transport::rfc2217 && device_card_ != nullptr
+                ? device_card_->settings()
+                : vss::serial_settings{};
+        const auto made = backend_.attach_network_alone(
+            QStringLiteral("network"), target, settings,
+            keep_trying && backend_.caps().network_waiting);
+        if (!made)
+            return show_create_error(made.error(), port_number);
+    }
+    else if (source.isEmpty())
     {
         // A port that is in Studio, or a new one: the network port is made
         // and linked to it, and nothing is left behind if that fails.

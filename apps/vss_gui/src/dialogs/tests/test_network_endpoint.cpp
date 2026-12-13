@@ -16,6 +16,8 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QLineEdit>
+#include <QPoint>
 #include <QPushButton>
 #include <QRadioButton>
 
@@ -625,6 +627,148 @@ TEST_CASE("network dialog: a client needs no COM port of its own")
     // The client and the Studio port made for it, linked.
     REQUIRE_EQ(backend.ports().size(), std::size_t{2});
     REQUIRE_EQ(backend.links().size(), std::size_t{1});
+}
+
+TEST_CASE("network dialog: the speed of an RFC 2217 port is changed where its "
+          "address is")
+{
+    vss::gui::FakeStudioBackend backend;
+    backend.set_capabilities(network_caps());
+    const auto served =
+        backend.create_driver_port(QStringLiteral("port-1"), true, 18);
+    REQUIRE(served);
+    vss::endpoint_id network = 0;
+    {
+        vss::gui::NetworkEndpointDialog dialog(backend, true, *served);
+        dialog.set_transport(vss::gui::network_transport::rfc2217);
+        dialog.set_role(vss::gui::network_role::server);
+        dialog.set_port(4001);
+        REQUIRE(dialog.submit());
+        for (const auto& port : backend.ports())
+        {
+            if (port.id != *served)
+                network = port.id;
+        }
+    }
+    REQUIRE(network != 0);
+
+    vss::gui::NetworkEndpointDialog edit(backend, true);
+    REQUIRE(edit.edit_port(network));
+    show(edit);
+    // The card is there, with what the server gives now, and the dialog does
+    // not name a device that has nothing to do with the port.
+    auto* card = edit.device_settings();
+    REQUIRE(card != nullptr);
+    REQUIRE(card->isVisibleTo(&edit));
+    REQUIRE_EQ(card->settings().baud_rate, 115200u);
+    REQUIRE(edit.command().isEmpty());
+
+    vss::serial_settings slower = card->settings();
+    slower.baud_rate = 9600;
+    card->set_settings(slower);
+    REQUIRE(edit.submit());
+    const auto after = backend.port(network);
+    REQUIRE(after.has_value());
+    REQUIRE_EQ(after->serial.baud_rate, 9600u);
+    REQUIRE_EQ(after->kind, vss::endpoint_kind::rfc2217);
+
+    // A TCP port has no speed, so the card is not offered for it.
+    vss::gui::NetworkEndpointDialog plain(backend, true);
+    REQUIRE(plain.edit_port(network));
+    show(plain);
+    plain.set_transport(vss::gui::network_transport::tcp);
+    QApplication::processEvents();
+    REQUIRE(!plain.device_settings()->isVisibleTo(&plain));
+}
+
+TEST_CASE("network dialog: an RFC 2217 client and server relay with no COM "
+          "port")
+{
+    vss::gui::FakeStudioBackend backend;
+    backend.set_capabilities(network_caps());
+
+    // The client of the device on the network: no port is made beside it.
+    vss::endpoint_id client = 0;
+    {
+        vss::gui::NetworkEndpointDialog dialog(backend, true);
+        show(dialog);
+        REQUIRE(dialog.select_no_port());
+        REQUIRE(dialog.no_port_selected());
+        dialog.set_transport(vss::gui::network_transport::rfc2217);
+        dialog.set_role(vss::gui::network_role::client);
+        dialog.set_server_address(QStringLiteral("192.168.1.50"));
+        dialog.set_port(9001);
+        // The speed of the device is set here, so it is not asked at 115200.
+        auto* card = dialog.device_settings();
+        REQUIRE(card->isVisibleTo(&dialog));
+        vss::serial_settings slower = card->settings();
+        slower.baud_rate = 9600;
+        card->set_settings(slower);
+        REQUIRE(dialog.command().isEmpty());
+        REQUIRE(dialog.submit());
+    }
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().size(), std::size_t{0});
+    client = backend.ports().front().id;
+    REQUIRE_EQ(backend.ports().front().kind, vss::endpoint_kind::rfc2217);
+    REQUIRE_EQ(backend.ports().front().serial.baud_rate, 9600u);
+
+    // A server that serves that client: two network ports and one link, and
+    // still no COM port.
+    {
+        vss::gui::NetworkEndpointDialog dialog(backend, true);
+        show(dialog);
+        REQUIRE(dialog.select_port(client));
+        dialog.set_transport(vss::gui::network_transport::rfc2217);
+        dialog.set_role(vss::gui::network_role::server);
+        dialog.set_port(4001);
+        REQUIRE(dialog.submit());
+    }
+    REQUIRE_EQ(backend.ports().size(), std::size_t{2});
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    for (const auto& port : backend.ports())
+    {
+        REQUIRE_EQ(port.kind, vss::endpoint_kind::rfc2217);
+    }
+}
+
+TEST_CASE("network dialog: no port of its own is offered only when the build "
+          "can make one")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = network_caps();
+    caps.network_edit = false;
+    backend.set_capabilities(caps);
+    vss::gui::NetworkEndpointDialog dialog(backend, true);
+    show(dialog);
+    REQUIRE(!dialog.select_no_port());
+}
+
+TEST_CASE("network dialog: the server address and the port stay on one row "
+          "after the role changes")
+{
+    vss::gui::FakeStudioBackend backend;
+    backend.set_capabilities(network_caps());
+    vss::gui::NetworkEndpointDialog dialog(backend, true);
+    show(dialog);
+    dialog.set_transport(vss::gui::network_transport::rfc2217);
+    // The server page is the taller one when it shows its second field.
+    dialog.set_role(vss::gui::network_role::server);
+    dialog.set_listen_address(QStringLiteral("10.1.2.3"));
+    QApplication::processEvents();
+    dialog.set_role(vss::gui::network_role::client);
+    QApplication::processEvents();
+
+    auto* address =
+        dialog.findChild<QLineEdit*>(QStringLiteral("networkServerAddress"));
+    auto* port = dialog.findChild<QLineEdit*>(QStringLiteral("networkPort"));
+    REQUIRE(address != nullptr);
+    REQUIRE(port != nullptr);
+    REQUIRE(address->isVisible());
+    REQUIRE(port->isVisible());
+    const int address_top = address->mapTo(&dialog, QPoint(0, 0)).y();
+    const int port_top = port->mapTo(&dialog, QPoint(0, 0)).y();
+    REQUIRE_EQ(address_top, port_top);
 }
 
 TEST_CASE("network dialog: a network port is changed in place and keeps its "

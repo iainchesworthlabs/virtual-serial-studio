@@ -467,6 +467,22 @@ public:
     virtual vss::result<network_attach_view>
     attach_network(vss::endpoint_id existing, const QString& name,
                    const QString& uri, bool keep_trying) = 0;
+    /// Makes a network port that is linked to nothing: a server, or a client
+    /// of another computer, with no Studio port made for it.  It can be linked
+    /// afterwards, for example a server to a client of another computer, so
+    /// that Studio relays between the two.  `settings` are the speed and
+    /// framing of an RFC 2217 port (a server gives them to its clients, a
+    /// client asks the device for them); TCP and UDP ignore them.  With
+    /// `keep_trying` a client whose remote end refuses is made anyway, as
+    /// `attach_network` makes it.  The `link` of the result is 0.  The default
+    /// is `unsupported` (capability `network_edit`).
+    virtual vss::result<network_attach_view>
+    attach_network_alone(const QString& /*name*/, const QString& /*uri*/,
+                         const vss::serial_settings& /*settings*/,
+                         bool /*keep_trying*/)
+    {
+        return vss::make_error_code(vss::errc::unsupported);
+    }
     /// Changes the address of a network port, keeping its id, name and links
     /// (capability `network_edit`).  `unsupported` without the capability.
     virtual vss::result<void> set_network_address(vss::endpoint_id id,

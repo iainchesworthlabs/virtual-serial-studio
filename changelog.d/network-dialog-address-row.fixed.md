@@ -1,0 +1,1 @@
+- **The Server address and the Port fields stay on one row.** In the Network endpoint dialog, a server with a specific listen address made the Client page too tall. The Server address label and field then sat lower than the Port field. The page is now as tall as the one you can see.
