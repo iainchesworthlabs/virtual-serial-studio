@@ -2945,6 +2945,16 @@ QStringList TopologyView::wire_menu_labels(vss::endpoint_id from,
         tr("Monitor %1 on %2").arg(names_.value(from), names_.value(to))};
 }
 
+const link_view* TopologyView::bus_holding(vss::endpoint_id id) const
+{
+    for (const link_view& link : links_)
+    {
+        if (link.shape == link_shape::bus && link.sources.contains(id))
+            return &link;
+    }
+    return nullptr;
+}
+
 void TopologyView::open_wire_menu(vss::endpoint_id to,
                                   const QPoint& viewport_position)
 {
@@ -2989,32 +2999,23 @@ void TopologyView::open_wire_menu(vss::endpoint_id to,
     if (caps_.shared_bus)
     {
         menu->addSeparator();
-        const auto bus_of = [this](vss::endpoint_id id) -> vss::link_id
-        {
-            for (const link_view& link : links_)
-            {
-                if (link.shape == link_shape::bus && link.sources.contains(id))
-                    return link.id;
-            }
-            return 0;
-        };
-        const vss::link_id to_bus = bus_of(to);
-        const vss::link_id from_bus = bus_of(from);
-        if (to_bus != 0 && from_bus == 0)
+        const link_view* to_bus = bus_holding(to);
+        const link_view* from_bus = bus_holding(from);
+        if (to_bus != nullptr && from_bus == nullptr)
         {
             menu->addAction(tr("Add %1 to the bus with %2")
                                 .arg(names_.value(from), names_.value(to)),
                             this, [this, from, to_bus]
-                            { Q_EMIT bus_extend_requested(from, to_bus); });
+                            { Q_EMIT bus_extend_requested(from, to_bus->id); });
         }
-        else if (from_bus != 0 && to_bus == 0)
+        else if (from_bus != nullptr && to_bus == nullptr)
         {
             menu->addAction(tr("Add %1 to the bus with %2")
                                 .arg(names_.value(to), names_.value(from)),
                             this, [this, to, from_bus]
-                            { Q_EMIT bus_extend_requested(to, from_bus); });
+                            { Q_EMIT bus_extend_requested(to, from_bus->id); });
         }
-        else if (from_bus == 0 && to_bus == 0)
+        else if (from_bus == nullptr && to_bus == nullptr)
         {
             menu->addAction(tr("Shared bus for %1 and %2")
                                 .arg(names_.value(from), names_.value(to)),
@@ -3180,6 +3181,17 @@ void TopologyView::populate_node_menu(QMenu* menu, vss::endpoint_id id)
         bus->setEnabled(caps_.shared_bus);
         if (!caps_.shared_bus)
             bus->setToolTip(tr("Not available in this build"));
+        // A member of a bus of three or more can leave it: the port stays and
+        // the bus keeps the others.  A bus of two has no member to spare, so
+        // nothing is offered for it and the backend is never asked.
+        const link_view* member_of = bus_holding(id);
+        if (member_of != nullptr && member_of->sources.size() > 2)
+        {
+            const vss::link_id member_bus = member_of->id;
+            menu->addAction(tr("Take %1 off the bus").arg(names_.value(id)),
+                            this, [this, id, member_bus]
+                            { Q_EMIT bus_remove_requested(id, member_bus); });
+        }
     }
     add_port_menu_actions(menu, this,
                           menu_state_ ? menu_state_(id) : port_menu_state{},
@@ -3295,6 +3307,21 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
     {
         menu->addAction(tr("Reverse direction"), this,
                         [this, id] { Q_EMIT reverse_requested(id); });
+    }
+    // A bus of three or more ports can lose one and stay a bus, so each member
+    // is offered here.  Taking one off leaves the others on the bus and the
+    // port on the canvas.  A bus of two has no member to spare, so its menu
+    // says nothing about it.
+    if (link != links_.end() && link->shape == link_shape::bus &&
+        link->sources.size() > 2)
+    {
+        menu->addSeparator();
+        for (const vss::endpoint_id member : link->sources)
+        {
+            menu->addAction(tr("Take %1 off the bus").arg(names_.value(member)),
+                            this, [this, member, id]
+                            { Q_EMIT bus_remove_requested(member, id); });
+        }
     }
     menu->addSeparator();
     QAction* remove = menu->addAction(tr("Delete"), this, [this, id]

@@ -278,6 +278,11 @@ Q_SIGNALS:
     /// A port is put on a bus that is there already, from a line drawn to one
     /// of its members or the menu of a port.
     void bus_extend_requested(vss::endpoint_id port, vss::link_id bus);
+    /// A port is taken off a bus it is on, from the menu of the bus or from
+    /// the port's own menu.  The port stays and the other members keep the
+    /// link; a bus of two members offers nothing, because it has no member to
+    /// spare.
+    void bus_remove_requested(vss::endpoint_id port, vss::link_id bus);
     /// "Make a bus with...": the Connect dialog on Shared bus, this port
     /// ticked.
     void bus_with_requested(vss::endpoint_id port);
@@ -361,6 +366,9 @@ private:
     void populate_canvas_menu(QMenu* menu, const QPointF& scene_point,
                               bool at_point);
     void add_link_selected_menu(QMenu* menu, vss::endpoint_id hub);
+    /// The bus that `id` is a member of, or null when the port is on no bus.
+    /// The menus read the bus's id and its members from what this returns.
+    const link_view* bus_holding(vss::endpoint_id id) const;
     void open_wire_menu(vss::endpoint_id to, const QPoint& viewport_position);
     void open_wire_new_menu(const QPoint& viewport_position);
     std::optional<std::pair<vss::endpoint_id, bool>>
