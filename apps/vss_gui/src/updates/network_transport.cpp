@@ -238,8 +238,18 @@ public:
         }
         if (download_.id == id && download_.reply != nullptr)
         {
+            QNetworkReply* const reply = download_.reply;
             download_.cancelled = true;
-            download_.reply->abort();
+            reply->abort();
+            // `abort` reports `finished` for a reply that was still running,
+            // and that has ended the download by now. A reply that had
+            // finished already, with pieces still in its buffer, reports
+            // nothing, and nothing else would end the download.
+            if (download_.reply == reply)
+            {
+                finished_ = true;
+                pump(reply);
+            }
         }
     }
 

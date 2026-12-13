@@ -20,8 +20,10 @@
 #include <QEventLoop>
 #include <QHostAddress>
 #include <QList>
+#include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QThread>
 #include <QUrl>
 
 #include <algorithm>
@@ -524,6 +526,57 @@ TEST_CASE("update transport: a receiver that says stop ends the download "
     REQUIRE(wait_until([&] { return result.done; }, 60000));
     REQUIRE(result.error == transport_error::cancelled);
     REQUIRE_EQ(result.pieces, 2);
+    REQUIRE(!result.piece_after_done);
+}
+
+TEST_CASE("update transport: a stop after the whole file has arrived still ends "
+          "the download")
+{
+    // More than the 16 pieces that may wait for the receiver, and less than
+    // the reply's read buffer holds beyond them. While the receiver is busy
+    // with the first piece, the whole file arrives and the reply is finished
+    // with pieces still in its buffer. A reply that has finished does not
+    // report again when it is aborted, so the stop has to end the download
+    // itself. How soon the file arrives depends on the computer; this test
+    // waits for it, so it does not depend on speed.
+    const QByteArray body = patterned(qsizetype{1100} * 1024);
+    test_server server;
+    QPointer<QTcpSocket> served;
+    server.respond = [body, &served](QTcpSocket* socket, const QByteArray&)
+    {
+        served = socket;
+        test_server::send(socket, "200 OK", body);
+    };
+    NetworkTransport transport(options_for(server), nullptr);
+
+    download_result result;
+    result.stop_after = 1;
+    const auto count = pieces_into(result);
+    bool waited = false;
+    transport.start_download(
+        server.url(QStringLiteral("/file")),
+        static_cast<std::uint64_t>(body.size()),
+        [&](QByteArrayView piece)
+        {
+            if (!waited)
+            {
+                waited = true;
+                // No event loop turns here: the server's socket is written
+                // out by hand, and the transport's own thread reads it.
+                QElapsedTimer clock;
+                clock.start();
+                while (served && served->bytesToWrite() > 0 &&
+                       clock.elapsed() < 20000)
+                    served->waitForBytesWritten(50);
+                QThread::msleep(1000);
+            }
+            return count(piece);
+        },
+        into(result));
+    REQUIRE(wait_until([&] { return result.done; }, 20000));
+    REQUIRE(result.error == transport_error::cancelled);
+    REQUIRE_EQ(result.pieces, 1);
+    REQUIRE_EQ(result.calls, 1);
     REQUIRE(!result.piece_after_done);
 }
 
