@@ -2101,6 +2101,13 @@ TEST_CASE("rules scheduler: replacing the set again and again while frames "
     constexpr std::size_t fewest = 100;
     constexpr std::size_t most = 400;
     const std::string frame = raw("01 02");
+    // A set keeps at most max_waiting_actions replies waiting and refuses
+    // the rest, by design. On a computer that is busy, the writer would get
+    // further ahead of the answers than that, and the refused replies would
+    // never be written. So the writer stays half of that limit ahead at
+    // most, and the test does not depend on how fast the computer is.
+    constexpr std::size_t lead = max_waiting_actions / 2;
+    constexpr auto patience = 30s;
     std::atomic<bool> failed{false};
     std::atomic<bool> writing{true};
     joined_thread writer(
@@ -2109,7 +2116,22 @@ TEST_CASE("rules scheduler: replacing the set again and again while frames "
             try
             {
                 for (std::size_t number = 0; number < frames; ++number)
+                {
                     b.port.inject_read(frame);
+                    const auto give_up =
+                        std::chrono::steady_clock::now() + patience;
+                    while (number + 1 > b.log.size() + lead)
+                    {
+                        if (std::chrono::steady_clock::now() > give_up)
+                        {
+                            failed.store(true);
+                            break;
+                        }
+                        std::this_thread::sleep_for(1ms);
+                    }
+                    if (failed.load())
+                        break;
+                }
             }
             catch (...)
             {
@@ -2133,8 +2155,9 @@ TEST_CASE("rules scheduler: replacing the set again and again while frames "
     writer.join();
     REQUIRE(!failed.load());
 
-    REQUIRE(
-        wait_until([&] { return b.port.written().size() >= frames; }, 5000ms));
+    REQUIRE(wait_until([&] { return b.port.written().size() >= frames; },
+                       std::chrono::duration_cast<std::chrono::milliseconds>(
+                           patience)));
     bench::settle();
     REQUIRE_EQ(b.port.written(), std::string(frames, '\xaa'));
 

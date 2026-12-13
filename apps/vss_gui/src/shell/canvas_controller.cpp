@@ -709,7 +709,8 @@ void CanvasController::open_settings(const QVector<vss::endpoint_id>& ports)
 {
     if (ports.isEmpty())
         return;
-    // A network port is edited as one: server or client, address and port.
+    // A network port is edited as one: server or client, address and port,
+    // and for RFC 2217 the speed and framing that the dialog shows too.
     if (ports.size() == 1 && backend_.caps().network_edit)
     {
         const auto port = backend_.port(ports.first());
@@ -724,8 +725,8 @@ void CanvasController::open_settings(const QVector<vss::endpoint_id>& ports)
                     Q_EMIT message(tr("Network port changed."));
                 return;
             }
-            // Serial settings mean nothing to a network port, so the generic
-            // dialog is not shown in its place.
+            // The generic dialog has nothing to say to a network port, so it
+            // is not shown in its place.
             Q_EMIT message(tr("The address of %1 is not known, so its "
                               "settings cannot be shown.")
                                .arg(port->name));

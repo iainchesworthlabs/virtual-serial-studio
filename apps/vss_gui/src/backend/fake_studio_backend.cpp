@@ -60,7 +60,10 @@ vss::endpoint_kind kind_for_uri(const QString& uri)
         return vss::endpoint_kind::tcp;
     if (scheme == QLatin1String("udp") || scheme == QLatin1String("udp-listen"))
         return vss::endpoint_kind::udp;
-    if (scheme == QLatin1String("rfc2217"))
+    // A server is the same kind as a client of its protocol, as the engine
+    // classifies it (`classify_uri`).
+    if (scheme == QLatin1String("rfc2217") ||
+        scheme == QLatin1String("rfc2217-listen"))
         return vss::endpoint_kind::rfc2217;
     return vss::endpoint_kind::physical;
 }
@@ -1603,6 +1606,27 @@ FakeStudioBackend::attach_network(vss::endpoint_id existing,
         return link.error();
     }
     view.link = *link;
+    return view;
+}
+
+vss::result<network_attach_view>
+FakeStudioBackend::attach_network_alone(const QString& name, const QString& uri,
+                                        const vss::serial_settings& settings,
+                                        bool keep_trying)
+{
+    if (const auto taken = check_listen_free(uri, 0, false); !taken)
+        return taken.error();
+    network_attach_view view;
+    // A test makes the next client refuse with `fail_next`; with `keep_trying`
+    // it is made anyway and waits.
+    const auto refused = take_error();
+    if (refused && !keep_trying)
+        return *refused;
+    const auto added = attach_serial(name, uri, settings, true);
+    if (!added)
+        return added.error();
+    view.port = *added;
+    view.waiting = refused.has_value();
     return view;
 }
 

@@ -5121,6 +5121,26 @@ Réseaux : %5</translation>
             <source>The other computer did not answer or refused the connection. You can create the port anyway. It waits, and connects when the other computer answers.</source>
             <translation>L'autre ordinateur n'a pas répondu ou a refusé la connexion. Vous pouvez créer le port quand même. Il attend et se connecte quand l'autre ordinateur répond.</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>Rien, seulement le port réseau</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>D'autres ordinateurs peuvent se connecter à ce PC sur le port %1. Il n'est encore relié à rien : reliez-le à un port dans Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studio se connecte à %1 sur le port %2. Il n'est encore relié à rien : reliez-le à un port dans Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>Le port n'a pas pu prendre ces paramètres en compte</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -15370,6 +15390,26 @@ Réseaux : %5</translation>
             <location filename="../src/dialogs/network_endpoint.cpp" line="835" />
             <source>The address may be in use, or the other computer refused the connection. Check the address and try again.</source>
             <translation>L'adresse est peut-être utilisée, ou l'autre ordinateur a refusé la connexion. Vérifiez l'adresse et réessayez.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="603" />
+            <source>Nothing, only the network port</source>
+            <translation>Rien, seulement le port réseau</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="801" />
+            <source>Other computers can connect to this PC on port %1. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>D'autres ordinateurs peuvent se connecter à ce PC sur le port %1. Il n'est encore relié à rien : reliez-le à un port dans Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="805" />
+            <source>Studio connects to %1 on port %2. It is linked to nothing yet, so link it to a port in Studio.</source>
+            <translation>Studio se connecte à %1 sur le port %2. Il n'est encore relié à rien : reliez-le à un port dans Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
+            <source>The port could not take these settings</source>
+            <translation>Le port n'a pas pu prendre ces paramètres en compte</translation>
         </message>
     </context>
     <context>

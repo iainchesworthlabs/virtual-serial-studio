@@ -1198,6 +1198,39 @@ EngineStudioBackend::attach_network(vss::endpoint_id existing,
     return view;
 }
 
+vss::result<network_attach_view> EngineStudioBackend::attach_network_alone(
+    const QString& name, const QString& uri,
+    const vss::serial_settings& settings, bool keep_trying)
+{
+    vss::endpoint_options options = studio_.default_options();
+    options.capture_traffic = true;
+    network_attach_view view;
+    const auto made = studio_.attach_serial(
+        name.toStdString(), uri.toStdString(), settings, options);
+    if (made)
+    {
+        rebuild();
+        view.port = (*made)->id();
+        return view;
+    }
+    // A client whose remote end refuses is made anyway and connects when the
+    // remote end answers. Any other failure, and a server that cannot bind,
+    // is the error of the first attempt.
+    if (keep_trying)
+    {
+        const auto waiting = studio_.attach_waiting(
+            name.toStdString(), uri.toStdString(), settings);
+        if (waiting)
+        {
+            rebuild();
+            view.port = (*waiting)->id();
+            view.waiting = true;
+            return view;
+        }
+    }
+    return made.error();
+}
+
 vss::result<void> EngineStudioBackend::set_network_address(vss::endpoint_id id,
                                                            const QString& uri,
                                                            bool keep_trying)
