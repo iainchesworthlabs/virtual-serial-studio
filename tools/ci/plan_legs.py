@@ -23,7 +23,8 @@ The tiers (docs/migration.md has the reasons):
     queue        the same on the merged tree, plus Windows MSVC, TSan, the Qt GUI build, the
                  performance floors when library code changed, macOS when a change can affect it,
                  and the Windows driver when the driver changed
-    post-merge   the legs the queue does not run: Linux Clang, macOS, coverage, Tracy, the driver
+    post-merge   the legs the queue does not run: Linux Clang, macOS, coverage, Tracy, the driver;
+                 a merge that touched only documentation runs none of them
     full         every leg (workflow_dispatch)
 
 Config keys read from .github/ci/plan.json, besides the ones plan_gate.py reads: `driver`,
@@ -148,9 +149,12 @@ def decide(event: str, draft: bool, plan: dict[str, str], changed: list[str], cf
             if driver:
                 why["driver"] = driver
         elif tier == "post-merge":
-            matrix = [CLANG]
-            for job in ("macos", "coverage", "profiling", "driver"):
-                flags[job] = True
+            if plan.get("docs_only") == "true":
+                why["docs only"] = "a merge that touched only documentation runs no build leg"
+            else:
+                matrix = [CLANG]
+                for job in ("macos", "coverage", "profiling", "driver"):
+                    flags[job] = True
     flags["build"] = bool(matrix)
     return {"tier": tier, "matrix": matrix, "flags": flags, "why": why}
 

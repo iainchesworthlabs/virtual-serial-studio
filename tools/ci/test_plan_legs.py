@@ -84,7 +84,7 @@ class TierTests(unittest.TestCase):
         self.assertNotIn("windows-msvc", names(result))
 
     def test_docs_only_change_builds_nothing(self) -> None:
-        for event in ("pull_request", "merge_group"):
+        for event in ("pull_request", "merge_group", "push"):
             result = self.decide(event, ["docs/architecture.md"], build="false", docs_only="true")
             self.assertEqual(running(result), set(), event)
             self.assertEqual(result["matrix"], [])
