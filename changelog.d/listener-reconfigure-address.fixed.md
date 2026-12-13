@@ -1,0 +1,1 @@
+**Changing the settings of an RFC 2217 listener no longer fails now and then.** The listener gave up its address a moment after Studio asked for it again, so the change could fail with "address in use" or "access denied". Studio now asks again for a short time, and the listener keeps its address.
