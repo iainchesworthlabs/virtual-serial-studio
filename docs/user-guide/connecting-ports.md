@@ -53,9 +53,12 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   and pausing a port](adding-ports.md#stopping-and-pausing-a-port-advanced)).
   **Right-click a line** to see its menu. It has **Settings...** (see [Delay and
   jitter](timing-and-control-lines.md#delay-and-jitter-on-a-link)), **Reverse
-  direction** and **Delete**. **Reverse direction** is for a one-way link.
-  Right-click empty space to add a port, a fixture, a loopback or a bundle, or
-  to choose **Select all**.
+  direction** and **Delete**. **Reverse direction** is for a one-way link. A bus
+  of three or more ports has **Take <port> off the bus** for each port on it. A
+  port that is on such a bus has the same item in its own menu. A bus of two
+  ports has no port to spare, so neither menu offers it. Right-click empty
+  space to add a port, a fixture, a loopback or a bundle, or to choose **Select
+  all**.
 - **Topology → Tidy layout** arranges the boxes. **Fit** (`Ctrl+0`) fits them
   in the pane.
 - **Zoom.** A small bar in the bottom-right corner of the diagram has **Zoom
@@ -139,6 +142,13 @@ the whole setup.
 If you remove the port of one program from a share, the other programs keep
 sharing. If you remove a port on a shared bus, the port leaves the bus. The bus
 goes when fewer than two ports remain.
+
+To take a port off a bus and keep the port, right-click the bus in the diagram
+and choose **Take <port> off the bus**. The same item is in the menu of a port
+that is on the bus. The other ports stay on the bus, and the bus keeps its
+delay, its jitter and its counters; **Undo** puts the port back. Studio offers
+this only for a bus of three or more ports, because a bus of two has no port to
+spare. Remove the bus when two stations are no longer wanted.
 
 ## Link wiring and ownership (Advanced)
 
