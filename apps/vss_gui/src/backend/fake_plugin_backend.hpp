@@ -88,6 +88,25 @@ public:
         found_.insert(plugin_id + QLatin1Char('#') + QString::number(instance),
                       std::move(what));
     }
+    plugin_frames frames_after(const QString& plugin_id, quint64 instance,
+                               quint64 after) const override
+    {
+        const std::vector<plugin_frame_row> held = frames_.value(
+            plugin_id + QLatin1Char('#') + QString::number(instance));
+        plugin_frames out;
+        out.next = static_cast<quint64>(held.size());
+        for (std::size_t each = static_cast<std::size_t>(after);
+             each < held.size(); ++each)
+            out.rows.push_back(held[each]);
+        return out;
+    }
+    /// A decoder instance finds one more frame.
+    void add_frame(const QString& plugin_id, quint64 instance,
+                   plugin_frame_row frame)
+    {
+        frames_[plugin_id + QLatin1Char('#') + QString::number(instance)]
+            .push_back(std::move(frame));
+    }
     void set_place_names(QStringList names) { place_names_ = std::move(names); }
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
@@ -205,6 +224,7 @@ private:
     std::vector<fake_plugin_request> requests_;
     QStringList place_names_;
     QHash<QString, plugin_found_ptr> found_;
+    QHash<QString, std::vector<plugin_frame_row>> frames_;
     std::vector<std::pair<quint64, bool>> secret_answers_;
     std::vector<std::pair<quint64, bool>> control_answers_;
     QHash<QString, plugin_key_file_view> key_files_;

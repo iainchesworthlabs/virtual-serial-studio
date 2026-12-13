@@ -15,6 +15,7 @@
 #include <QByteArray>
 #include <QByteArrayView>
 #include <QDateTime>
+#include <QSet>
 #include <QString>
 #include <QVector>
 
@@ -56,9 +57,23 @@ struct traffic_row
     vss::break_phase phase = vss::break_phase::complete;
     std::chrono::nanoseconds length{0};
     bool measured = false;
+    /// A frame a decoder found: a row of the decoded view only.  #bytes is the
+    /// frame's length and #decoded its words; it holds no data of its own.
+    bool is_frame = false;
+    QString decoded;
 
     /// The bytes the table shows: the first 256.  Valid while the row is.
     QByteArrayView preview() const noexcept;
+};
+
+/// A decoded frame as the model takes it.
+struct decoded_row
+{
+    vss::endpoint_id endpoint = 0;
+    QString port;
+    bool received = true;
+    std::uint64_t bytes = 0;
+    QString text;
 };
 
 /// The rows a capture export writes, with the wall clock at their offset zero.
@@ -106,6 +121,14 @@ public:
     void append_drop(const QString& port, std::uint64_t bytes,
                      bool bus = false);
     void clear();
+    /// Adds a row for each frame a decoder found.  Nothing is taken while
+    /// paused.
+    void append_frames(const std::vector<decoded_row>& frames);
+    /// The decoded view shows the frames, and hides the raw reads of the
+    /// ports a decoder reads; breaks, drops and every other port stay.
+    void set_decoded_view(bool decoded);
+    bool decoded_view() const noexcept { return decoded_view_; }
+    void set_decoded_ports(const QSet<vss::endpoint_id>& ports);
     void set_paused(bool paused);
     bool paused() const noexcept { return paused_; }
     void set_hex(bool hex);
@@ -136,7 +159,12 @@ public:
 private:
     void append_row(traffic_row row);
     void rebuild_visible();
-    bool matches(const traffic_row& row) const;
+    bool matches(const traffic_row& row) const
+    {
+        return matches(row, decoded_view_);
+    }
+    /// Whether the filters pass `row` in the raw or in the decoded view.
+    bool matches(const traffic_row& row, bool decoded) const;
     QString preview_for(const traffic_row& row) const;
     /// Drops the oldest rows beyond the caps and returns how many went.
     std::size_t trim();
@@ -158,6 +186,8 @@ private:
     bool dropped_ = true;
     bool paused_ = false;
     bool hex_ = false;
+    bool decoded_view_ = false;
+    QSet<vss::endpoint_id> decoded_ports_;
 };
 
 } // namespace vss::gui

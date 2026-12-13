@@ -554,3 +554,21 @@ TEST_CASE("system: a listener that is reconfigured keeps listening, and a "
         },
         5000ms));
 }
+
+TEST_CASE("system: a listener can be reconfigured again and again on the "
+          "address it had")
+{
+    // The old listener closes its socket on its own strand, so the new one
+    // can ask for the address before the old one has let go of it.
+    studio app;
+    const auto listener = app.attach_serial(
+        "server", "rfc2217-listen://127.0.0.1:0", at_baud(9600));
+    REQUIRE(listener);
+    const std::string address = app.advertised_path((*listener)->id());
+    for (unsigned round = 0; round < 200; ++round)
+    {
+        const unsigned baud = round % 2 == 0 ? 19200u : 38400u;
+        REQUIRE(app.reconfigure_port((*listener)->id(), at_baud(baud)));
+    }
+    REQUIRE_EQ(app.advertised_path((*listener)->id()), address);
+}

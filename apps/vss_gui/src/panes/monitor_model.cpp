@@ -150,6 +150,57 @@ void MonitorModel::append_drop(const QString& port, std::uint64_t bytes,
     commit_appended(before);
 }
 
+void MonitorModel::append_frames(const std::vector<decoded_row>& frames)
+{
+    if (paused_ || frames.empty())
+        return;
+    VSS_PROFILE_ZONE("gui.monitor.append_frames");
+    // Rows still waiting are older than these.
+    commit_queued();
+    const QDateTime now = QDateTime::currentDateTime();
+    const std::size_t before = rows_.size();
+    for (const decoded_row& each : frames)
+    {
+        traffic_row row;
+        row.time = now;
+        row.endpoint = each.endpoint;
+        row.port = each.port;
+        row.direction =
+            each.received ? traffic_direction::rx : traffic_direction::tx;
+        row.bytes = each.bytes;
+        row.is_frame = true;
+        row.decoded = each.text;
+        rows_.push_back(std::move(row));
+    }
+    commit_appended(before);
+}
+
+void MonitorModel::set_decoded_view(bool decoded)
+{
+    if (decoded_view_ == decoded)
+        return;
+    beginResetModel();
+    decoded_view_ = decoded;
+    rebuild_visible();
+    endResetModel();
+}
+
+void MonitorModel::set_decoded_ports(const QSet<vss::endpoint_id>& ports)
+{
+    if (decoded_ports_ == ports)
+        return;
+    // Only the decoded view hides anything by this.
+    if (!decoded_view_)
+    {
+        decoded_ports_ = ports;
+        return;
+    }
+    beginResetModel();
+    decoded_ports_ = ports;
+    rebuild_visible();
+    endResetModel();
+}
+
 void MonitorModel::clear()
 {
     beginResetModel();
@@ -248,8 +299,18 @@ void MonitorModel::rebuild_visible()
     }
 }
 
-bool MonitorModel::matches(const traffic_row& row) const
+bool MonitorModel::matches(const traffic_row& row, bool decoded) const
 {
+    if (row.is_frame)
+    {
+        if (!decoded)
+            return false;
+    }
+    else if (decoded && !row.is_break && !row.dropped &&
+             decoded_ports_.contains(row.endpoint))
+    {
+        return false;
+    }
     if (port_filter_ != 0 && row.endpoint != port_filter_)
         return false;
     switch (row.direction)
@@ -408,6 +469,8 @@ const traffic_row* MonitorModel::row_at(int row) const
 
 QString MonitorModel::preview_for(const traffic_row& row) const
 {
+    if (row.is_frame)
+        return row.decoded;
     if (row.is_break)
         return tr("Break, %1")
             .arg(break_detail(row.phase, row.length, row.measured));
@@ -509,10 +572,11 @@ capture_export MonitorModel::export_capture() const
     capture_export out;
     vss::time_point origin{};
     bool have_origin = false;
-    for (const int index : visible_)
+    // A capture holds the bytes on the wire, so it takes the raw rows that
+    // pass the filters, also while the table shows decoded frames.
+    for (const traffic_row& row : rows_)
     {
-        const traffic_row& row = rows_[static_cast<std::size_t>(index)];
-        if (!exportable(row))
+        if (!matches(row, false) || !exportable(row))
             continue;
         const vss::time_point start = row_start(row);
         if (!have_origin || start < origin)
@@ -534,10 +598,9 @@ capture_export MonitorModel::export_capture() const
         std::chrono::duration_cast<std::chrono::system_clock::duration>(
             vss::clock_type::now() - origin);
 
-    for (const int index : visible_)
+    for (const traffic_row& row : rows_)
     {
-        const traffic_row& row = rows_[static_cast<std::size_t>(index)];
-        if (!exportable(row))
+        if (!matches(row, false) || !exportable(row))
             continue;
         vss::capture_record record;
         record.offset_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(

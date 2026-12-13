@@ -154,6 +154,19 @@ void SegmentedControl::set_current(int id)
     }
 }
 
+void SegmentedControl::set_item_visible(int id, bool visible)
+{
+    QAbstractButton* button = group_->button(id);
+    if (button == nullptr)
+        return;
+    button->setVisible(visible);
+    if (visible || current_id_ != id)
+        return;
+    const auto buttons = group_->buttons();
+    if (!buttons.isEmpty())
+        set_current(group_->id(buttons.front()));
+}
+
 int SegmentedControl::current() const
 {
     return group_->checkedId();

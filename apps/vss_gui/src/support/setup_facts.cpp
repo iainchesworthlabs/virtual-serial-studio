@@ -616,14 +616,16 @@ const setup_report& setup_report_cache::get(const StudioBackend& backend)
 
     const auto now = std::chrono::steady_clock::now();
     const auto age = backend.probe_cache_age();
-    if (valid_ && age.count() > 0 && key == ports_key_ && now - taken_ < age)
-        return report_;
+    kept& last = *kept_;
+    if (last.valid && age.count() > 0 && key == last.ports_key &&
+        now - last.taken < age)
+        return last.report;
 
-    report_ = query_setup_report(backend);
-    ports_key_ = std::move(key);
-    taken_ = now;
-    valid_ = true;
-    return report_;
+    last.report = query_setup_report(backend);
+    last.ports_key = std::move(key);
+    last.taken = now;
+    last.valid = true;
+    return last.report;
 }
 
 QString com0com_project_url()

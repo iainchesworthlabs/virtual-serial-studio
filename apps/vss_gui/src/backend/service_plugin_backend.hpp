@@ -166,6 +166,8 @@ public:
     QStringList place_names() const override;
     plugin_found_ptr found(const QString& plugin_id,
                            quint64 instance) const override;
+    plugin_frames frames_after(const QString& plugin_id, quint64 instance,
+                               quint64 after) const override;
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;

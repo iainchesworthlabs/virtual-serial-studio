@@ -1,0 +1,1 @@
+**The Monitor shows what a decoder finds.** While a decoder runs, the Monitor has a **Decoded** view: the Preview column shows each frame and its values in place of the raw reads of that port. **Decode as...** opens this view. The **Decoded traffic** window is still under **Tools**.

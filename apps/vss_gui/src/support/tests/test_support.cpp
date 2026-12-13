@@ -672,6 +672,16 @@ TEST_CASE("support: the setup report cache asks the backend only when stale")
     cache.invalidate();
     REQUIRE_EQ(cache.get(backend).header_chip,
                QStringLiteral("1 thing to fix"));
+
+    // The surfaces of one window share the answer: the second does not ask
+    // the system again, and forgetting it through either forgets it for both.
+    support::setup_report_cache second;
+    second.share(cache);
+    backend.set_facts(present);
+    REQUIRE_EQ(second.get(backend).header_chip,
+               QStringLiteral("1 thing to fix"));
+    second.invalidate();
+    REQUIRE_EQ(cache.get(backend).header_chip, QStringLiteral("Ready"));
 }
 
 TEST_CASE("support: setup check dialog reads engine facts")

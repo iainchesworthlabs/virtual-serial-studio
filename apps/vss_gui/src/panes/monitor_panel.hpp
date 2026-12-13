@@ -12,12 +12,14 @@
 
 #include <QElapsedTimer>
 #include <QHash>
+#include <QSet>
 #include <QStringList>
 #include <QWidget>
 
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 class QCheckBox;
 class QComboBox;
@@ -38,6 +40,7 @@ namespace vss::gui
 
 class MonitorModel;
 class PaneHeader;
+class PluginBackend;
 class SegmentedControl;
 
 /// Monitor dock: bounded traffic table, Advanced filters and Log/JSON tabs.
@@ -58,6 +61,17 @@ public:
     bool show_only_port(vss::endpoint_id id);
     void refresh_ports();
     void handle_events(const event_batch& events);
+
+    /// Where decoded frames come from. While a decoder runs, the Monitor
+    /// offers a Decoded view that shows what it found in the Preview column.
+    void set_plugin_backend(PluginBackend* plugins);
+    /// Turns the Decoded view on, now or when the first decoder runs.
+    void show_decoded_view();
+    /// Reads what the decoders found since the last look. A timer does this;
+    /// tests call it.
+    void read_decoded();
+    /// How often it looks while a decoder runs.
+    static constexpr int kDecodeIntervalMs = 200;
 
     /// The shortest time between two additions of rows to the table, unless
     /// `set_commit_interval` changed it.
@@ -136,8 +150,27 @@ private:
     /// will be if not.
     void schedule_commit();
     void place_controls();
+    /// Follows the decoder instances: which are read, and whether the Decoded
+    /// view is offered at all.
+    void update_decoders();
+    void set_decoded(bool decoded);
+
+    /// One decoder instance and how far its frames are read.
+    struct decoder_feed
+    {
+        QString plugin;
+        quint64 instance = 0;
+        quint64 next = 0;
+    };
 
     StudioBackend& backend_;
+    PluginBackend* plugins_ = nullptr;
+    std::vector<decoder_feed> decoders_;
+    /// The ports a decoder has found a frame on.
+    QSet<vss::endpoint_id> decoded_ports_;
+    QTimer* decode_timer_ = nullptr;
+    QCheckBox* decoded_box_ = nullptr;
+    bool show_decoded_pending_ = false;
     PaneHeader* header_ = nullptr;
     QVBoxLayout* page_layout_ = nullptr;
     QHBoxLayout* advanced_layout_ = nullptr;

@@ -8,6 +8,7 @@
 
 #include "backend/plugin_mapping.hpp"
 
+#include <vss/core/profile.hpp>
 #include <vss/plugin/error.hpp>
 #include <vss/plugin/hash.hpp>
 #include <vss/plugin/licence.hpp>
@@ -896,14 +897,58 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
     return out;
 }
 
+plugin_frames
+map_decoded_frames(const host::decode_since<host::decoded_frame>& since)
+{
+    VSS_PROFILE_ZONE("gui.backend.decoded_frames");
+    plugin_frames out;
+    out.next = since.last_sequence;
+    out.rows.reserve(since.items.size());
+    const QString separator = QStringLiteral(" · ");
+    for (const auto& item : since.items)
+    {
+        const host::decoded_frame& frame = item->value;
+        plugin_frame_row row;
+        row.place = QString::fromStdString(frame.place);
+        row.received = frame.direction == host::decode_direction::rx;
+        row.length = frame.length;
+        row.text = QString::fromStdString(frame.message);
+        for (const host::decode_field& field : frame.fields)
+        {
+            const QString part = QString::fromStdString(field.name) +
+                                 QLatin1Char(' ') +
+                                 QString::fromStdString(field.value);
+            // A decoder often names the message after one of its fields
+            // ("command 11"); that field is not said twice.
+            if (!row.text.contains(part))
+                row.text += separator + part;
+        }
+        if (frame.fields.empty() && !frame.summary.empty())
+            row.text += separator + QString::fromStdString(frame.summary);
+        out.rows.push_back(std::move(row));
+    }
+    return out;
+}
+
 plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
 {
+    VSS_PROFILE_ZONE("gui.backend.decoded_found");
     auto out = std::make_shared<plugin_found>();
     if (!window.frames || !window.triggers)
         return out;
     constexpr std::size_t kRows = 300;
-    for (const auto& item : window.frames->items)
+    // The windows are in arrival order and hold thousands of items: only the
+    // newest of each can be among the newest rows, so only those are made.
+    const auto newest = [](const auto& items)
     {
+        return items.size() > kRows
+                   ? items.end() - static_cast<std::ptrdiff_t>(kRows)
+                   : items.begin();
+    };
+    for (auto each = newest(window.frames->items);
+         each != window.frames->items.end(); ++each)
+    {
+        const auto& item = *each;
         plugin_found_row row;
         row.time_ns = item->value.t_start_ns;
         row.place = QString::fromStdString(item->value.place);
@@ -912,8 +957,10 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
         row.kind = QString::fromStdString(item->value.message);
         out->rows.push_back(std::move(row));
     }
-    for (const auto& item : window.triggers->items)
+    for (auto each = newest(window.triggers->items);
+         each != window.triggers->items.end(); ++each)
     {
+        const auto& item = *each;
         plugin_found_row row;
         row.time_ns = item->value.when_ns;
         row.place = QString::fromStdString(item->value.place);
@@ -966,7 +1013,7 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
     std::stable_sort(out->rows.begin(), out->rows.end(),
                      [](const plugin_found_row& a, const plugin_found_row& b)
                      { return a.time_ns > b.time_ns; });
-    out->held = out->rows.size();
+    out->held = window.frames->items.size() + window.triggers->items.size();
     if (out->rows.size() > kRows)
         out->rows.resize(kRows);
     out->dropped = window.frames->dropped + window.triggers->dropped;

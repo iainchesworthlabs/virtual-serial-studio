@@ -16,6 +16,7 @@
 #include <QVector>
 
 #include <chrono>
+#include <memory>
 #include <vector>
 
 namespace vss::gui::support
@@ -133,17 +134,29 @@ setup_report query_setup_report(const StudioBackend& backend);
 /// is younger than `StudioBackend::probe_cache_age()` and the ports have not
 /// changed; a backend that answers zero is asked every time.  The setup
 /// check window asks for a fresh report and does not use this.
+///
+/// The surfaces of one window share one answer (#share): each asking for
+/// itself probes the system once for every surface.  GUI thread only.
 class setup_report_cache
 {
 public:
     const setup_report& get(const StudioBackend& backend);
-    void invalidate() noexcept { valid_ = false; }
+    void invalidate() noexcept { kept_->valid = false; }
+    /// Keeps and reads the same answer as `other` from here on.
+    void share(const setup_report_cache& other) noexcept
+    {
+        kept_ = other.kept_;
+    }
 
 private:
-    setup_report report_;
-    QString ports_key_;
-    std::chrono::steady_clock::time_point taken_;
-    bool valid_ = false;
+    struct kept
+    {
+        setup_report report;
+        QString ports_key;
+        std::chrono::steady_clock::time_point taken;
+        bool valid = false;
+    };
+    std::shared_ptr<kept> kept_ = std::make_shared<kept>();
 };
 
 /// The official com0com project page, the one place the instructions URL is

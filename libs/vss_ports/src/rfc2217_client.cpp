@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cstdint>
 #include <deque>
 #include <iterator>
@@ -198,6 +199,7 @@ struct rfc2217_client_transport::state
     bool sent_known = false;
     bool break_noticed = false;
     bool refusal_noticed = false;
+    std::bitset<256> states_said;
     serial_settings sent;
     std::string received;
     std::deque<mark> marks;
@@ -375,6 +377,45 @@ struct rfc2217_client_transport::state
                 }));
     }
 
+    /// Says the raw line state the first time each value with a fault in it
+    /// arrives on this connection, so the Log shows what the server sent and
+    /// not only what was made of it.
+    void report_line_state(unsigned char reported)
+    {
+        constexpr unsigned char faults =
+            line_state_overrun | line_state_parity | line_state_framing;
+        if ((reported & faults) == 0 || states_said.test(reported))
+            return;
+        states_said.set(reported);
+
+        std::string names;
+        const std::pair<unsigned char, const char*> bits[] = {
+            {line_state_overrun, "overrun"},
+            {line_state_parity, "parity error"},
+            {line_state_framing, "framing error"},
+            {line_state_break, "break"}};
+        for (const auto& [bit, name] : bits)
+        {
+            if ((reported & bit) == 0)
+                continue;
+            if (!names.empty())
+                names += ", ";
+            names += name;
+        }
+        constexpr std::string_view digits = "0123456789ABCDEF";
+        std::string text = "The server reported line state 0x";
+        text += digits[reported >> 4U];
+        text += digits[reported & 0x0FU];
+        text += " (" + names + ").";
+        if ((reported & line_state_break) != 0 &&
+            (reported & (line_state_framing | line_state_parity)) != 0)
+        {
+            text += " A break causes a framing or parity error of its own, so "
+                    "only the break is counted.";
+        }
+        say(std::move(text));
+    }
+
     std::chrono::nanoseconds character_time()
     {
         std::lock_guard lock(mutex);
@@ -396,6 +437,13 @@ struct rfc2217_client_transport::state
         const std::uint64_t base = arrived;
         for (const auto& notice : fed.line_states)
         {
+            report_line_state(notice.state);
+            const bool is_break = (notice.state & line_state_break) != 0;
+            // A break holds the line low through the stop bit, so a serial
+            // chip reports a framing error with it, and with parity on often a
+            // parity error too.  Those are the break and not damaged data.
+            const unsigned counted =
+                is_break ? notice.state & line_state_overrun : notice.state;
             // A fault of the line is a read that fails and carries on, as it
             // is for every serial port.
             const std::pair<unsigned char, vs::error> faults[] = {
@@ -404,11 +452,11 @@ struct rfc2217_client_transport::state
                 {line_state_overrun, vs::error::overrun}};
             for (const auto& [bit, fault] : faults)
             {
-                if ((notice.state & bit) != 0)
+                if ((counted & bit) != 0)
                     marks.push_back(
                         {base + notice.at, std::nullopt, make_error_code(fault)});
             }
-            if ((notice.state & line_state_break) == 0)
+            if (!is_break)
                 continue;
             // The server says a break happened and not how long it was.
             line_break item;

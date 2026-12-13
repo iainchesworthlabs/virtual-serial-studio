@@ -17,6 +17,7 @@
 
 #include "reconnector.hpp"
 
+#include <boost/asio/error.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ip/udp.hpp>
@@ -25,6 +26,7 @@
 #include <boost/system/errc.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <future>
 #include <map>
@@ -1220,6 +1222,23 @@ result<void> studio::reconfigure_port_untraced(endpoint_id id,
 
     boost::system::error_code ec;
     auto fresh = open_address(address, &settings, ec);
+    // The old listener gives up its socket on its own strand, a moment after
+    // the endpoint says it is closed, so for that moment the address is
+    // taken (in use, or access denied where a second bind is refused). It is
+    // asked for again, for a short time at most.
+    if (listener)
+    {
+        const auto give_up =
+            std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while ((ec == boost::asio::error::address_in_use ||
+                ec == boost::asio::error::access_denied) &&
+               std::chrono::steady_clock::now() < give_up)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            ec = {};
+            fresh = open_address(address, &settings, ec);
+        }
+    }
     if (ec || !fresh)
     {
         const error_code why = ec ? ec : make_error_code(errc::internal);
