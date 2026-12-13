@@ -93,6 +93,15 @@ public:
         static_cast<void>(instance);
         return nullptr;
     }
+    /// The frames a decoder instance found after `after` (0 for all the store
+    /// holds), for the Monitor. Costs only what is new. On the GUI thread.
+    virtual plugin_frames frames_after(const QString& plugin_id,
+                                       quint64 instance, quint64 after) const
+    {
+        static_cast<void>(plugin_id);
+        static_cast<void>(instance);
+        return {{}, after};
+    }
     /// The names of the ports and links of the setup, for a setting that
     /// names one. On the GUI thread.
     virtual QStringList place_names() const { return {}; }

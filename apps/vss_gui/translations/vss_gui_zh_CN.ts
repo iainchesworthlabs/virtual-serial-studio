@@ -3278,6 +3278,10 @@ Networks: %5</source>
             <source>, breaks: %1 in, %2 out</source>
             <translation>，Break：收到 %1，发出 %2</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>，错误：%1</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4806,6 +4810,10 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="1127" />
             <source>No traffic on %1 yet. %2.</source>
             <translation>%1 上还没有流量。%2。</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>已解码</translation>
         </message>
     </context>
     <context>
@@ -10473,8 +10481,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="2518" />
-            <source>Decoding %1 as %2. What it finds is in Decoded traffic, under Tools.</source>
-            <translation>正在将 %1 解码为 %2。解码结果可在“工具”下的“已解码的流量”中查看。</translation>
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>正在将 %1 解码为 %2。监视器会在“已解码”视图中显示帧。</translation>
         </message>
         <message>
             <source>Panes</source>
@@ -14530,6 +14538,10 @@ Networks: %5</source>
             <source>, breaks: %1 in, %2 out</source>
             <translation>，Break：收到 %1，发出 %2</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>，错误：%1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -15158,6 +15170,10 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="622" />
             <source>JSON Lines (*.jsonl)</source>
             <translation>JSON Lines (*.jsonl)</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>已解码</translation>
         </message>
     </context>
     <context>

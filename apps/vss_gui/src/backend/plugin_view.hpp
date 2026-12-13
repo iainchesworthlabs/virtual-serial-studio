@@ -264,6 +264,28 @@ struct plugin_found
 };
 using plugin_found_ptr = std::shared_ptr<const plugin_found>;
 
+/// One frame a decoder found, as a row of the Monitor's decoded view.
+struct plugin_frame_row
+{
+    /// The port or link it was read from.
+    QString place;
+    bool received = true;
+    /// Its length on the wire, in bytes.
+    quint64 length = 0;
+    /// The frame's message name and the value of each of its fields. The
+    /// plugin's words, as they were given.
+    QString text;
+};
+
+/// The frames of one decoder instance that arrived after those already read,
+/// oldest first.
+struct plugin_frames
+{
+    std::vector<plugin_frame_row> rows;
+    /// Pass this back to read what arrives after `rows`.
+    quint64 next = 0;
+};
+
 /// One permission a plugin declares, by its name in the manifest
 /// (`ports.read`, `net.listen`, ...).
 struct plugin_permission_view

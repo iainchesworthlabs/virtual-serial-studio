@@ -1,0 +1,1 @@
+**Studio uses less processor time while traffic and errors arrive.** The Log no longer measures all its rows for each new event, the status bar and the pages share one setup check, and a decoder window reads only the rows it shows.

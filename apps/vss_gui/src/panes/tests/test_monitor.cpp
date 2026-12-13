@@ -13,6 +13,7 @@
 
 #include "qt_input.hpp"
 
+#include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "language/language_choice.hpp"
 #include "panes/monitor_model.hpp"
@@ -286,6 +287,86 @@ TEST_CASE("monitor panel: a break is a row between the data rows with no bytes")
     REQUIRE(model.data(model.index(1, 0), Qt::AccessibleTextRole)
                 .toString()
                 .contains(QStringLiteral("Break")));
+}
+
+TEST_CASE("monitor model: the decoded view shows frames in place of the raw "
+          "reads of a decoded port, and a capture still holds the bytes")
+{
+    vss::gui::MonitorModel model;
+    auto read = data_event(1, QStringLiteral("bus"), vss::data_direction::rx,
+                           QByteArray::fromHex("1002500011"));
+    read.when = vss::clock_type::now();
+    auto other = data_event(2, QStringLiteral("other"), vss::data_direction::rx,
+                            QByteArray("AB"));
+    other.when = read.when;
+    model.append_events({read, other});
+    model.append_frames({{1, QStringLiteral("bus"), true, 9,
+                          QStringLiteral("probe \u00b7 destination 80")}});
+    // The raw view has no frame rows.
+    REQUIRE_EQ(model.rowCount(), 2);
+
+    model.set_decoded_ports({1});
+    model.set_decoded_view(true);
+    REQUIRE_EQ(model.rowCount(), 2);
+    REQUIRE_EQ(model.data(model.index(0, 1)).toString(),
+               QStringLiteral("other"));
+    REQUIRE_EQ(model.data(model.index(1, 3)).toString(), QStringLiteral("9"));
+    REQUIRE_EQ(model.data(model.index(1, 4)).toString(),
+               QStringLiteral("probe \u00b7 destination 80"));
+    REQUIRE_EQ(model.export_capture().records.size(), std::size_t{2});
+
+    model.set_decoded_view(false);
+    REQUIRE_EQ(model.rowCount(), 2);
+    REQUIRE_EQ(model.data(model.index(0, 1)).toString(), QStringLiteral("bus"));
+}
+
+TEST_CASE("monitor panel: Decoded is offered while a decoder runs, and shows "
+          "what it finds")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto bus = backend.create_virtual_port(
+        QStringLiteral("bus"), vss::virtual_port_kind::pty, true);
+    REQUIRE(bus.has_value());
+    vss::gui::FakePluginBackend plugins;
+    vss::gui::MonitorPanel panel{backend};
+    panel.set_commit_interval(0);
+    panel.set_plugin_backend(&plugins);
+    auto* model = static_cast<vss::gui::MonitorModel*>(panel.table()->model());
+
+    // Asked for before the decoder runs: it turns on when it does.
+    panel.show_decoded_view();
+    REQUIRE(!model->decoded_view());
+
+    vss::gui::plugin_view plugin;
+    plugin.id = QStringLiteral("com.example.protocol");
+    vss::gui::plugin_instance_view instance;
+    instance.number = 1;
+    instance.decoder = true;
+    instance.state = vss::gui::plugin_instance_state::running;
+    plugin.instances.push_back(instance);
+    plugins.set_plugins({plugin});
+    QApplication::processEvents();
+    REQUIRE(model->decoded_view());
+
+    panel.handle_events(
+        {data_event(*bus, QStringLiteral("bus"), vss::data_direction::rx,
+                    QByteArray("raw"))});
+    plugins.add_frame(
+        plugin.id, 1,
+        {QStringLiteral("bus"), true, 9, QStringLiteral("sta\u202etus")});
+    panel.read_decoded();
+    // The frame, without the direction override, and not the raw read.
+    REQUIRE_EQ(model->rowCount(), 1);
+    REQUIRE_EQ(model->data(model->index(0, 4)).toString(),
+               QStringLiteral("status"));
+
+    // The decoder goes: the raw rows are back and the choice is off.
+    plugins.set_plugins({});
+    QApplication::processEvents();
+    REQUIRE(!model->decoded_view());
+    REQUIRE_EQ(model->rowCount(), 1);
+    REQUIRE_EQ(model->data(model->index(0, 4)).toString(),
+               QStringLiteral("raw"));
 }
 
 TEST_CASE("monitor panel: review pictures in both themes and both densities")

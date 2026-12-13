@@ -279,6 +279,15 @@ decoder will read the data that passes through the port.
 
 **Start decoding** starts the decoder. The decoder only reads. It never changes or delays the data.
 
+The Monitor then changes to its **Decoded** view. The **Preview** column shows
+each frame and its values, and **Bytes** shows the length of the frame. The view
+does not show the raw reads of a port that has frames. Breaks and other ports
+stay in the table. The time of a frame is the time at which the Monitor got it.
+
+The choice is next to **ASCII** and **Hex** (in the Simple view, the **Decoded**
+box). It is there while a decoder runs. **Export capture** always saves the raw
+bytes.
+
 **Tools → Decoded traffic...** is also in the Advanced view. It opens a window
 with what the decoders found, newest first. The window has a table with **Time**,
 **Place**, **Direction** (Received or Sent), **Type** (Frame or Trigger),

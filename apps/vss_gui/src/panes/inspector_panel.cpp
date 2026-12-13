@@ -814,6 +814,9 @@ void InspectorPanel::update_content()
         traffic += tr(", breaks: %1 in, %2 out")
                        .arg(QString::number(port.stats.breaks_rx),
                             QString::number(port.stats.breaks_tx));
+    // Framing, parity and overrun faults are counted here; the Log says which.
+    if (port.stats.errors != 0)
+        traffic += tr(", errors: %1").arg(QString::number(port.stats.errors));
     traffic_->setText(traffic);
     traffic_->setToolTip(tr("Bytes received and sent in total. The status "
                             "bar shows the current rate."));

@@ -18,7 +18,7 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <div>
 <h2>What a plugin can add</h2>
 <ul class="vss-ticks">
-<li><strong>A decoder</strong> reads the traffic of a port and shows the frames and events it finds in a window of its own, <strong>Tools, Decoded traffic...</strong>. Choose <strong>Decode as...</strong> on a port, pick the protocol, and the decoder starts. It only reads, and it never changes or delays your data.</li>
+<li><strong>A decoder</strong> reads the traffic of a port and shows the frames it finds in the Monitor. <strong>Tools, Decoded traffic...</strong> also shows the events. Choose <strong>Decode as...</strong> on a port, pick the protocol, and the decoder starts. It only reads, and it never changes or delays your data.</li>
 <li><strong>A generator</strong> sends traffic of its own onto a port.</li>
 <li><strong>Recording and replay.</strong> A plugin you allow can record the data of the ports and links you name, and play one of its own recordings onto a port. While it does, the status bar says <strong>Reading data</strong> or <strong>Recording</strong>.</li>
 <li><strong>Remote control.</strong> A plugin can ask to let another computer use this computer's ports. Studio asks you each time. It shows what the session can do and how long it will last. The question starts on <strong>Refuse</strong>.</li>

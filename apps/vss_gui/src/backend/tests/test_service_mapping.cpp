@@ -723,6 +723,53 @@ TEST_CASE("service mapping: what a decoder found, newest first, with counts")
     REQUIRE(map_decode_snapshot(*store.snapshot())->revision != before);
 }
 
+TEST_CASE("service mapping: the frames for the Monitor are the message and its "
+          "values, oldest first, and only what is new")
+{
+    host::decode_store store;
+    host::decoded_frame status;
+    status.place = "Alpha";
+    status.direction = host::decode_direction::rx;
+    status.length = 9;
+    status.t_start_ns = 1'000'000'000;
+    status.t_end_ns = 1'000'000'100;
+    status.message = "command 11";
+    status.summary = "status to 80";
+    host::decode_field destination;
+    destination.name = "destination";
+    destination.length = 1;
+    destination.value = "80";
+    // A field the message already names is not said twice.
+    host::decode_field command = destination;
+    command.name = "command";
+    command.value = "11";
+    status.fields = {destination, command};
+    host::decoded_frame plain = status;
+    plain.direction = host::decode_direction::tx;
+    plain.message = "probe";
+    plain.summary = "are you there";
+    plain.fields.clear();
+    const std::vector<host::decoded_frame> first = {status, plain};
+    REQUIRE_EQ(store.add_records(first, 2'000'000'000).accepted,
+               std::size_t{2});
+
+    const plugin_frames all = map_decoded_frames(store.records_since(0));
+    REQUIRE_EQ(all.rows.size(), std::size_t{2});
+    REQUIRE_EQ(all.rows[0].place, QStringLiteral("Alpha"));
+    REQUIRE(all.rows[0].received);
+    REQUIRE_EQ(all.rows[0].length, quint64{9});
+    REQUIRE_EQ(all.rows[0].text, QStringLiteral("command 11 · destination 80"));
+    // With no fields, the summary says what the frame is.
+    REQUIRE(!all.rows[1].received);
+    REQUIRE_EQ(all.rows[1].text, QStringLiteral("probe · are you there"));
+    REQUIRE(map_decoded_frames(store.records_since(all.next)).rows.empty());
+
+    const std::vector<host::decoded_frame> later = {plain};
+    static_cast<void>(store.add_records(later, 3'000'000'000));
+    REQUIRE_EQ(map_decoded_frames(store.records_since(all.next)).rows.size(),
+               std::size_t{1});
+}
+
 TEST_CASE("service mapping: the sections a plugin adds to a bundle, their "
           "settings and the permission to add them")
 {

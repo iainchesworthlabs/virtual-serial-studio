@@ -211,6 +211,10 @@ ShellWindow::ShellWindow(StudioBackend& backend, QWidget* parent)
     build_central();
     build_docks();
     build_status();
+    // The bar and the pages redraw on the same changes: one readiness answer
+    // between them, so the system is probed once and not once for each.
+    launcher_->share_setup(status_->setup_cache());
+    simple_page_->jobs()->share_setup(status_->setup_cache());
     connect_backend();
     connect_plugins();
 
@@ -1550,6 +1554,8 @@ void ShellWindow::connect_plugins()
     if (host == nullptr)
         return;
     plugin_notice_->set_backend(host);
+    if (monitor_panel_ != nullptr)
+        monitor_panel_->set_plugin_backend(host);
     // A code or a control session a plugin asks for. Nothing waits on these
     // dialogs when the program ends.
     plugin_prompts_ = new support::PluginPromptQueue(*host, this, this);
@@ -2572,11 +2578,14 @@ void ShellWindow::show_decode(vss::endpoint_id id)
     if (!choice.place_setting.isEmpty())
         values.insert(choice.place_setting, port->name);
     host->add_instance(choice.plugin_id, choice.type_id, values);
-    status_->showMessage(tr("Decoding %1 as %2. What it finds is in Decoded "
-                            "traffic, under Tools.")
+    status_->showMessage(tr("Decoding %1 as %2. The Monitor shows the frames "
+                            "in its Decoded view.")
                              .arg(port->name, choice.type_name),
                          8000);
-    QTimer::singleShot(0, this, [this] { show_decoded(); });
+    if (monitor_panel_ == nullptr)
+        return;
+    monitor_panel_->show_decoded_view();
+    show_monitor();
 }
 
 void ShellWindow::show_decoded()

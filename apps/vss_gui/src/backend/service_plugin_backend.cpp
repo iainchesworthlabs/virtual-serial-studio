@@ -811,6 +811,22 @@ plugin_found_ptr ServicePluginBackend::found(const QString& plugin_id,
     return map_decode_snapshot(*store->snapshot());
 }
 
+plugin_frames ServicePluginBackend::frames_after(const QString& plugin_id,
+                                                 quint64 instance,
+                                                 quint64 after) const
+{
+    std::shared_ptr<host::decode_store> store;
+    {
+        const std::scoped_lock lock(mutex_);
+        const auto each =
+            stores_.find(std::make_pair(plugin_id.toStdString(), instance));
+        if (each == stores_.end())
+            return {{}, after};
+        store = each->second;
+    }
+    return map_decoded_frames(store->records_since(after));
+}
+
 QStringList ServicePluginBackend::place_names() const
 {
     std::shared_ptr<const plugin_place_table> table;

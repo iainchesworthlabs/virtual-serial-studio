@@ -3280,6 +3280,10 @@ Netzwerke: %5</translation>
             <source>, breaks: %1 in, %2 out</source>
             <translation>, Breaks: %1 empfangen, %2 gesendet</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>, Fehler: %1</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4809,6 +4813,10 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="1127" />
             <source>No traffic on %1 yet. %2.</source>
             <translation>Auf %1 gibt es noch keinen Datenverkehr. %2.</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>Dekodiert</translation>
         </message>
     </context>
     <context>
@@ -10481,8 +10489,8 @@ Netzwerke: %5</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="2518" />
-            <source>Decoding %1 as %2. What it finds is in Decoded traffic, under Tools.</source>
-            <translation>%1 wird als %2 dekodiert. Was gefunden wird, steht unter Extras, Dekodierter Datenverkehr.</translation>
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>%1 wird als %2 dekodiert. Der Monitor zeigt die Frames in der Ansicht „Dekodiert“.</translation>
         </message>
         <message>
             <source>Panes</source>
@@ -14539,6 +14547,10 @@ Netzwerke: %5</translation>
             <source>, breaks: %1 in, %2 out</source>
             <translation>, Breaks: %1 empfangen, %2 gesendet</translation>
         </message>
+        <message>
+            <source>, errors: %1</source>
+            <translation>, Fehler: %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -15167,6 +15179,10 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="622" />
             <source>JSON Lines (*.jsonl)</source>
             <translation>JSON-Zeilen (*.jsonl)</translation>
+        </message>
+        <message>
+            <source>Decoded</source>
+            <translation>Dekodiert</translation>
         </message>
     </context>
     <context>
