@@ -1135,17 +1135,25 @@ void FakeStudioBackend::refresh_lines(vss::endpoint_id id)
         Q_EMIT lines_changed(id);
 }
 
+// The setup as a file would hold it: what the window saves, and what a test
+// reads to see what the fake made.  The fake keeps its ports and links as
+// views with ids, while a file names places, so every id here is turned back
+// into a name and every choice into the word the file uses.
 vss::config::document FakeStudioBackend::snapshot() const
 {
     const std::lock_guard<std::recursive_mutex> lock(mutex_);
     vss::config::document document;
     document.name = "fake";
 
+    // Each port: its name, its serial settings, and the word for what it is.
     for (const auto& view : ports_)
     {
         vss::config::port_entry entry;
         entry.name = view.name.toStdString();
         entry.serial = view.serial;
+        // Where the address goes depends on the kind, as it does in the file:
+        // a virtual port says whether it is a loopback pair, a mock names what
+        // it is made to be, and the rest give a URI.
         switch (view.kind)
         {
         case vss::endpoint_kind::virtual_port:
@@ -1178,9 +1186,14 @@ vss::config::document FakeStudioBackend::snapshot() const
         document.ports.push_back(std::move(entry));
     }
 
+    // Each link: the word for its shape, then its ends by name.  An id whose
+    // port has gone is left out, because the view kept the id and the port did
+    // not.
     for (const auto& view : links_)
     {
         vss::config::link_entry entry;
+        // The shape the fake holds a link in is the mode the file holds it in,
+        // under the file's name.
         switch (view.shape)
         {
         case link_shape::two_way:
@@ -1202,6 +1215,8 @@ vss::config::document FakeStudioBackend::snapshot() const
             entry.mode = "bus";
             break;
         }
+        // Everyone on a bus is a member; every other shape has sources and
+        // targets.
         for (const vss::endpoint_id id : view.sources)
         {
             for (const auto& candidate : ports_)
@@ -1222,6 +1237,9 @@ vss::config::document FakeStudioBackend::snapshot() const
                     entry.targets.push_back(candidate.name.toStdString());
             }
         }
+        // What the link was set with, in the file's words.  Only a bus has a
+        // half-duplex line, and only the others have their wire timing, so one
+        // of the two is written and the other is left out.
         entry.emulate_modem_lines = view.options.emulate_modem_lines;
         entry.policy = view.options.policy;
         entry.direction = view.options.direction;
@@ -1233,6 +1251,9 @@ vss::config::document FakeStudioBackend::snapshot() const
             entry.wire_timing = view.options.wire_timing;
         document.links.push_back(std::move(entry));
     }
+    // What a plugin provides at a port is kept beside the port, as the engine
+    // keeps it, and goes back into the entry of that name here; a record whose
+    // port has gone is dropped with it.
     apply_recorded_plugins(document, port_plugins_);
     return document;
 }

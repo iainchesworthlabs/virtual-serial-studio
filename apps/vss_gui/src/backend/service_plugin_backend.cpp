@@ -1617,7 +1617,13 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
     // the rule set of a fixture's port is the fixture handler's message,
     // because a place holds one set and the delayed replies of the plugin go
     // onto it.
-    if (fixture_offered_)
+    //
+    // `fixture_offered_` says the capability was published, which needs every
+    // function of the fixture owner, and `make_fixture_owner` gives none
+    // without a hub to stand the fixture at.  The hub is tested here as well,
+    // as the two blocks above do, so this function settles for itself that
+    // the hub it hands over is there.
+    if (fixture_offered_ && options_.hub != nullptr)
     {
         handlers.push_back(std::make_unique<fed_fixture_point>(
             host::make_fixture_point(context,
