@@ -208,5 +208,8 @@ TEST_CASE("serial transport: mock handles have no native handle")
         io.get_executor(), serial_settings{}, "handle", error);
     REQUIRE(!error);
     REQUIRE_EQ(transport->native_handle(), std::intptr_t{0});
-    REQUIRE(!transport->supports_control_lines());
+
+    // The handle guards the driver call for a real device; a mock answers for
+    // its own lines without one.
+    REQUIRE(transport->supports_control_lines());
 }
