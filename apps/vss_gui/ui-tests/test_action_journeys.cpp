@@ -221,8 +221,19 @@ TEST_CASE("actions: edit the setup as JSON and apply it")
         "Apply changes to turn on", [dock]
         { return button(dock, QStringLiteral("Apply changes"))->isEnabled(); });
     click(button(dock, QStringLiteral("Apply changes")));
-    s.settle();
-    s.backend().refresh();
+    // Apply runs on a worker thread and the editor reads the setup back when
+    // it has finished, so wait for the name to reach the backend instead of
+    // reading the ports straight after the click.
+    wait_for("the renamed port to reach the setup",
+             [&s]
+             {
+                 for (const auto& port : s.backend().ports())
+                 {
+                     if (port.name == QStringLiteral("zed"))
+                         return true;
+                 }
+                 return false;
+             });
     s.settle();
     bool renamed = false;
     for (const auto& port : s.backend().ports())
