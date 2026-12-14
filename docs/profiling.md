@@ -8,10 +8,12 @@ So do the rules engine, the plugin library, the plugin host, the update
 feed and the write-access check of a folder. The agent and control layers
 have zones for their wire format and for a client round trip. The table in
 [What is instrumented](#what-is-instrumented) is the exact list, and
-`perf/required-zones.json` names the zones and areas CI checks for. The
-instrumentation is compiled in but **dormant** until the program is told
-to profile, so a problem seen in a release build can be profiled without
-building a debug one.
+`perf/required-zones.json` names the zones and areas CI checks for. Each of
+the three captures CI takes is checked against its profile by name, and a
+capture that is missing one fails the job, so a layer cannot lose its
+instrumentation without CI saying so. The instrumentation is compiled in but
+**dormant** until the program is told to profile, so a problem seen in a
+release build can be profiled without building a debug one.
 
 Instrumentation is compiled only when `VSS_TRACY` is on; without it every macro in
 [`profile.hpp`](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/libs/vss_core/include/vss/core/profile.hpp)
