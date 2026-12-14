@@ -303,7 +303,12 @@ TEST_CASE("read stage: a stage is shown what the hub writes into a port, in "
     REQUIRE(shown[0].when == first);
     REQUIRE(shown[1].when == second);
 
-    // The one time, shared with the write's data event.
+    // The one time, shared with the write's data event.  The events travel
+    // on their own strand, so the second one can still be on its way when the
+    // stage has already been shown both writes: wait for the pair before
+    // looking at them.
+    REQUIRE(wait_until([&] { return events.snapshot().size() == std::size_t{2}; },
+                       5000ms));
     const auto published = events.snapshot();
     REQUIRE_EQ(published.size(), std::size_t{2});
     for (const auto& event : published)
