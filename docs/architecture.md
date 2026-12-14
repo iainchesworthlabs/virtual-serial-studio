@@ -311,14 +311,15 @@ An endpoint reads the clock once for each chunk that it reads, before the chunk 
 chunk's time for the half-duplex line, for a `bus_fault` event and for the data event's `when`. So the three agree, and
 none of them includes the time that routing took.
 
-`endpoint::set_read_stage` puts a `read_stage` on an endpoint. It is called on the endpoint's strand with each chunk and
-its read time. The call is before the chunk is routed and before its event is published. It is the place where response
-rules will watch a port. The stage is a plain member that only the strand uses. So an endpoint with no stage pays one
-test of a null pointer for each read.
+`endpoint::set_read_stage` puts a `read_stage` on an endpoint. It is called on the endpoint's strand for each chunk the
+endpoint reads, and for each chunk the hub writes into it. Each call carries the chunk and its time on the hub's clock.
+The read call comes before the chunk is routed and before its event is published. It is the place where response rules
+watch a port, and it is a plain member that only the strand uses. An endpoint with no stage pays one test of a null
+pointer for each read.
 
-A stage is replaced on the strand too, which is between two chunks. The old stage sees every chunk before the change,
-and the new stage sees every chunk after it. No chunk is lost and none is shown twice. A stage must not block, because
-it delays every byte of the port for as long as it blocks.
+A stage is replaced on the strand too, which is between two chunks and between two writes. The old stage sees
+everything before the change, and the new stage sees everything after it. No chunk is lost and none is shown twice. A
+stage must not block, because it delays every byte of the port for as long as it blocks.
 
 A delay line reads the hub's clock as well. On the steady clock, it waits for the exact time with a timer. A timer
 cannot wait on a clock that a test moves by hand. So a line that holds something looks at the clock every millisecond,
@@ -331,16 +332,21 @@ JSON document, the compiler that checks a set and resolves its names, the matche
 in bytes, silence, line changes and signals, and gives out the firings that it decided. The format is in
 docs/response-timing.md. That document also says what is built.
 
-Only the tests call `studio::install_rules` and the calls beside it (the fuzz targets reach `vss_rules` alone). The
-window, `vss_cli`, the agent, the control gateway and the setup file have no way to install a set yet. The owner decided
+The tests and the plugin host call `studio::install_rules` and the calls beside it. A plugin that stands in for a
+device installs its set through the host. The fuzz targets reach `vss_rules` alone. The window, `vss_cli`, the agent,
+the control gateway and the setup file have no way to install a set yet. The owner decided
 that a setup file will get a way to install a set (a port names a rule-set file). That is
 not built yet, and the release for it is not named.
 
 A set is installed on a port with `studio::install_rules` and removed with `remove_rules`. This build installs a `peer`
-set whose rules match `bytes`, `quiet_us` or a signal. The build refuses each of these with `unsupported`:
+set and a `station` one, whose rules match `bytes`, `quiet_us` or a signal. A `station` set stands as the device at a
+fixture port. The build refuses each of these with `unsupported`:
 
-* another role
+* an `inline` role
+* a `station` set on a port that is not a fixture
+* a `station` set on a fixture that echoes what its links deliver
 * a rule on `lines` or `port`
+* a `lines` action of a `station` set
 * an `ask`
 * a `line_error` on a port that takes none
 * a line that a device does not drive
@@ -351,6 +357,10 @@ and 16 MiB of compiled sets. One more is refused with `queue_full`.
 The scheduler is the port's read stage. It matches each chunk on the endpoint's strand, under a short lock, and does no
 I/O there. The scheduler queues what a rule does by due time. A timer on the scheduler's own strand carries it out when
 the hub's clock reaches that time, never before.
+
+A `station` set takes the other half of the stage. It is shown what the links deliver to the fixture, and not what the
+fixture reads for itself. Its reply is spoken by the fixture, as `studio::inject_data` speaks it, and its line error is
+raised on the fixture. So such a set answers as the device, and it never answers the device.
 
 At most 1024 actions wait at a port. The scheduler counts more actions as `overrun` and does not do them.
 `remove_rules` returns only when the set does nothing more. By then, an action in progress is finished. The set

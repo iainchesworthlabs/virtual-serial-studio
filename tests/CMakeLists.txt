@@ -263,6 +263,7 @@ set(VSS_SYSTEM_TEST_SOURCES
   system/test_system_listen.cpp
   system/test_system_rfc2217_client.cpp
   system/test_system_proxy_latency.cpp
+  system/test_system_station_rules.cpp
   system/test_system_serial.cpp
   system/test_system_tcp.cpp
   system/test_system_udp.cpp)

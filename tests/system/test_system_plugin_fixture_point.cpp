@@ -9,8 +9,8 @@
 // hub: the point is checked as an object of the host library, which is what
 // the plugin service hands a plugin.  The same point on a real port, with a
 // plugin that answers, is not covered here: Studio cannot place a fixture of
-// a plugin yet, and `studio::install_rules` will not take a `station` set, so
-// the two halves are joined in the change that opens them.
+// a plugin on the canvas yet, so the two halves are joined in the change that
+// opens them.
 //
 
 #include <vss/core/bytes.hpp>
@@ -589,10 +589,13 @@ TEST_CASE("fixture point: the set must stand as the fixture on its own port")
 
     // The program says it cannot take the set: the reason comes back.
     rig.world.generation.reset();
-    rig.world.problem = {{"rules[0].do[0]", "this engine has no station set"}};
+    rig.world.problem = {
+        {"rules[0].do[0].ask",
+         "the \"ask\" action is not built in this engine"}};
     answer = rig.rules_result(rig.ask(rules_request(3, station_set)));
     REQUIRE(!answer->accepted);
-    REQUIRE_EQ(answer->reason, std::string("this engine has no station set"));
+    REQUIRE_EQ(answer->reason,
+               std::string("the \"ask\" action is not built in this engine"));
 }
 
 TEST_CASE("fixture point: the host's messages are the host's to send")
