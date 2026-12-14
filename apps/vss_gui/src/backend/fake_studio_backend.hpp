@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -45,6 +46,11 @@ public:
     /// request. Present only while `capabilities::plugins` is on.
     PluginBackend* plugin_backend() const override;
     FakePluginBackend& fake_plugins();
+    /// As the engine does for a setup it applied: the fake keeps what a
+    /// plugin provides at each port, and `snapshot` writes it back.
+    void
+    set_port_plugins(const QString& name,
+                     std::vector<vss::config::plugin_binding> plugins) override;
     void set_peer_state(vss::endpoint_id id, peer_state state);
     /// Lets a port be stopped and started, as a port made from an address
     /// can be.
@@ -369,6 +375,11 @@ private:
     std::chrono::milliseconds benchmark_duration_{0};
     std::optional<vss::benchmark_options> benchmark_seen_;
     std::vector<port_view> ports_;
+    /// What a plugin provides at each port, by name: what a document brought
+    /// and what `set_port_plugins` recorded.  `snapshot` writes it, and a
+    /// record of a port that is gone is dropped, as the engine does.
+    mutable std::map<std::string, std::vector<vss::config::plugin_binding>>
+        port_plugins_;
     std::vector<vss::endpoint_id> lost_;
     std::vector<link_view> links_;
     std::vector<device_view> devices_;

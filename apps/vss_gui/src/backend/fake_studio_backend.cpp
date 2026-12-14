@@ -475,7 +475,11 @@ vss::result<void> FakeStudioBackend::remove_port(vss::endpoint_id id)
                      [id](const port_view& view) { return view.id == id; });
     if (it == ports_.end())
         return vss::make_error_code(vss::errc::not_found);
+    // What a plugin provided at the port goes with it, as it does in the
+    // engine: a port made later with the same name has none.
+    const QString gone = it->name;
     ports_.erase(it);
+    static_cast<void>(port_plugins_.erase(gone.toStdString()));
     std::erase(echoing_, id);
 
     std::vector<vss::link_id> removed_links;
@@ -1133,6 +1137,7 @@ void FakeStudioBackend::refresh_lines(vss::endpoint_id id)
 
 vss::config::document FakeStudioBackend::snapshot() const
 {
+    const std::lock_guard<std::recursive_mutex> lock(mutex_);
     vss::config::document document;
     document.name = "fake";
 
@@ -1228,7 +1233,21 @@ vss::config::document FakeStudioBackend::snapshot() const
             entry.wire_timing = view.options.wire_timing;
         document.links.push_back(std::move(entry));
     }
+    apply_recorded_plugins(document, port_plugins_);
     return document;
+}
+
+void FakeStudioBackend::set_port_plugins(
+    const QString& name, std::vector<vss::config::plugin_binding> plugins)
+{
+    const std::lock_guard<std::recursive_mutex> lock(mutex_);
+    const std::string key = name.toStdString();
+    if (plugins.empty())
+    {
+        static_cast<void>(port_plugins_.erase(key));
+        return;
+    }
+    port_plugins_[key] = std::move(plugins);
 }
 
 vss::result<void>
@@ -1362,6 +1381,21 @@ FakeStudioBackend::build_document(const vss::config::document& document,
         }
         names.emplace_back(entry.name, view.id);
         next_ports.push_back(std::move(view));
+    }
+
+    // As the studio does for a setup it applied: the plugin bindings of the
+    // document go with the ports they name, and a port made in any other way
+    // has none.  The fake keeps them so that `snapshot` writes them back.
+    if (!additive)
+        port_plugins_.clear();
+    for (std::size_t index = 0; index < document.ports.size(); ++index)
+    {
+        const std::size_t slot =
+            additive ? static_cast<std::size_t>(ports_.size()) + index : index;
+        const std::string key = next_ports[slot].name.toStdString();
+        static_cast<void>(port_plugins_.erase(key));
+        if (!document.ports[index].plugins.empty())
+            port_plugins_[key] = document.ports[index].plugins;
     }
 
     // Links: with ports looked up by name.  A name that no

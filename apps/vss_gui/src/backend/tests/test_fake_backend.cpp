@@ -814,3 +814,54 @@ TEST_CASE("fake backend: apply adds to the ports and replace swaps them")
     REQUIRE_EQ(backend.links().size(), std::size_t{1});
     REQUIRE_EQ(backend.ports()[0].name, QStringLiteral("a"));
 }
+
+TEST_CASE("fake backend: a setup's plugin parts stay with their port")
+{
+    const auto at =
+        [](const vss::gui::FakeStudioBackend& backend, const char* name)
+    {
+        for (const auto& entry : backend.snapshot().ports)
+        {
+            if (entry.name == name)
+                return entry.plugins;
+        }
+        return std::vector<vss::config::plugin_binding>{};
+    };
+
+    vss::config::document document;
+    vss::config::port_entry port;
+    port.name = "meter";
+    port.kind = "mock";
+    vss::config::plugin_binding binding;
+    binding.id = "org.example.acme";
+    binding.kind = "fixture";
+    binding.type = "meter";
+    binding.name = "Acme Meters";
+    port.plugins.push_back(binding);
+    document.ports.push_back(port);
+
+    vss::gui::FakeStudioBackend backend;
+    REQUIRE(backend.apply(document, true).has_value());
+    REQUIRE_EQ(at(backend, "meter").size(), std::size_t{1});
+    REQUIRE(at(backend, "meter")[0].type == "meter");
+
+    // A port made by hand has no part, and a setup read again keeps saying
+    // what the first one said about its own ports.
+    REQUIRE(backend
+                .create_mock_port(QStringLiteral("plain"), {},
+                                  QStringLiteral("scripted"))
+                .has_value());
+    REQUIRE(at(backend, "plain").empty());
+    REQUIRE(backend.replace(document).has_value());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE_EQ(at(backend, "meter").size(), std::size_t{1});
+
+    // The part goes with the port: a record of a port that is not there is
+    // dropped, so a port made later with the same name does not inherit it.
+    REQUIRE(backend.remove_port(backend.ports().front().id).has_value());
+    REQUIRE(backend
+                .create_mock_port(QStringLiteral("meter"), {},
+                                  QStringLiteral("scripted"))
+                .has_value());
+    REQUIRE(at(backend, "meter").empty());
+}

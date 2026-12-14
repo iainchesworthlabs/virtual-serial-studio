@@ -608,11 +608,23 @@ EngineStudioBackend::attach_serial(const QString& name, const QString& uri,
 vss::result<void> EngineStudioBackend::remove_port(vss::endpoint_id id)
 {
     unsigned freed = 0;
-    if (const auto view = port(id); view && view->driver_port)
-        freed = view->com_number;
+    QString gone;
+    if (const auto view = port(id))
+    {
+        gone = view->name;
+        if (view->driver_port)
+            freed = view->com_number;
+    }
     const auto removed = studio_.remove_port(id);
     if (!removed)
         return removed.error();
+    if (!gone.isEmpty())
+    {
+        // The part a plugin provided at a port goes with it, as in the
+        // engine: a port made later with the same name has none.
+        const std::lock_guard lock(snapshot_mutex_);
+        static_cast<void>(port_plugins_.erase(gone.toStdString()));
+    }
     if (freed != 0)
     {
         const std::lock_guard lock(removed_mutex_);
@@ -1132,7 +1144,23 @@ void EngineStudioBackend::refresh_lines(vss::endpoint_id id)
 
 vss::config::document EngineStudioBackend::snapshot() const
 {
-    return studio_.snapshot();
+    auto document = studio_.snapshot();
+    const std::scoped_lock lock(snapshot_mutex_);
+    apply_recorded_plugins(document, port_plugins_);
+    return document;
+}
+
+void EngineStudioBackend::set_port_plugins(
+    const QString& name, std::vector<vss::config::plugin_binding> plugins)
+{
+    const std::scoped_lock lock(snapshot_mutex_);
+    const std::string key = name.toStdString();
+    if (plugins.empty())
+    {
+        static_cast<void>(port_plugins_.erase(key));
+        return;
+    }
+    port_plugins_[key] = std::move(plugins);
 }
 
 vss::result<void>
@@ -1142,6 +1170,12 @@ EngineStudioBackend::apply(const vss::config::document& document,
     const auto applied = studio_.apply(document, rollback_on_error);
     if (!applied)
         return applied.error();
+    // What the setup says its ports provide is the engine's own now, so the
+    // records of ports made here are no longer wanted.
+    {
+        const std::lock_guard lock(snapshot_mutex_);
+        port_plugins_.clear();
+    }
     rebuild();
     return {};
 }
@@ -1154,6 +1188,10 @@ EngineStudioBackend::replace(const vss::config::document& document)
     rebuild();
     if (!replaced)
         return replaced.error();
+    {
+        const std::lock_guard lock(snapshot_mutex_);
+        port_plugins_.clear();
+    }
     return {};
 }
 

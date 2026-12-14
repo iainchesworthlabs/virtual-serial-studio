@@ -113,6 +113,9 @@ public:
     /// false and the Plugins page is not available.
     void set_plugin_backend(std::unique_ptr<PluginBackend> host);
     PluginBackend* plugin_backend() const override { return plugins_.get(); }
+    void
+    set_port_plugins(const QString& name,
+                     std::vector<vss::config::plugin_binding> plugins) override;
     driver_check check_driver() const override;
     std::chrono::milliseconds probe_cache_age() const override
     {
@@ -257,6 +260,12 @@ private:
     QHash<vss::endpoint_id, connection_history> histories_;
     std::unique_ptr<licence_store> licences_;
     std::unique_ptr<PluginBackend> plugins_;
+    /// What a plugin provides at each port the window made by hand, by name.
+    /// The studio keeps the list of a setup it applied and gives no way to
+    /// name one for a port made here, so this holds those and `snapshot`
+    /// writes them.  A record of a port that is gone is dropped.  GUI thread.
+    mutable std::map<std::string, std::vector<vss::config::plugin_binding>>
+        port_plugins_;
     QTimer* licence_timer_ = nullptr;
     bool rebuild_scheduled_ = false;
     /// Guards `ports_` and `links_`: a job that runs off the GUI thread (making
