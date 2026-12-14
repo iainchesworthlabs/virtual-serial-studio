@@ -2974,8 +2974,8 @@ QVector<vss::endpoint_id> TopologyView::ports_on_no_bus() const
     return spare;
 }
 
-QVector<const link_view*> TopologyView::buses_open_to(
-    vss::endpoint_id port) const
+QVector<const link_view*>
+TopologyView::buses_open_to(vss::endpoint_id port) const
 {
     QVector<const link_view*> open;
     for (const link_view& link : links_)
@@ -3226,9 +3226,8 @@ void TopologyView::populate_node_menu(QMenu* menu, vss::endpoint_id id)
             const QVector<const link_view*> open = buses_open_to(id);
             if (!open.isEmpty())
             {
-                QMenu* choose = open.size() > 1
-                                    ? menu->addMenu(tr("Add to a bus"))
-                                    : menu;
+                QMenu* choose =
+                    open.size() > 1 ? menu->addMenu(tr("Add to a bus")) : menu;
                 for (const link_view* other : open)
                 {
                     const vss::link_id joined = other->id;
@@ -3392,9 +3391,9 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
     // controller is still the only place a bus is edited.  A port can be on one
     // bus only, so only the ports on no bus are candidates, and their own
     // members are never offered to themselves.
-    const QVector<vss::endpoint_id> spare =
-        a_bus && caps_.shared_bus ? ports_on_no_bus()
-                                  : QVector<vss::endpoint_id>();
+    const QVector<vss::endpoint_id> spare = a_bus && caps_.shared_bus
+                                                ? ports_on_no_bus()
+                                                : QVector<vss::endpoint_id>();
     if (can_leave || !spare.isEmpty())
         menu->addSeparator();
     if (can_leave)
@@ -3416,8 +3415,8 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
         join->setEnabled(!bus_is_full(*link));
         if (bus_is_full(*link))
         {
-            join->setToolTip(tr("A bus takes at most %1 ports.")
-                                 .arg(vss::max_bus_members));
+            join->setToolTip(
+                tr("A bus takes at most %1 ports.").arg(vss::max_bus_members));
         }
     }
     menu->addSeparator();
