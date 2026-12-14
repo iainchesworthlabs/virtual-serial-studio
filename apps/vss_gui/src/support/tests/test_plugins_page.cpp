@@ -218,9 +218,9 @@ TEST_CASE("plugins page: every state shows its chip, its sentence and its "
     // chip, the note (empty when there is none) and the action buttons.
     struct row
     {
-        const char* id;
-        const char* folder;
-        const char* chip;
+        const char* id = nullptr;
+        const char* folder = nullptr;
+        const char* chip = nullptr;
         QString note;
         QStringList actions;
     };
@@ -1241,7 +1241,7 @@ TEST_CASE("plugins page: a plugin in two places shows both copies, which one "
         plugin_installed_for used;
         plugin_installed_for own;
         QString note;
-        bool can_remove;
+        bool can_remove = false;
     };
     const row rows[] = {
         {plugin_installed_for::everyone, plugin_installed_for::you_only,
