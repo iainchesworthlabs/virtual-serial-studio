@@ -170,6 +170,8 @@ public:
     plugin_frames frames_after(const QString& plugin_id, quint64 instance,
                                quint64 after) const override;
     void remove_instance(const QString& plugin_id, quint64 number) override;
+    void drop_instance(const QString& plugin_id, const QString& type_id,
+                       const QString& place) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
     bool remote_supported() const override { return true; }

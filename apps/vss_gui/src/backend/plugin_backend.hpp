@@ -107,6 +107,19 @@ public:
     virtual QStringList place_names() const { return {}; }
     /// Takes the instance with this number away.
     virtual void remove_instance(const QString& plugin_id, quint64 number) = 0;
+    /// Takes away the instance of this plugin's extension point `type_id`
+    /// whose settings name `place`, when there is one.  Studio's Plugins
+    /// page takes an instance back by its number; the canvas does not know
+    /// the number it was given, only the port it made, so it asks by name.
+    /// A backend that cannot say takes nothing away.
+    virtual void drop_instance(const QString& plugin_id,
+                               const QString& type_id,
+                               const QString& place)
+    {
+        static_cast<void>(plugin_id);
+        static_cast<void>(type_id);
+        static_cast<void>(place);
+    }
     /// The user's answer to a `secret_requested`: `seen` when the code was on
     /// the screen, false when it could not be shown. Answer each request
     /// once.

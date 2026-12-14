@@ -596,6 +596,62 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
     return out;
 }
 
+void ask_fixture_instances(
+    PluginBackend& host, const plugin_snapshot& snapshot,
+    std::span<const vss::config::port_entry> ports)
+{
+    const auto choices = plugin_fixture_choices(snapshot);
+    for (const vss::config::port_entry& entry : ports)
+    {
+        // Only a mock port can have a device standing in for it, so only
+        // such a port names a plugin's fixture part.
+        if (entry.kind != "mock")
+            continue;
+        const QString port_name = QString::fromStdString(entry.name);
+        for (const vss::config::plugin_binding& binding : entry.plugins)
+        {
+            if (binding.kind != "fixture")
+                continue;
+            const QString plugin_id = QString::fromStdString(binding.id);
+            const QString type_id = QString::fromStdString(binding.type);
+            const auto wanted = [&](const plugin_fixture_choice& each)
+            {
+                return each.plugin_id == plugin_id &&
+                       each.type_id == type_id;
+            };
+            const auto choice =
+                std::find_if(choices.begin(), choices.end(), wanted);
+            if (choice == choices.end())
+                continue;
+            // The same values the Plugins page gives an instance: the
+            // setting that names the port, with the port's name; the rest
+            // are the plugin's own defaults.
+            QMap<QString, QString> values;
+            values.insert(choice->place_setting, port_name);
+            host.add_instance(plugin_id, type_id, values);
+        }
+    }
+}
+
+void drop_fixture_instances(
+    PluginBackend& host, std::span<const vss::config::port_entry> ports)
+{
+    for (const vss::config::port_entry& entry : ports)
+    {
+        const QString port_name = QString::fromStdString(entry.name);
+        for (const vss::config::plugin_binding& binding : entry.plugins)
+        {
+            if (binding.kind != "fixture")
+                continue;
+            // By the port's name, because that is all the canvas knows of
+            // the instance it asked for.
+            host.drop_instance(QString::fromStdString(binding.id),
+                               QString::fromStdString(binding.type),
+                               port_name);
+        }
+    }
+}
+
 // -- the chip in the status bar -----------------------------------------------
 
 traffic_chip_text traffic_chip(const std::vector<plugin_reader>& readers)

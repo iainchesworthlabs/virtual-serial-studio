@@ -164,7 +164,9 @@ void CanvasController::push_created(const QString& text,
                                     const QStringList& created)
 {
     // Undo takes the new ports away (their links go with them); redo makes
-    // them again from what undo saw, by name.
+    // them again from what undo saw, by name.  A port a plugin stands at goes
+    // further than that: undo takes the instance back as well, the way
+    // Plugins does, and redo asks the plugin for one again.
     auto saved = std::make_shared<removal>();
     undo_.push(
         {text,
@@ -174,14 +176,36 @@ void CanvasController::push_created(const QString& text,
                  [&]
                  {
                      *saved = describe_removal(backend_, ids_of(created), {});
-                     return saved->ports.size() == created.size() &&
-                            apply_removal(backend_, *saved).has_value();
+                     if (saved->ports.size() != created.size())
+                         return false;
+                     // The instance was asked for with the port's name, so
+                     // the port says which instance of the plugin to take
+                     // back.  A port that names no part changes nothing.
+                     PluginBackend* host = backend_.plugin_backend();
+                     if (host != nullptr && backend_.caps().plugin_fixtures)
+                     {
+                         support::drop_fixture_instances(*host, saved->ports);
+                     }
+                     return apply_removal(backend_, *saved).has_value();
                  });
          },
          [this, saved]
          {
              return batch(
-                 [&] { return restore_removal(backend_, *saved).has_value(); });
+                 [&]
+                 {
+                     if (!restore_removal(backend_, *saved).has_value())
+                         return false;
+                     PluginBackend* host = backend_.plugin_backend();
+                     if (host == nullptr || !backend_.caps().plugin_fixtures)
+                         return true;
+                     const plugin_snapshot_ptr snapshot = host->snapshot();
+                     if (!snapshot)
+                         return true;
+                     support::ask_fixture_instances(*host, *snapshot,
+                                                    saved->ports);
+                     return true;
+                 });
          }});
 }
 
@@ -372,9 +396,11 @@ bool CanvasController::add_plugin_fixture(const plugin_fixture_choice& choice,
         return false;
     }
     // The sheet of the type, then the ordinary add: the port, the part named
-    // on it and the instance all follow from one Add, and one undo step takes
-    // the port and the part back.  The instance stays: the plugin protocol has
-    // no way for Studio to take one back, so Plugins is where it is removed.
+    // on it and the instance all follow from one Add.  One undo step takes
+    // all three back: the host stops the instance and drops it from the list
+    // of instances it wants, which is what the Plugins page does.  Redo
+    // makes the port and its part and asks for one instance again.  A Delete
+    // of the port leaves the instance, and Plugins is where it is taken back.
     placed_choice_ = choice;
     struct clear
     {
@@ -760,6 +786,10 @@ bool CanvasController::remove(const QVector<vss::endpoint_id>& ports,
                             : removed_names.size() > 3
                                 ? tr("%1 ports").arg(removed_names.size())
                                 : removed_names.join(QStringLiteral(", "));
+    // No instance is taken back along with a deleted port.  A person who
+    // deletes a port by hand may have made its instance in Plugins, with
+    // settings of their own, and Studio does not silently take that away:
+    // Plugins is where such an instance is taken back.
     undo_.push(
         {tr("Delete %1").arg(subject),
          [this, what]

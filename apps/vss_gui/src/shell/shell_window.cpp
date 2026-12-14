@@ -1663,36 +1663,11 @@ void ShellWindow::make_plugin_fixture_instances()
     // Only the types Studio can make by naming the port, and only where the
     // plugin has room for one more instance.  A part whose plugin is not
     // installed, is switched off or cannot run keeps its note on the port, and
-    // nothing here says otherwise.
-    const auto choices = support::plugin_fixture_choices(*snapshot);
-    for (const auto& entry : backend_.snapshot().ports)
-    {
-        if (entry.kind != "mock")
-            continue;
-        const QString port_name = QString::fromStdString(entry.name);
-        for (const auto& binding : entry.plugins)
-        {
-            if (binding.kind != "fixture")
-                continue;
-            const QString plugin_id = QString::fromStdString(binding.id);
-            const QString type_id = QString::fromStdString(binding.type);
-            const auto choice =
-                std::find_if(choices.begin(), choices.end(),
-                             [&](const plugin_fixture_choice& each)
-                             {
-                                 return each.plugin_id == plugin_id &&
-                                        each.type_id == type_id;
-                             });
-            if (choice == choices.end())
-                continue;
-            // The same values the Plugins page gives an instance: the setting
-            // that names the port, with the port's name; the rest are the
-            // plugin's own defaults.
-            QMap<QString, QString> values;
-            values.insert(choice->place_setting, port_name);
-            host->add_instance(plugin_id, type_id, values);
-        }
-    }
+    // nothing here says otherwise.  Undoing such a placement on the canvas
+    // takes the instance back, so the room rule is about the setups that came
+    // before, not about one that was undone.
+    const vss::config::document setup = backend_.snapshot();
+    support::ask_fixture_instances(*host, *snapshot, setup.ports);
 }
 
 void ShellWindow::handle_part_action(const QString& plugin_id, int action)

@@ -50,6 +50,16 @@ struct fake_plugin_request
     QMap<QString, QString> values;
 };
 
+/// What one instance of the fake was asked with: the extension point it is
+/// of, and the settings it was given.  The real backend keeps the instances
+/// it wants; the fake keeps what it was asked, so that taking an instance
+/// back by the name of a port finds the same one.
+struct asked_instance
+{
+    QString point_id;
+    QMap<QString, QString> values;
+};
+
 class FakePluginBackend final : public PluginBackend
 {
     Q_OBJECT
@@ -109,6 +119,8 @@ public:
     }
     void set_place_names(QStringList names) { place_names_ = std::move(names); }
     void remove_instance(const QString& plugin_id, quint64 number) override;
+    void drop_instance(const QString& plugin_id, const QString& type_id,
+                       const QString& place) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
     quint64
@@ -225,6 +237,8 @@ private:
     QStringList place_names_;
     QHash<QString, plugin_found_ptr> found_;
     QHash<QString, std::vector<plugin_frame_row>> frames_;
+    /// By plugin id, then by the number the fake gave the instance.
+    QHash<QString, QHash<quint64, asked_instance>> asked_;
     std::vector<std::pair<quint64, bool>> secret_answers_;
     std::vector<std::pair<quint64, bool>> control_answers_;
     QHash<QString, plugin_key_file_view> key_files_;
