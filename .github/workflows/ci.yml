@@ -633,8 +633,12 @@ jobs:
       # Each workload is captured the same way: tracy-capture waits for the program to listen,
       # the program is started with --profile-wait so its first zone is recorded, and the trace
       # is exported and checked against the zones its profile in perf/required-zones.json names.
+      # The report is written to the job summary through `tee`, so every step here starts with
+      # `set -euo pipefail`: without pipefail the status of the step is `tee`'s and a report
+      # that named a missing zone would still pass the leg.
       - name: Capture the performance suite
         run: |
+          set -euo pipefail
           ./tracy-tools/capture/tracy-capture -o tracy-perf.trace -a 127.0.0.1 -s 300 &
           CAP=$!
           ./build/linux-tracy-gui/bin/vss_perf --tracy --profile-wait=60 | tee perf-tracy.txt
@@ -649,6 +653,7 @@ jobs:
 
       - name: Capture the GUI scenario
         run: |
+          set -euo pipefail
           ./tracy-tools/capture/tracy-capture -o tracy-gui.trace -a 127.0.0.1 -s 600 &
           CAP=$!
           QT_QPA_PLATFORM=offscreen ./build/linux-tracy-gui/bin/vss_gui --selftest --profile --profile-wait=60
@@ -662,6 +667,7 @@ jobs:
 
       - name: Capture the unit tests
         run: |
+          set -euo pipefail
           ./tracy-tools/capture/tracy-capture -o tracy-tests.trace -a 127.0.0.1 -s 900 &
           CAP=$!
           ./build/linux-tracy-gui/bin/vss_unit_tests --tracy --profile-wait=60
