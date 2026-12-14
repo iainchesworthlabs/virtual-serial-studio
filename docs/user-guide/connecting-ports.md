@@ -50,7 +50,8 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   generator** and **Echo received bytes**. **Share over the network...**,
   **Connect to a server...** and **Make a bus with...** are also in the menu. A
   port that is on no bus also has **Add to a bus**, which lists the buses it can
-  join. A real device or a network port also has **Pause** and **Stop** (see
+  join; a network port joins one from the menu of the bus instead. A real device
+  or a network port also has **Pause** and **Stop** (see
   [Stopping and pausing a
   port](adding-ports.md#stopping-and-pausing-a-port-advanced)).
   **Right-click a line** to see its menu. It has **Settings...** (see [Delay and
