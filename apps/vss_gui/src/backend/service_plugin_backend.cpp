@@ -43,12 +43,14 @@
 #include <algorithm>
 #include <chrono>
 #include <compare>
+#include <cstdint>
 #include <fstream>
 #include <future>
 #include <iterator>
 #include <optional>
 #include <random>
 #include <string_view>
+#include <vector>
 
 namespace vss::gui
 {
@@ -1435,6 +1437,66 @@ void ServicePluginBackend::remove_instance(const QString& plugin_id,
                           save_instances();
                           service_->set_instances(id, found->second.list);
                       });
+}
+
+void ServicePluginBackend::drop_instance(const QString& plugin_id,
+                                         const QString& type_id,
+                                         const QString& place)
+{
+    boost::asio::post(
+        slow_,
+        [this, plugin_id, type_id, place]
+        {
+            const std::string id = plugin_id.toStdString();
+            const std::string type = type_id.toStdString();
+            const auto found = instances_.find(id);
+            if (found == instances_.end())
+                return;
+            // The canvas knows the port it made, not the number this list
+            // gave the instance.  The instance's settings name the port, so
+            // the settings say which instance is meant.
+            const auto mine =
+                [&type, &place](const host::instance_spec& spec)
+            {
+                if (spec.type != type)
+                    return false;
+                const QJsonDocument given = QJsonDocument::fromJson(
+                    QByteArray::fromStdString(spec.params));
+                if (!given.isObject())
+                    return false;
+                const QJsonObject settings = given.object();
+                for (auto each = settings.constBegin();
+                     each != settings.constEnd(); ++each)
+                {
+                    if (each.value().isString() && each.value().toString()
+                                                     == place)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            std::vector<std::uint64_t> numbers;
+            for (const host::instance_spec& spec : found->second.list)
+            {
+                if (mine(spec))
+                    numbers.push_back(spec.instance);
+            }
+            if (numbers.empty())
+                return;
+            std::erase_if(
+                found->second.list,
+                [&numbers](const host::instance_spec& spec)
+                {
+                    return std::find(numbers.begin(), numbers.end(),
+                                     spec.instance)
+                           != numbers.end();
+                });
+            for (const std::uint64_t number : numbers)
+                forget_stores(id, number);
+            save_instances();
+            service_->set_instances(id, found->second.list);
+        });
 }
 
 void ServicePluginBackend::set_writable_ports(

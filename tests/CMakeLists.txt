@@ -672,8 +672,12 @@ endif()
 
 if(TARGET vss_gui_shell_tests)
   add_test(NAME gui_shell COMMAND vss_gui_shell_tests --verbose)
+  # The shell suite carries the frame, the actions, the update screens and the
+  # plugin surfaces, and each case makes a window of its own.  It has grown
+  # past what it needed when it was set, so the bound is wider here; it is
+  # still a hang detector, not a budget.
   set_tests_properties(gui_shell PROPERTIES
-    TIMEOUT 300
+    TIMEOUT 420
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PATH=${VSS_QT_BIN_DIR};$ENV{PATH}")
 endif()
 

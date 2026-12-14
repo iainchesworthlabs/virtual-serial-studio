@@ -329,20 +329,31 @@ void FakePluginBackend::add_instance(const QString& plugin_id,
                                      const QString& point_id,
                                      const QMap<QString, QString>& values)
 {
+    // The number this add will be given, worked out first so that the
+    // request says which instance it made.  The canvas takes an instance
+    // back by the name of the port it made, so the ask has to name the
+    // instance it asked for.
+    quint64 number = 0;
+    for (const plugin_view& plugin : snapshot_->plugins)
+    {
+        if (plugin.id != plugin_id)
+            continue;
+        number = 1;
+        for (const plugin_instance_view& each : plugin.instances)
+            number = std::max(number, each.number + 1);
+    }
     fake_plugin_request seen;
     seen.kind = plugin_request_kind::add_instance;
     seen.plugin_id = plugin_id;
     seen.path = point_id;
     seen.values = values;
+    seen.number = number;
     record(seen);
     auto next = std::make_shared<plugin_snapshot>(*snapshot_);
     for (plugin_view& plugin : next->plugins)
     {
         if (plugin.id != plugin_id)
             continue;
-        quint64 number = 1;
-        for (const plugin_instance_view& each : plugin.instances)
-            number = std::max(number, each.number + 1);
         plugin_instance_view made;
         made.number = number;
         made.point_id = point_id;
@@ -355,6 +366,7 @@ void FakePluginBackend::add_instance(const QString& plugin_id,
                          ? plugin_instance_state::running
                          : plugin_instance_state::not_running;
         plugin.instances.push_back(made);
+        asked_[plugin_id].insert(number, {point_id, values});
     }
     snapshot_ = std::move(next);
     notify_snapshot_changed();
@@ -376,8 +388,43 @@ void FakePluginBackend::remove_instance(const QString& plugin_id,
                           [number](const plugin_instance_view& each)
                           { return each.number == number; });
     }
+    const auto known = asked_.find(plugin_id);
+    if (known != asked_.end())
+        known->remove(number);
     snapshot_ = std::move(next);
     notify_snapshot_changed();
+}
+
+void FakePluginBackend::drop_instance(const QString& plugin_id,
+                                      const QString& type_id,
+                                      const QString& place)
+{
+    // What the fake was asked for each instance it made, by plugin, is its
+    // wanted list: the instance whose settings name this port is the one the
+    // canvas made.  With no such instance the canvas asked for nothing, so
+    // nothing is recorded and nothing is taken away.
+    const auto known = asked_.constFind(plugin_id);
+    if (known == asked_.constEnd())
+        return;
+    quint64 mine = 0;
+    for (auto entry = known.value().constBegin();
+         entry != known.value().constEnd();
+         ++entry)
+    {
+        if (entry.value().point_id != type_id)
+            continue;
+        for (auto value = entry.value().values.constBegin();
+             value != entry.value().values.constEnd();
+             ++value)
+        {
+            if (value.value() == place)
+                mine = entry.key();
+        }
+    }
+    if (mine == 0)
+        return;
+    // The same take back as the Plugins page, request and snapshot alike.
+    remove_instance(plugin_id, mine);
 }
 
 void FakePluginBackend::answer_secret(quint64 id, bool seen)
