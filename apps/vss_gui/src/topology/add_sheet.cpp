@@ -50,6 +50,9 @@ constexpr int kKindNew = 0;
 constexpr int kKindFixture = 1;
 constexpr int kKindLoopback = 2;
 constexpr int kKindExisting = 3;
+/// A fixture type of a plugin.  The entry's data is this plus the type's place
+/// in `fixtures_`, so one int says both the kind and which type.
+constexpr int kKindPlugin = 4;
 
 struct framing
 {
@@ -139,8 +142,8 @@ AddSheet::AddSheet(canvas_item item, const std::vector<port_view>& ports,
                         .icon(item_icon(item), colour_role::ink, 20)
                         .pixmap(20, 20));
     heading->addWidget(icon);
-    auto* title_label = make_label(title, text_style::subtitle, this);
-    heading->addWidget(title_label, 1);
+    heading_ = make_label(title, text_style::subtitle, this);
+    heading->addWidget(heading_, 1);
     layout->addLayout(heading);
     auto* description =
         make_label(item_description(item), text_style::caption, this);
@@ -170,6 +173,16 @@ AddSheet::AddSheet(canvas_item item, const std::vector<port_view>& ports,
     grid_->setHorizontalSpacing(8);
     grid_->setVerticalSpacing(8);
     layout->addWidget(rows_host_);
+
+    // The muted line naming the plugin a fixture type comes from.  It stays
+    // hidden until the sheet was opened from a plugin's tile.
+    plugin_note_ = new QLabel(this);
+    plugin_note_->setObjectName(QStringLiteral("addSheetPluginNote"));
+    plugin_note_->setWordWrap(true);
+    plugin_note_->setFont(Theme::instance().font(text_style::caption));
+    plugin_note_->setProperty("muted", true);
+    plugin_note_->hide();
+    layout->addWidget(plugin_note_);
 
     // The COM number row stays hidden until set_com_numbers() offers it.
     com_ = new QComboBox(this);
@@ -268,9 +281,12 @@ void AddSheet::rebuild_rows(int slots)
         slot.kind = kind == kKindExisting   ? slot_kind::existing
                     : kind == kKindFixture  ? slot_kind::new_fixture
                     : kind == kKindLoopback ? slot_kind::new_loopback
+                    : kind >= kKindPlugin   ? slot_kind::plugin_fixture
                                             : slot_kind::new_port;
         slot.name = slot.kind == slot_kind::existing ? line.kind->currentText()
                                                      : line.name->text();
+        if (slot.kind == slot_kind::plugin_fixture)
+            apply_choice(slot, kind - kKindPlugin);
         kept.append(slot);
         delete line.label;
         delete line.kind;
@@ -299,6 +315,15 @@ void AddSheet::rebuild_rows(int slots)
         line.kind->addItem(tr("New port"), kKindNew);
         line.kind->addItem(tr("New fixture"), kKindFixture);
         line.kind->addItem(tr("Loopback"), kKindLoopback);
+        // One entry per fixture type of a plugin that is available now.  A
+        // type that cannot be placed is not here at all, so no entry that
+        // lies is shown disabled.
+        for (std::size_t which = 0; which < fixtures_.size(); ++which)
+        {
+            line.kind->addItem(
+                tr("%1 (plugin)").arg(fixtures_[which].type_name),
+                kKindPlugin + static_cast<int>(which));
+        }
         for (const port_view& port : ports_)
             line.kind->addItem(port.name, kKindExisting);
         line.name = new QLineEdit(rows_host_);
@@ -309,16 +334,28 @@ void AddSheet::rebuild_rows(int slots)
         // the default.
         bundle_slot slot =
             index < kept.size() ? kept[index] : fresh.slots.value(index);
+        if (placed_ >= 0 && slot.kind != slot_kind::plugin_fixture &&
+            slot.kind != slot_kind::existing)
+        {
+            // A sheet opened from the tile of a plugin's fixture type adds
+            // that type in every row, including one that was there before the
+            // sheet knew which type it adds.
+            slot.kind = slot_kind::plugin_fixture;
+            apply_choice(slot, placed_);
+            static const QRegularExpression made_up(
+                QStringLiteral("^(port|fixture|loopback)-\\d+$"));
+            if (index < kept.size() && made_up.match(slot.name).hasMatch())
+            {
+                // A name the sheet made up for another kind follows the type,
+                // as choosing another kind in the row does.
+                slot.name = next_free_name(ports_, slot.type_id, taken);
+                taken.append(slot.name);
+            }
+        }
         if (index >= kept.size())
         {
             // A new row gets a name nothing else has.
-            slot.name = next_free_name(ports_,
-                                       slot.kind == slot_kind::new_fixture
-                                           ? QStringLiteral("fixture")
-                                       : slot.kind == slot_kind::new_loopback
-                                           ? QStringLiteral("loopback")
-                                           : QStringLiteral("port"),
-                                       taken);
+            slot.name = next_free_name(ports_, slot_name_base(slot), taken);
             taken.append(slot.name);
         }
         // Select the matching kind: indexes 0 to 2 are the new kinds, in the
@@ -333,6 +370,10 @@ void AddSheet::rebuild_rows(int slots)
             break;
         case slot_kind::new_loopback:
             line.kind->setCurrentIndex(2);
+            break;
+        case slot_kind::plugin_fixture:
+            line.kind->setCurrentIndex(std::max(
+                0, line.kind->findData(kKindPlugin + choice_row(slot))));
             break;
         case slot_kind::existing:
             line.kind->setCurrentIndex(
@@ -409,16 +450,26 @@ void AddSheet::rename_default(int index)
     if (index < 0 || index >= rows_.size())
         return;
     // A name the sheet made up follows the kind ("port-2" becomes
-    // "fixture-1"); a name the user typed stays.
-    static const QRegularExpression made_up(
-        QStringLiteral("^(port|fixture|loopback)-\\d+$"));
+    // "fixture-1"); a name the user typed stays.  A plugin type's id is a
+    // base too, so a row moved off it stops carrying its name.
+    QStringList bases{QStringLiteral("port"), QStringLiteral("fixture"),
+                      QStringLiteral("loopback")};
+    for (const plugin_fixture_choice& each : fixtures_)
+        bases.append(each.type_id);
+    const QRegularExpression made_up(
+        QStringLiteral("^(%1)-\\d+$").arg(bases.join(QLatin1Char('|'))));
     QLineEdit* name = rows_[index].name;
     if (!made_up.match(name->text()).hasMatch())
         return;
     const int kind = rows_[index].kind->currentData().toInt();
-    const QString base = kind == kKindFixture    ? QStringLiteral("fixture")
-                         : kind == kKindLoopback ? QStringLiteral("loopback")
-                                                 : QStringLiteral("port");
+    const int which = kind >= kKindPlugin ? kind - kKindPlugin : -1;
+    if (which >= static_cast<int>(fixtures_.size()))
+        return;
+    const QString base =
+        which >= 0 ? fixtures_.at(static_cast<std::size_t>(which)).type_id
+        : kind == kKindFixture  ? QStringLiteral("fixture")
+        : kind == kKindLoopback ? QStringLiteral("loopback")
+                                : QStringLiteral("port");
     if (name->text().startsWith(base + QLatin1Char('-')))
         return;
     QStringList taken;
@@ -551,8 +602,20 @@ bundle_request AddSheet::request() const
     {
         bundle_slot slot;
         const int kind = line.kind->currentData().toInt();
-        if (single_kind(item_))
+        const int which = kind >= kKindPlugin ? kind - kKindPlugin : -1;
+        if (single_kind(item_) && placed_ >= 0)
+        {
+            // The sheet of a plugin's tile adds that type.
+            slot.kind = slot_kind::plugin_fixture;
+            apply_choice(slot, placed_);
+        }
+        else if (single_kind(item_))
             slot.kind = default_slot_kind(item_, 0);
+        else if (which >= 0 && which < static_cast<int>(fixtures_.size()))
+        {
+            slot.kind = slot_kind::plugin_fixture;
+            apply_choice(slot, which);
+        }
         else if (kind == kKindExisting)
             slot.kind = slot_kind::existing;
         else if (kind == kKindFixture)
@@ -607,6 +670,10 @@ void AddSheet::set_slot_kind(int index, slot_kind kind, const QString& existing)
     case slot_kind::new_loopback:
         combo->setCurrentIndex(2);
         break;
+    case slot_kind::plugin_fixture:
+        combo->setCurrentIndex(std::max(
+            0, combo->findData(kKindPlugin + (placed_ >= 0 ? placed_ : 0))));
+        break;
     case slot_kind::existing:
         combo->setCurrentIndex(std::max(0, combo->findText(existing)));
         break;
@@ -628,6 +695,86 @@ QString AddSheet::slot_row_label(int index) const
 {
     return index >= 0 && index < rows_.size() ? rows_[index].label->text()
                                               : QString();
+}
+
+void AddSheet::set_plugin_fixture_choices(
+    std::vector<plugin_fixture_choice> choices)
+{
+    fixtures_ = std::move(choices);
+    if (placed_ >= static_cast<int>(fixtures_.size()))
+        placed_ = -1;
+    if (!rows_.isEmpty())
+        rebuild_rows(static_cast<int>(rows_.size()));
+}
+
+void AddSheet::set_plugin_fixture_placed(const QString& plugin_id,
+                                         const QString& type_id)
+{
+    const auto found = std::find_if(
+        fixtures_.begin(), fixtures_.end(),
+        [&](const plugin_fixture_choice& each)
+        { return each.plugin_id == plugin_id && each.type_id == type_id; });
+    if (found == fixtures_.end())
+        return;
+    placed_ = static_cast<int>(found - fixtures_.begin());
+    const plugin_fixture_choice& chosen = *found;
+    // The sheet of a plugin's tile is named for the type and says whose it
+    // is: `screens/10-plugins.md`, "Toolbox".
+    const QString title = tr("Add %1").arg(chosen.type_name);
+    setWindowTitle(title);
+    setAccessibleName(title);
+    if (heading_ != nullptr)
+        heading_->setText(title);
+    if (plugin_note_ != nullptr)
+    {
+        plugin_note_->setText(chosen.provided_by);
+        plugin_note_->setVisible(true);
+    }
+    if (!rows_.isEmpty())
+        rebuild_rows(static_cast<int>(rows_.size()));
+}
+
+QStringList AddSheet::slot_kind_entries(int index) const
+{
+    if (index < 0 || index >= rows_.size())
+        return {};
+    QStringList out;
+    const QComboBox* combo = rows_[index].kind;
+    for (int each = 0; each < combo->count(); ++each)
+        out.append(combo->itemText(each));
+    return out;
+}
+
+QString AddSheet::plugin_note_text() const
+{
+    return plugin_note_ == nullptr || plugin_note_->isHidden()
+               ? QString()
+               : plugin_note_->text();
+}
+
+void AddSheet::apply_choice(bundle_slot& slot, int which) const
+{
+    if (which < 0 || which >= static_cast<int>(fixtures_.size()))
+        return;
+    const plugin_fixture_choice& chosen =
+        fixtures_.at(static_cast<std::size_t>(which));
+    slot.plugin_id = chosen.plugin_id;
+    slot.plugin_name = chosen.plugin_name;
+    slot.type_id = chosen.type_id;
+}
+
+int AddSheet::choice_row(const bundle_slot& slot) const
+{
+    const auto found =
+        std::find_if(fixtures_.begin(), fixtures_.end(),
+                     [&slot](const plugin_fixture_choice& each)
+                     {
+                         return each.plugin_id == slot.plugin_id &&
+                                each.type_id == slot.type_id;
+                     });
+    if (found != fixtures_.end())
+        return static_cast<int>(found - fixtures_.begin());
+    return placed_ >= 0 ? placed_ : 0;
 }
 
 void AddSheet::show_error(const QString& text)

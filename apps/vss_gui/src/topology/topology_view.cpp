@@ -535,11 +535,17 @@ void TopologyView::rebuild_items()
             }
         }
         if (const auto part = plugin_parts_.constFind(port.id);
-            part != plugin_parts_.constEnd() && !part->running)
+            part != plugin_parts_.constEnd())
         {
+            // What stands at this port, in the same words as elsewhere: the
+            // line naming the plugin's type, and while the plugin is not
+            // running its badge and note as well.  A port that only runs what
+            // a plugin provides still says so, so the canvas tells the same
+            // story as the Inspector and the setup file.
             node.plugin_badge = part->badge;
             node.accessible_name = part->accessible_name;
-            node.tooltip += QLatin1Char('\n') + part->note;
+            node.tooltip += QLatin1Char('\n') +
+                            (part->running ? part->provided_by : part->note);
         }
         switch (port.kind)
         {
@@ -2562,9 +2568,12 @@ void TopologyView::set_plugin_parts(
         QHash<vss::endpoint_id, QString> out;
         for (auto each = all.begin(); each != all.end(); ++each)
         {
-            if (!each->running)
-                out.insert(each.key(),
-                           each->badge + QLatin1Char('|') + each->note);
+            // What the canvas says about the part: the line naming the type,
+            // and the badge and note while the plugin does not run.
+            out.insert(each.key(),
+                       each->accessible_name + QLatin1Char('|') + each->badge +
+                           QLatin1Char('|') +
+                           (each->running ? each->provided_by : each->note));
         }
         return out;
     };

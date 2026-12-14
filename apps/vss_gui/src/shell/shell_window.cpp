@@ -1580,14 +1580,27 @@ void ShellWindow::connect_plugins()
     {
         connect(toolbox_, &topology::Toolbox::show_in_plugins_requested, this,
                 [this](const QString& id) { open_plugins(id); });
-        // The Add sheet of `screens/10-plugins.md` for a fixture type of a
-        // plugin is not built, so a tile cannot place one on the canvas.  It
-        // opens Plugins instead, where the type's instance is added and its
-        // settings name the port it stands at: that is what makes Studio run
-        // the fixture at that port.
+        // A tile of a fixture type puts that type on the canvas, as
+        // `screens/10-plugins.md` says: the Add sheet of the type makes a mock
+        // port, names the plugin's part on it and asks the plugin for the
+        // instance with that port's name.  A type this build cannot place, or
+        // one with settings the sheet cannot ask for, opens Plugins instead,
+        // where the instance is added and its settings name the port.
         connect(toolbox_, &topology::Toolbox::plugin_add_requested, this,
-                [this](const QString& plugin_id, const QString&)
-                { open_plugins(plugin_id); });
+                [this](const QString& plugin_id, const QString& type_id)
+                {
+                    if (canvas_ != nullptr)
+                    {
+                        const auto choice =
+                            canvas_->placeable_fixture_type(plugin_id, type_id);
+                        if (choice.has_value())
+                        {
+                            canvas_->add_plugin_fixture(*choice);
+                            return;
+                        }
+                    }
+                    open_plugins(plugin_id);
+                });
     }
     connect(inspector_panel_, &InspectorPanel::monitor_requested, this,
             [this](vss::endpoint_id id) { open_in_monitor(id); });
@@ -1637,6 +1650,49 @@ void ShellWindow::update_plugin_surfaces()
     for (const auto& part : parts)
         used << part.plugin_id;
     plugin_notice_->set_used_plugins(used);
+}
+
+void ShellWindow::make_plugin_fixture_instances()
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr || !backend_.caps().plugin_fixtures)
+        return;
+    const plugin_snapshot_ptr snapshot = host->snapshot();
+    if (!snapshot)
+        return;
+    // Only the types Studio can make by naming the port, and only where the
+    // plugin has room for one more instance.  A part whose plugin is not
+    // installed, is switched off or cannot run keeps its note on the port, and
+    // nothing here says otherwise.
+    const auto choices = support::plugin_fixture_choices(*snapshot);
+    for (const auto& entry : backend_.snapshot().ports)
+    {
+        if (entry.kind != "mock")
+            continue;
+        const QString port_name = QString::fromStdString(entry.name);
+        for (const auto& binding : entry.plugins)
+        {
+            if (binding.kind != "fixture")
+                continue;
+            const QString plugin_id = QString::fromStdString(binding.id);
+            const QString type_id = QString::fromStdString(binding.type);
+            const auto choice =
+                std::find_if(choices.begin(), choices.end(),
+                             [&](const plugin_fixture_choice& each)
+                             {
+                                 return each.plugin_id == plugin_id &&
+                                        each.type_id == type_id;
+                             });
+            if (choice == choices.end())
+                continue;
+            // The same values the Plugins page gives an instance: the setting
+            // that names the port, with the port's name; the rest are the
+            // plugin's own defaults.
+            QMap<QString, QString> values;
+            values.insert(choice->place_setting, port_name);
+            host->add_instance(plugin_id, type_id, values);
+        }
+    }
 }
 
 void ShellWindow::handle_part_action(const QString& plugin_id, int action)
@@ -2399,6 +2455,12 @@ void ShellWindow::apply_in_background(
             status_->clearMessage();
             loading_ = false;
             backend_.refresh();
+            // A setup says which plugin provides what at its ports.  Ask the
+            // plugin for the instance of a fixture part it can run here, so
+            // that opening a setup makes the fixture run at its port.  What
+            // cannot be made keeps the note it already shows.
+            if (!state->error)
+                make_plugin_fixture_instances();
             if (!state->error || !replace)
             {
                 finished(state->error ? vss::result<void>(state->error)

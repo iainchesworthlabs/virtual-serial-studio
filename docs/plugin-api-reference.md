@@ -153,6 +153,9 @@ What the host does with the messages of a fixture is the capability `fixture`, l
 
 - A fixture is an endpoint of the program's, not of the plugin's. When a fixture of a plugin is put on a port, the host
   sends `fixture.create`. Its `place` is the name the hub gives that port. When the instance stops, the fixture is let go.
+- Studio can put such a type on the canvas. It makes a mock port for the type, and asks for the instance with the port's
+  name in the setting that names the port. This needs a type with one place to name and nothing else to type. A type with
+  more to set is added in Plugins, where Studio asks for the settings.
 - The bytes that arrive at the port are sent as `fixture.data`. They are gathered into one message: up to 8 KiB, or 1 ms
   of arrivals. The lines the program set are sent as `fixture.line`. Both go only to a plugin that holds the permission
   `ports.read`.

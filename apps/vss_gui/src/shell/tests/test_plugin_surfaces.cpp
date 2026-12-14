@@ -7,7 +7,9 @@
 // (docs/gui-design/docs/screens/10-plugins.md): the toolbox tiles, the notes
 // on the ports that a plugin provides, the notices at the top of the window,
 // the chip in the status bar and the link in the Licence dialog. Every state
-// is made with the fake plugin backend.
+// is made with the fake plugin backend.  The last group is a plugin's fixture
+// type on the canvas: what is offered, what a port is told about its part, and
+// what a setup makes when it is read.
 //
 
 #include "qt_wait.hpp"
@@ -15,13 +17,16 @@
 
 #include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
+#include "backend/plugin_backend.hpp"
 #include "panes/inspector_panel.hpp"
+#include "shell/canvas_controller.hpp"
 #include "shell/plugin_notice.hpp"
 #include "shell/shell_window.hpp"
 #include "shell/status_bar.hpp"
 #include "support/licence_dialog.hpp"
 #include "support/licence_text.hpp"
 #include "support/plugin_parts.hpp"
+#include "support/running_setup.hpp"
 #include "topology/toolbox.hpp"
 #include "topology/topology_view.hpp"
 #include "widgets/notes.hpp"
@@ -30,7 +35,10 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QSettings>
+#include <QTemporaryDir>
 
+#include <optional>
 #include <vector>
 
 using namespace vss::gui;
@@ -341,9 +349,9 @@ TEST_CASE("plugin parts: a fixture whose plugin cannot run says so, in the "
 {
     struct row
     {
-        const char* id;
+        const char* id = nullptr;
         part_action action;
-        const char* action_text;
+        const char* action_text = nullptr;
         part_tone tone;
         QString note;
     };
@@ -842,4 +850,311 @@ TEST_CASE("plugin surfaces: the window shows the toolbox group, and without a "
             REQUIRE_EQ(toolbox->plugin_tile_labels().size(), 4);
         }
     }
+}
+
+// -- a plugin's fixture type on the canvas ------------------------------------
+
+namespace
+{
+
+/// A plugin whose fixture type names the port it stands at, which is the one
+/// kind the canvas can place.
+plugin_view placeable_sample()
+{
+    plugin_view view = sample_of("com.virtualserialstudio.modbus");
+    view.adds[0].type_id = QStringLiteral("meter");
+    view.adds[0].type_name = QStringLiteral("Meter device");
+    plugin_parameter_ask ask;
+    ask.id = QStringLiteral("places");
+    ask.label = QStringLiteral("Port the fixture stands at");
+    ask.place_name = true;
+    view.adds[0].asks = {ask};
+    return view;
+}
+
+/// A build whose plugin host takes the messages of a fixture.
+capabilities canvas_caps()
+{
+    capabilities caps;
+    caps.create_ports = true;
+    caps.fixtures = true;
+    caps.links = true;
+    caps.plugins = true;
+    caps.plugin_fixtures = true;
+    return caps;
+}
+
+/// A request for the fixture type `meter` of the plugin, as the Add sheet of
+/// that type makes it.
+bundle_request meter_request()
+{
+    bundle_request request;
+    request.item = canvas_item::fixture;
+    bundle_slot slot;
+    slot.kind = slot_kind::plugin_fixture;
+    slot.name = QStringLiteral("meter-1");
+    slot.plugin_id = QStringLiteral("com.virtualserialstudio.modbus");
+    slot.plugin_name = QStringLiteral("Modbus fixture");
+    slot.type_id = QStringLiteral("meter");
+    request.slots = {slot};
+    return request;
+}
+
+/// The one add_instance the plugin host was asked for.
+std::optional<fake_plugin_request> instance_ask(FakeStudioBackend& backend)
+{
+    for (const fake_plugin_request& each : backend.fake_plugins().requests())
+    {
+        if (each.kind == plugin_request_kind::add_instance)
+            return each;
+    }
+    return std::nullopt;
+}
+
+/// What the setup says provides what at this port.
+std::vector<vss::config::plugin_binding>
+provided_at(const FakeStudioBackend& backend, const QString& name)
+{
+    for (const auto& entry : backend.snapshot().ports)
+    {
+        if (QString::fromStdString(entry.name) == name)
+            return entry.plugins;
+    }
+    return {};
+}
+
+/// A running-setup file naming one mock port whose part a plugin provides.
+QString saved_meter_setup(const QTemporaryDir& directory)
+{
+    vss::config::document document;
+    vss::config::port_entry port;
+    port.name = "meter-1";
+    port.kind = "mock";
+    port.mock_target = "scripted";
+    vss::config::plugin_binding binding;
+    binding.id = "com.virtualserialstudio.modbus";
+    binding.kind = "fixture";
+    binding.type = "meter";
+    binding.name = "Modbus fixture";
+    port.plugins.push_back(binding);
+    document.ports.push_back(port);
+    const QString path =
+        directory.filePath(QStringLiteral("meter-running.json"));
+    REQUIRE(vss::gui::support::save_running_setup(
+        path, document, {QStringLiteral("C:/setups/meter.json"), true, false}));
+    return path;
+}
+
+} // namespace
+
+TEST_CASE("plugin fixtures: only a type that names its port, is available and "
+          "has room is offered")
+{
+    // The samples as they are name no port, so the canvas offers nothing.
+    REQUIRE(plugin_fixture_choices(all_samples()).empty());
+
+    plugin_snapshot snapshot;
+    snapshot.plugins.push_back(placeable_sample());
+
+    plugin_view switched_off = placeable_sample();
+    switched_off.state = plugin_state::off;
+    snapshot.plugins.push_back(switched_off);
+
+    plugin_view needs_more = placeable_sample();
+    needs_more.adds[0].needs_settings = true;
+    snapshot.plugins.push_back(needs_more);
+
+    plugin_view no_place = placeable_sample();
+    no_place.adds[0].asks = {};
+    snapshot.plugins.push_back(no_place);
+
+    plugin_view two_places = placeable_sample();
+    plugin_parameter_ask other;
+    other.id = QStringLiteral("place");
+    other.place_name = true;
+    two_places.adds[0].asks.push_back(other);
+    snapshot.plugins.push_back(two_places);
+
+    plugin_view full = placeable_sample();
+    plugin_instance_view running;
+    running.point_id = QStringLiteral("meter");
+    running.state = plugin_instance_state::running;
+    full.instances.push_back(running);
+    snapshot.plugins.push_back(full);
+
+    const auto choices = plugin_fixture_choices(snapshot);
+    REQUIRE_EQ(choices.size(), std::size_t{1});
+    REQUIRE_EQ(choices[0].type_id, QStringLiteral("meter"));
+    REQUIRE_EQ(choices[0].type_name, QStringLiteral("Meter device"));
+    REQUIRE_EQ(choices[0].place_setting, QStringLiteral("places"));
+    REQUIRE(choices[0].provided_by.startsWith(
+        QStringLiteral("Provided by the plugin ")));
+}
+
+TEST_CASE("plugin fixtures: the tile of a type makes a mock port, names its "
+          "part and asks for the instance")
+{
+    FakeStudioBackend backend;
+    backend.set_capabilities(canvas_caps());
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+
+    auto* canvas = window.findChild<CanvasController*>();
+    auto* toolbox =
+        window.findChild<topology::Toolbox*>(QStringLiteral("canvasToolbox"));
+    auto* view = window.findChild<topology::TopologyView*>();
+    REQUIRE(canvas != nullptr);
+    REQUIRE(toolbox != nullptr);
+    REQUIRE(view != nullptr);
+    const auto choice =
+        canvas->placeable_fixture_type(host.id, QStringLiteral("meter"));
+    REQUIRE(choice.has_value());
+
+    QStringList errors;
+    canvas->set_sheet(
+        [&](canvas_item item, const CanvasController::attempt_function& attempt)
+        {
+            // The sheet of that one type: a port for it, named for the type.
+            REQUIRE(item == canvas_item::fixture);
+            bundle_request request;
+            request.item = item;
+            bundle_slot slot;
+            slot.kind = slot_kind::plugin_fixture;
+            slot.name = QStringLiteral("meter-1");
+            slot.plugin_id = choice->plugin_id;
+            slot.plugin_name = choice->plugin_name;
+            slot.type_id = choice->type_id;
+            request.slots = {slot};
+            const QString error = attempt(request);
+            errors.append(error);
+            return error.isEmpty();
+        });
+    Q_EMIT toolbox->plugin_add_requested(host.id, QStringLiteral("meter"));
+    settle();
+
+    REQUIRE_EQ(errors.size(), 1);
+    REQUIRE(errors.front().isEmpty());
+    // A mock port, with the plugin's part named on it, as a setup holds it.
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE(backend.ports().front().kind == vss::endpoint_kind::mock);
+    const auto recorded = provided_at(backend, QStringLiteral("meter-1"));
+    REQUIRE_EQ(recorded.size(), std::size_t{1});
+    REQUIRE(recorded[0].id == host.id.toStdString());
+    REQUIRE(recorded[0].kind == "fixture");
+    REQUIRE(recorded[0].type == "meter");
+    // The instance was asked of the plugin with the port's name, the same
+    // values the Plugins page gives.
+    const auto asked = instance_ask(backend);
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->plugin_id, host.id);
+    REQUIRE_EQ(asked->path, QStringLiteral("meter"));
+    REQUIRE_EQ(asked->values.value(QStringLiteral("places")),
+               QStringLiteral("meter-1"));
+    // The canvas says what stands at the port.
+    settle();
+    REQUIRE(view->node_accessible_name(backend.ports().front().id)
+                .contains(QStringLiteral("Meter device")));
+}
+
+TEST_CASE("plugin fixtures: without the capability, or without the plugin, "
+          "nothing is offered and nothing is made")
+{
+    for (const int reason : {0, 1})
+    {
+        FakeStudioBackend backend;
+        capabilities caps = canvas_caps();
+        plugin_view host = placeable_sample();
+        if (reason == 0)
+        {
+            // This build does not take the messages of a fixture.
+            caps.plugin_fixtures = false;
+        }
+        else
+        {
+            // The plugin is there but not running: it cannot stand at a port.
+            host.state = plugin_state::off;
+        }
+        backend.set_capabilities(caps);
+        backend.fake_plugins().set_plugins({host});
+        backend.fake_plugins().flush();
+        ShellWindow window(backend);
+        window.show();
+        settle();
+        auto* canvas = window.findChild<CanvasController*>();
+        REQUIRE(canvas != nullptr);
+        // No entry on the Add sheet, and no place to name it from.
+        REQUIRE(
+            !canvas->placeable_fixture_type(host.id, QStringLiteral("meter"))
+                 .has_value());
+        // A request naming the type anyway is refused before anything is
+        // made, so no port stands there with a part that cannot run.
+        REQUIRE(!canvas->add_request(meter_request()));
+        REQUIRE(backend.ports().empty());
+        REQUIRE(!instance_ask(backend).has_value());
+    }
+}
+
+TEST_CASE("plugin fixtures: a setup naming a type asks the plugin on load")
+{
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir directory;
+    const QString path = saved_meter_setup(directory);
+
+    FakeStudioBackend backend;
+    backend.set_capabilities(canvas_caps());
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.enable_background(path, false);
+    REQUIRE(vss_test::wait_until([&backend]
+                                 { return backend.ports().size() == 1; }));
+    std::optional<fake_plugin_request> asked;
+    REQUIRE(vss_test::wait_until(
+        [&backend, &asked]
+        {
+            asked = instance_ask(backend);
+            return asked.has_value();
+        }));
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->plugin_id, host.id);
+    REQUIRE_EQ(asked->path, QStringLiteral("meter"));
+    REQUIRE_EQ(asked->values.value(QStringLiteral("places")),
+               QStringLiteral("meter-1"));
+    // The port keeps the part it was read with, whatever the plugin answers.
+    REQUIRE_EQ(provided_at(backend, QStringLiteral("meter-1")).size(),
+               std::size_t{1});
+    settings.clear();
+}
+
+TEST_CASE("plugin fixtures: a plugin that is not running keeps its part and "
+          "says so, and no instance is asked")
+{
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir directory;
+    const QString path = saved_meter_setup(directory);
+
+    FakeStudioBackend backend;
+    backend.set_capabilities(canvas_caps());
+    plugin_view host = placeable_sample();
+    host.state = plugin_state::off;
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.enable_background(path, false);
+    REQUIRE(vss_test::wait_until([&backend]
+                                 { return backend.ports().size() == 1; }));
+    settle();
+    // The part is kept and shown, as it is today, and nothing is claimed: no
+    // instance was asked of a plugin that is not running.
+    REQUIRE_EQ(provided_at(backend, QStringLiteral("meter-1")).size(),
+               std::size_t{1});
+    REQUIRE(!instance_ask(backend).has_value());
+    settings.clear();
 }
