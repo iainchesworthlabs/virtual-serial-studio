@@ -6,6 +6,8 @@
 
 #include <vss/agent/proto/frame.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <utility>
 
 namespace vss::agent
@@ -34,6 +36,8 @@ std::uint32_t get_u32(const byte* data) noexcept
 
 result<byte_buffer> encode_frame(const frame& value)
 {
+    VSS_PROFILE_ZONE("agent.frame_encode");
+
     if (value.header.size() < min_header_size)
         return make_error_code(protocol_errc::malformed_frame);
     if (value.header.size() > max_frame_size ||
@@ -71,6 +75,8 @@ void frame_reader::feed(bytes_view data)
 
 result<std::optional<frame>> frame_reader::next()
 {
+    VSS_PROFILE_ZONE("agent.frame_decode");
+
     if (failed_)
         return failed_;
     const std::size_t available = buffer_.size() - start_;

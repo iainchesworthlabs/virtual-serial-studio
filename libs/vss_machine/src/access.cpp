@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
 #include <vss/machine/access.hpp>
 
 #include "platform/machine_platform.hpp"
@@ -119,6 +120,8 @@ std::string_view to_string(write_access value) noexcept
 boost::system::result<write_access> who_can_write(const fs::path& path,
                                                   std::string* explain)
 {
+    VSS_PROFILE_ZONE("machine.who_can_write");
+
     // The calls above report through error codes; only running out of
     // memory or a name the library cannot convert can throw.
     try

@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
+
 #include <vss/plugin/verify.hpp>
 
 #include <algorithm>
@@ -61,6 +63,8 @@ bool may_override_sandbox(const policy* rules, install_kind install) noexcept
 
 result<verify_result> verify(const verify_input& input, std::string* explain)
 {
+    VSS_PROFILE_ZONE("plugin.verify_plugin");
+
     if (input.declared == nullptr)
     {
         if (explain != nullptr)

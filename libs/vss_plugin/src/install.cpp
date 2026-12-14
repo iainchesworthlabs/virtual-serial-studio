@@ -6,6 +6,7 @@
 
 #include <vss/plugin/install.hpp>
 
+#include <vss/core/profile.hpp>
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/access.hpp>
 #include <vss/plugin/discover.hpp>
@@ -799,6 +800,8 @@ result<install_report> install_plugin(const fs::path& source,
                                       const install_options& options,
                                       std::string* detail)
 {
+    VSS_PROFILE_ZONE("plugin.install");
+
     set_detail(detail, std::string{});
     try
     {

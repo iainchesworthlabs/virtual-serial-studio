@@ -6,6 +6,8 @@
 
 #include <vss/rules/scheduler.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <boost/asio/post.hpp>
 
 #include <algorithm>
@@ -93,6 +95,8 @@ void scheduler::start(time_point origin)
 void scheduler::on_read(endpoint_id from, bytes_view data,
                         time_point when) noexcept
 {
+    VSS_PROFILE_ZONE("rules.on_read");
+
     // The stage is on the path of the port's bytes and must not throw.  The
     // one thing that can go wrong here is memory, and then the chunk goes on
     // its way unmatched and is counted.

@@ -10,6 +10,7 @@
 #include <vss/agent/local_stream.hpp>
 #include <vss/agent/proto/error.hpp>
 #include <vss/agent/proto/frame.hpp>
+#include <vss/core/profile.hpp>
 
 #include <boost/asio/io_context.hpp>
 
@@ -82,6 +83,8 @@ public:
     result<reply_body> call(request_body body,
                             std::chrono::milliseconds longer = {})
     {
+        VSS_PROFILE_ZONE("control.round_trip");
+
         if (broken_)
             return agent::make_error_code(
                 agent::protocol_errc::connection_closed);

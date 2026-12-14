@@ -290,6 +290,8 @@ std::size_t MonitorModel::trim()
 
 void MonitorModel::rebuild_visible()
 {
+    VSS_PROFILE_ZONE("gui.monitor.rebuild_visible");
+
     visible_.clear();
     visible_.reserve(static_cast<qsizetype>(rows_.size()));
     for (int index = 0; index < static_cast<int>(rows_.size()); ++index)

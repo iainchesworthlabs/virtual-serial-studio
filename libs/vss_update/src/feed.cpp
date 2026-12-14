@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
 #include <vss/update/feed.hpp>
 
 #include "strict_json.hpp"
@@ -875,6 +876,8 @@ operating_system_from(std::string_view text) noexcept
 
 result<feed> parse_feed_payload(std::string_view payload, std::string* detail)
 {
+    VSS_PROFILE_ZONE("update.feed_parse");
+
     // `state` collects the first problem. Every failure return goes through
     // `failure`, which copies that problem to the caller's detail string.
     reading state;
@@ -1001,6 +1004,8 @@ result<feed> read_feed(std::string_view file_text,
                        std::span<const sf::trusted_key> keys,
                        std::uint64_t highest_serial_seen, std::string* detail)
 {
+    VSS_PROFILE_ZONE("update.feed_read");
+
     const auto failure = [&](boost::system::error_code code,
                              std::string text) -> result<feed>
     {

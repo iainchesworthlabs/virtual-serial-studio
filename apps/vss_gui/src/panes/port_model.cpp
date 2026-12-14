@@ -404,6 +404,8 @@ int PortModel::columnCount(const QModelIndex& parent) const
 
 QVariant PortModel::data(const QModelIndex& index, int item_role) const
 {
+    VSS_PROFILE_ZONE("gui.panes.port_model.data");
+
     if (!index.isValid() || index.row() < 0 || index.row() >= rowCount())
         return {};
     const port_view& port =

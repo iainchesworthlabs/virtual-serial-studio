@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
+
 #include <vss/plugin/parameters.hpp>
 
 #include "reader.hpp"
@@ -661,6 +663,8 @@ std::string_view to_string(parameter_errc value) noexcept
 validation validate(std::span<const parameter> declared,
                     std::span<const raw_parameter> given, value_source source)
 {
+    VSS_PROFILE_ZONE("plugin.parameters_validate");
+
     validation out;
 
     // Names that were given: the first of each is used, a second is refused,

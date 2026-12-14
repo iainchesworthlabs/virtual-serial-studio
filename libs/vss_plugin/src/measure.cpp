@@ -6,6 +6,7 @@
 
 #include <vss/plugin/measure.hpp>
 
+#include <vss/core/profile.hpp>
 #include <vss/plugin/hash.hpp>
 
 #include <algorithm>
@@ -325,6 +326,8 @@ result<std::vector<file_entry>> measure(const fs::path& directory,
 result<std::vector<file_entry>>
 measure_directory(const std::filesystem::path& directory, std::string* detail)
 {
+    VSS_PROFILE_ZONE("plugin.measure_directory");
+
     set_detail(detail, std::string{});
     // Every call above reports through an error code, so only running out of
     // memory or a name the library cannot convert can throw.

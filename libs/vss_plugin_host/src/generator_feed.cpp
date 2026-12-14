@@ -8,6 +8,8 @@
 
 #include <vss/plugin/host/generator_feed.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -305,6 +307,8 @@ void generator_feed::pump(feed_time now, port_writer& port, feed_output& out)
 feed_output generator_feed::on_batch(feed_batch batch, feed_time now,
                                      port_writer& port)
 {
+    VSS_PROFILE_ZONE("plugin.generator_batch");
+
     feed_output out;
     if (state_ != feed_state::running)
     {

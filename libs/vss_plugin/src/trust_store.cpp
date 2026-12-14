@@ -6,6 +6,7 @@
 
 #include <vss/plugin/trust_store.hpp>
 
+#include <vss/core/profile.hpp>
 #include <vss/plugin/policy.hpp>
 #include <vss/plugin/revocations.hpp>
 
@@ -876,6 +877,8 @@ trust_store::note_date(std::chrono::sys_days seen) noexcept
 result<trust_store> parse_trust_store(std::string_view text,
                                       std::string* explain)
 {
+    VSS_PROFILE_ZONE("plugin.trust_store_parse");
+
     reading state;
     const auto failure = [&]() -> result<trust_store> {
         if (explain != nullptr)

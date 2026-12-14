@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
+
 #include <vss/plugin/session.hpp>
 
 #include "reader.hpp"
@@ -558,6 +560,8 @@ api_version host_session::api() const noexcept
 
 session_output host_session::on_bytes(bytes_view data, session_time now)
 {
+    VSS_PROFILE_ZONE("plugin.session_bytes");
+
     session_output out;
     state_data& self = *data_;
     self.move_to(out, now);

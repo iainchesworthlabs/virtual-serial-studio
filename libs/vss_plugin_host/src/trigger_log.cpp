@@ -6,6 +6,8 @@
 
 #include <vss/plugin/host/trigger_log.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <algorithm>
 #include <utility>
 
@@ -42,6 +44,8 @@ std::uint64_t trigger_log::add(const std::string& from, std::uint64_t instance,
                                const decoded_trigger& trigger,
                                std::uint64_t received_ns)
 {
+    VSS_PROFILE_ZONE("plugin.trigger_add");
+
     auto item = std::make_shared<logged_trigger>();
     item->from = from;
     item->instance = instance;
@@ -75,6 +79,8 @@ std::uint64_t trigger_log::add(const std::string& from, std::uint64_t instance,
 
 trigger_page trigger_log::read(const trigger_filter& filter) const
 {
+    VSS_PROFILE_ZONE("plugin.trigger_read");
+
     trigger_page page;
     const std::scoped_lock lock(mutex_);
     page.last = next_id_ - 1;

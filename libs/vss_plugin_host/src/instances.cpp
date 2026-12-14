@@ -7,6 +7,7 @@
 #include <vss/plugin/host/instances.hpp>
 
 #include <vss/core/error.hpp>
+#include <vss/core/profile.hpp>
 #include <vss/plugin/api_instance.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/error.hpp>
@@ -422,6 +423,8 @@ void plugin_instances::on_change(change_handler handler)
 
 void plugin_instances::want(std::vector<instance_spec> wanted)
 {
+    VSS_PROFILE_ZONE("plugin.instances_want");
+
     state& self = *state_;
     std::vector<std::uint64_t> order;
     for (instance_spec& spec : wanted)
