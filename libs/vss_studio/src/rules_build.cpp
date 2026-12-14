@@ -23,15 +23,21 @@ public:
     build_check(const rules::compiled_rule_set& set,
                 std::vector<rules::problem>& problems, bool line_errors_allowed)
         : set_(set), problems_(problems),
-          line_errors_allowed_(line_errors_allowed)
+          line_errors_allowed_(line_errors_allowed),
+          station_(set.attach.as == rules::role::station)
     {
     }
 
     void run()
     {
-        if (set_.attach.as != rules::role::peer)
+        // A `station` set stands as the device at the end of a link, which is
+        // a port this build can drive; `studio::plan_rules` checks that the
+        // port is a fixture.  An `in_line` set sits on a link, which this
+        // build has no place for.
+        if (set_.attach.as == rules::role::in_line)
             bad("attach.role",
-                "only a \"peer\" set can be installed in this build");
+                "only a \"peer\" or \"station\" set can be installed in this "
+                "build");
         for (std::size_t i = 0; i < set_.rules.size(); ++i)
         {
             const rules::compiled_rule& rule = set_.rules[i];
@@ -89,6 +95,16 @@ private:
                         "and a port of the Windows driver do");
                 break;
             case rules::action_kind::set_lines:
+                // A station set is the device at the end of a link.  In this
+                // build a fixture drives no control line, so what such an
+                // action sets reaches no program: it is refused, not dropped.
+                if (station_)
+                {
+                    bad(here + ".lines",
+                        "a \"station\" set cannot set \"lines\": a fixture "
+                        "drives no control line in this build");
+                    break;
+                }
                 for (const rules::line_value& line : action.lines)
                 {
                     if (line.which == control_line::ri)
@@ -117,6 +133,8 @@ private:
     const rules::compiled_rule_set& set_;
     std::vector<rules::problem>& problems_;
     const bool line_errors_allowed_;
+    /// The set stands as the device at the end of a link.
+    const bool station_;
 };
 
 } // namespace

@@ -26,11 +26,13 @@ namespace vss
 /// document: the role, then the rules, then the timeline.  Every problem is
 /// found, not only the first.
 ///
-/// Refused: a role other than `peer`; a rule on `lines` or `port`; an `ask`;
-/// a `lines` action on a line a device does not drive (DTR, RTS, BREAK); a
-/// `lines` action that sets RI, which does not reach a program in this build;
-/// an action of `"precision": "tight"`, for which this build has no timing
-/// thread.
+/// Refused: the `in_line` role (a `station` set is accepted here, and the
+/// port it names is checked when the set is installed); a rule on `lines` or
+/// `port`; an `ask`; a `lines` action on a line a device does not drive (DTR,
+/// RTS, BREAK); a `lines` action of a `station` set, whose fixture drives no
+/// control line in this build; a `lines` action that sets RI, which does not
+/// reach a program in this build; an action of `"precision": "tight"`, for
+/// which this build has no timing thread.
 ///
 /// `line_errors_allowed` is whether the port the set will go on takes line
 /// errors (a fixture and a port of the Windows driver do).  When false a
