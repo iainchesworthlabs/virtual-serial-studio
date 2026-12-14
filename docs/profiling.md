@@ -1,15 +1,17 @@
 # Profiling with Tracy
 
-Most of Virtual Serial Studio is instrumented for
+The work that a person waits for is instrumented for
 [Tracy](https://github.com/wolfpld/tracy), pulled from
-[vcpkg](https://vcpkg.io): the engine and its transports, the studio service,
-the CLI, the GUI, the test runners and the performance suite. The plugin host,
-the plugins themselves, the rules engine and the control/agent layers carry no
-zones yet, so a slow plugin does not show up in a trace; the table in
+[vcpkg](https://vcpkg.io). The engine, its transports, the studio service,
+the CLI, the GUI, the test runners and the performance suite carry zones.
+So do the rules engine, the plugin library, the plugin host, the update
+feed and the write-access check of a folder. The agent and control layers
+have zones for their wire format and for a client round trip. The table in
 [What is instrumented](#what-is-instrumented) is the exact list, and
-`perf/required-zones.json` names the areas CI checks for. The instrumentation
-is compiled in but **dormant** until the program is told to profile, so a problem
-seen in a release build can be profiled without building a debug one.
+`perf/required-zones.json` names the zones and areas CI checks for. The
+instrumentation is compiled in but **dormant** until the program is told
+to profile, so a problem seen in a release build can be profiled without
+building a debug one.
 
 Instrumentation is compiled only when `VSS_TRACY` is on; without it every macro in
 [`profile.hpp`](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/libs/vss_core/include/vss/core/profile.hpp)
@@ -109,18 +111,24 @@ Zone names follow `area.thing`. The area is the first word, and
 | `config.*` | `libs/vss_config` | JSON documents |
 | `ports.*` | `libs/vss_ports` | each transport: `ports.loopback`, `ports.serial`, `ports.listen` and `ports.tcp`/`ports.udp`, `ports.rfc2217`, `ports.virtual`, `ports.vcom` (the Windows driver and the helper service IPC), `ports.com0com`, `ports.enumerate`, `ports.permissions`, `ports.peer_open`, `ports.stable_link` |
 | `studio.*` | `libs/vss_studio` | every public call, capture, replay, responder, benchmark, reconnect |
+| `rules.*` | `libs/vss_rules` | reading a rule set, compiling it, and the machine that fires it: `rules.parse`, `rules.compile`, `rules.feed`, `rules.tick`, `rules.on_read` |
+| `plugin.*` | `libs/vss_plugin`, `libs/vss_plugin_host` | the manifest, the message codec, the parameters, the trust store, the measurement of a folder, a signature check, discovery, `verify`, an install and the session; in the host, the decode store, the bundle sections, the generator feed, the traffic tap, the trigger log and the instance bookkeeping |
+| `agent.*` | `libs/vss_agent_proto`, `libs/vss_agent` | a frame and a message in and out, and one zone for a client round trip |
+| `control.*` | `libs/vss_control_proto`, `libs/vss_control` | a request, a reply and an event batch in and out, and one zone for a client round trip |
+| `update.*` | `libs/vss_update` | the signed feed: the check of the envelope and the read of the payload |
+| `machine.*` | `libs/vss_machine` | the write-access check of a path, which looks at every folder above it |
 | `cli.*` | `apps/vss_cli` | one zone per command |
 | `gui.*` | `apps/vss_gui` | see below |
 | `test.*`, one zone per test | `tests/framework` | each test case, named after it |
 | `bench.*`, `perf.*` | `perf/` | the component benchmarks and the benchmark phases |
 
-Nothing else is instrumented yet. The plugin host and the plugin library
-(`libs/vss_plugin_host`, `libs/vss_plugin`), the rules engine (`libs/vss_rules`),
-the remote-control and agent layers (`libs/vss_control`, `libs/vss_agent`) and
-the update and machine layers carry no zones, so a plugin's own work, a rule
-evaluation and an agent round trip are invisible in a trace today. They show up
-only as time inside the caller's zone, most often `gui.event` or a `studio.*`
-call.
+Four layers carry no zones: the licence library (`libs/vss_license`), the
+debug server (`libs/vss_debug`), the call recorder (`libs/vss_trace`) and
+the test helper library (`libs/vss_testkit`). The agent (`libs/vss_agent`)
+and the gateway (`libs/vss_control`) have client-side zones only: a
+server's work on a request is time inside `agent.round_trip`. A plugin
+process carries the zones of `libs/vss_plugin` but starts no profiler, so
+its own work is not in a trace of Studio.
 
 Messages mark state changes (`hub.endpoint_added <name>`, `endpoint.open <name>`,
 `studio.reconnect.lost`, `ports.permissions.probed`, `profiling.enabled`, ...),
@@ -149,9 +157,10 @@ Generic coverage, so slow work shows up without a hand-placed zone:
   `docs/gui-design/docs/11-rendering.md`. The GPU time is recorded only when
   `VSS_PROFILE_GPU=1` is set and the profiler is recording at start-up, because
   reading it slows every frame of the canvas.
-- **`gui.paint.*`** zones for the custom painting: port rows, topology nodes and
-  links, the canvas background. Every other widget's paint is a `gui.event` zone
-  with the class name.
+- **`gui.paint.*`** zones for the custom painting: port rows, the width a port
+  column needs for a cell, topology nodes and links, the canvas background and
+  the diagram on the Setups page. Every other widget's paint is a `gui.event`
+  zone with the class name.
 - **`gui.bridge.*`, `gui.backend.*`, `gui.shell.*`, `gui.status.refresh`,
   `gui.setup.*`, `gui.topology.*`, `gui.monitor.*`, `gui.fixture.tick`**: the
   event bridge draining the engine's events into slices for the window, the
@@ -163,10 +172,13 @@ Generic coverage, so slow work shows up without a hand-placed zone:
   `gui.bridge.convert`, `gui.bridge.release` and `gui.bridge.emit` inside it.
   The Monitor takes a batch in `gui.monitor.append_events` and puts the rows in
   the table in `gui.monitor.commit` (`gui.monitor.trim`,
-  `gui.monitor.remove_rows`, `gui.monitor.insert_rows`); a painted cell is
+  `gui.monitor.remove_rows`, `gui.monitor.insert_rows`, and
+  `gui.monitor.rebuild_visible` when a filter hides rows); a painted cell is
   `gui.monitor.paint_cell` with the column as its text, and each read of the
-  model by Qt is `gui.monitor.data`. `tools/tracy_phases.py` lists the cells
-  by column.
+  model by Qt is `gui.monitor.data`. The port list has the same pair:
+  `gui.panes.port_model.data` for a cell Qt reads, and
+  `gui.paint.port_cell_size` for the width a column needs.
+  `tools/tracy_phases.py` lists the cells by column.
 - **`gui.stall_ms`** and **`gui.busy_ms`** (plots, from `support::StallProbe`,
   which runs while the profiler is recording): how late the window's event loop
   ran and how much CPU the window used between two ticks.
@@ -308,7 +320,9 @@ is missing, and `area.*` is met by any zone of that area.
 `--profile NAME` also requires everything the named profile lists in
 [`perf/required-zones.json`](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/perf/required-zones.json),
 which is how CI notices that the instrumentation or the workload stopped covering
-a layer. `--markdown` and `--json` write the same data to files.
+a layer. The `tests` profile lists the zones of the rules, plugin, agent,
+control, update and machine libraries, because the unit-test run is what
+exercises them. `--markdown` and `--json` write the same data to files.
 
 ## What CI does
 
@@ -384,3 +398,7 @@ from growing.
   zones in flight before it lets Tracy free its queues.
 - Names given to threads before profiling starts are remembered and applied the
   first time the thread records.
+- `libs/vss_update` and `libs/vss_machine` link nothing of the engine, so CMake
+  gives their sources the directory of `profile.hpp` and the Tracy definitions
+  without a link. The macros are inline, and the one function they call that is
+  out of line belongs to `vss_core`, which every program that profiles links.

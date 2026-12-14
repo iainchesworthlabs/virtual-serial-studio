@@ -6,6 +6,8 @@
 
 #include <vss/rules/machine.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <numeric>
@@ -216,6 +218,8 @@ std::vector<firing> machine::start(time_point origin, firing_gate* gate)
 void machine::feed(bytes_view data, time_point when, std::vector<firing>& out,
                    firing_gate* gate)
 {
+    VSS_PROFILE_ZONE("rules.feed");
+
     const gate_scope scope(*this, gate, when);
     tick(when, out, gate);
     if (data.empty())
@@ -370,6 +374,8 @@ void machine::signal(std::size_t index, bytes_view carried, time_point cause,
 
 void machine::tick(time_point now, std::vector<firing>& out, firing_gate* gate)
 {
+    VSS_PROFILE_ZONE("rules.tick");
+
     const gate_scope scope(*this, gate, now);
     // What became due is taken in the order of its time, because a firing
     // may change the state the next one is judged in.  The order of

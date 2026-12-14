@@ -6,6 +6,8 @@
 
 #include <vss/control/proto/message.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <boost/json.hpp>
 
 #include <limits>
@@ -1407,6 +1409,8 @@ operation operation_of(const request_body& body)
 
 frame encode(const request& value)
 {
+    VSS_PROFILE_ZONE("control.request_encode");
+
     json::object header;
     header["id"] = value.id;
     header["op"] = info_of(operation_of(value.body)).name;
@@ -1422,6 +1426,8 @@ frame encode(const request& value)
 
 frame encode(const reply& value)
 {
+    VSS_PROFILE_ZONE("control.reply_encode");
+
     json::object header;
     header["id"] = value.id;
     std::visit(reply_writer{header}, value.body);
@@ -1432,6 +1438,8 @@ frame encode(const reply& value)
 
 frame encode(const event_batch& value)
 {
+    VSS_PROFILE_ZONE("control.batch_encode");
+
     json::object header;
     header["event"] = "batch";
     header["seq"] = value.seq;
@@ -1456,6 +1464,8 @@ frame encode(const event_batch& value)
 
 result<request> decode_request(const frame& value)
 {
+    VSS_PROFILE_ZONE("control.request_decode");
+
     const auto header = parse_header(value.header);
     if (!header)
         return malformed();
@@ -1508,6 +1518,8 @@ result<reply> decode_reply(const frame& value)
 
 result<server_message> decode_server_message(const frame& value)
 {
+    VSS_PROFILE_ZONE("control.server_decode");
+
     const auto header = parse_header(value.header);
     if (!header)
         return malformed();

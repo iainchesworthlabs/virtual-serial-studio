@@ -128,6 +128,8 @@ QSize WireDiagram::minimumSizeHint() const
 
 void WireDiagram::paintEvent(QPaintEvent*)
 {
+    VSS_PROFILE_ZONE("gui.paint.wire_diagram");
+
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const Theme& theme = Theme::instance();

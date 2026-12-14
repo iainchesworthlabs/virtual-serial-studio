@@ -6,6 +6,8 @@
 
 #include <vss/agent/proto/message.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <boost/json.hpp>
 
 #include <array>
@@ -703,6 +705,8 @@ result<server_message> read_batch(const json::object& header,
 
 frame encode(const request& value)
 {
+    VSS_PROFILE_ZONE("agent.request_encode");
+
     json::object header;
     header["id"] = value.id;
     byte_buffer blob;
@@ -720,6 +724,8 @@ frame encode(const reply& value)
 
 frame encode(const event_batch& value)
 {
+    VSS_PROFILE_ZONE("agent.batch_encode");
+
     json::object header;
     header["event"] = "batch";
     header["revision"] = value.revision;
@@ -758,6 +764,8 @@ frame encode(const event_batch& value)
 
 result<request> decode_request(const frame& value)
 {
+    VSS_PROFILE_ZONE("agent.request_decode");
+
     const auto header = parse_header(value.header);
     if (!header)
         return malformed();
@@ -774,6 +782,8 @@ result<request> decode_request(const frame& value)
 
 result<server_message> decode_server_message(const frame& value)
 {
+    VSS_PROFILE_ZONE("agent.server_decode");
+
     const auto header = parse_header(value.header);
     if (!header)
         return malformed();

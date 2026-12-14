@@ -6,6 +6,8 @@
 
 #include <vss/rules/compile.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <algorithm>
 #include <set>
 #include <utility>
@@ -647,6 +649,8 @@ private:
 result<std::shared_ptr<const compiled_rule_set>> compile(
     const rule_set_source& source, std::vector<problem>* problems)
 {
+    VSS_PROFILE_ZONE("rules.compile");
+
     std::vector<problem> found;
     auto compiled = compiler(source, found).run();
     if (problems != nullptr)

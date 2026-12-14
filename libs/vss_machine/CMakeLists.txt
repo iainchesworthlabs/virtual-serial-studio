@@ -3,7 +3,9 @@
 # What this computer says: the product's two data folders, the computer's
 # name, and who can write to a path.  The licence store and the plugin
 # library both rest on it.  It depends on Boost.System only: no Qt, no other
-# library of this project.
+# library of this project.  The one exception is the header-only profiling
+# hooks below, whose directory it reads without linking anything of the
+# engine.
 #
 # The operating system is asked through the files in
 # src/platform/<windows|linux|macos>, which CMake picks.  Linux and macOS
@@ -21,6 +23,18 @@ target_include_directories(vss_machine PUBLIC
 target_include_directories(vss_machine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(vss_machine PUBLIC cxx_std_23)
 target_link_libraries(vss_machine PUBLIC Vss::Boost)
+
+# The zone in src/access.cpp uses the hooks in libs/vss_core's profile.hpp.
+# All they need is that header: the macros are inline, and the one function
+# they call that is out of line belongs to vss_core, which every program that
+# profiles links anyway.  The include directory is taken without a link, so
+# this library still links nothing of the engine, and a build with VSS_TRACY
+# off compiles the zone to nothing.
+target_include_directories(vss_machine PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/../vss_core/include)
+if(VSS_TRACY)
+  target_link_libraries(vss_machine PRIVATE $<BUILD_INTERFACE:Vss::Tracy>)
+endif()
 
 icl_platform_sources(vss_machine)
 if(UNIX)

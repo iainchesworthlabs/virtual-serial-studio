@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
+
 #include <vss/plugin/protocol.hpp>
 
 #include "reader.hpp"
@@ -1129,6 +1131,8 @@ std::string_view op_of(const message_body& body) noexcept
 result<api_message> decode_message(const agent::frame& frame,
                                    std::string* explain)
 {
+    VSS_PROFILE_ZONE("plugin.message_decode");
+
     try
     {
         reading state;
@@ -1152,6 +1156,8 @@ result<api_message> decode_message(const agent::frame& frame,
 
 result<agent::frame> encode_message(const api_message& message)
 {
+    VSS_PROFILE_ZONE("plugin.message_encode");
+
     try
     {
         agent::frame out;

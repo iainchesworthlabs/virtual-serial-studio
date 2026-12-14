@@ -26,6 +26,18 @@ target_link_libraries(vss_update
   PUBLIC Vss::license
   PRIVATE Vss::BoostJson)
 
+# The zones in src/feed.cpp use the hooks in libs/vss_core's profile.hpp.  All
+# they need is that header: the macros are inline, and the one function they
+# call that is out of line belongs to vss_core, which every program that
+# profiles links anyway.  The include directory is taken without a link, so
+# this library still links nothing of the engine, and a build with VSS_TRACY
+# off compiles the zones to nothing.
+target_include_directories(vss_update PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/../vss_core/include)
+if(VSS_TRACY)
+  target_link_libraries(vss_update PRIVATE $<BUILD_INTERFACE:Vss::Tracy>)
+endif()
+
 vss_set_warnings(vss_update)
 # boost::system::error_category deliberately has a non-virtual destructor and
 # is meant to be derived from; GCC warns about the base anyway.

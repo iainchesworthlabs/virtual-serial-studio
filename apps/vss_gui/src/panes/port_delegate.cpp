@@ -266,6 +266,8 @@ void PortDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
 QSize PortDelegate::sizeHint(const QStyleOptionViewItem& option,
                              const QModelIndex& index) const
 {
+    VSS_PROFILE_ZONE("gui.paint.port_cell_size");
+
     Q_UNUSED(option);
     if (table_)
     {

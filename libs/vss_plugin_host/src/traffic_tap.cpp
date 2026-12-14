@@ -6,6 +6,8 @@
 
 #include <vss/plugin/host/traffic_tap.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <boost/asio/post.hpp>
 
 #include <algorithm>
@@ -229,6 +231,8 @@ void traffic_tap::set_places(std::vector<tap_place> places)
 
 tap_batch traffic_tap::take(std::size_t max_items, std::size_t max_bytes)
 {
+    VSS_PROFILE_ZONE("plugin.tap_take");
+
     tap_batch batch;
     const std::lock_guard lock(state_->mutex);
     if (state_->closed)

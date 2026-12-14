@@ -6,6 +6,7 @@
 
 #include <vss/plugin/host/bundle_sections.hpp>
 
+#include <vss/core/profile.hpp>
 #include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/manifest.hpp>
@@ -351,6 +352,8 @@ verify_sections(const std::filesystem::path& data_directory,
                 std::span<const offered_section> sections,
                 const section_rules& rules)
 {
+    VSS_PROFILE_ZONE("plugin.bundle_verify");
+
     using outcome =
         boost::system::result<std::vector<verified_section>, bundle_failure>;
     try

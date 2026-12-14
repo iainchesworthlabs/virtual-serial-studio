@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/core/profile.hpp>
+
 #include <vss/plugin/manifest.hpp>
 
 #include "reader.hpp"
@@ -1988,6 +1990,8 @@ std::string fold_path(std::string_view path)
 
 result<manifest> parse_manifest(std::string_view text, std::string* detail)
 {
+    VSS_PROFILE_ZONE("plugin.manifest_parse");
+
     context ctx;
     const auto failure = [&]() -> result<manifest> {
         if (detail != nullptr)

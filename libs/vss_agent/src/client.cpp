@@ -8,6 +8,7 @@
 
 #include <vss/agent/local_stream.hpp>
 #include <vss/agent/proto/frame.hpp>
+#include <vss/core/profile.hpp>
 
 #include <boost/asio/io_context.hpp>
 
@@ -61,6 +62,8 @@ public:
     /// as the error it carries.
     result<reply_body> call(request_body body)
     {
+        VSS_PROFILE_ZONE("agent.round_trip");
+
         if (broken_)
             return make_error_code(protocol_errc::connection_closed);
         request asked;
