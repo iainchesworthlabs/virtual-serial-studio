@@ -807,7 +807,10 @@ bool CanvasController::link_selected(const QVector<vss::endpoint_id>& ports,
         const auto view = backend_.port(id);
         if (!view)
             return false;
-        request.slots.append({slot_kind::existing, view->name});
+        bundle_slot slot;
+        slot.kind = slot_kind::existing;
+        slot.name = view->name;
+        request.slots.append(slot);
     }
     const auto made = batch([&] { return build_bundle(backend_, request); });
     if (!made || made->links.isEmpty())

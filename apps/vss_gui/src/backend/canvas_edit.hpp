@@ -64,9 +64,9 @@ struct bundle_slot
     /// The COM number asked of the driver for a new port, or 0 for Automatic.
     unsigned com_number = 0;
     /// For a plugin fixture: which plugin, and which of its fixture types.
-    QString plugin_id;
-    QString plugin_name;
-    QString type_id;
+    QString plugin_id{};
+    QString plugin_name{};
+    QString type_id{};
 
     friend bool operator==(const bundle_slot&, const bundle_slot&) = default;
 };
@@ -77,17 +77,17 @@ struct bundle_slot
 /// it cannot place by naming the port alone.
 struct plugin_fixture_choice
 {
-    QString plugin_id;
+    QString plugin_id{};
     /// The plugin's name, for the setup and for the words of the sheet.
-    QString plugin_name;
+    QString plugin_name{};
     /// The type's id in the plugin's description, which a setup records.
-    QString type_id;
+    QString type_id{};
     /// The type's own name, for the sheet and the entry.
-    QString type_name;
+    QString type_name{};
     /// The id of the instance setting that names the port.
-    QString place_setting;
+    QString place_setting{};
     /// "Provided by the plugin <name> (<trust line>)."
-    QString provided_by;
+    QString provided_by{};
 };
 
 /// A request to add a tile's ports and link in one step.
