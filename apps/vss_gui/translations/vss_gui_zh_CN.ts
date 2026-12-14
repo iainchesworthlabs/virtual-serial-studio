@@ -20271,6 +20271,11 @@ Networks: %5</source>
     <context>
         <name>AddSheet</name>
         <message>
+            <location filename="../src/topology/add_sheet.cpp" line="324" />
+            <source>%1 (plugin)</source>
+            <translation>%1（插件）</translation>
+        </message>
+        <message>
             <location filename="../src/topology/add_sheet.cpp" line="490" />
             <source>Set up Virtual Serial Studio</source>
             <translation>设置 Virtual Serial Studio</translation>
@@ -20553,6 +20558,11 @@ Networks: %5</source>
     </context>
     <context>
         <name>CanvasController</name>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="238" />
+            <source>%1 is not available now, so nothing was added.</source>
+            <translation>%1 目前不可用，因此未添加任何内容。</translation>
+        </message>
         <message>
             <location filename="../src/shell/canvas_controller.cpp" line="67" />
             <source>Delete</source>
@@ -24418,6 +24428,11 @@ Networks: %5</source>
     </context>
     <context>
         <name>PluginToolbox</name>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="579" />
+            <source>Provided by the plugin %1 (%2).</source>
+            <translation>由插件 %1 提供（%2）。</translation>
+        </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="1" />
             <source>%1 is starting.</source>

@@ -523,6 +523,79 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
     return out;
 }
 
+// -- placing a plugin's fixture type ------------------------------------------
+
+std::vector<plugin_fixture_choice>
+plugin_fixture_choices(const plugin_snapshot& snapshot)
+{
+    std::vector<plugin_fixture_choice> out;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        // Only a plugin that runs now.  An entry that cannot be filled this
+        // moment would say something false: the tile of a plugin that is
+        // starting, has stopped or needs a licence stays, disabled, and says
+        // why, and Plugins is where its instance is added.
+        if (plugin.state != plugin_state::available)
+            continue;
+        const QString name = plain_text(plugin.name);
+        for (const plugin_addition& addition : plugin.adds)
+        {
+            if (addition.kind != plugin_addition_kind::fixture ||
+                addition.decoder || addition.needs_settings)
+                continue;
+            // The port of a fixture is one of the instance's settings: the
+            // host sends `fixture.create` with the name it finds there.  A
+            // type that asks for the port and nothing else is one Studio can
+            // place; one that asks for more is not, because the sheet here
+            // cannot ask for the rest.
+            QString place;
+            for (const plugin_parameter_ask& ask : addition.asks)
+            {
+                if (!ask.place_name || !place.isEmpty())
+                {
+                    place.clear();
+                    break;
+                }
+                place = ask.id;
+            }
+            if (place.isEmpty())
+                continue;
+            // No room for one more instance of the type: nothing would be
+            // made, so the entry would promise what does not happen.
+            const long held =
+                std::count_if(plugin.instances.begin(), plugin.instances.end(),
+                              [&addition](const plugin_instance_view& each)
+                              { return each.point_id == addition.type_id; });
+            if (held >= addition.max_instances)
+                continue;
+            plugin_fixture_choice choice;
+            choice.plugin_id = plugin.id;
+            choice.plugin_name = name;
+            choice.type_id = addition.type_id;
+            choice.type_name = plain_text(addition.type_name);
+            choice.place_setting = place;
+            choice.provided_by =
+                QCoreApplication::translate("PluginToolbox",
+                                            "Provided by the plugin %1 (%2).")
+                    .arg(name, trust_line(plugin));
+            out.push_back(std::move(choice));
+        }
+    }
+    std::stable_sort(
+        out.begin(), out.end(),
+        [](const plugin_fixture_choice& left,
+           const plugin_fixture_choice& right)
+        {
+            const int by_plugin = QString::compare(
+                left.plugin_name, right.plugin_name, Qt::CaseInsensitive);
+            if (by_plugin != 0)
+                return by_plugin < 0;
+            return QString::compare(left.type_name, right.type_name,
+                                    Qt::CaseInsensitive) < 0;
+        });
+    return out;
+}
+
 // -- the chip in the status bar -----------------------------------------------
 
 traffic_chip_text traffic_chip(const std::vector<plugin_reader>& readers)

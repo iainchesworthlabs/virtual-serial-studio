@@ -75,6 +75,20 @@ public:
     /// numbers that are taken and by what.
     void set_com_numbers(std::map<unsigned, com_use> uses);
     QComboBox* com_number_combo() const noexcept { return com_; }
+    /// Offers the fixture types of plugins (capability `plugin_fixtures`): the
+    /// kind chooser of each slot gets one entry per type.  A type the plugin
+    /// host cannot place now is not in the list at all, so no entry that
+    /// could not be filled is ever shown disabled.
+    void set_plugin_fixture_choices(std::vector<plugin_fixture_choice> choices);
+    /// The sheet adds this one fixture type of a plugin, as the tile of a
+    /// plugin's fixture type asks: titled "Add <type name>", and saying which
+    /// plugin provides it.  Call it after the choices are set.
+    void set_plugin_fixture_placed(const QString& plugin_id,
+                                   const QString& type_id);
+    /// For the tests: what the kind chooser of a row offers, and the muted
+    /// line naming the plugin (empty when there is none).
+    QStringList slot_kind_entries(int index) const;
+    QString plugin_note_text() const;
     FormRow* com_number_row() const noexcept { return com_row_; }
     /// The COM number typed or chosen; 0 for Automatic or text that is not one.
     unsigned com_number() const;
@@ -117,6 +131,11 @@ private:
     void update_state();
     void sync_name_visibility(int index);
     void rename_default(int index);
+    /// Puts the plugin and type ids of choice `which` into `slot`, when that
+    /// choice is one the sheet was given.
+    void apply_choice(bundle_slot& slot, int which) const;
+    /// Which of `fixtures_` a slot that names a plugin type refers to.
+    int choice_row(const bundle_slot& slot) const;
     /// A monitor runs at the speed of the port it watches: with an existing
     /// port as the watched end, the fields show that port's settings and
     /// cannot be changed. Without one they are the user's to set.
@@ -124,6 +143,13 @@ private:
 
     canvas_item item_;
     std::vector<port_view> ports_;
+    /// The fixture types of plugins on offer, as `plugin_fixture_choices`
+    /// made them.  Empty when the build cannot place one.
+    std::vector<plugin_fixture_choice> fixtures_;
+    /// The one type this sheet adds, when a plugin's tile opened it, or -1.
+    int placed_ = -1;
+    QLabel* heading_ = nullptr;
+    QLabel* plugin_note_ = nullptr;
     QVector<row> rows_;
     QGridLayout* grid_ = nullptr;
     QWidget* rows_host_ = nullptr;

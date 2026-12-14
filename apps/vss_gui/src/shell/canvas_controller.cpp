@@ -10,7 +10,9 @@
 #include "advanced/port_settings_dialog.hpp"
 #include "backend/com_number_uses.hpp"
 #include "backend/driver_error.hpp"
+#include "backend/plugin_backend.hpp"
 #include "dialogs/network_endpoint.hpp"
+#include "support/plugin_parts.hpp"
 #include "topology/add_sheet.hpp"
 #include "topology/toolbox.hpp"
 #include "topology/topology_text.hpp"
@@ -22,8 +24,10 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QHash>
+#include <QMap>
 #include <QWidget>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -54,6 +58,14 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
         topology::AddSheet sheet(item, backend_.ports(), parent_);
         if (item == canvas_item::port && backend_.caps().com_numbers)
             sheet.set_com_numbers(com_number_uses(backend_));
+        // What a slot can take from a plugin.  Without the capability the
+        // answer is empty, so the sheet has no such entry to lie about.
+        sheet.set_plugin_fixture_choices(placeable_fixture_types());
+        if (placed_choice_)
+        {
+            sheet.set_plugin_fixture_placed(placed_choice_->plugin_id,
+                                            placed_choice_->type_id);
+        }
         sheet.set_attempt(attempt);
         sheet.set_setup_offer([this] { return setup_offered_; });
         bool set_up = false;
@@ -173,6 +185,98 @@ void CanvasController::push_created(const QString& text,
          }});
 }
 
+std::vector<plugin_fixture_choice>
+CanvasController::placeable_fixture_types() const
+{
+    if (!backend_.caps().plugin_fixtures)
+        return {};
+    PluginBackend* host = backend_.plugin_backend();
+    const plugin_snapshot_ptr snapshot =
+        host != nullptr ? host->snapshot() : nullptr;
+    if (!snapshot)
+        return {};
+    return support::plugin_fixture_choices(*snapshot);
+}
+
+QString
+CanvasController::plugin_place_refusal(const bundle_request& request) const
+{
+    const auto who = [](const bundle_slot& slot)
+    { return slot.plugin_name.isEmpty() ? slot.plugin_id : slot.plugin_name; };
+    const auto unusable = std::find_if(
+        request.slots.begin(), request.slots.end(), [](const bundle_slot& slot)
+        { return slot.kind == slot_kind::plugin_fixture; });
+    if (unusable == request.slots.end())
+        return {};
+    // The tile of such a type is disabled with this sentence already, so the
+    // same words, from the same place, say why here.
+    if (!backend_.caps().plugin_fixtures)
+    {
+        return QCoreApplication::translate(
+                   "PluginToolbox",
+                   "%1 cannot be placed yet. This build of Studio "
+                   "does not take the messages of a fixture, so a "
+                   "plugin cannot stand in for a device at a port.")
+            .arg(who(*unusable));
+    }
+    // The type was on offer when the sheet opened.  It may have gone since:
+    // the plugin stopped, was switched off, or has no room for one more
+    // instance.  Then nothing is made, and the reason is said.
+    const auto choices = placeable_fixture_types();
+    for (const bundle_slot& slot : request.slots)
+    {
+        if (slot.kind != slot_kind::plugin_fixture)
+            continue;
+        const bool offered =
+            std::any_of(choices.begin(), choices.end(),
+                        [&slot](const plugin_fixture_choice& each)
+                        {
+                            return each.plugin_id == slot.plugin_id &&
+                                   each.type_id == slot.type_id;
+                        });
+        if (!offered)
+            return tr("%1 is not available now, so nothing was added.")
+                .arg(who(slot));
+    }
+    return {};
+}
+
+void CanvasController::place_plugin_instances(const bundle_request& request,
+                                              const QStringList& created)
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    const auto choices = placeable_fixture_types();
+    // `created` holds the new ports in the order of the slots, skipping the
+    // slots that name a port already on the canvas.
+    int which = 0;
+    for (const bundle_slot& slot : request.slots)
+    {
+        if (slot.kind == slot_kind::existing)
+            continue;
+        const QString name =
+            which < created.size() ? created[which] : QString();
+        ++which;
+        if (slot.kind != slot_kind::plugin_fixture || name.isEmpty())
+            continue;
+        const auto choice =
+            std::find_if(choices.begin(), choices.end(),
+                         [&slot](const plugin_fixture_choice& each)
+                         {
+                             return each.plugin_id == slot.plugin_id &&
+                                    each.type_id == slot.type_id;
+                         });
+        if (choice == choices.end())
+            continue;
+        // The same values the Plugins page gives: the setting that names the
+        // port, with the port's name.  The rest are the plugin's own defaults.
+        QMap<QString, QString> values;
+        values.insert(choice->place_setting, name);
+        host->add_instance(choice->plugin_id, choice->type_id, values);
+    }
+}
+
 bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
 {
     VSS_PROFILE_ZONE("gui.shell.canvas.add_item");
@@ -196,6 +300,15 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
         item,
         [this, item, at](const bundle_request& request) -> QString
         {
+            // A fixture type of a plugin needs its plugin to answer: say why
+            // and make nothing, rather than a port that runs as a plain
+            // fixture while the canvas says a plugin stands at it.
+            const QString refusal = plugin_place_refusal(request);
+            if (!refusal.isEmpty())
+            {
+                Q_EMIT message(refusal);
+                return refusal;
+            }
             const auto made = batch(
                 [&]
                 {
@@ -217,6 +330,7 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
                 Q_EMIT message(error);
                 return error;
             }
+            place_plugin_instances(request, made->created);
             push_created(tr("Add %1").arg(topology::item_label(item).toLower()),
                          made->created);
             select_names(made->created);
@@ -226,10 +340,60 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
         });
 }
 
+std::optional<plugin_fixture_choice>
+CanvasController::placeable_fixture_type(const QString& plugin_id,
+                                         const QString& type_id) const
+{
+    const auto choices = placeable_fixture_types();
+    const auto found = std::find_if(
+        choices.begin(), choices.end(), [&](const plugin_fixture_choice& each)
+        { return each.plugin_id == plugin_id && each.type_id == type_id; });
+    if (found == choices.end())
+        return std::nullopt;
+    return *found;
+}
+
+bool CanvasController::add_plugin_fixture(const plugin_fixture_choice& choice,
+                                          std::optional<QPointF> at)
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.add_plugin_fixture");
+    if (!backend_.caps().plugin_fixtures)
+    {
+        // The tile of a fixture type is disabled without this, with the
+        // reason; the operation says the same when called another way.
+        Q_EMIT message(
+            QCoreApplication::translate("PluginToolbox",
+                                        "%1 cannot be placed yet. This build "
+                                        "of Studio does not take the "
+                                        "messages of a fixture, so a plugin "
+                                        "cannot stand in for a device "
+                                        "at a port.")
+                .arg(choice.type_name));
+        return false;
+    }
+    // The sheet of the type, then the ordinary add: the port, the part named
+    // on it and the instance all follow from one Add, and one undo step takes
+    // the port and the part back.  The instance stays: the plugin protocol has
+    // no way for Studio to take one back, so Plugins is where it is removed.
+    placed_choice_ = choice;
+    struct clear
+    {
+        CanvasController* self;
+        ~clear() { self->placed_choice_.reset(); }
+    } guard{this};
+    return add_item(canvas_item::fixture, at);
+}
+
 bool CanvasController::add_request(const bundle_request& request,
                                    std::optional<QPointF> at)
 {
     VSS_PROFILE_ZONE("gui.shell.canvas.add_request");
+    const QString refusal = plugin_place_refusal(request);
+    if (!refusal.isEmpty())
+    {
+        Q_EMIT message(refusal);
+        return false;
+    }
     const auto made = batch(
         [&]
         {
@@ -244,6 +408,7 @@ bool CanvasController::add_request(const bundle_request& request,
             tr("Nothing was added: %1").arg(error_text(made.error())));
         return false;
     }
+    place_plugin_instances(request, made->created);
     push_created(tr("Add %1").arg(topology::item_label(request.item).toLower()),
                  made->created);
     select_names(made->created);

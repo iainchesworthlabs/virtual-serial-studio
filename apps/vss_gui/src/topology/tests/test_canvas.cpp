@@ -126,6 +126,20 @@ std::optional<vss::gui::port_view> named(const vss::gui::StudioBackend& backend,
     return std::nullopt;
 }
 
+/// A fixture type of a plugin, as the plugin host's snapshot gives it.
+vss::gui::plugin_fixture_choice meter_choice()
+{
+    vss::gui::plugin_fixture_choice choice;
+    choice.plugin_id = QStringLiteral("org.example.acme");
+    choice.plugin_name = QStringLiteral("Acme Meters");
+    choice.type_id = QStringLiteral("meter");
+    choice.type_name = QStringLiteral("Meter device");
+    choice.place_setting = QStringLiteral("places");
+    choice.provided_by = QStringLiteral(
+        "Provided by the plugin Acme Meters (Unsigned, by you only).");
+    return choice;
+}
+
 } // namespace
 
 TEST_CASE("canvas: editing adds Settings, Duplicate and Delete to the menus")
@@ -518,6 +532,58 @@ TEST_CASE("canvas: the Add sheet names its slots and refuses a clash")
     split.set_count(4);
     REQUIRE_EQ(split.slot_rows(), 5);
     REQUIRE_EQ(split.slot_row_label(4), QStringLiteral("Target 4"));
+}
+
+TEST_CASE("canvas: the Add sheet offers a plugin's fixture type and names the "
+          "port for it")
+{
+    vss::gui::FakeStudioBackend backend;
+    topo::AddSheet split(canvas_item::split, backend.ports());
+    // Without a type that can be placed, the entry is not there at all: never
+    // a disabled entry that says something untrue.
+    REQUIRE(!split.slot_kind_entries(0).contains(
+        QStringLiteral("Meter device (plugin)")));
+    split.set_plugin_fixture_choices({meter_choice()});
+    REQUIRE(split.slot_kind_entries(0).contains(
+        QStringLiteral("Meter device (plugin)")));
+
+    // Choosing it names the port for the type and remembers whose it is.
+    split.set_slot_kind(0, slot_kind::plugin_fixture);
+    const auto slot = split.request().slots.at(0);
+    REQUIRE(slot.kind == slot_kind::plugin_fixture);
+    REQUIRE_EQ(slot.plugin_id, QStringLiteral("org.example.acme"));
+    REQUIRE_EQ(slot.type_id, QStringLiteral("meter"));
+    REQUIRE_EQ(slot.name, QStringLiteral("meter-1"));
+    REQUIRE(split.add_button()->isEnabled());
+
+    // A second row of the same type takes the next number, and a name that is
+    // taken refuses the add, as for any other new port.
+    split.set_count(2);
+    split.set_slot_kind(1, slot_kind::plugin_fixture);
+    REQUIRE_EQ(split.request().slots.at(1).name, QStringLiteral("meter-2"));
+    split.set_slot_name(1, QStringLiteral("meter-1"));
+    REQUIRE(!split.add_button()->isEnabled());
+}
+
+TEST_CASE("canvas: a plugin's tile opens the Add sheet of that fixture type")
+{
+    vss::gui::FakeStudioBackend backend;
+    topo::AddSheet sheet(canvas_item::fixture, backend.ports());
+    sheet.set_plugin_fixture_choices({meter_choice()});
+    sheet.set_plugin_fixture_placed(meter_choice().plugin_id,
+                                    meter_choice().type_id);
+    // Named for the type, and saying which plugin provides it
+    // (docs/gui-design/docs/screens/10-plugins.md, "Toolbox").
+    REQUIRE_EQ(sheet.windowTitle(), QStringLiteral("Add Meter device"));
+    REQUIRE_EQ(sheet.plugin_note_text(),
+               QStringLiteral("Provided by the plugin Acme Meters (Unsigned, "
+                              "by you only)."));
+    // The row adds that type without the user choosing it.
+    const auto slot = sheet.request().slots.at(0);
+    REQUIRE(slot.kind == slot_kind::plugin_fixture);
+    REQUIRE_EQ(slot.plugin_id, QStringLiteral("org.example.acme"));
+    REQUIRE_EQ(slot.name, QStringLiteral("meter-1"));
+    REQUIRE(sheet.add_button()->isEnabled());
 }
 
 TEST_CASE("canvas: port Settings change a fixture and say what they do")
