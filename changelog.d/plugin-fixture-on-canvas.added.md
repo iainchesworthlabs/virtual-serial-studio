@@ -1,0 +1,5 @@
+**A plugin's fixture type can go on the canvas.** When the plugin host takes the messages of a fixture, the Add sheet offers one entry per fixture type that an available plugin declares. The tile of such a type opens its own Add sheet, titled for the type and naming the plugin. Studio makes a mock port named for the type, and names the plugin's part on it: the plugin id, the type and the plugin's label. It then asks the plugin for the instance, with the port's name, as the Plugins page does. A setup that names such a part makes the instance when it is read.
+
+The canvas node, the Inspector and the setup file all say whose type stands at the port. A plugin that is missing, or is not running, keeps its part on the port and says so; nothing is claimed for it. A type that cannot be placed now has no entry at all. A request that names such a type after the sheet opened is refused with the reason, before anything is made.
+
+Undo takes the port and its part back. The instance stays: the plugin protocol gives Studio no way to take one back, so Plugins is where it is removed. Redo makes the port and its part again, and asks for no second instance.

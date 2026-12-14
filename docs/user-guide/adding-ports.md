@@ -208,6 +208,10 @@ at the baud rate of that port. In **Settings...** for a port, a box offers to us
 the same settings for the ports that are linked to it. Linked ports then keep one
 speed.
 
+A plugin's fixture type also stands at a mock port. The Add sheet of that type's
+tile makes one, and names the plugin on the port. See
+[Plugins](plugins.md), "Plugins in the rest of the window".
+
 <picture><source srcset="../../images/mock-fixture-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/mock-fixture-light.png" width="760" height="620" alt="The Add a mock fixture dialog with a name, baud rate and the port to link it to"></picture>
 
 A fixture can do two things by itself. In the Inspector, or in the context menu

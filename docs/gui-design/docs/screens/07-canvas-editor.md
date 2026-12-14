@@ -49,7 +49,7 @@ Anything else ("complex" setups) is built by placing ports and wiring them; ther
 ### The Add sheet
 A small non-modal popup (`QFrame`, `panel` fill, 1 px `control` edge, 6 px radius, `shadow`), 320 px wide. Contents, top to bottom:
 1. Title: "Add pair" (the tile name).
-2. One row per slot: a label ("End A"), a kind picker (New port, New fixture, Loopback, or an existing port by name), and a name field filled with the next free name (`port-1`, `fixture-1`, ...). A slot that holds an existing port has no name field.
+2. One row per slot: a label ("End A"), a kind picker (New port, New fixture, Loopback, or an existing port by name), and a name field filled with the next free name (`port-1`, `fixture-1`, ...). A slot that holds an existing port has no name field. With `plugin_fixtures` on, the picker also lists "<type name> (plugin)" for every fixture type an available plugin declares; choosing one names the port for the type, and the Add of the type's own tile starts from that choice (`08-engine-gaps.md`, "Plugin fixtures on the canvas").
 3. For bundles with a count (Split, Join, Bus, Switch, Share, Bench): "How many" spin box, which adds or removes slot rows.
 4. For Port: the kind (Best available and the platform's kinds) and, when `com_numbers` is on, "COM number" (Automatic by default, an editable list of the free numbers; a number that is in use is refused under the field and Add stays disabled).
 5. "More settings": a disclosure that shows the port Settings fields (below) for the new ports, defaulting to 115200 8N1, no flow control.
