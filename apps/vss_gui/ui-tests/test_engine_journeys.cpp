@@ -288,14 +288,15 @@ TEST_CASE("engine: save, tear down and reopen a workspace")
     s.settle();
     choose_menu(s, QStringLiteral("File"), QStringLiteral("New"));
     s.settle();
-    REQUIRE(s.backend().ports().empty());
+    s.require_counts_after_wait(0, 0, "the workspace to start over");
     file_dialog("Open");
     choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
     s.settle();
     Probe::instance().tolerate(false);
     s.pilot().check();
-    REQUIRE_EQ(s.backend().ports().size(), 2);
-    REQUIRE_EQ(s.backend().links().size(), 1);
+    // Opening hands the setup to the engine on a worker thread, so the ports
+    // land some time after the file dialog has closed.
+    s.require_counts_after_wait(2, 1, "the saved setup to come back");
     ad::require_consistent(s);
     s.finish();
 }

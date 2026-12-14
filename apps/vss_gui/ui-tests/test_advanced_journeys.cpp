@@ -28,6 +28,8 @@
 #include <QTableView>
 #include <QTemporaryDir>
 
+#include <optional>
+
 namespace
 {
 
@@ -402,14 +404,11 @@ TEST_CASE("advanced: undo and redo from the Edit menu")
     s.step(QStringLiteral("Undo takes b away"));
     choose_menu(s, QStringLiteral("Edit"), QStringLiteral("Undo"), true);
     s.settle();
-    if (s.backend().ports().size() != 1)
-        throw vss_test::failure(
-            "Undo left " + std::to_string(s.backend().ports().size()) +
-            " ports; the status says: " + status_text(s).toStdString());
+    s.require_counts_after_wait(1, 0, "the undone port to be taken away");
     s.step(QStringLiteral("Redo brings it back"));
     choose_menu(s, QStringLiteral("Edit"), QStringLiteral("Redo"), true);
     s.settle();
-    REQUIRE_EQ(s.backend().ports().size(), 2);
+    s.require_counts_after_wait(2, 0, "the redone port to come back");
     REQUIRE(b != 0);
     ad::require_consistent(s);
     s.step(QStringLiteral("undo with the keyboard shortcut"));
@@ -421,7 +420,7 @@ TEST_CASE("advanced: undo and redo from the Edit menu")
             describe(QApplication::activeWindow()).toStdString());
     key(s.canvas(), Qt::Key_Z, Qt::ControlModifier);
     s.settle();
-    REQUIRE_EQ(s.backend().ports().size(), 1);
+    s.require_counts_after_wait(1, 0, "the undone port to be taken away");
     s.finish();
 }
 
@@ -473,18 +472,14 @@ TEST_CASE("advanced: save a workspace, start over and reopen it")
     s.step(QStringLiteral("File > New empties the workspace"));
     choose_menu(s, QStringLiteral("File"), QStringLiteral("New"));
     s.settle();
-    REQUIRE(s.backend().ports().empty());
+    s.require_counts_after_wait(0, std::nullopt, "the workspace to start over");
     ad::require_consistent(s);
     s.step(QStringLiteral("File > Open brings the ports and the link back"));
     file_dialog("Open");
     choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
     // The ports are made on a worker thread, so wait for them to appear.
-    REQUIRE(vss_test::wait_until(
-        [&s] { return s.backend().ports().size() == 2; }, 10000));
-    s.settle();
+    s.require_counts_after_wait(2, 1, "the saved setup to come back");
     s.pilot().check();
-    REQUIRE_EQ(s.backend().ports().size(), 2);
-    REQUIRE_EQ(s.backend().links().size(), 1);
     ad::require_consistent(s);
     Probe::instance().tolerate(false);
     s.step(QStringLiteral("File > Save writes to the same file"));
@@ -751,24 +746,21 @@ TEST_CASE("advanced: undo and redo a delete and a link")
     s.step(QStringLiteral("select both ports and Delete"));
     ad::select_ports(s, {a, b});
     ad::delete_selection(s);
-    REQUIRE(s.backend().ports().empty());
+    s.require_counts_after_wait(0, 0, "the deleted ports and link to go");
     s.step(QStringLiteral("Undo restores both ports and the link"));
     choose_menu(s, QStringLiteral("Edit"), QStringLiteral("Undo"), true);
     s.settle();
-    if (s.backend().ports().size() != 2)
-        throw vss_test::failure(
-            "Undo left " + std::to_string(s.backend().ports().size()) +
-            " ports; the status says: " + status_text(s).toStdString());
-    REQUIRE_EQ(s.backend().links().size(), 1);
+    s.require_counts_after_wait(2, 1, "the undone ports and link to come back");
     ad::require_consistent(s);
     s.step(QStringLiteral("Redo deletes them again"));
     choose_menu(s, QStringLiteral("Edit"), QStringLiteral("Redo"), true);
     s.settle();
-    REQUIRE(s.backend().ports().empty());
+    s.require_counts_after_wait(0, 0, "the redo to delete them again");
     s.step(
         QStringLiteral("Undo twice more brings back the link, then the ports"));
     choose_menu(s, QStringLiteral("Edit"), QStringLiteral("Undo"), true);
     s.settle();
-    REQUIRE_EQ(s.backend().ports().size(), 2);
+    s.require_counts_after_wait(2, std::nullopt,
+                                "the undone ports to come back");
     s.finish();
 }

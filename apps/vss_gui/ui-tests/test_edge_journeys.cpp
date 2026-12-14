@@ -245,12 +245,11 @@ TEST_CASE("edge: adding many items stays quick")
     REQUIRE(s.action("edit.undo")->text().size() < 60);
     choose_menu(s, QStringLiteral("Edit"), QStringLiteral("Undo"), true);
     s.settle();
-    vss_test::spin(500);
-    if (s.backend().ports().size() != static_cast<std::size_t>(kPorts) + 20)
-        throw vss_test::failure(
-            "Undo left " + std::to_string(s.backend().ports().size()) +
-            " ports, not 50; the status says: " + status_text(s).toStdString());
-    REQUIRE_EQ(s.backend().links().size(), 10);
+    // Restoring fifty ports is work the window does away from the click, so
+    // wait for the ports and links to be back rather than counting them at
+    // once.
+    s.require_counts_after_wait(static_cast<std::size_t>(kPorts) + 20, 10,
+                                "the undone ports and links to come back");
     s.finish();
 }
 
