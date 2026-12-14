@@ -1,9 +1,13 @@
 # Profiling with Tracy
 
-Every layer of Virtual Serial Studio is instrumented for
+Most of Virtual Serial Studio is instrumented for
 [Tracy](https://github.com/wolfpld/tracy), pulled from
 [vcpkg](https://vcpkg.io): the engine and its transports, the studio service,
-the CLI, the GUI, the test runners and the performance suite. The instrumentation
+the CLI, the GUI, the test runners and the performance suite. The plugin host,
+the plugins themselves, the rules engine and the control/agent layers carry no
+zones yet, so a slow plugin does not show up in a trace; the table in
+[What is instrumented](#what-is-instrumented) is the exact list, and
+`perf/required-zones.json` names the areas CI checks for. The instrumentation
 is compiled in but **dormant** until the program is told to profile, so a problem
 seen in a release build can be profiled without building a debug one.
 
@@ -109,6 +113,14 @@ Zone names follow `area.thing`. The area is the first word, and
 | `gui.*` | `apps/vss_gui` | see below |
 | `test.*`, one zone per test | `tests/framework` | each test case, named after it |
 | `bench.*`, `perf.*` | `perf/` | the component benchmarks and the benchmark phases |
+
+Nothing else is instrumented yet. The plugin host and the plugin library
+(`libs/vss_plugin_host`, `libs/vss_plugin`), the rules engine (`libs/vss_rules`),
+the remote-control and agent layers (`libs/vss_control`, `libs/vss_agent`) and
+the update and machine layers carry no zones, so a plugin's own work, a rule
+evaluation and an agent round trip are invisible in a trace today. They show up
+only as time inside the caller's zone, most often `gui.event` or a `studio.*`
+call.
 
 Messages mark state changes (`hub.endpoint_added <name>`, `endpoint.open <name>`,
 `studio.reconnect.lost`, `ports.permissions.probed`, `profiling.enabled`, ...),
