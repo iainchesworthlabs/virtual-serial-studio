@@ -49,8 +49,9 @@ public:
     /// As the engine does for a setup it applied: the fake keeps what a
     /// plugin provides at each port, and `snapshot` writes it back.
     void
-    set_port_plugins(const QString& name,
-                     std::vector<vss::config::plugin_binding> plugins) override;
+    set_port_plugins(
+        const QString& name,
+        const std::vector<vss::config::plugin_binding>& plugins) override;
     void set_peer_state(vss::endpoint_id id, peer_state state);
     /// Lets a port be stopped and started, as a port made from an address
     /// can be.

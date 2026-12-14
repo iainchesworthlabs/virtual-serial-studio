@@ -318,11 +318,11 @@ void AddSheet::rebuild_rows(int slots)
         // One entry per fixture type of a plugin that is available now.  A
         // type that cannot be placed is not here at all, so no entry that
         // lies is shown disabled.
-        for (int which = 0; which < static_cast<int>(fixtures_.size()); ++which)
+        for (std::size_t which = 0; which < fixtures_.size(); ++which)
         {
             line.kind->addItem(
                 tr("%1 (plugin)").arg(fixtures_[which].type_name),
-                kKindPlugin + which);
+                kKindPlugin + static_cast<int>(which));
         }
         for (const port_view& port : ports_)
             line.kind->addItem(port.name, kKindExisting);
@@ -465,10 +465,11 @@ void AddSheet::rename_default(int index)
     const int which = kind >= kKindPlugin ? kind - kKindPlugin : -1;
     if (which >= static_cast<int>(fixtures_.size()))
         return;
-    const QString base = which >= 0              ? fixtures_[which].type_id
-                         : kind == kKindFixture  ? QStringLiteral("fixture")
-                         : kind == kKindLoopback ? QStringLiteral("loopback")
-                                                 : QStringLiteral("port");
+    const QString base =
+        which >= 0 ? fixtures_.at(static_cast<std::size_t>(which)).type_id
+        : kind == kKindFixture  ? QStringLiteral("fixture")
+        : kind == kKindLoopback ? QStringLiteral("loopback")
+                                : QStringLiteral("port");
     if (name->text().startsWith(base + QLatin1Char('-')))
         return;
     QStringList taken;
@@ -716,16 +717,17 @@ void AddSheet::set_plugin_fixture_placed(const QString& plugin_id,
     if (found == fixtures_.end())
         return;
     placed_ = static_cast<int>(found - fixtures_.begin());
+    const plugin_fixture_choice& chosen = *found;
     // The sheet of a plugin's tile is named for the type and says whose it
     // is: `screens/10-plugins.md`, "Toolbox".
-    const QString title = tr("Add %1").arg(fixtures_[placed_].type_name);
+    const QString title = tr("Add %1").arg(chosen.type_name);
     setWindowTitle(title);
     setAccessibleName(title);
     if (heading_ != nullptr)
         heading_->setText(title);
     if (plugin_note_ != nullptr)
     {
-        plugin_note_->setText(fixtures_[placed_].provided_by);
+        plugin_note_->setText(chosen.provided_by);
         plugin_note_->setVisible(true);
     }
     if (!rows_.isEmpty())
@@ -754,9 +756,11 @@ void AddSheet::apply_choice(bundle_slot& slot, int which) const
 {
     if (which < 0 || which >= static_cast<int>(fixtures_.size()))
         return;
-    slot.plugin_id = fixtures_[which].plugin_id;
-    slot.plugin_name = fixtures_[which].plugin_name;
-    slot.type_id = fixtures_[which].type_id;
+    const plugin_fixture_choice& chosen =
+        fixtures_.at(static_cast<std::size_t>(which));
+    slot.plugin_id = chosen.plugin_id;
+    slot.plugin_name = chosen.plugin_name;
+    slot.type_id = chosen.type_id;
 }
 
 int AddSheet::choice_row(const bundle_slot& slot) const

@@ -443,7 +443,7 @@ public:
     /// cannot say it shows no plugin part for a new port. On the GUI thread.
     virtual void
     set_port_plugins(const QString& name,
-                     std::vector<vss::config::plugin_binding> plugins);
+                     const std::vector<vss::config::plugin_binding>& plugins);
 
     // -- documents ---------------------------------------------------------
 

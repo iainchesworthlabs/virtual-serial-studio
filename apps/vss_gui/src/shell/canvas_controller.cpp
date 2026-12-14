@@ -303,7 +303,7 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
             // A fixture type of a plugin needs its plugin to answer: say why
             // and make nothing, rather than a port that runs as a plain
             // fixture while the canvas says a plugin stands at it.
-            const QString refusal = plugin_place_refusal(request);
+            QString refusal = plugin_place_refusal(request);
             if (!refusal.isEmpty())
             {
                 Q_EMIT message(refusal);

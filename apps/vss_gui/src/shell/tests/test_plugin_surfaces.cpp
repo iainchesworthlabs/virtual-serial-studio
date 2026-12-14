@@ -349,9 +349,9 @@ TEST_CASE("plugin parts: a fixture whose plugin cannot run says so, in the "
 {
     struct row
     {
-        const char* id;
+        const char* id = nullptr;
         part_action action;
-        const char* action_text;
+        const char* action_text = nullptr;
         part_tone tone;
         QString note;
     };
@@ -1114,9 +1114,14 @@ TEST_CASE("plugin fixtures: a setup naming a type asks the plugin on load")
     window.enable_background(path, false);
     REQUIRE(vss_test::wait_until([&backend]
                                  { return backend.ports().size() == 1; }));
+    std::optional<fake_plugin_request> asked;
     REQUIRE(vss_test::wait_until(
-        [&backend] { return instance_ask(backend).has_value(); }));
-    const auto asked = instance_ask(backend);
+        [&backend, &asked]
+        {
+            asked = instance_ask(backend);
+            return asked.has_value();
+        }));
+    REQUIRE(asked.has_value());
     REQUIRE_EQ(asked->plugin_id, host.id);
     REQUIRE_EQ(asked->path, QStringLiteral("meter"));
     REQUIRE_EQ(asked->values.value(QStringLiteral("places")),

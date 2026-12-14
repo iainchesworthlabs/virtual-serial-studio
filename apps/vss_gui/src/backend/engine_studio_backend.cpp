@@ -1151,7 +1151,8 @@ vss::config::document EngineStudioBackend::snapshot() const
 }
 
 void EngineStudioBackend::set_port_plugins(
-    const QString& name, std::vector<vss::config::plugin_binding> plugins)
+    const QString& name,
+    const std::vector<vss::config::plugin_binding>& plugins)
 {
     const std::scoped_lock lock(snapshot_mutex_);
     const std::string key = name.toStdString();
@@ -1160,7 +1161,7 @@ void EngineStudioBackend::set_port_plugins(
         static_cast<void>(port_plugins_.erase(key));
         return;
     }
-    port_plugins_[key] = std::move(plugins);
+    port_plugins_[key] = plugins;
 }
 
 vss::result<void>

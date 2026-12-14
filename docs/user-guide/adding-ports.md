@@ -209,7 +209,9 @@ the same settings for the ports that are linked to it. Linked ports then keep on
 speed.
 
 A plugin's fixture type also stands at a mock port. The Add sheet of that type's
-tile makes one, and names the plugin on the port. See
+tile makes one, and names the plugin on the port. A setup that names such a part
+asks the plugin for the instance when it is read. It asks only while the
+plugin has room for one more. Plugins is where the rest are added. See
 [Plugins](plugins.md), "Plugins in the rest of the window".
 
 <picture><source srcset="../../images/mock-fixture-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/mock-fixture-light.png" width="760" height="620" alt="The Add a mock fixture dialog with a name, baud rate and the port to link it to"></picture>

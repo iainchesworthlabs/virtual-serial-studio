@@ -114,8 +114,9 @@ public:
     void set_plugin_backend(std::unique_ptr<PluginBackend> host);
     PluginBackend* plugin_backend() const override { return plugins_.get(); }
     void
-    set_port_plugins(const QString& name,
-                     std::vector<vss::config::plugin_binding> plugins) override;
+    set_port_plugins(
+        const QString& name,
+        const std::vector<vss::config::plugin_binding>& plugins) override;
     driver_check check_driver() const override;
     std::chrono::milliseconds probe_cache_age() const override
     {

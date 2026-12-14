@@ -562,10 +562,10 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
                 continue;
             // No room for one more instance of the type: nothing would be
             // made, so the entry would promise what does not happen.
-            const long held =
+            const int held = static_cast<int>(
                 std::count_if(plugin.instances.begin(), plugin.instances.end(),
                               [&addition](const plugin_instance_view& each)
-                              { return each.point_id == addition.type_id; });
+                              { return each.point_id == addition.type_id; }));
             if (held >= addition.max_instances)
                 continue;
             plugin_fixture_choice choice;

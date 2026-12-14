@@ -18,7 +18,8 @@ StudioBackend::StudioBackend(QObject* parent) : QObject(parent) {}
 StudioBackend::~StudioBackend() = default;
 
 void StudioBackend::set_port_plugins(
-    const QString& name, std::vector<vss::config::plugin_binding> plugins)
+    const QString& name,
+    const std::vector<vss::config::plugin_binding>& plugins)
 {
     // A backend that cannot say what a plugin provides at one of its own
     // ports keeps neither the name nor the list.
