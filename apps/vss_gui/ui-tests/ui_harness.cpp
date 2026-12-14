@@ -78,7 +78,7 @@ QString plain(QString text)
 /// How long a wait runs, in milliseconds: the same window `wait_for` gives a
 /// condition by default. Long enough for a worker thread to finish on a loaded
 /// machine, short enough that a setup that never lands is still a failure.
-constexpr int k_wait_milliseconds = 5000;
+constexpr int kWaitMilliseconds = 5000;
 
 std::string sanitized(const std::string& name)
 {
@@ -906,7 +906,7 @@ void Session::require_counts_after_wait(std::size_t ports,
             return backend_->ports().size() == ports &&
                    (!links || backend_->links().size() == *links);
         },
-        k_wait_milliseconds);
+        kWaitMilliseconds);
     if (!arrived)
     {
         std::string text =
