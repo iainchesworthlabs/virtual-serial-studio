@@ -118,8 +118,14 @@ TEST_CASE("replay: speed scales the gaps")
 
     const auto times = write_times(events, "device", origin);
     REQUIRE_EQ(times.size(), std::size_t{2});
-    // 400 ms at four times the speed is 100 ms.
-    REQUIRE(times[1] - times[0] >= 95);
+    // 400 ms at four times the speed is 100 ms.  The floor sits well below
+    // that, because the first write is timed when its event reaches this
+    // test rather than when the player decided it: a loaded machine can
+    // report the two writes closer together than the player waited.  The
+    // bounds still part the three answers that matter.  A player that paced
+    // nothing gives nought, one that scaled the gap gives about 100 ms, and
+    // one that ignored the speed gives 400 ms.
+    REQUIRE(times[1] - times[0] >= 45);
     REQUIRE(times[1] - times[0] <= 250);
 }
 
