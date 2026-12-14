@@ -1,1 +1,0 @@
-**Undoing the placement of a plugin's fixture type now takes the plugin's instance back as well as the port.** The port no longer leaves a plugin's part standing at a port that is gone, and the plugin has room for the next one. Redo asks the plugin for one instance again. Deleting the port from the canvas still leaves the instance, which you take back in Plugins.
