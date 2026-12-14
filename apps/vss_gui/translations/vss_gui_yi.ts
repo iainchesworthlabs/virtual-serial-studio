@@ -21394,6 +21394,27 @@ Networks: %5</source>
             <translation>צולייגן %1 צום באַס מיט %2</translation>
         </message>
         <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3230" />
+            <source>Add to a bus</source>
+            <translation>צולייגן צו אַ באַס</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3235" />
+            <source>Add to the bus with %1</source>
+            <translation>צולייגן צום באַס מיט %1</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3246" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3419" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>אַ באַס נעמט אָן העכסטנס %1 פּאָרטן.</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3411" />
+            <source>Add %1 to the bus</source>
+            <translation>צולייגן %1 צום באַס</translation>
+        </message>
+        <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
             <source>Take %1 off the bus</source>
