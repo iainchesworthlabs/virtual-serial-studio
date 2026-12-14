@@ -4770,6 +4770,41 @@ bool ShellWindow::run_selftest()
             fail(QStringLiteral("the empty canvas did not stay after removal"));
     }
 
+    // The canvas paints only while its page is the one on screen, and Simple
+    // mode keeps the setups page up, so nothing in an offscreen self-test has
+    // ever painted a canvas. Lift the workspace page, draw one frame and put
+    // the page back: `gui.paint.canvas_background`, the first statement of
+    // TopologyView::drawBackground, is a required zone of the `gui` profile in
+    // perf/required-zones.json, so the GUI capture in the profiling leg needs
+    // this frame to be a paint that really happened (docs/profiling.md).
+    if (workspace_ == nullptr || topology_ == nullptr ||
+        topology_->viewport() == nullptr)
+    {
+        fail(QStringLiteral("the canvas has no viewport to paint"));
+    }
+    else
+    {
+        QWidget* const shown = central_->currentWidget();
+        central_->setCurrentWidget(workspace_);
+        QApplication::processEvents();
+        if (topology_->viewport()->width() < 2 ||
+            topology_->viewport()->height() < 2)
+        {
+            fail(QStringLiteral("the canvas has no size to paint at"));
+        }
+        // Synchronous, so the frame is drawn here and not whenever the
+        // platform next decides to expose the window.
+        topology_->viewport()->repaint();
+        // The software canvas paints through QGraphicsView, whose
+        // drawBackground carries the zone. With a graphics device the GPU
+        // canvas widget draws the whole frame itself and no drawBackground
+        // runs at all, so the check is only made of the software path.
+        if (!topology_->gpu_active() && topology_->last_paint_ms() <= 0.0)
+            fail(QStringLiteral("the canvas painted no frame"));
+        central_->setCurrentWidget(shown);
+        QApplication::processEvents();
+    }
+
     if (backend_.caps().shared_bus)
     {
         // A shared bus through the same backend the Connect dialog uses: three
