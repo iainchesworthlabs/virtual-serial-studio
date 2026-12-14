@@ -188,6 +188,7 @@ void CanvasController::push_created(const QString& text,
 std::vector<plugin_fixture_choice>
 CanvasController::placeable_fixture_types() const
 {
+    VSS_PROFILE_ZONE("gui.shell.canvas.plugin_choices");
     if (!backend_.caps().plugin_fixtures)
         return {};
     PluginBackend* host = backend_.plugin_backend();
@@ -201,6 +202,7 @@ CanvasController::placeable_fixture_types() const
 QString
 CanvasController::plugin_place_refusal(const bundle_request& request) const
 {
+    VSS_PROFILE_ZONE("gui.shell.canvas.place_refusal");
     const auto who = [](const bundle_slot& slot)
     { return slot.plugin_name.isEmpty() ? slot.plugin_id : slot.plugin_name; };
     const auto unusable = std::find_if(
@@ -244,6 +246,7 @@ CanvasController::plugin_place_refusal(const bundle_request& request) const
 void CanvasController::place_plugin_instances(const bundle_request& request,
                                               const QStringList& created)
 {
+    VSS_PROFILE_ZONE("gui.shell.canvas.plugin_instances");
     PluginBackend* host = backend_.plugin_backend();
     if (host == nullptr)
         return;

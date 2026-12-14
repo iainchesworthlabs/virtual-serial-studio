@@ -2562,6 +2562,7 @@ bool TopologyView::node_spin_timer_running() const
 void TopologyView::set_plugin_parts(
     const QHash<vss::endpoint_id, vss::gui::part_description>& parts)
 {
+    VSS_PROFILE_ZONE("gui.topology.set_plugin_parts");
     const auto look =
         [](const QHash<vss::endpoint_id, vss::gui::part_description>& all)
     {

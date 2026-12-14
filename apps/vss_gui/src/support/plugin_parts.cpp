@@ -9,6 +9,8 @@
 #include "support/licence_text.hpp"
 #include "support/plugin_text.hpp"
 
+#include <vss/core/profile.hpp>
+
 #include <QCoreApplication>
 
 #include <algorithm>
@@ -279,6 +281,7 @@ describe_port_parts(const std::vector<port_view>& ports,
                     const vss::config::document& setup,
                     const plugin_snapshot& snapshot)
 {
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.port_parts");
     QHash<vss::endpoint_id, part_description> out;
     for (const vss::config::port_entry& entry : setup.ports)
     {
@@ -327,6 +330,7 @@ describe_port_parts(const std::vector<port_view>& ports,
 std::vector<plugin_tile_text>
 plugin_toolbox_tiles(const plugin_snapshot& snapshot, bool fixtures_can_run)
 {
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.tiles");
     // Collect one tile per fixture type a plugin adds, keeping the plugin's
     // name beside it so the tiles can be sorted afterwards.
     struct entry
@@ -528,6 +532,7 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
 std::vector<plugin_fixture_choice>
 plugin_fixture_choices(const plugin_snapshot& snapshot)
 {
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.fixture_choices");
     std::vector<plugin_fixture_choice> out;
     for (const plugin_view& plugin : snapshot.plugins)
     {

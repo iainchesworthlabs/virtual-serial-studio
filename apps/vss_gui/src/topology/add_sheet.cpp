@@ -700,6 +700,7 @@ QString AddSheet::slot_row_label(int index) const
 void AddSheet::set_plugin_fixture_choices(
     std::vector<plugin_fixture_choice> choices)
 {
+    VSS_PROFILE_ZONE("gui.topology.add_sheet.plugin_choices");
     fixtures_ = std::move(choices);
     if (placed_ >= static_cast<int>(fixtures_.size()))
         placed_ = -1;
