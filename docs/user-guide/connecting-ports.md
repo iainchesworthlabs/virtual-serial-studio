@@ -49,16 +49,19 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   there when a plugin that decodes is on. A fixture also has **Start
   generator** and **Echo received bytes**. **Share over the network...**,
   **Connect to a server...** and **Make a bus with...** are also in the menu. A
-  real device or a network port also has **Pause** and **Stop** (see [Stopping
-  and pausing a port](adding-ports.md#stopping-and-pausing-a-port-advanced)).
+  port that is on no bus also has **Add to a bus**, which lists the buses it can
+  join. A network port has no such item; it joins a bus from the bus's own menu.
+  A real device or a network port also has **Pause** and **Stop** (see
+  [Stopping and pausing a
+  port](adding-ports.md#stopping-and-pausing-a-port-advanced)).
   **Right-click a line** to see its menu. It has **Settings...** (see [Delay and
   jitter](timing-and-control-lines.md#delay-and-jitter-on-a-link)), **Reverse
   direction** and **Delete**. **Reverse direction** is for a one-way link. A bus
-  of three or more ports has **Take <port> off the bus** for each port on it. A
-  port that is on such a bus has the same item in its own menu. A bus of two
-  ports has no port to spare, so neither menu offers it. Right-click empty
-  space to add a port, a fixture, a loopback or a bundle, or to choose **Select
-  all**.
+  of three or more ports has **Take <port> off the bus** for each port on it. It
+  also has **Add <port> to the bus** for each port that is on no bus. A port that
+  is on such a bus has the same item in its own menu. A bus of two ports has no
+  port to spare, so neither menu offers that one. Right-click empty space to add
+  a port, a fixture, a loopback or a bundle, or to choose **Select all**.
 - **Topology → Tidy layout** arranges the boxes. **Fit** (`Ctrl+0`) fits them
   in the pane.
 - **Zoom.** A small bar in the bottom-right corner of the diagram has **Zoom
@@ -149,6 +152,18 @@ that is on the bus. The other ports stay on the bus, and the bus keeps its
 delay, its jitter and its counters; **Undo** puts the port back. Studio offers
 this only for a bus of three or more ports, because a bus of two has no port to
 spare. Remove the bus when two stations are no longer wanted.
+
+To put a port on a bus that is there already, right-click a port on no bus and
+choose **Add to a bus**. Then choose the bus to join. With one bus in the setup
+there is nothing to choose: the item reads **Add to the bus with <port>**. The
+menu of a bus says the same the other way: **Add <port> to the bus** for every
+port on no bus. Or drag a wire to a port on the bus. The chooser then offers
+**Add <port> to the bus with <port>**.
+
+Either way the bus keeps its id, its delay, its jitter and its counters. The
+ports already on it are not disturbed, and **Undo** takes the new member off
+again. One bus holds at most 64 ports. A full bus keeps the item in the menu and
+says so, instead of doing nothing.
 
 ## Link wiring and ownership (Advanced)
 
