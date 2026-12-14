@@ -21,6 +21,8 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
 
 - instances and parameters (`instance.*`, `params.changed`)
 - generators (`generator.*`). The host refuses `generator.pattern`, because patterns are not made yet.
+- fixtures (`fixture.create`, `fixture.data`, `fixture.line`, `fixture.reply`, `fixture.line.set`, `fixture.fault`,
+  `fixture.break`) and the rule set a fixture stands as (`rules.set` with `"role": "station"`)
 - capture (`capture.*`)
 - replay (`timeline.load`)
 - bundle sections (`bundle.prepare`)
@@ -33,11 +35,11 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
 - the other computer of a seat (`remote.call`, `remote.result`, `remote.event`). Only the official Remote plugin has
   these.
 
-The host has no handler for the messages of fixtures (`fixture.*`), modifiers (`modifier.create`, `modifier.batch`,
-`modifier.result`, `modifier.stop`), the agent messages of automation adapters (`agent.*`) and `rules.event`. The codec
-reads and writes them, and the tests cover them. If a plugin sends one, the host answers as for a message that it does not
-know. The support bundle dialog asks each running plugin that holds `bundle.section` for its sections, one
-`bundle.prepare` for each row that the user ticks.
+The host has no handler for the messages of modifiers (`modifier.create`, `modifier.batch`, `modifier.result`,
+`modifier.stop`), the agent messages of automation adapters (`agent.*`) and `rules.event`. The codec reads and writes
+them, and the tests cover them. If a plugin sends one, the host answers as for a message that it does not know. The
+support bundle dialog asks each running plugin that holds `bundle.section` for its sections, one `bundle.prepare` for
+each row that the user ticks.
 
 ## How a message looks
 
@@ -146,6 +148,30 @@ compiler. It answers with `rules.result`.
 
 `rules.set` replaces the rule set of the instance. If the answer says that the rule set was not accepted, the old set
 stays.
+
+What the host does with the messages of a fixture is the capability `fixture`, listed under "Engine capabilities".
+
+- A fixture is an endpoint of the program's, not of the plugin's. When a fixture of a plugin is put on a port, the host
+  sends `fixture.create`. Its `place` is the name the hub gives that port. When the instance stops, the fixture is let go.
+- The bytes that arrive at the port are sent as `fixture.data`. They are gathered into one message: up to 8 KiB, or 1 ms
+  of arrivals. The lines the program set are sent as `fixture.line`. Both go only to a plugin that holds the permission
+  `ports.read`.
+- `fixture.reply` writes bytes at the port, for the program on it to read. `fixture.line.set` sets DTR and RTS.
+  `fixture.fault` raises a fault. `fixture.break` puts a break of `duration_us` out of the port. A reply needs the
+  permission `ports.write`. The other three need `faults`.
+- A `fixture.reply` or `fixture.line.set` with `after_us` is not done when it arrives. It goes on the timeline of the
+  rule set of the instance, and that set goes on the port again. The engine's scheduler then writes it at its time. The
+  delay is the engine's, not the plugin's, as section 6.2 asks.
+- A `fixture.break` with `after_us` is not done, and is counted. The rule language has one break, of one character time:
+  `fixture.fault` with `break`. A break of a chosen length has no rule, so its delay cannot be the engine's.
+- A `rules.set` for an instance of kind fixture is answered here. The set must stand as the fixture: `"role": "station"`,
+  and `port` the fixture's own port. A place holds one set, so this handler holds the set of a fixture's port alone. It
+  puts the actions that are due later on that same set. A `rules.set` for any other instance is answered as "Engine
+  operations" says, and needs `"role": "peer"`.
+- The instance must be one the host made, that the plugin holds and runs, and of kind fixture. The owner must allow the
+  fixture to act on that port. A plugin does at most 100 fixture actions in one second. These messages are notifications:
+  a refused one is counted, not answered. For a `rules.set` the answer says `busy`.
+- When the instance stops, or the plugin goes, the rule set the host put on the fixture's port is taken off.
 
 ## Behaviour modifiers
 
@@ -481,6 +507,7 @@ with an `error` whose value is `unsupported`. These are the names:
 | `engine_lines` | `engine.lines` | 20.8 |
 | `engine_write` | `engine.write` | 20.8 |
 | `engine_slot` | `engine.slot` | 7.5, 20.8 |
+| `fixture` | The host runs a fixture at a port of its own and answers its `fixture.reply`, `fixture.line.set`, `fixture.fault`, `fixture.break` and `rules.set` | 7.5 |
 | `rules_update` | `update_rules` | 20.8 |
 | `modifier_inject` | `modifier.inject` | 7.6 |
 | `modifier_fault` | `modifier.fault` | 7.6 |
@@ -496,7 +523,8 @@ with an `error` whose value is `unsupported`. These are the names:
 Studio offers `engine_rules`, `engine_fault`, `engine_lines`, `engine_write` and `engine_slot` when it can do them for a
 port. It does not offer `rules_update`. The engine has no way to switch a rule of a running set, so `update_rules` is
 answered `unsupported`. A plugin that arms a rule (section 20.8, form 2) installs the whole set again with `rules.set`,
-with the rule on or off. That replaces the set in one step, without a missed or repeated byte.
+with the rule on or off. That replaces the set in one step, without a missed or repeated byte. The name `fixture` comes
+from the handler that answers the fixture messages of section 7.5.
 
 Studio does not offer `modifier_inject` and `modifier_fault` either. The engine has no operation that writes into one
 direction of a link, or raises a fault on it, for a modifier. The two messages are defined, so that a plugin can be
