@@ -31,6 +31,7 @@
 #include "topology/topology_view.hpp"
 #include "widgets/notes.hpp"
 
+#include <QAction>
 #include <QApplication>
 #include <QKeyEvent>
 #include <QLabel>
@@ -911,6 +912,81 @@ std::optional<fake_plugin_request> instance_ask(FakeStudioBackend& backend)
     return std::nullopt;
 }
 
+/// Every add_instance the plugin host was asked for, in the order they came.
+std::vector<fake_plugin_request> instance_asks(FakeStudioBackend& backend)
+{
+    std::vector<fake_plugin_request> asked;
+    for (const fake_plugin_request& each : backend.fake_plugins().requests())
+    {
+        if (each.kind == plugin_request_kind::add_instance)
+            asked.push_back(each);
+    }
+    return asked;
+}
+
+/// The take-back of an instance, when the host was asked for one.
+std::optional<fake_plugin_request>
+instance_removal(FakeStudioBackend& backend)
+{
+    const auto& seen = backend.fake_plugins().requests();
+    for (auto last = seen.rbegin(); last != seen.rend(); ++last)
+    {
+        if (last->kind == plugin_request_kind::remove_instance)
+            return *last;
+    }
+    return std::nullopt;
+}
+
+/// True while the plugin still has an instance of this extension point.
+bool plugin_holds(FakeStudioBackend& backend, const QString& plugin_id,
+                  const QString& type_id)
+{
+    const plugin_snapshot_ptr view = backend.fake_plugins().snapshot();
+    for (const plugin_view& plugin : view->plugins)
+    {
+        if (plugin.id != plugin_id)
+            continue;
+        for (const plugin_instance_view& one : plugin.instances)
+        {
+            if (one.point_id == type_id)
+                return true;
+        }
+    }
+    return false;
+}
+
+/// Places the type the way its toolbox tile does: the sheet of that one type
+/// answers with a port named for the type, and the tile sends its own signal.
+/// The words the attempt gave back come back; empty words mean the port was
+/// made.
+QStringList place_from_tile(ShellWindow& window, CanvasController* canvas,
+                            const plugin_fixture_choice& choice)
+{
+    auto* toolbox =
+        window.findChild<topology::Toolbox*>(QStringLiteral("canvasToolbox"));
+    REQUIRE(toolbox != nullptr);
+    QStringList errors;
+    canvas->set_sheet(
+        [&](canvas_item item, const CanvasController::attempt_function& attempt)
+        {
+            REQUIRE(item == canvas_item::fixture);
+            bundle_request request;
+            request.item = item;
+            bundle_slot slot;
+            slot.kind = slot_kind::plugin_fixture;
+            slot.name = QStringLiteral("meter-1");
+            slot.plugin_id = choice.plugin_id;
+            slot.plugin_name = choice.plugin_name;
+            slot.type_id = choice.type_id;
+            request.slots = {slot};
+            errors.append(attempt(request));
+            return errors.back().isEmpty();
+        });
+    Q_EMIT toolbox->plugin_add_requested(choice.plugin_id, choice.type_id);
+    settle();
+    return errors;
+}
+
 /// What the setup says provides what at this port.
 std::vector<vss::config::plugin_binding>
 provided_at(const FakeStudioBackend& backend, const QString& name)
@@ -1157,4 +1233,133 @@ TEST_CASE("plugin fixtures: a plugin that is not running keeps its part and "
                std::size_t{1});
     REQUIRE(!instance_ask(backend).has_value());
     settings.clear();
+}
+
+TEST_CASE("plugin fixtures: undoing the placement takes the port, the part "
+          "and the instance back")
+{
+    FakeStudioBackend backend;
+    capabilities caps = canvas_caps();
+    // The step is in the Edit menu, as every canvas change is.
+    caps.undo = true;
+    backend.set_capabilities(caps);
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+
+    auto* canvas = window.findChild<CanvasController*>();
+    REQUIRE(canvas != nullptr);
+    const auto choice =
+        canvas->placeable_fixture_type(host.id, QStringLiteral("meter"));
+    REQUIRE(choice.has_value());
+    REQUIRE_EQ(place_from_tile(window, canvas, *choice).size(), 1);
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    const auto asked = instance_ask(backend);
+    REQUIRE(asked.has_value());
+    // The ask names the instance it asked for, which is how the take-back can
+    // name the same one.
+    REQUIRE(asked->number > 0);
+
+    QAction* undo = window.findChild<QAction*>(QStringLiteral("edit.undo"));
+    REQUIRE(undo != nullptr);
+    REQUIRE(undo->isEnabled());
+    undo->trigger();
+    settle();
+
+    // The port and the part named on it are gone, as before the Add.
+    REQUIRE(backend.ports().empty());
+    // And the instance goes with them: the same request the Plugins page
+    // makes, for the number the ask was given, so no part of a plugin is left
+    // standing at a port that is gone and the plugin has room again.
+    const auto taken = instance_removal(backend);
+    REQUIRE(taken.has_value());
+    REQUIRE_EQ(taken->plugin_id, host.id);
+    REQUIRE_EQ(taken->number, asked->number);
+    REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
+}
+
+TEST_CASE("plugin fixtures: redo of the placement asks the plugin for one "
+          "instance again")
+{
+    FakeStudioBackend backend;
+    capabilities caps = canvas_caps();
+    caps.undo = true;
+    backend.set_capabilities(caps);
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+
+    auto* canvas = window.findChild<CanvasController*>();
+    REQUIRE(canvas != nullptr);
+    const auto choice =
+        canvas->placeable_fixture_type(host.id, QStringLiteral("meter"));
+    REQUIRE(choice.has_value());
+    static_cast<void>(place_from_tile(window, canvas, *choice));
+    REQUIRE_EQ(instance_asks(backend).size(), std::size_t{1});
+
+    QAction* undo = window.findChild<QAction*>(QStringLiteral("edit.undo"));
+    REQUIRE(undo != nullptr);
+    undo->trigger();
+    settle();
+    REQUIRE(backend.ports().empty());
+    REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
+
+    QAction* redo = window.findChild<QAction*>(QStringLiteral("edit.redo"));
+    REQUIRE(redo != nullptr);
+    REQUIRE(redo->isEnabled());
+    redo->trigger();
+    settle();
+
+    // The port and its part are back, and the plugin is asked for one
+    // instance again, with the same port's name in the same setting: undo
+    // undid the ask, so redo asks.
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE_EQ(provided_at(backend, QStringLiteral("meter-1")).size(),
+               std::size_t{1});
+    const auto asks = instance_asks(backend);
+    REQUIRE_EQ(asks.size(), std::size_t{2});
+    REQUIRE_EQ(asks[1].plugin_id, host.id);
+    REQUIRE_EQ(asks[1].path, QStringLiteral("meter"));
+    REQUIRE_EQ(asks[1].values.value(QStringLiteral("places")),
+               QStringLiteral("meter-1"));
+    REQUIRE(asks[1].number > 0);
+    REQUIRE(plugin_holds(backend, host.id, QStringLiteral("meter")));
+}
+
+TEST_CASE("plugin fixtures: deleting the port from the canvas leaves the "
+          "instance, which is taken back in Plugins")
+{
+    FakeStudioBackend backend;
+    backend.set_capabilities(canvas_caps());
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+
+    auto* canvas = window.findChild<CanvasController*>();
+    REQUIRE(canvas != nullptr);
+    const auto choice =
+        canvas->placeable_fixture_type(host.id, QStringLiteral("meter"));
+    REQUIRE(choice.has_value());
+    REQUIRE_EQ(place_from_tile(window, canvas, *choice).size(), 1);
+    REQUIRE(instance_ask(backend).has_value());
+
+    canvas->set_confirm([](const QString&, const QString&) { return true; });
+    const vss::endpoint_id port = backend.ports().front().id;
+    REQUIRE(canvas->remove({port}, {}));
+    settle();
+    REQUIRE(backend.ports().empty());
+    // Nothing was taken back.  A person who deletes a port by hand may have
+    // made its instance in Plugins, with settings of their own, and Studio
+    // does not take that away unasked: Plugins is where the instance goes.
+    REQUIRE(!instance_removal(backend).has_value());
+    REQUIRE(plugin_holds(backend, host.id, QStringLiteral("meter")));
 }

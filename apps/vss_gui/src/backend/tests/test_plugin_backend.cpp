@@ -22,6 +22,7 @@
 
 #include "test_framework.hpp"
 
+#include <QMap>
 #include <QTemporaryDir>
 
 #include <chrono>
@@ -30,6 +31,7 @@
 #include <fstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace vss::gui;
 namespace plug = vss::plugin;
@@ -272,4 +274,136 @@ TEST_CASE("plugin places: the ports a plugin may write to are the hub's own "
     REQUIRE(table->find(std::string("Beta"))->second ==
             studio.engine().find_endpoint(*second));
     REQUIRE(table->find(std::string("Gamma")) == table->end());
+}
+
+namespace
+{
+
+/// A plugin with one fixture type, as a plugin that can stand at a port is
+/// described to Studio.
+plugin_view meter_plugin()
+{
+    plugin_view view;
+    view.id = QStringLiteral("com.virtualserialstudio.modbus");
+    view.name = QStringLiteral("Modbus fixture");
+    view.state = plugin_state::available;
+    plugin_addition point;
+    point.type_id = QStringLiteral("meter");
+    point.type_name = QStringLiteral("Meter device");
+    view.adds = {point};
+    return view;
+}
+
+/// The instances the plugin has of the extension point `type_id`.
+std::vector<plugin_instance_view> held_of(const FakePluginBackend& backend,
+                                          const QString& type_id)
+{
+    std::vector<plugin_instance_view> held;
+    for (const plugin_view& plugin : backend.snapshot()->plugins)
+    {
+        for (const plugin_instance_view& one : plugin.instances)
+        {
+            if (one.point_id == type_id)
+                held.push_back(one);
+        }
+    }
+    return held;
+}
+
+/// The settings of an instance of a type that stands at the port `name`.
+QMap<QString, QString> at_port(const QString& name)
+{
+    return {{QStringLiteral("places"), name}};
+}
+
+/// The number the one add_instance was given, or nought when nothing was
+/// asked.
+quint64 number_asked(const FakePluginBackend& backend)
+{
+    for (const fake_plugin_request& each : backend.requests())
+    {
+        if (each.kind == plugin_request_kind::add_instance)
+            return each.number;
+    }
+    return 0;
+}
+
+} // namespace
+
+TEST_CASE("plugin backend: an instance is taken back by the port its settings "
+          "name, and the request carries its number")
+{
+    FakePluginBackend backend;
+    const plugin_view host = meter_plugin();
+    backend.set_plugins({host});
+    backend.flush();
+
+    // The canvas asks with the name of the port it made, and knows nothing of
+    // the number the instance was given.
+    backend.add_instance(host.id, QStringLiteral("meter"),
+                         at_port(QStringLiteral("meter-1")));
+    const quint64 made = number_asked(backend);
+    REQUIRE(made > 0);
+    REQUIRE_EQ(held_of(backend, QStringLiteral("meter")).size(),
+               std::size_t{1});
+
+    backend.clear_requests();
+    backend.drop_instance(host.id, QStringLiteral("meter"),
+                          QStringLiteral("meter-1"));
+    // The take-back is the one the Plugins page makes, for that number.
+    REQUIRE_EQ(backend.requests().size(), std::size_t{1});
+    REQUIRE(backend.requests()[0].kind == plugin_request_kind::remove_instance);
+    REQUIRE_EQ(backend.requests()[0].plugin_id, host.id);
+    REQUIRE_EQ(backend.requests()[0].number, made);
+    // The plugin has no instance standing at a port any more.
+    REQUIRE(held_of(backend, QStringLiteral("meter")).empty());
+}
+
+TEST_CASE("plugin backend: of two instances of one type, only the one naming "
+          "the port is taken back")
+{
+    FakePluginBackend backend;
+    const plugin_view host = meter_plugin();
+    backend.set_plugins({host});
+    backend.flush();
+    backend.add_instance(host.id, QStringLiteral("meter"),
+                         at_port(QStringLiteral("meter-1")));
+    backend.add_instance(host.id, QStringLiteral("meter"),
+                         at_port(QStringLiteral("meter-2")));
+    const auto both = held_of(backend, QStringLiteral("meter"));
+    REQUIRE_EQ(both.size(), std::size_t{2});
+
+    backend.clear_requests();
+    backend.drop_instance(host.id, QStringLiteral("meter"),
+                          QStringLiteral("meter-2"));
+    REQUIRE_EQ(backend.requests().size(), std::size_t{1});
+    REQUIRE(backend.requests()[0].kind == plugin_request_kind::remove_instance);
+    REQUIRE_EQ(backend.requests()[0].number, both[1].number);
+    // The other instance stands at its own port, untouched.
+    const auto left = held_of(backend, QStringLiteral("meter"));
+    REQUIRE_EQ(left.size(), std::size_t{1});
+    REQUIRE_EQ(left[0].number, both[0].number);
+}
+
+TEST_CASE("plugin backend: taking back a port no instance names asks for "
+          "nothing")
+{
+    FakePluginBackend backend;
+    const plugin_view host = meter_plugin();
+    backend.set_plugins({host});
+    backend.flush();
+    backend.add_instance(host.id, QStringLiteral("meter"),
+                         at_port(QStringLiteral("meter-1")));
+    backend.clear_requests();
+
+    // A port nobody was asked about, and the same name under another
+    // extension point: neither takes an instance away, and nothing is
+    // recorded as having been asked.
+    backend.drop_instance(host.id, QStringLiteral("meter"),
+                          QStringLiteral("gauge-1"));
+    backend.drop_instance(host.id, QStringLiteral("counter"),
+                          QStringLiteral("meter-1"));
+    REQUIRE(backend.requests().empty());
+    REQUIRE_EQ(held_of(backend, QStringLiteral("meter")).size(),
+               std::size_t{1});
 }
