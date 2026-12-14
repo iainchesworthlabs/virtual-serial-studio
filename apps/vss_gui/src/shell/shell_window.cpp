@@ -1580,10 +1580,14 @@ void ShellWindow::connect_plugins()
     {
         connect(toolbox_, &topology::Toolbox::show_in_plugins_requested, this,
                 [this](const QString& id) { open_plugins(id); });
-        connect(
-            toolbox_, &topology::Toolbox::plugin_add_requested, this,
-            [this](const QString&, const QString&)
-            { status_->showMessage(tr("Not available in this build"), 4000); });
+        // The Add sheet of `screens/10-plugins.md` for a fixture type of a
+        // plugin is not built, so a tile cannot place one on the canvas.  It
+        // opens Plugins instead, where the type's instance is added and its
+        // settings name the port it stands at: that is what makes Studio run
+        // the fixture at that port.
+        connect(toolbox_, &topology::Toolbox::plugin_add_requested, this,
+                [this](const QString& plugin_id, const QString&)
+                { open_plugins(plugin_id); });
     }
     connect(inspector_panel_, &InspectorPanel::monitor_requested, this,
             [this](vss::endpoint_id id) { open_in_monitor(id); });

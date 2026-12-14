@@ -24448,9 +24448,9 @@ From the plugin %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>%1 目前还不能放置。代替设备需要引擎时间线，而此版本的 Studio 还没有。</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 目前还不能放置。此版本的 Studio 不接收模拟设备的消息，因此插件无法在端口上代替设备。</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

@@ -81,24 +81,49 @@ QString licence_sentence()
 
 // -- toolbox ------------------------------------------------------------------
 
-TEST_CASE("plugin tiles: without the engine timeline a fixture tile is "
-          "disabled and says why")
+TEST_CASE("plugin tiles: a host that takes the messages of a fixture enables "
+          "the tile, and one that does not says why")
 {
-    const std::vector<plugin_tile_text> tiles =
-        plugin_toolbox_tiles(all_samples(), false);
-    REQUIRE(!tiles.empty());
-    for (const plugin_tile_text& each : tiles)
+    // The host serves the messages of a fixture: the tile of a fixture type
+    // that is available can be used, and says what it is.
+    const std::vector<plugin_tile_text> ready =
+        plugin_toolbox_tiles(all_samples(), true);
+    REQUIRE(!ready.empty());
+    bool usable = false;
+    for (const plugin_tile_text& each : ready)
     {
-        REQUIRE(!each.enabled);
-        REQUIRE(!each.reason.isEmpty());
-        REQUIRE_EQ(each.tooltip, each.reason);
-        REQUIRE_EQ(each.accessible_description, each.reason);
+        if (!each.enabled)
+            continue;
+        usable = true;
+        REQUIRE(each.reason.isEmpty());
+        REQUIRE(each.tooltip.contains(each.label));
+        REQUIRE(each.accessible_description.contains(QStringLiteral("plugin")));
+        REQUIRE(each.accessible_name ==
+                each.label + QStringLiteral(", plugin"));
     }
-    // The one that would have been enabled names the missing timeline.
-    bool timeline = false;
-    for (const plugin_tile_text& each : tiles)
-        timeline = timeline || each.reason.contains(QStringLiteral("timeline"));
-    REQUIRE(timeline);
+    // One of the samples is available, so its tile is enabled.
+    REQUIRE(usable);
+
+    // Without it the same tiles are there, each with the reason where its
+    // description would be: what the user chose to have is never hidden.
+    const std::vector<plugin_tile_text> off =
+        plugin_toolbox_tiles(all_samples(), false);
+    REQUIRE_EQ(off.size(), ready.size());
+    bool told = false;
+    for (std::size_t i = 0; i < off.size(); ++i)
+    {
+        REQUIRE_EQ(off[i].label, ready[i].label);
+        if (ready[i].enabled)
+        {
+            REQUIRE(!off[i].enabled);
+            REQUIRE(!off[i].reason.isEmpty());
+            REQUIRE_EQ(off[i].tooltip, off[i].reason);
+            REQUIRE_EQ(off[i].accessible_description, off[i].reason);
+            told = told || off[i].reason.contains(QStringLiteral("fixture"));
+        }
+    }
+    // The tile that would have been enabled names the missing host.
+    REQUIRE(told);
 }
 
 TEST_CASE("decoders: a decoder is offered with its place and a plugin that "

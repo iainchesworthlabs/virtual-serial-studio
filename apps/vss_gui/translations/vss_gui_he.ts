@@ -24487,9 +24487,9 @@ From the plugin %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>עדיין אי אפשר למקם את %1. כדי לשמש תחליף להתקן נדרש ציר הזמן של המנוע, ובגרסה זו של Studio הוא אינו קיים.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>אי אפשר עדיין להציב את %1. גרסה זו של Studio אינה מקבלת את הודעות התקן הדמה, ולכן תוסף אינו יכול לעמוד במקום התקן בפתחה.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />
