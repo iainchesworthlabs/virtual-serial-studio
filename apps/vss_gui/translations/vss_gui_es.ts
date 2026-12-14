@@ -24487,9 +24487,9 @@ Del complemento %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>%1 todavía no se puede colocar. Sustituir a un dispositivo necesita la línea de tiempo del motor, que esta versión de Studio no tiene.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 aún no se puede colocar. Esta versión de Studio no acepta los mensajes de un dispositivo simulado, así que un complemento no puede sustituir a un dispositivo en un puerto.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

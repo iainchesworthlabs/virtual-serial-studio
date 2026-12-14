@@ -29,6 +29,7 @@
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/host/decoder_point.hpp>
 #include <vss/plugin/host/engine_point.hpp>
+#include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/licence_point.hpp>
 #include <vss/plugin/host/remote_point.hpp>
@@ -173,6 +174,12 @@ public:
     void answer_control(quint64 id, bool allowed) override;
     bool remote_supported() const override { return true; }
     bool remote_ready() const override;
+    /// This build takes the messages of a fixture for a plugin: it makes one
+    /// at the port the instance's settings name, tells the plugin what
+    /// arrives there, and does what the plugin answers (the capability
+    /// `fixture`).  True once the constructor has found that this program can
+    /// do every one of those.
+    bool fixture_supported() const override { return fixture_offered_; }
     quint64 remote_call(const QString& call, const QByteArray& args,
                         const QByteArray& data, int timeout_ms) override;
     quint64
@@ -232,6 +239,25 @@ private:
     vss::plugin::host::engine_owner make_engine_owner(
         const std::shared_ptr<const vss::plugin::host::plugin_instances>&
             instances) const;
+    /// What this program can do for a plugin that stands in for a device at
+    /// one of its ports.  Without a studio, or without the hub the ports
+    /// belong to, it has no function set and no fixture is offered.
+    vss::plugin::host::fixture_owner make_fixture_owner(
+        const std::shared_ptr<const vss::plugin::host::plugin_instances>&
+            instances) const;
+    /// The port a plugin names, as the hub names it, or nothing when this
+    /// setup has no such port.
+    std::shared_ptr<vss::endpoint> find_endpoint(std::string_view name) const;
+    /// The ports on the far side of the links of the port `name`, which is
+    /// what a fixture standing there hears.  Empty for a port with no links.
+    std::vector<vss::endpoint_id> find_peers(std::string_view name) const;
+    /// Whether the instance may act on the port `place`, from what the user
+    /// set up for it and never from what the plugin says.  Both the engine
+    /// operations and a fixture ask this.
+    bool
+    may_act_on(const std::shared_ptr<const vss::plugin::host::plugin_instances>&
+                   instances,
+               std::uint64_t instance, std::string_view place) const;
     std::shared_ptr<vss::plugin::host::decode_store>
     store_for(const std::string& plugin_id, std::uint64_t instance, bool make);
     void forget_stores(const std::string& plugin_id,
@@ -288,6 +314,10 @@ private:
     /// written on the service's strand only; the handlers take themselves out
     /// when they go.
     std::shared_ptr<plugin_bundle_points> bundle_points_;
+    /// Set once by the constructor: this program serves the messages of a
+    /// fixture, so the service was told the capability `fixture` and every
+    /// plugin that starts is given the handler.
+    bool fixture_offered_ = false;
     std::atomic<quint64> next_bundle_{1};
     /// The requests for a section that wait for the plugin, on the service's
     /// strand only: the plugin and the section of each.

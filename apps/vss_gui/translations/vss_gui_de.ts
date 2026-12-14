@@ -24487,9 +24487,9 @@ Aus dem Plug-in %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>%1 kann noch nicht platziert werden. Ein Gerät zu ersetzen braucht die Zeitleiste der Engine, die diese Version von Studio noch nicht hat.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 kann noch nicht platziert werden. Diese Version von Studio nimmt die Meldungen eines Testgeräts nicht an, deshalb kann ein Plug-in nicht als Gerät an einem Port stehen.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

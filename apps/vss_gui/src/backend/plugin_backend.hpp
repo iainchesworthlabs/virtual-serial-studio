@@ -141,6 +141,16 @@ public:
         return 0;
     }
 
+    // -- a fixture of a plugin standing at a port
+    // (docs/plugin-api-reference.md, "Fixtures and rule sets").
+
+    /// This build takes the messages of a fixture for a plugin that provides
+    /// one: it makes a fixture at the port the instance's settings name,
+    /// tells the plugin what arrives there, and does at that port what the
+    /// plugin answers (the engine capability `fixture`). A backend without it
+    /// keeps the toolbox tile of such a type disabled, with the reason.
+    virtual bool fixture_supported() const { return false; }
+
     /// Asks a running plugin for one section of a support bundle. Returns
     /// the number of the request at once; the progress and the answer come
     /// as `bundle_section_progress` and `bundle_section_prepared`, on the GUI

@@ -288,6 +288,11 @@ capabilities EngineStudioBackend::caps() const
     capabilities caps = capabilities{};
     caps.licences = licences_ != nullptr;
     caps.plugins = plugins_ != nullptr;
+    // The plugin host takes the messages of a fixture for a plugin that
+    // provides one, so such a type can stand in for a device at one of this
+    // setup's ports.  A host that cannot says so, and the toolbox tile of the
+    // type keeps its reason.
+    caps.plugin_fixtures = plugins_ != nullptr && plugins_->fixture_supported();
     // Boost.VirtualSerial's network backends only connect. Waiting for other
     // computers is `vss_ports`' listen transport (`tcp-listen://`,
     // `udp-listen://` and `rfc2217-listen://`), which

@@ -24487,9 +24487,9 @@ From the plugin %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>מען קען נאך נישט אוועקשטעלן %1. צו פארנעמען דעם פלאץ פון א מכשיר דארף מען די צייט-ליניע פון דעם מאטאר, וואס די ווערסיע פון Studio האט נאך נישט.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 קען נאך נישט געפּלאַצט ווערן. דעדיע אויספֿירונג פֿון Studio נעמט נישט די מעלדונגען פֿון אַ פֿיקסטור, דערום קען אַ פּלאַגין נישט שטיין ווי אַ געריט אויף אַ פּאָרט.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

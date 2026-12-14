@@ -383,16 +383,16 @@ plugin_toolbox_tiles(const plugin_snapshot& snapshot, bool fixtures_can_run)
             tile.type_id = addition.type_id;
             tile.label = plain_text(addition.type_name);
             // A plugin that is available still cannot stand in for a device
-            // until the engine can play its timeline.
-            const QString no_timeline = QCoreApplication::translate(
+            // until this build's plugin host takes the messages of a fixture.
+            const QString no_fixture = QCoreApplication::translate(
                 "PluginToolbox",
-                "%1 cannot be placed yet. Standing in for a device needs the "
-                "engine timeline, which this version of Studio does not "
-                "have.");
+                "%1 cannot be placed yet. This build of Studio does not take "
+                "the messages of a fixture, so a plugin cannot stand in for a "
+                "device at a port.");
             const bool usable = enabled && fixtures_can_run;
             const QString why =
                 enabled && !fixtures_can_run
-                    ? no_timeline.arg(plain_text(addition.type_name))
+                    ? no_fixture.arg(plain_text(addition.type_name))
                     : reason;
             // A tile that cannot be used shows the reason where a
             // description would otherwise be.

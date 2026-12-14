@@ -24487,9 +24487,9 @@ Du module %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>%1 ne peut pas encore être placé. Remplacer un appareil nécessite la chronologie du moteur, que cette version de Studio n'a pas.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 ne peut pas encore être placé. Cette version de Studio n'accepte pas les messages d'une fixture, un module ne peut donc pas tenir lieu de périphérique sur un port.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />
