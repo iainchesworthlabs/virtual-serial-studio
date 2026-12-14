@@ -85,7 +85,7 @@ TEST_CASE("serial transport: a mock fixture round trips")
     REQUIRE_EQ(transport->kind(), endpoint_kind::mock);
     REQUIRE_EQ(transport->public_path(), std::string("fixture"));
     REQUIRE(transport->describe().find("mock fixture") != std::string::npos);
-    REQUIRE(!transport->supports_control_lines());
+    REQUIRE(transport->supports_control_lines());
 
     REQUIRE_EQ(transport->mock()->written(), std::string());
 
@@ -111,8 +111,8 @@ TEST_CASE("serial transport: a mock fixture round trips")
     REQUIRE_EQ(written, std::size_t{8});
     REQUIRE_EQ(transport->mock()->written(), std::string("outgoing"));
 
-    // Control lines are stored but not driven by the fixture; DTR and RTS
-    // are asserted on open.
+    // A mock line is kept here, with no driver to drive: DTR and RTS are
+    // asserted on open, and a refresh has no device to ask.
     transport->set_control_line(control_line::dtr, true);
     transport->refresh_lines();
     REQUIRE_EQ(transport->lines().bits, 3u);
@@ -171,7 +171,7 @@ TEST_CASE("serial transport: operations after close fail cleanly")
     REQUIRE(write_error);
 }
 
-TEST_CASE("serial transport: line operations ignore non physical backends")
+TEST_CASE("serial transport: a mock keeps the lines it is given")
 {
     boost::asio::io_context io;
     boost::system::error_code error;
@@ -182,7 +182,48 @@ TEST_CASE("serial transport: line operations ignore non physical backends")
     transport->set_control_line(control_line::dtr, true);
     transport->refresh_lines();
     REQUIRE_EQ(transport->lines().bits, 3u); // dtr | rts were asserted on open
-    REQUIRE(!transport->supports_control_lines());
+
+    // Lowering one line is remembered, and a refresh cannot bring it back
+    // because there is no device to poll.
+    transport->set_control_line(control_line::rts, false);
+    REQUIRE_EQ(transport->lines().bits, 1u);
+    transport->refresh_lines();
+    REQUIRE_EQ(transport->lines().bits, 1u);
+    REQUIRE(transport->supports_control_lines());
+}
+
+TEST_CASE("serial transport: a mock read waits for bytes instead of answering empty")
+{
+    boost::asio::io_context io;
+    boost::system::error_code error;
+    auto transport = serial_transport::make_mock(
+        io.get_executor(), serial_settings{}, "idle", error);
+    REQUIRE(!error);
+
+    // The endpoint takes a read that completed with no bytes to mean "only the
+    // lines changed", and then polls the device for them.  A mock waits for
+    // bytes instead of answering empty, so an idle mock cannot invent a change
+    // of lines.
+    std::array<char, 8> buffer{};
+    bool answered = false;
+    std::size_t count = 0;
+    transport->async_read_some(boost::asio::buffer(buffer),
+                               [&](boost::system::error_code ec, std::size_t size) {
+                                   answered = true;
+                                   count = size;
+                                   REQUIRE(!ec);
+                               });
+    io.run_for(std::chrono::milliseconds(100));
+    REQUIRE(!answered);
+
+    transport->mock()->inject_read("four");
+    io.run();
+    REQUIRE(answered);
+    REQUIRE_EQ(count, std::size_t{4});
+    REQUIRE_EQ(std::string(buffer.data(), count), std::string("four"));
+
+    transport->cancel();
+    transport->close();
 }
 
 TEST_CASE("serial transport: every settings enum maps across")

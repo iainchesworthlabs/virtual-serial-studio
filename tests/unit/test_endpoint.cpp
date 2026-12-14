@@ -50,7 +50,7 @@ TEST_CASE("endpoint: starts open and reports its identity")
     REQUIRE_EQ(info.name, std::string("device"));
     REQUIRE_EQ(info.kind, endpoint_kind::mock);
     REQUIRE(info.open);
-    REQUIRE(!info.supports_control_lines);
+    REQUIRE(info.supports_control_lines);
     REQUIRE_EQ(info.stats.bytes_rx, std::uint64_t{0});
     REQUIRE_EQ(port.public_path(), std::string("device"));
     REQUIRE(port.description().find("mock") != std::string::npos);
@@ -312,14 +312,69 @@ TEST_CASE("endpoint: stop closes the transport and publishes stopped")
         [&] { return recorder.count(event_kind::stopped) >= 1; }, 2000ms));
 }
 
-TEST_CASE("endpoint: control lines are unsupported on the mock backend")
+TEST_CASE("endpoint: control lines are held at the mock backend")
 {
     auto hub = start_hub();
     auto mock = add_mock(*hub, "device");
 
-    REQUIRE(!mock.endpoint->info().supports_control_lines);
-    const auto result = mock.endpoint->set_line(control_line::dtr, true);
-    REQUIRE_EQ(result, make_error_code(errc::unsupported));
+    REQUIRE(mock.endpoint->info().supports_control_lines);
+
+    // DTR and RTS are asserted when the port opens, as on a real device.
+    REQUIRE(mock.endpoint->lines().dtr());
+    REQUIRE(mock.endpoint->lines().rts());
+
+    event_recorder recorder;
+    event_filter filter;
+    filter.endpoint = mock.endpoint->id();
+    hub->subscribe(filter, [recorder](const endpoint_event& event) {
+        recorder.record(event);
+    });
+
+    REQUIRE(!mock.endpoint->set_line(control_line::dtr, false));
+    REQUIRE(!mock.endpoint->lines().dtr());
+    REQUIRE(mock.endpoint->lines().rts());
+    REQUIRE(wait_until(
+        [&] { return recorder.count(event_kind::lines) >= 1; }, 2000ms));
+
+    // Nothing is polled at a mock, so the pair stays as the caller left it.
+    mock.endpoint->refresh_lines();
+    REQUIRE(!mock.endpoint->lines().dtr());
+}
+
+TEST_CASE("endpoint: a mock port shows its lines to the port on the far side")
+{
+    auto hub = start_hub();
+    auto device = add_mock(*hub, "device");
+    auto host = add_mock(*hub, "host");
+
+    const auto linked = hub->connect(device.endpoint->id(), host.endpoint->id());
+    REQUIRE(linked);
+
+    event_recorder recorder;
+    event_filter filter;
+    filter.endpoint = host.endpoint->id();
+    hub->subscribe(filter, [recorder](const endpoint_event& event) {
+        recorder.record(event);
+    });
+
+    // The default wiring is the null-modem cable: DTR asks for DSR and DCD.
+    REQUIRE(!device.endpoint->set_line(control_line::dtr, true));
+    REQUIRE(wait_until(
+        [&] { return host.endpoint->lines().dsr() && host.endpoint->lines().dcd(); },
+        2000ms));
+    REQUIRE(!host.endpoint->lines().ri());
+    REQUIRE(wait_until(
+        [&] { return recorder.count(event_kind::lines) >= 1; }, 2000ms));
+
+    // Lowering it takes the inputs away again.
+    REQUIRE(!device.endpoint->set_line(control_line::dtr, false));
+    REQUIRE(wait_until(
+        [&] { return !host.endpoint->lines().dsr() && !host.endpoint->lines().dcd(); },
+        2000ms));
+
+    // RTS is the other wire of the pair.
+    REQUIRE(!device.endpoint->set_line(control_line::rts, true));
+    REQUIRE(wait_until([&] { return host.endpoint->lines().cts(); }, 2000ms));
 }
 
 TEST_CASE("endpoint: loopback control lines publish events")

@@ -586,15 +586,29 @@ void serial_transport::cancel()
 
 bool serial_transport::supports_control_lines() const noexcept
 {
-    return kind_ == endpoint_kind::physical && port_
-        && port_->native_handle() != 0 && native::supported();
+    // A real serial device drives its lines through the driver, which needs an
+    // open handle: handle nought means there is nothing to write to.
+    if (kind_ == endpoint_kind::physical)
+        return port_ && port_->native_handle() != 0 && native::supported();
+    // A mock port has no driver to ask, but it has a far side: the fixture of a
+    // plugin sets DTR and RTS there, and the hub carries them across the link to
+    // whatever is on the port.  The pair is kept here, so a byte pipe (tcp, udp)
+    // with no far side still says it has no lines.
+    return mock_ != nullptr;
 }
 
 void serial_transport::set_control_line(control_line line, bool state)
 {
-    if (kind_ != endpoint_kind::physical || !port_)
+    if (!supports_control_lines())
         return;
     VSS_PROFILE_ZONE("ports.serial.set_line");
+    // The mock has no driver to write to: the line is kept, and the hub routes
+    // it to the far side of the link.
+    if (kind_ != endpoint_kind::physical)
+    {
+        lines_.set(line, state);
+        return;
+    }
     if (const auto written = native::write_line(port_->native_handle(), line, state);
         !written)
         return;
@@ -609,6 +623,10 @@ control_lines serial_transport::lines() const
 
 void serial_transport::refresh_lines()
 {
+    // Only a real device is polled.  A mock has nothing to ask: its own DTR and
+    // RTS were set through #set_control_line, and the inputs its far side shows
+    // arrive through #set_peer_inputs, which the endpoint keeps on its own copy.
+    // Polling here would copy the pair over that merge and lose the inputs.
     if (kind_ != endpoint_kind::physical || !port_)
         return;
     VSS_PROFILE_ZONE("ports.serial.refresh_lines");
