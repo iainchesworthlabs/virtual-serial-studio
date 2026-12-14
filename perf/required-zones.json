@@ -20,7 +20,12 @@
       "gui.theme.apply",
       "gui.bridge.drain",
       "gui.paint.canvas_background",
-      "gui.simple.page.build"
+      "gui.simple.page.build",
+      "gui.backend.merge_port_plugins",
+      "gui.shell.plugin_surfaces",
+      "gui.support.plugin_parts.port_parts",
+      "gui.support.plugin_parts.tiles",
+      "gui.topology.set_plugin_parts"
     ],
     "areas": ["gui", "studio", "ports", "hub", "endpoint", "config"]
   },
