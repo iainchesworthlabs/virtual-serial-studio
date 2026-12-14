@@ -75,6 +75,11 @@ QString plain(QString text)
     return text;
 }
 
+/// How long a wait runs, in milliseconds: the same window `wait_for` gives a
+/// condition by default. Long enough for a worker thread to finish on a loaded
+/// machine, short enough that a setup that never lands is still a failure.
+constexpr int k_wait_milliseconds = 5000;
+
 std::string sanitized(const std::string& name)
 {
     std::string out;
@@ -889,6 +894,31 @@ int Session::ports_rows()
             return view->model()->rowCount();
     }
     return 0;
+}
+
+void Session::require_counts_after_wait(std::size_t ports,
+                                        std::optional<std::size_t> links,
+                                        const char* what)
+{
+    const bool arrived = vss_test::wait_until(
+        [&]
+        {
+            return backend_->ports().size() == ports &&
+                   (!links || backend_->links().size() == *links);
+        },
+        k_wait_milliseconds);
+    if (!arrived)
+    {
+        std::string text =
+            std::string("timed out waiting for ") + what +
+            ": the backend holds " + std::to_string(backend_->ports().size()) +
+            " ports and " + std::to_string(backend_->links().size()) + " links";
+        text += links ? ", expected " + std::to_string(ports) + " ports and " +
+                            std::to_string(*links) + " links"
+                      : ", expected " + std::to_string(ports) + " ports";
+        throw vss_test::failure(text);
+    }
+    settle();
 }
 
 bool Session::is_advanced()
