@@ -1146,7 +1146,12 @@ vss::config::document EngineStudioBackend::snapshot() const
 {
     auto document = studio_.snapshot();
     const std::scoped_lock lock(snapshot_mutex_);
-    apply_recorded_plugins(document, port_plugins_);
+    {
+        // The merge is the plugin part of a snapshot: what a plugin provides
+        // at a port this window made itself, not the engine's own record.
+        VSS_PROFILE_ZONE("gui.backend.merge_port_plugins");
+        apply_recorded_plugins(document, port_plugins_);
+    }
     return document;
 }
 
@@ -1154,6 +1159,7 @@ void EngineStudioBackend::set_port_plugins(
     const QString& name,
     const std::vector<vss::config::plugin_binding>& plugins)
 {
+    VSS_PROFILE_ZONE("gui.backend.set_port_plugins");
     const std::scoped_lock lock(snapshot_mutex_);
     const std::string key = name.toStdString();
     if (plugins.empty())

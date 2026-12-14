@@ -1589,6 +1589,7 @@ void ShellWindow::connect_plugins()
         connect(toolbox_, &topology::Toolbox::plugin_add_requested, this,
                 [this](const QString& plugin_id, const QString& type_id)
                 {
+                    VSS_PROFILE_ZONE("gui.shell.plugin_tile_add");
                     if (canvas_ != nullptr)
                     {
                         const auto choice =
@@ -1612,6 +1613,7 @@ void ShellWindow::connect_plugins()
 
 void ShellWindow::update_plugin_surfaces()
 {
+    VSS_PROFILE_ZONE("gui.shell.plugin_surfaces");
     PluginBackend* host = backend_.plugin_backend();
     if (host == nullptr)
         return;
@@ -1654,6 +1656,7 @@ void ShellWindow::update_plugin_surfaces()
 
 void ShellWindow::make_plugin_fixture_instances()
 {
+    VSS_PROFILE_ZONE("gui.shell.fixture_instances");
     PluginBackend* host = backend_.plugin_backend();
     if (host == nullptr || !backend_.caps().plugin_fixtures)
         return;
