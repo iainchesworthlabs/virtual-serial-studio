@@ -21492,6 +21492,27 @@ Networks: %5</source>
             <translation>إضافة %1 إلى الناقل مع %2</translation>
         </message>
         <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3230" />
+            <source>Add to a bus</source>
+            <translation>إضافة إلى ناقل</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3235" />
+            <source>Add to the bus with %1</source>
+            <translation>إضافة إلى الناقل مع %1</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3246" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3419" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>يتسع الناقل لما لا يزيد على %1 منفذًا.</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3411" />
+            <source>Add %1 to the bus</source>
+            <translation>إضافة %1 إلى الناقل</translation>
+        </message>
+        <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
             <source>Take %1 off the bus</source>

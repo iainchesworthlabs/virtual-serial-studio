@@ -873,6 +873,219 @@ TEST_CASE("canvas: the bus menu and a member's menu offer to take a port off")
     REQUIRE_EQ(off, *three);
 }
 
+TEST_CASE("canvas: the bus menu and a free port's menu name a member to add")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto c = *backend.create_mock_port(QStringLiteral("c"), {},
+                                             QStringLiteral("scripted"));
+    const auto d = *backend.create_mock_port(QStringLiteral("d"), {},
+                                             QStringLiteral("scripted"));
+    const auto e = *backend.create_mock_port(QStringLiteral("e"), {},
+                                             QStringLiteral("scripted"));
+    const auto spare_one = *backend.create_mock_port(
+        QStringLiteral("spare-1"), {}, QStringLiteral("scripted"));
+    const auto spare_two = *backend.create_mock_port(
+        QStringLiteral("spare-2"), {}, QStringLiteral("scripted"));
+    const auto three = backend.bus({a, b, c}, {});
+    const auto two = backend.bus({d, e}, {});
+    REQUIRE(three.has_value());
+    REQUIRE(two.has_value());
+
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+    view.set_capabilities(caps);
+    view.set_editing(true);
+    view.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+
+    // The menu of a bus names every port that is on no bus.  Its own members
+    // are not candidates, because a port can be on one bus only, and the
+    // taking-off rows stay beside these.
+    const QStringList bus_labels = view.link_menu_labels(*three);
+    REQUIRE(bus_labels.contains(QStringLiteral("Add spare-1 to the bus")));
+    REQUIRE(bus_labels.contains(QStringLiteral("Add spare-2 to the bus")));
+    REQUIRE(!bus_labels.contains(QStringLiteral("Add a to the bus")));
+    REQUIRE(!bus_labels.contains(QStringLiteral("Add d to the bus")));
+    REQUIRE(bus_labels.contains(QStringLiteral("Take a off the bus")));
+    // A bus of two still has nothing to take off, and it does not offer its own
+    // members as something to add.
+    const QStringList small_labels = view.link_menu_labels(*two);
+    REQUIRE(small_labels.contains(QStringLiteral("Add spare-1 to the bus")));
+    REQUIRE(!small_labels.contains(QStringLiteral("Take d off the bus")));
+    REQUIRE(!small_labels.contains(QStringLiteral("Add d to the bus")));
+    REQUIRE(!small_labels.contains(QStringLiteral("Add e to the bus")));
+
+    // A port on no bus is asked which bus to join.  With two buses the choice
+    // is a submenu, and each row names its bus by a member that stays on it.
+    const QStringList port_labels = view.node_menu_labels(spare_one);
+    REQUIRE(port_labels.contains(QStringLiteral("Add to a bus")));
+    // The other port on no bus is asked the same, because every one of them is
+    // a candidate on the menu of every bus.
+    REQUIRE(view.node_menu_labels(spare_two).contains(
+        QStringLiteral("Add to a bus")));
+    // A port that is already on a bus is not asked, whatever buses there are.
+    for (const QString& label : view.node_menu_labels(b))
+        REQUIRE(!label.startsWith(QStringLiteral("Add to")));
+
+    vss::endpoint_id joining = 0;
+    vss::link_id into = 0;
+    QObject::connect(&view, &topo::TopologyView::bus_extend_requested,
+                     [&](vss::endpoint_id port, vss::link_id bus)
+                     {
+                         joining = port;
+                         into = bus;
+                     });
+    const QPoint at = view.mapFromScene(view.node_rect(spare_one).center());
+    QContextMenuEvent context(QContextMenuEvent::Mouse, at,
+                              view.viewport()->mapToGlobal(at));
+    QApplication::sendEvent(view.viewport(), &context);
+    QApplication::processEvents();
+    QMenu* menu = view.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    QMenu* buses = nullptr;
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() == QStringLiteral("Add to a bus"))
+            buses = action->menu();
+    }
+    REQUIRE(buses != nullptr);
+    const QStringList choices = action_texts(buses);
+    REQUIRE(choices.contains(QStringLiteral("Add to the bus with a")));
+    REQUIRE(choices.contains(QStringLiteral("Add to the bus with d")));
+    for (QAction* action : buses->actions())
+    {
+        if (action->text() == QStringLiteral("Add to the bus with a"))
+            action->trigger();
+    }
+    menu->close();
+    QApplication::processEvents();
+    REQUIRE_EQ(joining, spare_one);
+    REQUIRE_EQ(into, *three);
+}
+
+TEST_CASE("canvas: a port joins the only bus from its own menu, and undo takes "
+          "it off again")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto spare = *backend.create_mock_port(QStringLiteral("spare"), {},
+                                                 QStringLiteral("scripted"));
+    const auto bus = backend.bus({a, b}, {});
+    REQUIRE(bus.has_value());
+
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+    view.set_capabilities(caps);
+    view.set_editing(true);
+    view.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+
+    // With one bus there is nothing to choose between, so the row stands on its
+    // own and there is no submenu.
+    const QStringList labels = view.node_menu_labels(spare);
+    REQUIRE(labels.contains(QStringLiteral("Add to the bus with a")));
+    REQUIRE(!labels.contains(QStringLiteral("Add to a bus")));
+
+    // The row goes through the canvas controller, which stays the one thing
+    // that edits a bus: the link keeps its id, the members grow by one, and
+    // undo takes the new member off again.
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, &view, nullptr, nullptr);
+    const QPoint at = view.mapFromScene(view.node_rect(spare).center());
+    QContextMenuEvent context(QContextMenuEvent::Mouse, at,
+                              view.viewport()->mapToGlobal(at));
+    QApplication::sendEvent(view.viewport(), &context);
+    QApplication::processEvents();
+    QMenu* menu = view.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    QAction* join = nullptr;
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() == QStringLiteral("Add to the bus with a"))
+            join = action;
+    }
+    REQUIRE(join != nullptr);
+    join->trigger();
+    menu->close();
+    QApplication::processEvents();
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, *bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+    REQUIRE(backend.links().front().sources.contains(spare));
+    REQUIRE(undo.undo());
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+    REQUIRE(!backend.links().front().sources.contains(spare));
+    REQUIRE(undo.redo());
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+    // Joining a bus never takes the port itself away.
+    REQUIRE(backend.port(spare).has_value());
+}
+
+TEST_CASE("canvas: a bus that is full still names what it cannot take")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    std::vector<vss::endpoint_id> members;
+    for (std::size_t index = 1; index <= vss::max_bus_members; ++index)
+    {
+        const auto member = backend.create_mock_port(
+            QStringLiteral("m%1").arg(static_cast<qlonglong>(index)), {},
+            QStringLiteral("scripted"));
+        REQUIRE(member.has_value());
+        members.push_back(*member);
+    }
+    const auto spare = *backend.create_mock_port(QStringLiteral("spare"), {},
+                                                 QStringLiteral("scripted"));
+    const auto bus = backend.bus(members, {});
+    REQUIRE(bus.has_value());
+
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+    view.set_capabilities(caps);
+    view.set_editing(true);
+    view.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+
+    // The rows are there, because the reason a port cannot join is the count of
+    // members, not a shortage of candidates: each row is disabled with that
+    // count as its reason, which is why the menu says it instead of showing
+    // nothing at all.
+    REQUIRE(view.link_menu_labels(*bus).contains(
+        QStringLiteral("Add spare to the bus")));
+    const QStringList labels = view.node_menu_labels(spare);
+    REQUIRE(labels.contains(QStringLiteral("Add to the bus with m1")));
+
+    // The count itself stays the backend's rule: asking for one more member is
+    // refused, the bus is left as it was, and nothing is recorded to undo.
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, nullptr, nullptr, nullptr);
+    REQUIRE(!canvas.extend_bus(spare, *bus));
+    REQUIRE_EQ(backend.links().front().sources.size(),
+               static_cast<qsizetype>(vss::max_bus_members));
+    REQUIRE(!undo.can_undo());
+}
+
 TEST_CASE("canvas: link Settings keep the jitter within the delay")
 {
     canvas_fixture fixture;
