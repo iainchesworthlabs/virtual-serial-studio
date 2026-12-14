@@ -179,6 +179,18 @@ Generic coverage, so slow work shows up without a hand-placed zone:
   `gui.panes.port_model.data` for a cell Qt reads, and
   `gui.paint.port_cell_size` for the width a column needs.
   `tools/tracy_phases.py` lists the cells by column.
+- **`gui.support.plugin_parts.*`**: it turns the plugin snapshot into toolbox
+  tiles, into the types the Add sheet lists, and into the parts that stand at
+  ports. `gui.shell.canvas.plugin_choices` and
+  `gui.topology.add_sheet.plugin_choices` repeat that walk for one add, and
+  `gui.shell.plugin_surfaces` and `gui.topology.set_plugin_parts` show the
+  result. `gui.shell.plugin_tile_add` starts an add from a tile, and
+  `gui.shell.canvas.place_refusal` checks the offer again before anything is
+  built. `gui.shell.canvas.plugin_instances` and
+  `gui.shell.fixture_instances` ask the plugin for its instances.
+  `gui.backend.set_port_plugins` records what a plugin provides at a port the
+  window made itself, and `gui.backend.merge_port_plugins` puts that record
+  into every snapshot.
 - **`gui.stall_ms`** and **`gui.busy_ms`** (plots, from `support::StallProbe`,
   which runs while the profiler is recording): how late the window's event loop
   ran and how much CPU the window used between two ticks.
