@@ -297,8 +297,10 @@ void CanvasController::place_plugin_instances(const bundle_request& request,
         if (choice == choices.end())
             continue;
         // The same values the Plugins page gives: the setting that names the
-        // port, with the port's name.  The rest are the plugin's own defaults.
-        QMap<QString, QString> values;
+        // port, with the port's name, and what the sheet asked for the rest.
+        // What is left is the plugin's own defaults.
+        QMap<QString, QString> values =
+            instance_values_from_params(slot.params_json);
         values.insert(choice->place_setting, name);
         host->add_instance(choice->plugin_id, choice->type_id, values);
     }

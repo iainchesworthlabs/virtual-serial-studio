@@ -10,6 +10,7 @@
 #include "advanced/benchmark_dialog.hpp"
 #include "advanced/export_command_dialog.hpp"
 #include "advanced/wiring_dialog.hpp"
+#include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "dialogs/connect_ports.hpp"
 #include "dialogs/network_endpoint.hpp"
@@ -22,10 +23,14 @@
 #include "flows/rename_dialog.hpp"
 #include "flows/watch_dialog.hpp"
 #include "shell/action_registry.hpp"
+#include "topology/add_sheet.hpp"
 #include "support/about_dialog.hpp"
 #include "support/event_log.hpp"
 #include "support/help_contents_dialog.hpp"
 #include "support/licence_dialog.hpp"
+#include "support/plugin_dialogs.hpp"
+#include "support/plugin_panel.hpp"
+#include "support/plugins_dialog.hpp"
 #include "support/settings.hpp"
 #include "support/settings_dialog.hpp"
 #include "support/setup_check_dialog.hpp"
@@ -567,6 +572,134 @@ QStringList run_accessibility_checks(ActionRegistry& registry,
                 plugin_bundle_problem::no_answer);
             with_plugin.fake_plugins().flush();
             checker.run(dialog, QStringLiteral("support-bundle-plugin"));
+        }
+        {
+            // A plugin's panel, with a control of every kind, two groups, a
+            // list, a note and an action of each role; then the same panel
+            // with its plugin stopped, and with no view yet.
+            const auto owner = std::make_unique<FakeStudioBackend>();
+            FakeStudioBackend& with_panel = *owner;
+            configure_fake(with_panel);
+            capabilities caps = with_panel.caps();
+            caps.plugins = true;
+            with_panel.set_capabilities(caps);
+            FakePluginBackend& plugins = with_panel.fake_plugins();
+            plugins.set_plugins({fake_recorder_plugin()});
+            plugins.set_place_names({QStringLiteral("COM20"),
+                                     QStringLiteral("COM21"),
+                                     QStringLiteral("COM22")});
+            const QString plugin_id =
+                QStringLiteral("com.virtualserialstudio.recorder");
+            const QString panel_id = QStringLiteral("recorder");
+            plugins.flush();
+            {
+                support::PluginPanel panel(plugins, plugin_id, panel_id);
+                panel.resize(560, 760);
+                checker.run(panel, QStringLiteral("plugin-panel-waiting"));
+            }
+            plugins.set_panel_view(plugin_id, panel_id, fake_recorder_view());
+            plugins.flush();
+            {
+                support::PluginPanel panel(plugins, plugin_id, panel_id);
+                panel.resize(560, 760);
+                checker.run(panel, QStringLiteral("plugin-panel"));
+            }
+            {
+                // Recording: a progress bar, a status and actions that are off.
+                plugin_panel_view recording = fake_recorder_view();
+                recording.activity = plugin_panel_activity::recording;
+                recording.has_progress = true;
+                recording.progress = 0.4;
+                recording.status = QStringLiteral("Recording 00:12");
+                recording.actions.front().enabled = false;
+                plugins.set_panel_view(plugin_id, panel_id, recording);
+                plugins.flush();
+                support::PluginPanel panel(plugins, plugin_id, panel_id);
+                panel.resize(560, 760);
+                checker.run(panel, QStringLiteral("plugin-panel-recording"));
+            }
+            plugins.change(plugin_id, [](plugin_view& plugin)
+                           { plugin.state = plugin_state::stopped; });
+            plugins.flush();
+            {
+                support::PluginPanel panel(plugins, plugin_id, panel_id);
+                panel.resize(560, 760);
+                checker.run(panel, QStringLiteral("plugin-panel-off"));
+            }
+            // Its page in Plugins, with "Open Recorder" and the instances.
+            plugins.change(plugin_id,
+                           [](plugin_view& plugin)
+                           { plugin.state = plugin_state::available; });
+            plugins.add_panel_instance(plugin_id, QStringLiteral("recording"));
+            plugins.flush();
+            {
+                support::PluginsDialog dialog(plugins);
+                dialog.select(plugin_id);
+                checker.run(dialog, QStringLiteral("plugins-with-panel"));
+            }
+            {
+                // The question of an instance that asks for a file and for
+                // several ports.
+                plugin_view plugin = fake_recorder_plugin();
+                plugin_addition point;
+                point.type_name = QStringLiteral("Player");
+                point.type_id = QStringLiteral("player");
+                plugin_parameter_ask file;
+                file.id = QStringLiteral("recording");
+                file.label = QStringLiteral("Recording to play");
+                file.has_typed = true;
+                file.typed.id = file.id;
+                file.typed.label = file.label;
+                file.typed.type = plugin_setting_type::path;
+                plugin_parameter_ask many;
+                many.id = QStringLiteral("places");
+                many.label = QStringLiteral("Play into");
+                many.place_name = true;
+                point.asks = {file, many};
+                support::PluginInstanceDialog dialog(
+                    plugin, point,
+                    {QStringLiteral("COM20"), QStringLiteral("COM21")});
+                checker.run(dialog, QStringLiteral("plugin-instance-path"));
+            }
+            {
+                // The Add sheet of a fixture type that plays a recording:
+                // the port is the slot's, and the sheet asks for the rest.
+                plugin_fixture_choice choice;
+                choice.plugin_id = plugin_id;
+                choice.plugin_name = QStringLiteral("Diagnostics and replay");
+                choice.type_id = QStringLiteral("replay");
+                choice.type_name = QStringLiteral("Recorded device");
+                choice.place_setting = QStringLiteral("port");
+                choice.provided_by =
+                    QStringLiteral("Provided by the plugin Diagnostics and "
+                                   "replay (official).");
+                plugin_fixture_setting file;
+                file.required = true;
+                file.setting.id = QStringLiteral("recording");
+                file.setting.label = QStringLiteral("Recording to play");
+                file.setting.type = plugin_setting_type::path;
+                plugin_fixture_setting timing;
+                timing.setting.id = QStringLiteral("timing");
+                timing.setting.label = QStringLiteral("Timing");
+                timing.setting.type = plugin_setting_type::choice;
+                timing.setting.choices = {{QStringLiteral("recorded"),
+                                         QStringLiteral("As recorded")},
+                                        {QStringLiteral("fast"),
+                                         QStringLiteral("As fast as possible")}};
+                timing.setting.default_text = QStringLiteral("recorded");
+                plugin_fixture_setting speed;
+                speed.setting.id = QStringLiteral("speed");
+                speed.setting.label = QStringLiteral("Speed");
+                speed.setting.type = plugin_setting_type::number;
+                speed.setting.default_number = 1;
+                choice.settings = {file, timing, speed};
+                topology::AddSheet sheet(canvas_item::fixture,
+                                         with_panel.ports());
+                sheet.set_plugin_fixture_choices({choice});
+                sheet.set_plugin_fixture_placed(plugin_id,
+                                                QStringLiteral("replay"));
+                checker.run(sheet, QStringLiteral("add-sheet-plugin-fixture"));
+            }
         }
         {
             // The Support page in its three variants.

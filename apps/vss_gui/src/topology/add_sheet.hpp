@@ -34,6 +34,11 @@ class FormRow;
 class NoteBanner;
 }
 
+namespace vss::gui::support
+{
+class BundleSettingsForm;
+}
+
 namespace vss::gui::topology
 {
 
@@ -89,6 +94,13 @@ public:
     /// line naming the plugin (empty when there is none).
     QStringList slot_kind_entries(int index) const;
     QString plugin_note_text() const;
+    /// The form that asks the other settings of the plugin's fixture type
+    /// (a file to play, a choice, a number), or null while the sheet adds
+    /// nothing that has any. The port is the slot's, so it is not in it.
+    support::BundleSettingsForm* plugin_settings_form() const noexcept
+    {
+        return extras_form_;
+    }
     FormRow* com_number_row() const noexcept { return com_row_; }
     /// The COM number typed or chosen; 0 for Automatic or text that is not one.
     unsigned com_number() const;
@@ -136,6 +148,13 @@ private:
     void apply_choice(bundle_slot& slot, int which) const;
     /// Which of `fixtures_` a slot that names a plugin type refers to.
     int choice_row(const bundle_slot& slot) const;
+    /// The type among `fixtures_` that has settings to ask and that a row of
+    /// this sheet names, or -1.
+    int asked_choice() const;
+    /// Draws the form for `asked_choice()`, again when it changed.
+    void sync_extras();
+    /// Every setting with no default has a value.
+    bool extras_ready() const;
     /// A monitor runs at the speed of the port it watches: with an existing
     /// port as the watched end, the fields show that port's settings and
     /// cannot be changed. Without one they are the user's to set.
@@ -150,6 +169,9 @@ private:
     int placed_ = -1;
     QLabel* heading_ = nullptr;
     QLabel* plugin_note_ = nullptr;
+    QWidget* extras_host_ = nullptr;
+    support::BundleSettingsForm* extras_form_ = nullptr;
+    int extras_for_ = -1;
     QVector<row> rows_;
     QGridLayout* grid_ = nullptr;
     QWidget* rows_host_ = nullptr;

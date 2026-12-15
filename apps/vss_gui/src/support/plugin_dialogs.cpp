@@ -25,6 +25,7 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -957,6 +958,8 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
                 delete drawn;
                 continue;
             }
+            connect(drawn, &BundleSettingsForm::changed, this,
+                    [this] { update_add(); });
             typed_.append({ask.id, drawn});
             fields_.append({ask.id, drawn->controls().first()});
             // A check box carries its own words; the others have a label.
@@ -969,6 +972,30 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
             continue;
         }
         QWidget* field = nullptr;
+        if (ask.place_name && ask.id == QLatin1String("places"))
+        {
+            // Several ports or links: a list of the names to tick, drawn by
+            // the form that the bundle sections use.
+            plugin_setting_view many;
+            many.id = ask.id;
+            many.label = ask.label;
+            many.type = plugin_setting_type::places;
+            plugin_bundle_section_view one;
+            one.settings.push_back(many);
+            auto* drawn = new BundleSettingsForm(one, place_names, this);
+            connect(drawn, &BundleSettingsForm::changed, this,
+                    [this] { update_add(); });
+            typed_.append({ask.id, drawn});
+            fields_.append({ask.id, drawn->controls().first()});
+            // The form draws the label above the list.
+            form->addRow(QString(), drawn);
+            if (!ask.help.isEmpty())
+                form->addRow(
+                    QString(),
+                    make_muted_label(ask.help, this, text_style::caption,
+                                     true));
+            continue;
+        }
         if (ask.place_name)
         {
             auto* box = new QComboBox(this);
@@ -1044,7 +1071,15 @@ QMap<QString, QString> PluginInstanceDialog::values() const
                     .object();
             const QJsonValue value = json.value(each.first);
             QString text;
-            if (value.isBool())
+            if (value.isArray())
+            {
+                // Several places, as the array of their names.
+                QStringList names;
+                for (const QJsonValue name : value.toArray())
+                    names << name.toString();
+                text = names.isEmpty() ? QString() : encode_places(names);
+            }
+            else if (value.isBool())
                 text = value.toBool() ? QStringLiteral("true")
                                       : QStringLiteral("false");
             else if (value.isDouble())

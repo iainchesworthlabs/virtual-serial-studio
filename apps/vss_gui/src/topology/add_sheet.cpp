@@ -9,6 +9,8 @@
 #include "theme/icon_provider.hpp"
 #include "theme/theme.hpp"
 #include "backend/com_numbers.hpp"
+#include "support/bundle_settings_form.hpp"
+#include "support/plugin_text.hpp"
 #include "topology/toolbox.hpp"
 #include "widgets/common.hpp"
 #include "widgets/controls.hpp"
@@ -21,6 +23,8 @@
 #include <QHBoxLayout>
 #include <QIntValidator>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -183,6 +187,16 @@ AddSheet::AddSheet(canvas_item item, const std::vector<port_view>& ports,
     plugin_note_->setProperty("muted", true);
     plugin_note_->hide();
     layout->addWidget(plugin_note_);
+
+    // The settings of a plugin's fixture type beyond its port: a file to
+    // play, a choice, a number. Hidden until a row names a type that has any.
+    extras_host_ = new QWidget(this);
+    extras_host_->setObjectName(QStringLiteral("addSheetPluginSettings"));
+    auto* extras_layout = new QVBoxLayout(extras_host_);
+    extras_layout->setContentsMargins(0, 0, 0, 0);
+    extras_layout->setSpacing(6);
+    extras_host_->hide();
+    layout->addWidget(extras_host_);
 
     // The COM number row stays hidden until set_com_numbers() offers it.
     com_ = new QComboBox(this);
@@ -532,9 +546,98 @@ void AddSheet::update_state()
             ok = false;
         }
     }
+    sync_extras();
+    if (!extras_ready())
+        ok = false;
     if (add_ != nullptr)
         add_->setEnabled(ok);
     update_source_settings();
+}
+
+int AddSheet::asked_choice() const
+{
+    for (const row& line : rows_)
+    {
+        const int kind = line.kind->currentData().toInt();
+        int which = -1;
+        if (single_kind(item_) && placed_ >= 0)
+            which = placed_;
+        else if (kind >= kKindPlugin)
+            which = kind - kKindPlugin;
+        if (which >= 0 && which < static_cast<int>(fixtures_.size()) &&
+            !fixtures_.at(static_cast<std::size_t>(which)).settings.empty())
+            return which;
+    }
+    return -1;
+}
+
+void AddSheet::sync_extras()
+{
+    if (extras_host_ == nullptr)
+        return;
+    const int which = asked_choice();
+    if (which == extras_for_)
+        return;
+    extras_for_ = which;
+    if (extras_form_ != nullptr)
+    {
+        delete extras_form_;
+        extras_form_ = nullptr;
+    }
+    // Everything above the form goes with it: the heading and the note.
+    while (QLayoutItem* item = extras_host_->layout()->takeAt(0))
+    {
+        delete item->widget();
+        delete item;
+    }
+    if (which < 0)
+    {
+        extras_host_->hide();
+        adjustSize();
+        return;
+    }
+    const plugin_fixture_choice& chosen =
+        fixtures_.at(static_cast<std::size_t>(which));
+    plugin_bundle_section_view section;
+    for (const plugin_fixture_setting& each : chosen.settings)
+        section.settings.push_back(each.setting);
+    QStringList names;
+    for (const port_view& port : ports_)
+        names << port.name;
+    auto* heading = make_label(tr("Settings"), text_style::heading,
+                               extras_host_);
+    extras_host_->layout()->addWidget(heading);
+    extras_form_ = new support::BundleSettingsForm(section, names, extras_host_);
+    extras_form_->setObjectName(QStringLiteral("addSheetPluginForm"));
+    extras_host_->layout()->addWidget(extras_form_);
+    auto* source = make_label(tr("These words come from the plugin."),
+                              text_style::caption, extras_host_);
+    source->setProperty("muted", true);
+    extras_host_->layout()->addWidget(source);
+    connect(extras_form_, &support::BundleSettingsForm::changed, this,
+            [this] { update_state(); });
+    extras_host_->show();
+    adjustSize();
+}
+
+bool AddSheet::extras_ready() const
+{
+    const int which = extras_for_;
+    if (which < 0 || extras_form_ == nullptr ||
+        which >= static_cast<int>(fixtures_.size()))
+        return true;
+    const QJsonObject given =
+        QJsonDocument::fromJson(extras_form_->settings_json().toUtf8())
+            .object();
+    for (const plugin_fixture_setting& each :
+         fixtures_.at(static_cast<std::size_t>(which)).settings)
+    {
+        // A text, a path, a place or a list that is empty is left out of the
+        // form's answer, so a missing one is a missing value.
+        if (each.required && !given.contains(each.setting.id))
+            return false;
+    }
+    return true;
 }
 
 void AddSheet::update_source_settings()
@@ -629,6 +732,15 @@ bundle_request AddSheet::request() const
                         : line.name->text().trimmed();
         if (slot.kind == slot_kind::new_port && single_kind(item_))
             slot.com_number = com_number();
+        // What the form asked goes with every slot of the type it was drawn
+        // for. An empty answer is no answer.
+        if (slot.kind == slot_kind::plugin_fixture && extras_form_ != nullptr &&
+            extras_for_ >= 0 && extras_for_ == choice_row(slot))
+        {
+            const QString json = extras_form_->settings_json();
+            if (!QJsonDocument::fromJson(json.toUtf8()).object().isEmpty())
+                slot.params_json = json;
+        }
         value.slots.append(slot);
     }
     bool ok = false;

@@ -7,12 +7,14 @@
 #pragma once
 
 #include "backend/capabilities.hpp"
+#include "backend/plugin_view.hpp"
 #include "backend/studio_backend.hpp"
 #include "backend/view_types.hpp"
 
 #include <vss/config/document.hpp>
 #include <vss/core/serial_settings.hpp>
 
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -67,8 +69,22 @@ struct bundle_slot
     QString plugin_id{};
     QString plugin_name{};
     QString type_id{};
+    /// For a plugin fixture: the settings the sheet asked, besides the one
+    /// that names the port, as the text of one JSON object, or empty for
+    /// none. A setup records them in the port's binding, so that opening
+    /// the setup again asks the plugin for the same instance.
+    QString params_json{};
 
     friend bool operator==(const bundle_slot&, const bundle_slot&) = default;
+};
+
+/// One setting of a fixture type besides the one that names the port: what the
+/// Add sheet asks for.
+struct plugin_fixture_setting
+{
+    plugin_setting_view setting;
+    /// It has no default: the sheet will not add until it has a value.
+    bool required = false;
 };
 
 /// A fixture type of a plugin the canvas can place: what the Add sheet shows,
@@ -88,6 +104,8 @@ struct plugin_fixture_choice
     QString place_setting{};
     /// "Provided by the plugin <name> (<trust line>)."
     QString provided_by{};
+    /// The other settings the sheet asks, the ones with no default first.
+    std::vector<plugin_fixture_setting> settings{};
 };
 
 /// A request to add a tile's ports and link in one step.
@@ -157,6 +175,12 @@ QString slot_name_base(const bundle_slot& slot);
 /// which plugin it needs: kind `fixture`, the plugin's id and name, and the
 /// type's id.
 vss::config::plugin_binding binding_for(const bundle_slot& slot);
+
+/// The settings of a binding's `params` (or of the sheet's), as the text an
+/// instance is asked with: a check box as `true` or `false`, a number as its
+/// digits, a text as it is, and a list of names as a JSON array. Empty when
+/// `json` is not an object.
+QMap<QString, QString> instance_values_from_params(const QString& json);
 
 /// A name no port uses and `taken` does not hold: `base-N`, counting from 1.
 QString next_free_name(const std::vector<port_view>& ports, const QString& base,
