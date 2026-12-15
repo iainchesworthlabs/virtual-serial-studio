@@ -568,7 +568,8 @@ TEST_CASE("monitor: the two rings show in the order of time")
     {
         const bool is_frame = text.endsWith(QLatin1Char('f'));
         const QString body = text.mid(1);
-        const int divider = body.indexOf(QLatin1Char(is_frame ? 'f' : 'r'));
+        const qsizetype divider =
+            body.indexOf(QLatin1Char(is_frame ? 'f' : 'r'));
         const int step = body.left(divider).toInt();
         const int part = is_frame ? 3 : body.mid(divider + 1).toInt();
         REQUIRE(step >= last_step);
