@@ -357,7 +357,8 @@ void MonitorModel::rebuild_visible()
     const std::size_t raw_count = raw_.rows.size();
     const std::size_t frame_count = decoded_view_ ? frames_.rows.size() : 0;
     visible_.clear();
-    visible_.reserve(static_cast<qsizetype>(raw_count + frame_count));
+    visible_.reserve(static_cast<qsizetype>(raw_count) +
+                     static_cast<qsizetype>(frame_count));
     std::size_t raw_at = 0;
     std::size_t frame_at = 0;
     while (raw_at < raw_count || frame_at < frame_count)

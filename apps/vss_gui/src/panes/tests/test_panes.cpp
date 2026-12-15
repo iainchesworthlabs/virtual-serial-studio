@@ -510,6 +510,7 @@ TEST_CASE("monitor: frames do not push raw rows out")
     model.append_drop(QStringLiteral("bus"), 7, true);
 
     std::vector<vss::gui::decoded_row> frames;
+    frames.reserve(5000);
     for (int index = 0; index < 5000; ++index)
         frames.push_back(frame_of(1, QStringLiteral("f%1").arg(index)));
     model.append_frames(frames);
@@ -626,6 +627,7 @@ TEST_CASE(
     auto add_frames = [&model, &next](int count)
     {
         std::vector<vss::gui::decoded_row> frames;
+        frames.reserve(static_cast<std::size_t>(count));
         for (int index = 0; index < count; ++index)
             frames.push_back(frame_of(1, QStringLiteral("f%1").arg(next++)));
         model.append_frames(frames);
@@ -671,6 +673,7 @@ TEST_CASE(
     }
     model.append_events(other);
     std::vector<vss::gui::decoded_row> frames;
+    frames.reserve(100);
     for (int index = 0; index < 100; ++index)
         frames.push_back(frame_of(1, QStringLiteral("f%1").arg(index)));
     model.append_frames(frames);
@@ -714,6 +717,7 @@ TEST_CASE("monitor: a capture holds the raw rows, and the frames are not in it")
         {frame_of(1, QStringLiteral("a")), frame_of(1, QStringLiteral("b"))});
     // A flood of frames beyond their cap changes nothing in the capture.
     std::vector<vss::gui::decoded_row> flood;
+    flood.reserve(500);
     for (int index = 0; index < 500; ++index)
         flood.push_back(frame_of(1, QStringLiteral("x")));
     model.append_frames(flood);
@@ -760,6 +764,7 @@ TEST_CASE("monitor: a full history of 100,000 rows in each ring stays fast")
         }
         model.append_events(events);
         std::vector<vss::gui::decoded_row> frames;
+        frames.reserve(static_cast<std::size_t>(count / 3));
         for (int index = 0; index < count / 3; ++index)
         {
             frames.push_back(

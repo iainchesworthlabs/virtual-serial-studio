@@ -44,7 +44,7 @@ struct follow_fixture
     vss::gui::FakeStudioBackend backend;
     vss::gui::MonitorPanel panel{backend};
     /// The history the tests fill; the default is too long to fill in a test.
-    static constexpr int cap = 10'000;
+    static constexpr int kCap = 10'000;
     vss::endpoint_id port = 0;
     int next = 0;
 
@@ -55,7 +55,7 @@ struct follow_fixture
         REQUIRE(id.has_value());
         port = *id;
         panel.set_commit_interval(0);
-        panel.set_history_rows(cap);
+        panel.set_history_rows(kCap);
         panel.set_advanced(true);
         panel.set_show_advanced_tabs(false);
         panel.resize(900, 400);
@@ -94,11 +94,19 @@ struct follow_fixture
     /// begun to leave.
     void fill_history()
     {
-        while (next < follow_fixture::cap)
+        while (next < follow_fixture::kCap)
             feed(500);
         feed(100);
-        REQUIRE_EQ(table()->model()->rowCount(),
-                   follow_fixture::cap);
+        // With a commit interval the last rows come on a timer, not at once.
+        QElapsedTimer waited;
+        waited.start();
+        while (table()->model()->rowCount() < follow_fixture::kCap &&
+               waited.elapsed() < 5000)
+        {
+            QApplication::processEvents(QEventLoop::AllEvents, 5);
+            QThread::msleep(1);
+        }
+        REQUIRE_EQ(table()->model()->rowCount(), follow_fixture::kCap);
     }
 
     /// The two Follow boxes, the one in the Simple bar and the one in the
@@ -527,8 +535,7 @@ TEST_CASE("monitor follow: with the history full the view stays on its rows")
     // history, and the view still shows the same rows in the same place.
     require_view_stays(fixture, before, 10, 100);
     REQUIRE(fixture.follow_is(false));
-    REQUIRE_EQ(fixture.table()->model()->rowCount(),
-               follow_fixture::cap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::kCap);
 }
 
 TEST_CASE("monitor follow: scrolling up with the history full stays put too")
@@ -807,8 +814,8 @@ TEST_CASE(
     // The raw view has the newest of them, up to its own limit.
     fixture.model()->set_decoded_view(false);
     fixture.pump();
-    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::cap);
-    REQUIRE_EQ(fixture.preview(follow_fixture::cap - 1),
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.preview(follow_fixture::kCap - 1),
                QStringLiteral("00024999"));
 }
 
@@ -821,8 +828,9 @@ TEST_CASE("monitor follow: frames do not push the raw rows out of the table")
     // Two and a half times the history of frames.
     for (int batch = 0; batch < 50; ++batch)
         fixture.frames(500);
-    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::cap);
-    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::cap + 400);
+    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(),
+               follow_fixture::kCap + 400);
     fixture.model()->set_decoded_view(false);
     fixture.pump();
     // The frames are gone from the raw view, and the rows of `other` are there
@@ -843,8 +851,8 @@ TEST_CASE("monitor follow: Follow keeps the end while both histories are full")
         REQUIRE(fixture.follow_is(true));
         REQUIRE(fixture.at_end());
     }
-    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::cap);
-    REQUIRE_EQ(fixture.table()->model()->rowCount(), 2 * follow_fixture::cap);
+    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 2 * follow_fixture::kCap);
 }
 
 TEST_CASE("monitor follow: with frames leaving the held Decoded view stays put")
@@ -852,12 +860,12 @@ TEST_CASE("monitor follow: with frames leaving the held Decoded view stays put")
     decoded_fixture fixture;
     // Frames in the history, and so many that some have left: the history is
     // of frames, with the reads of `device` among them hidden.
-    while (fixture.next_frame < follow_fixture::cap + 100)
+    while (fixture.next_frame < follow_fixture::kCap + 100)
     {
         fixture.feed(200);
         fixture.frames(200);
     }
-    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::cap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::kCap);
     fixture.visible_follow()->click();
     fixture.pump();
     REQUIRE(fixture.follow_is(false));
@@ -884,13 +892,13 @@ TEST_CASE("monitor follow: with both histories leaving in turn the held view "
     // as several removals in one batch.
     decoded_fixture fixture;
     fixture.frames(1);
-    while (fixture.next_frame < 4 * follow_fixture::cap / 3)
+    while (fixture.next_frame < 4 * follow_fixture::kCap / 3)
     {
         fixture.raw_other(600);
         fixture.frames(200);
     }
-    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::cap);
-    REQUIRE_EQ(fixture.table()->model()->rowCount(), 2 * follow_fixture::cap);
+    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 2 * follow_fixture::kCap);
     fixture.visible_follow()->click();
     fixture.pump();
     REQUIRE(fixture.follow_is(false));
@@ -920,7 +928,7 @@ TEST_CASE("monitor follow: the chosen row of the Decoded view leaving clears "
           "the selection only")
 {
     decoded_fixture fixture;
-    while (fixture.next_frame < follow_fixture::cap + 100)
+    while (fixture.next_frame < follow_fixture::kCap + 100)
         fixture.frames(200);
     fixture.visible_follow()->click();
     fixture.pump();
