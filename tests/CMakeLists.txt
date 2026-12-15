@@ -76,6 +76,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_api_licence.cpp
   unit/test_plugin_api_modifier.cpp
   unit/test_plugin_api_ops.cpp
+  unit/test_plugin_api_panel.cpp
   unit/test_plugin_api_trigger.cpp
   unit/test_plugin_bundle_sections.cpp
   unit/test_plugin_decode_store.cpp
@@ -89,6 +90,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_lifecycle.cpp
   unit/test_plugin_locations.cpp
   unit/test_plugin_manifest.cpp
+  unit/test_plugin_panel_view.cpp
   unit/test_plugin_parameters.cpp
   unit/test_plugin_measure.cpp
   unit/test_plugin_protocol.cpp

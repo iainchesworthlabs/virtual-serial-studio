@@ -330,27 +330,37 @@ setup. It ends when the plugin ends.
 
 | Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
 |---|---|---|---|---|---|
-| `panel.open` | host | notification | none | `panel` (token of 1 to 64 bytes, the `id` of a panel of the manifest). The user opened the panel, or Studio opened it. The plugin sends `panel.state` after it. | 7.10 |
+| `panel.open` | host | notification | none | `panel` (token of 1 to 64 bytes, the `id` of a panel of the manifest). The user opened the panel, or Studio opened it. The plugin sends `panel.state` after it. A panel that was open when the plugin started again is opened again. | 7.10 |
 | `panel.close` | host | notification | none | `panel`. The user closed the panel. Instances that the panel made keep running. | 7.10 |
 | `panel.state` | plugin | notification | none | `panel`. `view` (JSON object, at most 65536 bytes, described below). The view replaces the whole of the earlier one. | 7.10 |
-| `panel.event` | host | notification | none | `panel`. `kind` (`change`, `action`, `select` or `place`). `id` (token of 1 to 64 bytes). `value` (optional, a JSON boolean, number, text or list of text, at most 4096 bytes). `row` (optional, text of 1 to 128 bytes). | 7.10 |
+| `panel.event` | host | notification | none | `panel`. `kind` (`change`, `action`, `select` or `place`). `item` (token of 1 to 64 bytes: the `id` of the control, list, action or menu entry). The member is not called `id`, because `id` of a header is the number of a request. `value` (optional, a JSON boolean, number, text or list of text, at most 4096 bytes). `row` (optional, text of 1 to 128 bytes). | 7.10 |
 | `panel.instance` | plugin | request | `ok`, or `error` with a reason | `panel`. `action` (`create` or `stop`). For `create`: `type` (the `id` of an extension point whose `panel` is this panel) and `params` (JSON object, default `{}`). For `stop`: `type` and, optionally, `instance` (the number that `instance.create` gave). | 7.10 |
 
 **Events.** `kind` says what the user did:
 
-- `change`: the user changed the control `id` to `value`.
-- `action`: the user pressed the action `id`. If the action asks a question, `value` holds the answer.
-- `select`: the user chose the row `row` of the list `id`.
-- `place`: the user chose the entry `id` that the panel adds to the menu of a port or a link. `value` is a list that
+- `change`: the user changed the control `item` to `value`.
+- `action`: the user pressed the action `item`. If the action asks a question, `value` holds the answer.
+- `select`: the user chose the row `row` of the list `item`.
+- `place`: the user chose the entry `item` that the panel adds to the menu of a port or a link. `value` is a list that
   holds the name of the place.
 
-**The answer to `panel.instance`.** The host answers `ok` when the instance is made or stopped. Otherwise it answers
-`error` with one of these values:
+**The answer to `panel.instance`.** The host answers `ok` when the instance is made or stopped. For `create`, the
+instance is then in the host's list, and the host begins to send `instance.create` for it, as for any instance. The
+plugin learns the number of the instance from that message. Otherwise the host answers `error` with one of these
+values:
 
 - `not_declared`: the panel or the type is not declared, or this panel does not manage the type.
-- `busy`: the type has no room for another instance.
-- `refused`: a parameter is not allowed, or the panel is closed and the action is `create`.
-- `not_granted`: the plugin lacks the permission that the extension point needs.
+- `busy`: the type has no room for another instance. `max_instances` of the manifest counts every instance of the type,
+  the user's and the panel's.
+- `refused`: a parameter is not allowed. The answer is also `refused` for `create` when the panel is closed. It is
+  `refused` for `stop` when `instance` is not one that this panel made.
+- `not_granted`: the plugin lacks the permission that the extension point needs. A decoder needs `traffic.tap`, and an
+  `inline` modifier needs `modifier.inline`.
+- `unsupported`: the program has no way to make such an instance.
+
+The host checks the parameters against the extension point, as the Add dialog does. An instance that a panel made is in
+the list of the plugin's instances. It has a number that the host gives it, and it is not in the setup. `stop` without
+`instance` stops every instance of the type that this panel made. It is `ok` when there is none.
 
 **The view.** A view is a JSON object. Each list has a limit. A member that is not listed here is refused, and the host
 drops the whole view.
@@ -365,9 +375,27 @@ drops the whole view.
 | `notes` | List of at most 4 notes. |
 | `actions` | List of at most 32 actions. |
 
-Every item has an `id` (token of 1 to 64 bytes, unique in the view) and a `label` (text of 1 to 100 bytes). An item can
-have a `group` (text of 1 to 100 bytes). Studio draws the items that share a group together, under the group name, in
-the order of their first appearance. Studio draws text as plain text.
+Every item has an `id` and a `label`. The `id` is a token of 1 to 64 bytes, and it is unique in the view for every kind of
+item. The `label` is text of 1 to 100 bytes. An item can have a `group` (text of 1 to 100 bytes). Studio draws the items that share a group
+together, under the group name, in the order of their first appearance. Studio draws text as plain text.
+
+The code has the limits in `libs/vss_plugin/include/vss/plugin/panel_view.hpp`. A view that breaks one is dropped whole.
+These rules apply to every view:
+
+- A member that is not listed is refused. A member that does not belong to the `type` of a control is refused too.
+- Text is plain text, with no control character and no mark that changes the direction of text. Only the `text` of a
+  note can also hold line feeds and tabs.
+- `help` has at most 500 bytes and `unit` at most 32. A cell of a row, `empty` and `confirm` have at most 200 bytes.
+- The value of a `text` control has at most `max_length` bytes (1 to 4096, default 4096). A `path` has at most 1024.
+- The value of a `choice` or a `place`, the value of an option and the `id` of a row have at most 128 bytes. They are
+  also the `row` of an event.
+- The value of a `choice` is the value of one of its options. A `choice` has 1 to 64 options, and no value is given twice.
+- A `place` value can be empty. A `places` value has up to 128 names, none twice.
+- A value of `int` is a whole number within 2^53. A value is inside `min` and `max` when the control gives them.
+- A list has 1 to 12 columns. Each column has an `id`, unique in the list, and a `label`. Each row has one cell for each
+  column.
+- `selected` names a row of its list. The `row` of an action names a list of the view.
+- `ask` has a `type` and a `label`. Its `value` has at most 4096 bytes, or 1024 for a `path`.
 
 | Item | Members |
 |---|---|
@@ -376,7 +404,7 @@ the order of their first appearance. Studio draws text as plain text.
 | Note | `text` (text of at most 4096 bytes, with line breaks). `mono` (optional, true to draw it in a fixed-width font). |
 | Action | `role` (optional: `primary`, `quiet` or `danger`). `enabled` (optional, default true). `row` (optional, the `id` of a list: the action works on the selected row and is off when no row is selected). `confirm` (optional text: Studio asks the user to confirm with this text before it sends the event). `ask` (optional object: Studio asks one question before it sends the event, and the answer is the `value` of the event). The members of `ask` are `type` (`text` or `path`), `label`, `value` (optional, the start of the answer), and for `path` the members `kind` and `access`. |
 
-The event of an action that works on a row has the `id` of the action and the `id` of the row in `row`.
+The event of an action that works on a row has the `id` of the action in `item`. It has the `id` of the row in `row`.
 
 **Menu entries for ports and links.** A panel can declare `place_actions` in the manifest. Studio adds each entry to the
 menu of a port or a link. When the user chooses it, Studio opens the panel and sends `panel.event` with the kind `place`.
