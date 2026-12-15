@@ -934,6 +934,63 @@ person sends only the setup. The running setup that the agent keeps (`running-se
 Over a rate: the host stops reading the channel for the rest of the second (back-pressure), and a plugin that keeps
 doing it for 10 seconds is killed as `misbehaving` with the limit's name.
 
+### 7.10 Panels
+
+A plugin often needs a place of its own on the main screen: Diagnostics and replay needs a Record button, a list of
+recordings and a way to play one. Before panels, the only way to reach such a plugin was the Add menu of the Plugins
+page, which asks for every setting of an extension point in one dialog and shows what the plugin runs as a list of
+instances. That suits a decoder with one setting. It does not suit a tool that a person uses over and over.
+
+A **panel** is a tab that Studio draws and the plugin fills. It sits in the bottom area beside the Monitor. The plugin
+declares it in the manifest and sends its content as a *view*: a list of controls, lists, notes and actions, all plain
+data. Studio draws the view with its own widgets, so the look, the keyboard use and the screen reader names are
+Studio's, and a plugin cannot draw anything else or run code in Studio.
+
+**What the manifest says.**
+
+```json
+"contributes": {
+  "panels": [
+    {
+      "id": "recorder",
+      "title": { "en": "Recorder" },
+      "description": { "en": "Record the traffic of ports and links, and play it back." },
+      "place_actions": [
+        { "id": "record-place", "label": { "en": "Record this" }, "kinds": "any" }
+      ]
+    }
+  ]
+}
+```
+
+An extension point can name the panel that manages it with `"panel": "recorder"`. Studio then leaves it out of the Add
+menu, because the panel makes its instances (`panel.instance`). The key must name a panel of the same manifest. At most
+4 panels, and at most 4 `place_actions` for each. A plugin that uses panels writes `"min": "1.3"` under `requires.api`.
+
+**What happens.**
+
+1. The user opens the tab (View menu, the Recording chip, a `place_action`, or the **Open** button of the plugin's page).
+   Studio sends `panel.open`. The plugin answers with `panel.state`.
+2. The plugin sends a new `panel.state` whenever the view changes. Studio does not poll.
+3. The user edits a control, presses an action or chooses a row. Studio sends `panel.event`. The plugin changes its own
+   state and sends the new view. Studio never changes a value on its own, so the plugin is the single owner of the state.
+4. When the plugin has to make or stop an instance (a recording, a replay), it sends `panel.instance`. Studio checks the
+   parameters against the manifest, as it does for the Add menu, and makes an instance that is not saved with the setup.
+5. `activity` in the view puts a chip in the status bar while the plugin records or plays. The chip names the plugin,
+   and pressing it opens the panel. A plugin cannot read traffic without a sign on the screen.
+
+**Why a view and not a form of the manifest.** A panel changes while it is open: a list gets a row when a recording
+ends, a button turns off while a replay runs. A static form in the manifest cannot say that. A view that the plugin
+sends can, and it needs no more than the vocabulary of controls that the Add dialog and the bundle dialog already
+share, plus a list.
+
+**Limits.** A view is at most 64 KiB, 64 controls, 4 lists of 500 rows, 4 notes and 32 actions. The host takes at most
+5 views in one second for one panel. Text is plain text with control characters and direction marks removed, and a
+panel shows the plugin's name beside its title so a person knows who wrote the words.
+
+**Not in this release.** A panel cannot draw a chart, a picture or a custom widget. A plugin cannot open a panel on its
+own: only the user, or a menu entry the user chose, does.
+
 ## 8. Trust, signing and verification
 
 ### 8.1 Trust levels, with what is checked
@@ -1620,6 +1677,7 @@ parser), so a misspelling is found. Duplicate keys are errors. Strings have leng
 | `not_after` | A date. Optional for third party, required for official |
 | `released` | A date. Optional. Used by the licence's version window (`updates_until`, section 8.7) |
 | `contributes.bundle_sections` | Optional. Sections the plugin can add to a support bundle (section 19) |
+| `contributes.panels` | Optional. Tabs that Studio draws for the plugin (section 7.10). An extension point can name one with `panel` |
 | `requires.api`, `capabilities`, `edition`, `runtime` | Section 7.2, 6.6, 8.7, 8.3 |
 | `run` | One executable, a fixed argument list, the platforms it supports. No shell string. A missing platform means the plugin is not offered on this one |
 | `permissions` | Section 9.1; unknown names are errors |

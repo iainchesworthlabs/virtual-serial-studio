@@ -8,7 +8,11 @@ wire.
 The definition in code is `libs/vss_plugin/include/vss/plugin/api_*.hpp`. A test checks that every message of the code
 has a row here. If this page and the code differ, the code is correct and this page has a mistake.
 
-The API version is 1.2. Version 1.1 added the three messages of the section "Licence" and the permission `licence.read`.
+The API version is 1.3. Version 1.3 added the messages of the section "Panels", the manifest keys `contributes.panels` and
+`panel` of an extension point, and the member `source_place` of `timeline.load`. A plugin that needs them writes
+`"min": "1.3"` in its manifest.
+
+Version 1.1 added the three messages of the section "Licence" and the permission `licence.read`.
 A plugin that needs them writes `"min": "1.1"` in its manifest. Version 1.2 added the `break` item of `decoder.data`,
 the message `fixture.break` and the engine capability `events_break`. A decoder that needs the `break` item writes
 `"min": "1.2"` and lists `events_break` under the capabilities that it needs in its manifest.
@@ -25,6 +29,7 @@ page and `vss_cli plugin run` use the host. The host sends and answers the messa
   `fixture.break`) and the rule set a fixture stands as (`rules.set` with `"role": "station"`)
 - capture (`capture.*`)
 - replay (`timeline.load`)
+- panels (`panel.*`)
 - bundle sections (`bundle.prepare`)
 - engine operations (`engine.*`, `modifier.inject`, `modifier.fault`) and rule sets (`rules.set`)
 - decoders and triggers (`decoder.*`, `trigger.publish`)
@@ -288,7 +293,7 @@ path of the file that the host writes and how large it is so far.
 | `capture.stop` | plugin | request | `ok` | none | 19.4 |
 | `capture.status` | plugin | request | `capture.result` | none | 19.4 |
 | `capture.result` | host | answer | none | `running` (true or false). `bytes`, `seconds`, `dropped` (0 or more). `ring` (true or false). `recording` (a path inside the data directory, 1 to 240 bytes). `size` (0 or more, the bytes of the recording on disk so far). `failed` (optional, true when a write failure ended the recording, such as a full disk). In that case what the recording holds can be incomplete. | 19.4, 19.6 |
-| `timeline.load` | plugin | request | `ok` | `instance`. `recording` (a path inside the data directory, 1 to 240 bytes). `place` (a name). `time_scale` (0.01 to 100, default 1). The host refuses a number that does not read back as itself. `seed` (optional, 0 or more). `include_sent` (optional, default false, whether the bytes that the recorded place sent are also played). | 19.4 |
+| `timeline.load` | plugin | request | `ok` | `instance`. `recording` (a path inside the data directory, 1 to 240 bytes). `place` (a name, the port that plays). `source_place` (optional, a name, 1 to 128 bytes, the place of the recording to play). `time_scale` (0.01 to 100, default 1). The host refuses a number that does not read back as itself. `seed` (optional, 0 or more). `include_sent` (optional, default false, whether the bytes that the recorded place sent are also played). | 19.4 |
 | `bundle.prepare` | host | request | `bundle.result` | `section` (token of 1 to 128 bytes). `settings` (JSON object, default `{}`). | 19.5 |
 | `bundle.progress` | plugin | notification | none | `section` (as in `bundle.prepare`). `done` and `total` (whole numbers, `total` from 1, `done` from 0 to `total`, in units of the plugin's choice). The host shows `done` over `total` and starts its wait again. | 19.5 |
 | `bundle.cancel` | host | notification | none | `section`. The user cancelled the section, or the host gave up on it. The plugin stops and removes what it began. It can answer the `bundle.prepare` with any answer. The host drops it. | 19.5 |
@@ -308,6 +313,73 @@ places, Studio sends `params.changed`. To stop, it sends `instance.stop`.
 By convention, the folder of a section is `bundles/<section id>/` under the plugin's data directory. The plugin writes the
 files of a section there before it answers `bundle.prepare`. Each `name` of `bundle.result` is a path inside that
 folder. The host reads the files from there. The host does not tell the plugin where it saves the bundle.
+
+## Panels
+
+Design: 7.10. A panel is a tab that Studio draws for a plugin. The plugin declares the panel in its manifest under
+`contributes.panels`. While the panel is open, the plugin sends its whole view with `panel.state`. Studio draws the
+view and sends each change of the user back as `panel.event`. The plugin never draws anything itself.
+
+The host sends no message about a panel that the plugin did not declare. A plugin that sends `panel.state`
+for a panel that it did not declare is answered as for a message that the host does not know. The host drops a
+`panel.state` that arrives more than five times in one second for one panel, and it counts the drops in the log.
+
+An extension point that has the key `panel` is managed by that panel. Studio does not offer it in the Add menu of the
+Plugins page. The plugin makes and stops its instances with `panel.instance`. Such an instance is not saved in the
+setup. It ends when the plugin ends.
+
+| Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
+|---|---|---|---|---|---|
+| `panel.open` | host | notification | none | `panel` (token of 1 to 64 bytes, the `id` of a panel of the manifest). The user opened the panel, or Studio opened it. The plugin sends `panel.state` after it. | 7.10 |
+| `panel.close` | host | notification | none | `panel`. The user closed the panel. Instances that the panel made keep running. | 7.10 |
+| `panel.state` | plugin | notification | none | `panel`. `view` (JSON object, at most 65536 bytes, described below). The view replaces the whole of the earlier one. | 7.10 |
+| `panel.event` | host | notification | none | `panel`. `kind` (`change`, `action`, `select` or `place`). `id` (token of 1 to 64 bytes). `value` (optional, a JSON boolean, number, text or list of text, at most 4096 bytes). `row` (optional, text of 1 to 128 bytes). | 7.10 |
+| `panel.instance` | plugin | request | `ok`, or `error` with a reason | `panel`. `action` (`create` or `stop`). For `create`: `type` (the `id` of an extension point whose `panel` is this panel) and `params` (JSON object, default `{}`). For `stop`: `type` and, optionally, `instance` (the number that `instance.create` gave). | 7.10 |
+
+**Events.** `kind` says what the user did:
+
+- `change`: the user changed the control `id` to `value`.
+- `action`: the user pressed the action `id`. If the action asks a question, `value` holds the answer.
+- `select`: the user chose the row `row` of the list `id`.
+- `place`: the user chose the entry `id` that the panel adds to the menu of a port or a link. `value` is a list that
+  holds the name of the place.
+
+**The answer to `panel.instance`.** The host answers `ok` when the instance is made or stopped. Otherwise it answers
+`error` with one of these values:
+
+- `not_declared`: the panel or the type is not declared, or this panel does not manage the type.
+- `busy`: the type has no room for another instance.
+- `refused`: a parameter is not allowed, or the panel is closed and the action is `create`.
+- `not_granted`: the plugin lacks the permission that the extension point needs.
+
+**The view.** A view is a JSON object. Each list has a limit. A member that is not listed here is refused, and the host
+drops the whole view.
+
+| Member | Type and limit |
+|---|---|
+| `status` | Optional text of at most 200 bytes. One line that Studio shows under the controls. |
+| `activity` | Optional. `idle` (default), `recording` or `playing`. Studio shows `recording` in the status bar and keeps it there until the next view. |
+| `progress` | Optional number from 0 to 1. Studio draws a bar. |
+| `controls` | List of at most 64 controls. |
+| `lists` | List of at most 4 lists. |
+| `notes` | List of at most 4 notes. |
+| `actions` | List of at most 32 actions. |
+
+Every item has an `id` (token of 1 to 64 bytes, unique in the view) and a `label` (text of 1 to 100 bytes). An item can
+have a `group` (text of 1 to 100 bytes). Studio draws the items that share a group together, under the group name, in
+the order of their first appearance. Studio draws text as plain text.
+
+| Item | Members |
+|---|---|
+| Control | `type`: `bool`, `int`, `number`, `text`, `choice`, `place`, `places` or `path`. `value`: a boolean for `bool`. A number for `int` and `number`. Text for `text`, `choice`, `place` and `path`. A list of at most 128 names for `places`. `enabled` (optional, default true). `help` (optional text of at most 500 bytes). `min`, `max`, `step` and `unit` for `int` and `number`. `max_length` for `text`. `options` for `choice`: a list of at most 64 objects, each with `value` and `label`. `kinds` for `place` and `places`: `port`, `link` or `any` (default). `kind` and `access` for `path`: `file` or `directory`, and `read` or `write`. |
+| List | `columns`: a list of 1 to 12 objects, each with `id` and `label`. `rows`: a list of at most 500 objects, each with `id` and `cells` (a list of text, one for each column). `selected` (optional, the `id` of a row). `empty` (optional text that Studio shows when there is no row). |
+| Note | `text` (text of at most 4096 bytes, with line breaks). `mono` (optional, true to draw it in a fixed-width font). |
+| Action | `role` (optional: `primary`, `quiet` or `danger`). `enabled` (optional, default true). `row` (optional, the `id` of a list: the action works on the selected row and is off when no row is selected). `confirm` (optional text: Studio asks the user to confirm with this text before it sends the event). `ask` (optional object: Studio asks one question before it sends the event, and the answer is the `value` of the event). The members of `ask` are `type` (`text` or `path`), `label`, `value` (optional, the start of the answer), and for `path` the members `kind` and `access`. |
+
+The event of an action that works on a row has the `id` of the action and the `id` of the row in `row`.
+
+**Menu entries for ports and links.** A panel can declare `place_actions` in the manifest. Studio adds each entry to the
+menu of a port or a link. When the user chooses it, Studio opens the panel and sends `panel.event` with the kind `place`.
 
 ## Decoders, the decode stream and triggers
 
