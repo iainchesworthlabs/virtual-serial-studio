@@ -31,6 +31,8 @@
 #include "shell/undo_steps.hpp"
 #include "simple/simple_page.hpp"
 #include "support/account_id.hpp"
+#include "support/debug_access.hpp"
+#include "support/debug_access_panel.hpp"
 #include "support/licence_dialog.hpp"
 #include "support/running_setup.hpp"
 #include "support/setup_facts.hpp"
@@ -42,6 +44,7 @@
 #include "widgets/notes.hpp"
 #include "widgets/controls.hpp"
 
+#include <QAbstractButton>
 #include <QAccessible>
 #include <QAction>
 #include <QApplication>
@@ -61,8 +64,11 @@
 #include <QToolBar>
 #include <QToolButton>
 
+#include <vss/studio/studio.hpp>
+
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 
 namespace
 {
@@ -2778,4 +2784,95 @@ TEST_CASE("plugins: Tools has Plugins after Setup check, with no shortcut, "
             found = found || each->text() == QStringLiteral("Plugins...");
         REQUIRE(found);
     }
+}
+
+TEST_CASE(
+    "debug access: the tab is there while it is on, the chip opens it and "
+    "never turns it off")
+{
+    clear_settings();
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const auto base = std::filesystem::path(folder.path().toStdString());
+    vss::studio engine;
+    auto& access = vss::gui::support::DebugAccess::instance();
+    struct detach_at_end
+    {
+        ~detach_at_end()
+        {
+            vss::gui::support::DebugAccess::instance().detach();
+        }
+    } const detach;
+    access.attach(engine, nullptr);
+    access.use_directories(base / "audit", base / "instances");
+
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::ShellWindow window(backend);
+    window.resize(1280, 800);
+    window.show();
+    QAction* advanced =
+        window.findChild<QAction*>(QStringLiteral("view.advanced"));
+    REQUIRE(advanced != nullptr);
+    advanced->trigger();
+    QApplication::processEvents();
+    auto* monitor =
+        window.findChild<QDockWidget*>(QStringLiteral("monitorDock"));
+    auto* tab =
+        window.findChild<QDockWidget*>(QStringLiteral("debugAccessDock"));
+    auto* chip =
+        window.findChild<QAbstractButton*>(QStringLiteral("debugAccessChip"));
+    REQUIRE(monitor != nullptr);
+    REQUIRE(tab != nullptr);
+    REQUIRE(chip != nullptr);
+
+    // Off: no tab and no chip.
+    REQUIRE(!tab->isVisible());
+    REQUIRE(!chip->isVisibleTo(&window));
+
+    // On: the tab is one of the bottom tabs, behind the Monitor, and the chip
+    // says so.
+    REQUIRE(access.enable());
+    REQUIRE(vss_test::wait_until([&] { return tab->isVisible(); }));
+    REQUIRE(window.tabifiedDockWidgets(monitor).contains(tab));
+    REQUIRE(chip->isVisibleTo(&window));
+    REQUIRE_EQ(tab->windowTitle(), QStringLiteral("Debug access"));
+    monitor->raise();
+    QApplication::processEvents();
+    REQUIRE(tab->visibleRegion().isEmpty());
+
+    // The chip shows the tab and leaves debug access on.
+    chip->click();
+    QApplication::processEvents();
+    REQUIRE(access.enabled());
+    REQUIRE(tab->isVisible());
+    REQUIRE(!tab->visibleRegion().isEmpty());
+    REQUIRE(chip->isVisibleTo(&window));
+    REQUIRE(chip->accessibleName().contains(QStringLiteral("Press to see which "
+                                                           "programs")));
+
+    // Closing the tab does not turn debug access off, and the chip brings it
+    // back.
+    tab->hide();
+    chip->click();
+    QApplication::processEvents();
+    REQUIRE(access.enabled());
+    REQUIRE(tab->isVisible());
+
+    // The tab's own button turns it off, and the tab and chip go.
+    auto* panel = tab->findChild<vss::gui::support::DebugAccessPanel*>();
+    REQUIRE(panel != nullptr);
+    panel->findChild<QPushButton*>(QStringLiteral("debugPanelTurnOff"))
+        ->click();
+    REQUIRE(!access.enabled());
+    REQUIRE(vss_test::wait_until([&] { return !tab->isVisible(); }));
+    REQUIRE(!chip->isVisibleTo(&window));
+
+    // Simple mode has no bottom tabs, so none appears there.
+    advanced->trigger();
+    QApplication::processEvents();
+    REQUIRE(access.enable());
+    QApplication::processEvents();
+    REQUIRE(vss_test::wait_until([&] { return chip->isVisibleTo(&window); }));
+    REQUIRE(!tab->isVisible());
+    access.disable();
 }

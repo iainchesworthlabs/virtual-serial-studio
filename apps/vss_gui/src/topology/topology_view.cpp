@@ -85,6 +85,13 @@ protected:
     }
 };
 
+/// True for a drag of a toolbox tile, of a port or bundle or of a plugin.
+bool is_tile_drag(const QMimeData* data)
+{
+    return item_from_mime(data).has_value() ||
+           plugin_tile_from_mime(data).has_value();
+}
+
 /// The central column is about this wide at the 960 by 640 minimum window,
 /// where the design asks for the compact 120 by 48 nodes.
 constexpr int kCompactWidth = 500;
@@ -1754,7 +1761,7 @@ void TopologyView::keyReleaseEvent(QKeyEvent* event)
 
 void TopologyView::dragEnterEvent(QDragEnterEvent* event)
 {
-    if (!editing_ || !item_from_mime(event->mimeData()))
+    if (!editing_ || !is_tile_drag(event->mimeData()))
     {
         event->ignore();
         return;
@@ -1775,7 +1782,7 @@ void TopologyView::dragEnterEvent(QDragEnterEvent* event)
 
 void TopologyView::dragMoveEvent(QDragMoveEvent* event)
 {
-    if (!editing_ || !item_from_mime(event->mimeData()))
+    if (!editing_ || !is_tile_drag(event->mimeData()))
     {
         event->ignore();
         return;
@@ -1797,13 +1804,20 @@ void TopologyView::dropEvent(QDropEvent* event)
     delete ghost_;
     ghost_ = nullptr;
     const auto item = item_from_mime(event->mimeData());
-    if (!editing_ || !item)
+    const auto plugin_tile = plugin_tile_from_mime(event->mimeData());
+    if (!editing_ || (!item && !plugin_tile))
     {
         event->ignore();
         return;
     }
     event->acceptProposedAction();
     const QPointF scene_point = mapToScene(event->position().toPoint());
+    if (!item)
+    {
+        Q_EMIT plugin_fixture_requested(plugin_tile->plugin_id,
+                                        plugin_tile->type_id, scene_point);
+        return;
+    }
     // A port tile dropped on a node is linked to it straight away.
     const vss::endpoint_id target = node_at(scene_point);
     if (target != 0 &&
@@ -3279,6 +3293,11 @@ void TopologyView::populate_node_menu(QMenu* menu, vss::endpoint_id id)
         // the bus keeps the others.  A bus of two has no member to spare, so
         // nothing is offered for it and the backend is never asked.
         const link_view* member_of = bus_holding(id);
+        if (member_of != nullptr)
+        {
+            const vss::link_id watched_bus = member_of->id;
+            add_bus_watch_action(menu, watched_bus);
+        }
         if (member_of != nullptr && member_of->sources.size() > 2)
         {
             const vss::link_id member_bus = member_of->id;
@@ -3353,6 +3372,20 @@ void TopologyView::populate_selection_menu(QMenu* menu, vss::endpoint_id id)
                     { Q_EMIT delete_requested(ports, links); });
 }
 
+void TopologyView::add_bus_watch_action(QMenu* menu, vss::link_id bus)
+{
+    // A monitor is a link to a new port, so it needs what the other links
+    // need.  The row stays and says why it cannot be used, as the rows of a
+    // bus do when it is full.
+    QAction* watch =
+        menu->addAction(tr("Add a monitor to the bus..."), this,
+                        [this, bus] { Q_EMIT bus_watch_requested(bus); });
+    const bool available = caps_.links && caps_.create_ports;
+    watch->setEnabled(available);
+    if (!available)
+        watch->setToolTip(tr("Not available in this build"));
+}
+
 void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
 {
     const auto link =
@@ -3402,6 +3435,8 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
         menu->addAction(tr("Reverse direction"), this,
                         [this, id] { Q_EMIT reverse_requested(id); });
     }
+    if (link != links_.end() && link->shape == link_shape::bus)
+        add_bus_watch_action(menu, id);
     // Bus membership, one group: which member can leave this bus, and which
     // port can join it.  One separator opens the group, whichever of the two
     // this link has to offer.

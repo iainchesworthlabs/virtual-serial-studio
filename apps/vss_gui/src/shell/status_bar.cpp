@@ -152,11 +152,11 @@ StatusBar::StatusBar(StudioBackend& backend, QWidget* parent)
             this, [this] { update_profiling(); });
     update_profiling();
     // Debug access, shown for as long as it is on and never hidden by a
-    // setting: a click turns it off.
+    // setting: a click shows the Debug access tab, where it is turned off.
     debug_chip_ = new ChipButton(this);
     debug_chip_->setObjectName(QStringLiteral("debugAccessChip"));
     connect(debug_chip_, &QAbstractButton::clicked, this,
-            [] { support::DebugAccess::instance().disable(); });
+            [] { support::DebugAccess::instance().request_tab(); });
     addPermanentWidget(debug_chip_, 0);
     debug_chip_->hide();
     connect(&support::DebugAccess::instance(), &support::DebugAccess::changed,
@@ -345,7 +345,8 @@ void StatusBar::update_debug_access()
         return;
     const QString name =
         access.summary() + QLatin1Char(' ') +
-        QCoreApplication::translate("StatusBar", "Press to turn it off.");
+        QCoreApplication::translate(
+            "StatusBar", "Press to see which programs are using it.");
     // A warning colour with text, so the colour is not the only cue.
     debug_chip_->set_content(StatusChip::kind::waiting, text, name);
     debug_chip_->setToolTip(name);

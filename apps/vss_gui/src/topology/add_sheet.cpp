@@ -57,6 +57,10 @@ constexpr int kKindExisting = 3;
 /// A fixture type of a plugin.  The entry's data is this plus the type's place
 /// in `fixtures_`, so one int says both the kind and which type.
 constexpr int kKindPlugin = 4;
+/// A bus of the setup.  The entry's data is this plus the bus's place in
+/// `buses_`.  It is far above the plugin types, which count up from
+/// `kKindPlugin`, so the two never meet.
+constexpr int kKindBus = 100000;
 
 struct framing
 {
@@ -288,20 +292,25 @@ void AddSheet::rebuild_rows(int slots)
     VSS_PROFILE_ZONE("gui.topology.add_sheet.rebuild_rows");
     // Keep what the user typed in the rows that stay.
     QVector<bundle_slot> kept;
+    // The data of the kind each kept row had, so a row that watched a bus is
+    // put back on the bus and not on the port that stands for it.
+    QVector<int> kept_kind;
     for (const row& line : rows_)
     {
         bundle_slot slot;
         const int kind = line.kind->currentData().toInt();
-        slot.kind = kind == kKindExisting   ? slot_kind::existing
+        slot.kind = kind >= kKindBus        ? slot_kind::existing
+                    : kind == kKindExisting ? slot_kind::existing
                     : kind == kKindFixture  ? slot_kind::new_fixture
                     : kind == kKindLoopback ? slot_kind::new_loopback
                     : kind >= kKindPlugin   ? slot_kind::plugin_fixture
                                             : slot_kind::new_port;
-        slot.name = slot.kind == slot_kind::existing ? line.kind->currentText()
+        slot.name = slot.kind == slot_kind::existing ? existing_name(line)
                                                      : line.name->text();
         if (slot.kind == slot_kind::plugin_fixture)
             apply_choice(slot, kind - kKindPlugin);
         kept.append(slot);
+        kept_kind.append(kind);
         delete line.label;
         delete line.kind;
         delete line.name;
@@ -337,6 +346,15 @@ void AddSheet::rebuild_rows(int slots)
             line.kind->addItem(
                 tr("%1 (plugin)").arg(fixtures_[which].type_name),
                 kKindPlugin + static_cast<int>(which));
+        }
+        // The watched end of a monitor can be a bus as a whole.
+        if (item_ == canvas_item::monitor && index == 0)
+        {
+            for (std::size_t which = 0; which < buses_.size(); ++which)
+            {
+                line.kind->addItem(buses_[which].label,
+                                   kKindBus + static_cast<int>(which));
+            }
         }
         for (const port_view& port : ports_)
             line.kind->addItem(port.name, kKindExisting);
@@ -390,9 +408,17 @@ void AddSheet::rebuild_rows(int slots)
                 0, line.kind->findData(kKindPlugin + choice_row(slot))));
             break;
         case slot_kind::existing:
+        {
+            // A row that watched a bus stays on it while the bus is there.
+            const int bus_entry =
+                index < kept_kind.size() && kept_kind[index] >= kKindBus
+                    ? line.kind->findData(kept_kind[index])
+                    : -1;
             line.kind->setCurrentIndex(
-                std::max(0, line.kind->findText(slot.name)));
+                bus_entry >= 0 ? bus_entry
+                               : std::max(0, line.kind->findText(slot.name)));
             break;
+        }
         }
         if (slot.kind != slot_kind::existing)
             line.name->setText(slot.name);
@@ -476,6 +502,8 @@ void AddSheet::rename_default(int index)
     if (!made_up.match(name->text()).hasMatch())
         return;
     const int kind = rows_[index].kind->currentData().toInt();
+    if (kind >= kKindBus)
+        return;
     const int which = kind >= kKindPlugin ? kind - kKindPlugin : -1;
     if (which >= static_cast<int>(fixtures_.size()))
         return;
@@ -499,8 +527,9 @@ void AddSheet::sync_name_visibility(int index)
 {
     if (index < 0 || index >= rows_.size())
         return;
-    const bool existing =
-        rows_[index].kind->currentData().toInt() == kKindExisting;
+    // An existing port and a bus are chosen, not named.
+    const int kind = rows_[index].kind->currentData().toInt();
+    const bool existing = kind == kKindExisting || kind >= kKindBus;
     rows_[index].name->setVisible(!existing);
 }
 
@@ -645,9 +674,9 @@ void AddSheet::update_source_settings()
     if (item_ != canvas_item::monitor || settings_note_ == nullptr ||
         rows_.isEmpty())
         return;
-    const row& watched = rows_.first();
-    const bool existing = watched.kind->currentData().toInt() == kKindExisting;
-    const QString name = existing ? watched.kind->currentText() : QString();
+    // A bus is watched at its first member, so its settings are that port's.
+    const QString name = existing_name(rows_.first());
+    const bool existing = !name.isEmpty();
     if (name == source_name_)
         return;
     source_name_ = name;
@@ -705,7 +734,8 @@ bundle_request AddSheet::request() const
     {
         bundle_slot slot;
         const int kind = line.kind->currentData().toInt();
-        const int which = kind >= kKindPlugin ? kind - kKindPlugin : -1;
+        const int which =
+            kind >= kKindPlugin && kind < kKindBus ? kind - kKindPlugin : -1;
         if (single_kind(item_) && placed_ >= 0)
         {
             // The sheet of a plugin's tile adds that type.
@@ -719,7 +749,7 @@ bundle_request AddSheet::request() const
             slot.kind = slot_kind::plugin_fixture;
             apply_choice(slot, which);
         }
-        else if (kind == kKindExisting)
+        else if (kind == kKindExisting || kind >= kKindBus)
             slot.kind = slot_kind::existing;
         else if (kind == kKindFixture)
             slot.kind = slot_kind::new_fixture;
@@ -728,7 +758,7 @@ bundle_request AddSheet::request() const
         else
             slot.kind = slot_kind::new_port;
         slot.name = slot.kind == slot_kind::existing
-                        ? line.kind->currentText()
+                        ? existing_name(line)
                         : line.name->text().trimmed();
         if (slot.kind == slot_kind::new_port && single_kind(item_))
             slot.com_number = com_number();
@@ -807,6 +837,48 @@ QString AddSheet::slot_row_label(int index) const
 {
     return index >= 0 && index < rows_.size() ? rows_[index].label->text()
                                               : QString();
+}
+
+QString AddSheet::existing_name(const row& line) const
+{
+    const int kind = line.kind->currentData().toInt();
+    if (kind == kKindExisting)
+        return line.kind->currentText();
+    if (kind < kKindBus)
+        return {};
+    const std::size_t which = static_cast<std::size_t>(kind - kKindBus);
+    if (which >= buses_.size())
+        return {};
+    for (const port_view& port : ports_)
+    {
+        if (port.id == buses_[which].port)
+            return port.name;
+    }
+    return {};
+}
+
+void AddSheet::set_bus_choices(std::vector<bus_watch> buses)
+{
+    VSS_PROFILE_ZONE("gui.topology.add_sheet.bus_choices");
+    buses_ = std::move(buses);
+    if (!rows_.isEmpty())
+        rebuild_rows(static_cast<int>(rows_.size()));
+}
+
+void AddSheet::set_slot_bus(int index, vss::link_id bus)
+{
+    if (index < 0 || index >= rows_.size())
+        return;
+    for (std::size_t which = 0; which < buses_.size(); ++which)
+    {
+        if (buses_[which].bus != bus)
+            continue;
+        QComboBox* combo = rows_[index].kind;
+        const int entry = combo->findData(kKindBus + static_cast<int>(which));
+        if (entry >= 0)
+            combo->setCurrentIndex(entry);
+        return;
+    }
 }
 
 void AddSheet::set_plugin_fixture_choices(

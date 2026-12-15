@@ -196,6 +196,27 @@ bundle_request default_request(canvas_item item,
 vss::result<bundle_made> build_bundle(StudioBackend& backend,
                                       const bundle_request& request);
 
+/// A bus a monitor can watch.  The hub has no monitor of a whole bus.  A
+/// monitor of one member copies what the member's own device sends and what
+/// every other member sends to it, which is every byte on the bus, so Studio
+/// hangs the monitor off the first member and the bus is watched as a whole.
+struct bus_watch
+{
+    vss::link_id bus = 0;
+    /// The member the monitor is made from: the first one the bus lists.
+    vss::endpoint_id port = 0;
+    /// "Bus of a, b, c", with the first three members named.
+    QString label;
+};
+
+/// The bus `bus` as a monitor sees it, or nothing when `bus` is not a bus or
+/// its first member is not a port.
+std::optional<bus_watch> bus_watch_of(const StudioBackend& backend,
+                                      vss::link_id bus);
+
+/// Every bus in the setup, in the order the links are listed.
+std::vector<bus_watch> watchable_buses(const StudioBackend& backend);
+
 /// The link a canvas wire makes.
 enum class wire_kind
 {

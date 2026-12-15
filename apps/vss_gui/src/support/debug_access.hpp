@@ -6,8 +6,10 @@
 
 #pragma once
 
+#include <QDateTime>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include <filesystem>
@@ -88,12 +90,63 @@ public:
         quint64 process = 0;
         QString scopes;
     };
+    /// The programs that are connected, not the ones still waiting for an
+    /// answer.
     QVector<client_row> clients() const;
     /// Disconnects every program and forgets which ones were allowed.
     void disconnect_all();
 
+    /// A program as the Debug access tab lists it: one that waits for the
+    /// person's answer, one that is connected, or one the person allowed
+    /// until Studio quits that is not connected now.  (`vss_cli debug` is
+    /// connected only while a command runs, so it is mostly the third.)
+    struct program_row
+    {
+        enum class state
+        {
+            waiting,
+            connected,
+            allowed
+        };
+        state status = state::connected;
+        /// The connection, for `disconnect_program`.  Zero for a program that
+        /// is allowed and not connected.
+        quint64 id = 0;
+        QString name;
+        /// The path the system reported: what an approval is kept by.
+        QString program;
+        quint64 process = 0;
+        /// What it was allowed to do, in plain words, one phrase each.
+        QStringList can;
+        /// The scope names for a screen reader and the logs: `debug.read`.
+        QString scopes;
+        /// Whether it asked for and was given the traffic scope, and whether
+        /// the traffic switch is on as well, which both are needed to read.
+        bool has_traffic_scope = false;
+        bool can_read_traffic = false;
+        QDateTime since;
+        quint64 requests = 0;
+        QString last_operation;
+        bool last_ok = true;
+        QDateTime last_at;
+    };
+    /// Waiting first, then connected, then allowed.  Empty while it is off.
+    QVector<program_row> programs() const;
+    /// Closes one connection and forgets that its program was allowed, so it
+    /// is asked again.  False when it has already gone.
+    bool disconnect_program(quint64 id);
+    /// Forgets that a program was allowed, and closes it if it is connected.
+    bool withdraw_program(const QString& program);
+    /// Whole seconds left on the traffic switch, zero while it is off.
+    int traffic_seconds_left() const;
+
+    /// Asks the window to show the Debug access tab.  What the status bar
+    /// chip and the Settings page do; the window answers `tab_requested`.
+    void request_tab() { Q_EMIT tab_requested(); }
+
 Q_SIGNALS:
     void changed();
+    void tab_requested();
 
 private:
     DebugAccess();

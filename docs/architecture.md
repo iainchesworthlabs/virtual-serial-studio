@@ -454,6 +454,31 @@ server and the other members of the bus. The bytes of the server reach the clien
 * **No cost without a second link.** The hub makes the set only when an endpoint that the chunk reaches has routes of
   its own. So a plain two-way link or a split does what it did before, with no extra allocation.
 
+### The write queue
+
+Each endpoint has one write queue for its transport. A write waits in it until the transport takes all of it. A break
+waits in its place between the bytes before it and after it.
+
+The queue is bounded by bytes. `endpoint_options::max_write_queue_bytes` sets the bound, 8 MiB by default. Each queued
+break counts as `endpoint_options::break_queue_cost` (64) bytes. So a stream of breaks behind a write that never ends
+is bounded too. This matters when the far side stops taking bytes. Examples are a serial device with flow control held
+off, a TCP peer that does not read, and a driver port that no program reads.
+
+* **A full queue drops the newest.** The write or break that does not fit is refused. The endpoint adds its bytes to
+  `dropped`. A break that ends counts as one. The handler of the write gets `queue_full`. The log says so once each
+  time the queue fills, and not once for each refused write. The bytes already queued stay in order. When the transport
+  takes them again, the queue drains and later writes go through. Nothing is dropped without a trace. The count shows
+  in the Dropped column of the port and in the status bar. `write_queue` of the debug snapshot shows
+  the queue.
+* **A transport with nothing attached drops at once.** A transport can say that nothing is there to take what is
+  written (`transport::discards_writes`). The endpoint then drops the data writes at the head of the queue and counts
+  them in `dropped`. It calls their handlers with `not_open` and says so once in the log. A port with its receiver off
+  loses the bytes in the same way.
+* **A Windows driver port says this while no program has it open.** The driver keeps up to 64 KB for a port that nobody
+  has open. After that it holds every later write. Without this rule, the queue of an idle port grew with the traffic
+  of the bus for as long as the port stayed idle. A break is still written, because the driver drops it when no
+  program has the port open. When a program opens the port, the transport stops saying it and writes go to the driver.
+
 ### The shared bus
 
 A bus is the one link that is a broadcast domain, and not a set of directions. `hub::bus(members)` puts 2 to 64

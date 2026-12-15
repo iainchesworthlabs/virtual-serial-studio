@@ -12,6 +12,8 @@
 #include <vss/core/profile.hpp>
 
 #include <QCoreApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMimeData>
@@ -82,6 +84,37 @@ std::optional<canvas_item> item_from_mime(const QMimeData* data)
     if (!ok || value < 0 || value > static_cast<int>(canvas_item::bench))
         return std::nullopt;
     return static_cast<canvas_item>(value);
+}
+
+QString plugin_tile_mime_type()
+{
+    return QStringLiteral("application/x-vss-plugin-fixture-tile");
+}
+
+QByteArray plugin_tile_payload(const plugin_tile_ref& tile)
+{
+    QJsonObject object;
+    object.insert(QStringLiteral("plugin"), tile.plugin_id);
+    object.insert(QStringLiteral("type"), tile.type_id);
+    return QJsonDocument(object).toJson(QJsonDocument::Compact);
+}
+
+std::optional<plugin_tile_ref> plugin_tile_from_mime(const QMimeData* data)
+{
+    if (data == nullptr || !data->hasFormat(plugin_tile_mime_type()))
+        return std::nullopt;
+    QJsonParseError error;
+    const QJsonDocument document =
+        QJsonDocument::fromJson(data->data(plugin_tile_mime_type()), &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject())
+        return std::nullopt;
+    const QJsonObject object = document.object();
+    const QJsonValue plugin = object.value(QStringLiteral("plugin"));
+    const QJsonValue type = object.value(QStringLiteral("type"));
+    if (!plugin.isString() || !type.isString() ||
+        plugin.toString().isEmpty() || type.toString().isEmpty())
+        return std::nullopt;
+    return plugin_tile_ref{plugin.toString(), type.toString()};
 }
 
 QString item_label(canvas_item item)
@@ -331,9 +364,11 @@ void Toolbox::rebuild()
         tile->setData(Qt::AccessibleDescriptionRole,
                       each.accessible_description);
         tile->setToolTip(each.tooltip);
-        // A disabled tile still takes focus, so its reason can be read.
+        // A disabled tile still takes focus, so its reason can be read, and it
+        // cannot be dragged.
         tile->setFlags(each.enabled ? (Qt::ItemIsEnabled |
-                                       Qt::ItemIsSelectable)
+                                       Qt::ItemIsSelectable |
+                                       Qt::ItemIsDragEnabled)
                                     : Qt::ItemIsSelectable);
     }
 }
@@ -436,19 +471,33 @@ void Toolbox::focus_item(canvas_item wanted)
 
 QMimeData* Toolbox::mimeData(const QList<QListWidgetItem*>& items) const
 {
-    // A plugin tile is added with Enter, Space or a double-click.
-    if (items.isEmpty() || !items.first()->data(kRole).isValid())
+    if (items.isEmpty())
         return nullptr;
-    auto* mime = new QMimeData();
-    mime->setData(toolbox_mime_type(),
-                  QByteArray::number(items.first()->data(kRole).toInt()));
-    mime->setText(items.first()->text());
-    return mime;
+    const QListWidgetItem* tile = items.first();
+    if (tile->data(kRole).isValid())
+    {
+        auto* mime = new QMimeData();
+        mime->setData(toolbox_mime_type(),
+                      QByteArray::number(tile->data(kRole).toInt()));
+        mime->setText(tile->text());
+        return mime;
+    }
+    // A plugin tile that is not enabled is not dragged.
+    if (tile->data(kPluginRole).isValid() && (tile->flags() & Qt::ItemIsEnabled))
+    {
+        auto* mime = new QMimeData();
+        mime->setData(plugin_tile_mime_type(),
+                      plugin_tile_payload({tile->data(kPluginRole).toString(),
+                                           tile->data(kTypeRole).toString()}));
+        mime->setText(tile->text());
+        return mime;
+    }
+    return nullptr;
 }
 
 QStringList Toolbox::mimeTypes() const
 {
-    return {toolbox_mime_type()};
+    return {toolbox_mime_type(), plugin_tile_mime_type()};
 }
 
 void Toolbox::keyPressEvent(QKeyEvent* event)

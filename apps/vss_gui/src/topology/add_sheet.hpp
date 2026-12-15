@@ -90,6 +90,13 @@ public:
     /// plugin provides it.  Call it after the choices are set.
     void set_plugin_fixture_placed(const QString& plugin_id,
                                    const QString& type_id);
+    /// Offers the buses of the setup as what a monitor watches: the first row
+    /// of a Monitor sheet gets one entry per bus, "Bus of a, b, c".  Choosing
+    /// one makes the monitor from the first member of the bus (see
+    /// `bus_watch`), so the request names that port.  Other tiles ignore it.
+    void set_bus_choices(std::vector<bus_watch> buses);
+    /// Chooses the entry of `bus` in slot `index`, when the sheet has one.
+    void set_slot_bus(int index, vss::link_id bus);
     /// For the tests: what the kind chooser of a row offers, and the muted
     /// line naming the plugin (empty when there is none).
     QStringList slot_kind_entries(int index) const;
@@ -155,6 +162,9 @@ private:
     void sync_extras();
     /// Every setting with no default has a value.
     bool extras_ready() const;
+    /// The name of the port a row names when it is an existing port or a bus,
+    /// and empty when it is a new one.  A bus is named by its first member.
+    QString existing_name(const row& line) const;
     /// A monitor runs at the speed of the port it watches: with an existing
     /// port as the watched end, the fields show that port's settings and
     /// cannot be changed. Without one they are the user's to set.
@@ -165,6 +175,8 @@ private:
     /// The fixture types of plugins on offer, as `plugin_fixture_choices`
     /// made them.  Empty when the build cannot place one.
     std::vector<plugin_fixture_choice> fixtures_;
+    /// The buses a monitor can watch, as `watchable_buses` made them.
+    std::vector<bus_watch> buses_;
     /// The one type this sheet adds, when a plugin's tile opened it, or -1.
     int placed_ = -1;
     QLabel* heading_ = nullptr;

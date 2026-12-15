@@ -669,7 +669,16 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Disconnect all programs"),
         "quiet", debug_holder);
     debug_disconnect_->setObjectName(QStringLiteral("debugAccessDisconnect"));
-    debug_layout->addWidget(debug_disconnect_, 0, Qt::AlignLeft);
+    debug_tab_ = make_dialog_button(
+        QCoreApplication::translate("Settings", "Show the Debug access tab"),
+        "quiet", debug_holder);
+    debug_tab_->setObjectName(QStringLiteral("debugAccessShowTab"));
+    auto* debug_buttons = new QHBoxLayout();
+    debug_buttons->setSpacing(8);
+    debug_buttons->addWidget(debug_disconnect_);
+    debug_buttons->addWidget(debug_tab_);
+    debug_buttons->addStretch(1);
+    debug_layout->addLayout(debug_buttons);
     debug_layout->addWidget(hint_label(
         QCoreApplication::translate(
             "Settings",
@@ -784,6 +793,16 @@ void SettingsDialog::build()
             [](bool on) { DebugAccess::instance().set_traffic(on); });
     connect(debug_disconnect_, &QPushButton::clicked, this,
             [] { DebugAccess::instance().disconnect_all(); });
+    // The tab lists the programs and has the controls for each one. It is a
+    // tab of Advanced mode, so the button needs that, and this dialog closes
+    // so it is not in the way of the tab.
+    connect(advanced_, &Switch::toggled, this, [this] { sync_debug_access(); });
+    connect(debug_tab_, &QPushButton::clicked, this,
+            [this]
+            {
+                DebugAccess::instance().request_tab();
+                accept();
+            });
     connect(&debug_access, &DebugAccess::changed, this,
             [this] { sync_debug_access(); });
     sync_debug_access();
@@ -899,6 +918,13 @@ void SettingsDialog::sync_debug_access()
     debug_traffic_->setEnabled(access.enabled());
     debug_disconnect_->setEnabled(access.enabled() &&
                                   !access.clients().isEmpty());
+    debug_tab_->setEnabled(access.enabled() && advanced_->isChecked());
+    debug_tab_->setToolTip(
+        access.enabled() && !advanced_->isChecked()
+            ? QCoreApplication::translate(
+                  "Settings", "The tab is in Advanced mode. Turn that on in "
+                              "General.")
+            : QString());
     if (!access.available())
         debug_access_->setToolTip(QCoreApplication::translate(
             "Settings", "Not available in this build"));

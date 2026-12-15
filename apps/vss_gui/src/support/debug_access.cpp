@@ -430,6 +430,41 @@ std::string scope_text(unsigned set)
     return out;
 }
 
+/// What a scope lets a program do, as the question and the tab both say it.
+QString scope_phrase(dbg::scope item)
+{
+    switch (item)
+    {
+    case dbg::scope::read:
+        return QCoreApplication::translate(
+            "DebugAccess",
+            "read the state of Studio's ports, its engine and Windows");
+    case dbg::scope::act:
+        return QCoreApplication::translate(
+            "DebugAccess", "try operations on ports, which can change them");
+    case dbg::scope::gui:
+        return QCoreApplication::translate(
+            "DebugAccess",
+            "read what the window shows and take a picture of it, which can "
+            "show names and paths");
+    case dbg::scope::data:
+        return QCoreApplication::translate(
+            "DebugAccess",
+            "read the bytes your ports carry, when the traffic switch is on");
+    }
+    return {};
+}
+
+QDateTime time_of(std::chrono::system_clock::time_point point)
+{
+    if (point.time_since_epoch().count() == 0)
+        return {};
+    return QDateTime::fromMSecsSinceEpoch(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            point.time_since_epoch())
+            .count());
+}
+
 } // namespace
 
 DebugAccess::DebugAccess() = default;
@@ -565,7 +600,7 @@ QString DebugAccess::summary() const
     if (!server_)
         return QCoreApplication::translate("DebugAccess",
                                            "Debug access is off.");
-    const int count = static_cast<int>(server_->clients().size());
+    const int count = static_cast<int>(clients().size());
     QString text = QCoreApplication::translate(
         "DebugAccess",
         "Debug access is on. Programs on this computer that you allow can "
@@ -585,7 +620,7 @@ QString DebugAccess::chip_text() const
 {
     if (!server_)
         return {};
-    const int count = static_cast<int>(server_->clients().size());
+    const int count = static_cast<int>(clients().size());
     if (count == 0)
         return QCoreApplication::translate("DebugAccess", "Debug access on");
     return QCoreApplication::translate("DebugAccess",
@@ -600,6 +635,8 @@ QVector<DebugAccess::client_row> DebugAccess::clients() const
         return out;
     for (const auto& item : server_->clients())
     {
+        if (item.waiting)
+            continue;
         client_row row;
         row.name = QString::fromStdString(item.name);
         row.program = QString::fromStdString(item.program);
@@ -616,29 +653,96 @@ void DebugAccess::disconnect_all()
         server_->disconnect_all();
 }
 
+QVector<DebugAccess::program_row> DebugAccess::programs() const
+{
+    QVector<program_row> waiting;
+    QVector<program_row> connected;
+    QVector<program_row> allowed;
+    if (!server_)
+        return waiting;
+    const bool traffic = server_->traffic_on();
+    const auto phrases = [](unsigned granted)
+    {
+        QStringList out;
+        for (const dbg::scope item : {dbg::scope::read, dbg::scope::act,
+                                      dbg::scope::gui, dbg::scope::data})
+        {
+            if (dbg::has(granted, item))
+                out << scope_phrase(item);
+        }
+        return out;
+    };
+    QStringList listed;
+    for (const auto& item : server_->clients())
+    {
+        program_row row;
+        row.status = item.waiting ? program_row::state::waiting
+                                  : program_row::state::connected;
+        row.id = item.id;
+        row.name = QString::fromStdString(item.name);
+        row.program = QString::fromStdString(item.program);
+        row.process = item.process_id;
+        row.can = phrases(item.granted);
+        row.scopes = QString::fromStdString(scope_text(item.granted));
+        row.has_traffic_scope = dbg::has(item.granted, dbg::scope::data);
+        row.can_read_traffic = row.has_traffic_scope && traffic;
+        row.since = time_of(item.since);
+        row.requests = item.requests;
+        row.last_operation = QString::fromStdString(item.last_operation);
+        row.last_ok = item.last_ok;
+        row.last_at = time_of(item.last_at);
+        if (!row.program.isEmpty() && !item.waiting)
+            listed << row.program;
+        (item.waiting ? waiting : connected).push_back(row);
+    }
+    for (const auto& item : server_->approved())
+    {
+        const QString path = QString::fromStdString(item.program);
+        if (listed.contains(path))
+            continue;
+        program_row row;
+        row.status = program_row::state::allowed;
+        row.name = QString::fromStdString(item.name);
+        row.program = path;
+        row.can = phrases(item.granted);
+        row.scopes = QString::fromStdString(scope_text(item.granted));
+        row.has_traffic_scope = dbg::has(item.granted, dbg::scope::data);
+        allowed.push_back(row);
+    }
+    waiting += connected;
+    waiting += allowed;
+    return waiting;
+}
+
+bool DebugAccess::disconnect_program(quint64 id)
+{
+    return server_ && server_->disconnect(id);
+}
+
+bool DebugAccess::withdraw_program(const QString& program)
+{
+    return server_ && server_->withdraw(program.toStdString());
+}
+
+int DebugAccess::traffic_seconds_left() const
+{
+    if (!server_ || !server_->traffic_on())
+        return 0;
+    const auto left = server_->traffic_remaining();
+    return static_cast<int>((left.count() + 999) / 1000);
+}
+
 void DebugAccess::ask_person(const QString& name, const QString& program,
                              quint64 process, unsigned wanted,
                              std::function<void(unsigned, bool)> answer)
 {
     QString what;
-    const auto line = [&what](const QString& text)
-    { what += QStringLiteral("\n- ") + text; };
-    if (dbg::has(wanted, dbg::scope::read))
-        line(QCoreApplication::translate(
-            "DebugAccess",
-            "read the state of Studio's ports, its engine and Windows"));
-    if (dbg::has(wanted, dbg::scope::act))
-        line(QCoreApplication::translate(
-            "DebugAccess", "try operations on ports, which can change them"));
-    if (dbg::has(wanted, dbg::scope::gui))
-        line(QCoreApplication::translate(
-            "DebugAccess",
-            "read what the window shows and take a picture of it, which can "
-            "show names and paths"));
-    if (dbg::has(wanted, dbg::scope::data))
-        line(QCoreApplication::translate(
-            "DebugAccess",
-            "read the bytes your ports carry, when the traffic switch is on"));
+    for (const dbg::scope item :
+         {dbg::scope::read, dbg::scope::act, dbg::scope::gui, dbg::scope::data})
+    {
+        if (dbg::has(wanted, item))
+            what += QStringLiteral("\n- ") + scope_phrase(item);
+    }
 
     const QString body =
         QCoreApplication::translate(
