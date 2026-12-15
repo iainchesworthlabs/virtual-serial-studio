@@ -255,6 +255,16 @@ public:
                                    std::optional<std::size_t> links,
                                    const char* what);
 
+    /// Waits until `names` are the names of the ports that run, in name order,
+    /// and then lets the queued work run. The names and not only their number:
+    /// opening a file over a setup that runs replaces its ports, so a journey
+    /// that asks what is on show has to wait for those ports, not for the
+    /// window to be idle again. A wait that runs out fails the journey, and the
+    /// message says what it waited for, which ports run and which were wanted.
+    /// `what` names the wait in the words a person would use.
+    void require_port_names_after_wait(const QStringList& names,
+                                       const char* what);
+
     /// Switches mode through the Advanced mode switch of the window.
     void set_mode(mode where);
     bool is_advanced();

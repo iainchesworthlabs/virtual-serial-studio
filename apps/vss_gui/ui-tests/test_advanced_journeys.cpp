@@ -22,6 +22,7 @@
 #include "simple/setup_kinds.hpp"
 #include "simple/simple_page.hpp"
 
+#include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QSpinBox>
@@ -455,11 +456,17 @@ TEST_CASE("advanced: save a workspace, start over and reopen it")
                 auto* chooser = qobject_cast<QFileDialog*>(d);
                 REQUIRE(chooser != nullptr);
                 chooser->selectFile(path);
-                QPushButton* ok = button(d, QString::fromLatin1(confirm));
-                // The dialog lists the folder in the background, and its
-                // button stays disabled until it knows the file.
-                REQUIRE(vss_test::wait_until([ok] { return ok->isEnabled(); },
-                                             5000));
+                // A person would press `confirm`. The step confirms the dialog
+                // through its interface instead, so the button is only checked
+                // for being there: it stays disabled until Qt's folder model,
+                // which works on a thread of its own, has listed the folder.
+                // What the step needs is the answer the dialog gives the
+                // window, and a full path is settled as soon as it is chosen.
+                REQUIRE(button(d, QString::fromLatin1(confirm)) != nullptr);
+                const QStringList chosen = chooser->selectedFiles();
+                REQUIRE(chosen.size() == 1);
+                REQUIRE(QDir::cleanPath(chosen.first()) ==
+                        QDir::cleanPath(path));
                 static_cast<QDialog*>(chooser)->accept();
             });
     };
