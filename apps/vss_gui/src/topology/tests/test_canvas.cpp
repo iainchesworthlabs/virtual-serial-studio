@@ -1654,7 +1654,7 @@ TEST_CASE("canvas: a monitor can watch a bus, and no other tile offers one")
     REQUIRE_EQ(monitor->sources.size(), 1);
     REQUIRE_EQ(monitor->sources.front(), a);
     // The bus itself is as it was.
-    REQUIRE_EQ(backend.link(*three)->sources.size(), 3);
+    REQUIRE_EQ(vss_test::require_value(backend.link(*three)).sources.size(), 3);
 }
 
 TEST_CASE("canvas: a bus with many members is named by its first three")

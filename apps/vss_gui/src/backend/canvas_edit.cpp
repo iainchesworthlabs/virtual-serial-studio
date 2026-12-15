@@ -566,10 +566,10 @@ std::optional<bus_watch> bus_watch_of(const StudioBackend& backend,
 
     // Name the first few members, so a bus of eight does not make a label of
     // eight names.
-    constexpr qsizetype named = 3;
+    constexpr qsizetype kNamedMembers = 3;
     QStringList names;
-    for (qsizetype index = 0; index < link->sources.size() && index < named;
-         ++index)
+    for (qsizetype index = 0;
+         index < link->sources.size() && index < kNamedMembers; ++index)
     {
         const auto member = backend.port(link->sources[index]);
         if (!member)
@@ -577,7 +577,7 @@ std::optional<bus_watch> bus_watch_of(const StudioBackend& backend,
         names.append(member->name);
     }
     QString list = names.join(QStringLiteral(", "));
-    if (link->sources.size() > named)
+    if (link->sources.size() > kNamedMembers)
         list += QStringLiteral(", ...");
 
     bus_watch watch;

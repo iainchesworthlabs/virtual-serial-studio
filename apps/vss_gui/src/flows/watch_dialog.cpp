@@ -36,7 +36,7 @@ namespace
 
 /// The role that holds a bus's link id on the entry of a bus.  An entry of a
 /// port has none.
-constexpr int bus_role = Qt::UserRole + 1;
+constexpr int kBusRole = Qt::UserRole + 1;
 
 } // namespace
 
@@ -104,7 +104,7 @@ void WatchDialog::build()
     {
         port_->addItem(watch.label, static_cast<qulonglong>(watch.port));
         port_->setItemData(port_->count() - 1,
-                           static_cast<qulonglong>(watch.bus), bus_role);
+                           static_cast<qulonglong>(watch.bus), kBusRole);
     }
     // Ports another program made are not in the list.  Say so beside the
     // list when there are some, so the list does not look complete.
@@ -236,7 +236,7 @@ vss::link_id WatchDialog::selected_bus() const
 {
     return port_ == nullptr ? 0
                             : static_cast<vss::link_id>(
-                                  port_->currentData(bus_role).toULongLong());
+                                  port_->currentData(kBusRole).toULongLong());
 }
 
 void WatchDialog::select_bus(vss::link_id bus)
@@ -246,7 +246,7 @@ void WatchDialog::select_bus(vss::link_id bus)
     for (int index = 0; index < port_->count(); ++index)
     {
         if (static_cast<vss::link_id>(
-                port_->itemData(index, bus_role).toULongLong()) == bus &&
+                port_->itemData(index, kBusRole).toULongLong()) == bus &&
             bus != 0)
         {
             port_->setCurrentIndex(index);
