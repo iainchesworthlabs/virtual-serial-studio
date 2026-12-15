@@ -7569,6 +7569,14 @@ Networks: %5</source>
             <source>%1 (process %2): %3</source>
             <translation>%1（プロセス %2）: %3</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>デバッグアクセスのタブを表示</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>このタブは高度モードにあります。「一般」でオンにしてください。</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10554,6 +10562,10 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>リモート 操作 監視 ペアリング シート もう一方のコンピューター プラグイン</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>デバッグアクセス</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10793,8 +10805,8 @@ Networks: %5</source>
             <translation>詳細は「ツール」の「セットアップチェック」を開いてください。</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>押すとオフにします。</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>押すと、どのプログラムが使っているかを表示します。</translation>
         </message>
     </context>
     <context>
@@ -18138,6 +18150,10 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>サポートバンドル</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>デバッグアクセス</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18231,6 +18247,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>詳細は「ツール」の「セットアップチェック」を開いてください。</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>押すと、どのプログラムが使っているかを表示します。</translation>
         </message>
     </context>
     <context>
@@ -25809,6 +25829,165 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>セッション: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>たった今</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>%1 秒前</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>%1 分前</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>%1 時間前</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>デバッグアクセス</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>デバッグアクセスをオフにする</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>すべてのプログラムを切断</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>設定を開く</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>設定のデバッグアクセスの項目を開きます。</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>プログラム</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>接続中または許可済みのプログラムはありません。デバッグアクセスを使いたいプログラムは、先に確認を求めます。確認の返事を待っている間と、接続している間は、ここに表示されます。</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>切断すると接続が閉じられ、そのプログラムを許可したことが取り消されるため、次はもう一度確認されます。すべてのプログラムのパイプをなくすには、デバッグアクセスをオフにします。使用のたびに、Studio のデータフォルダーのログに記録されます。</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>プログラム</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>確認待ち</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>接続済み</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>許可済み、未接続</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>デバイスの切断</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>%1 を切断 (プロセス %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>接続を閉じ、このプログラムを許可したことを取り消します。次はもう一度確認されます。</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>許可を取り消す</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>%1 の許可を取り消す</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>このプログラムを許可したことを取り消します。次はもう一度確認されます。</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>プログラムは不明です。</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>プロセス %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>許可した内容: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio は、このプログラムを許可するかどうかを確認しています。返事をするまで、何も提供されません。</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>Studio を終了するまで許可されています。現在は接続されておらず、接続しても再確認はされません。</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>%1 から接続中です。</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>リクエスト数: %1。</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>最後のリクエスト: %1、%2。</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>最後のリクエスト: %1、拒否、%2。</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>通信のバイトは読み取れません。</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>現在、通信のバイトを読み取れます。</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>通信のバイトの読み取りは許可されていますが、通信のスイッチがオフです。</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1、%2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>オンです。%1 後に自動でオフになります。</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>オフです。プログラムは、ポートが運ぶバイトを読み取れません。</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>デバッグアクセスはオフなので、接続できるプログラムはありません。</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>10 分間、通信のバイトを読み取ることを許可する</translation>
         </message>
     </context>
     <context>

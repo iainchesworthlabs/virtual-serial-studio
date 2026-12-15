@@ -7569,6 +7569,14 @@ Networks: %5</source>
             <source>%1 (process %2): %3</source>
             <translation>%1（进程 %2）：%3</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>显示“调试访问”标签页</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>该标签页在高级模式中。请在“常规”中开启高级模式。</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10554,6 +10562,10 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>远程 控制 查看 配对 席位 另一台计算机 插件</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>调试访问</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10793,8 +10805,8 @@ Networks: %5</source>
             <translation>打开“工具”，查看“配置检查”了解详情。</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>按下即可关闭。</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>按下可查看哪些程序正在使用它。</translation>
         </message>
     </context>
     <context>
@@ -18138,6 +18150,10 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>支持包</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>调试访问</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18231,6 +18247,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>打开“工具”，查看“配置检查”了解详情。</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>按下可查看哪些程序正在使用它。</translation>
         </message>
     </context>
     <context>
@@ -25809,6 +25829,165 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>会话：%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>刚刚</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>%1 秒前</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>%1 分钟前</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>%1 小时前</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>调试访问</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>关闭调试访问</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>断开所有程序</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>打开设置</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>打开设置中的“调试访问”部分。</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>程序</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>没有已连接或已允许的程序。想使用调试访问的程序会先征求你的同意。它在等待你回答期间，以及保持连接期间，都会列在这里。</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>“断开连接”会关闭连接，并忘记你曾允许该程序，因此它会再次征求你的同意。关闭调试访问可为所有程序移除管道。每次使用都会记录在 Studio 数据文件夹的日志中。</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>某个程序</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>等待你回答</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>已连接</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>已允许，未连接</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>断开连接</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>断开 %1（进程 %2）</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>关闭连接，并忘记你曾允许此程序，因此它会再次征求你的同意。</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>撤回允许</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>撤回对 %1 的允许</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>忘记你曾允许此程序，因此它会再次征求你的同意。</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>程序未知。</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>进程 %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>允许的操作：%1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio 正在询问你是否允许此程序。在你回答之前，不会提供任何内容。</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>已允许，直到 Studio 退出。它现在未连接，连接时也不会再次询问。</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>自 %1 起已连接。</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>请求数：%1。</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>最后一次请求：%1，%2。</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>最后一次请求：%1，已拒绝，%2。</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>无法读取流量字节。</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>现在可以读取流量字节。</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>已允许读取流量字节，但流量开关处于关闭状态。</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1，%2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>已开启。将在 %1 后自动关闭。</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>已关闭。程序无法读取你的端口传输的字节。</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>调试访问已关闭，因此没有程序可以连接。</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>允许它们读取流量字节，持续十分钟</translation>
         </message>
     </context>
     <context>

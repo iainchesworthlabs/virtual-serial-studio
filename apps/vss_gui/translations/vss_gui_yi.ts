@@ -7574,6 +7574,14 @@ Networks: %5</source>
             <source>%1 (process %2): %3</source>
             <translation>%1 (פראצעס %2): %3</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>ווײַזן דעם טאַב דיבאג צוטריט</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>דער טאַב איז אין אַוואַנסירטן מאָדע. שאַלט אים אָן אין אַלגעמיין.</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10562,6 +10570,10 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>װײַטער קאָנטראָל היטן קאָפּלען זיץ אַנדערער קאָמפּיוטער פּלאַגין</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>דיבאג צוטריט</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10802,8 +10814,8 @@ Networks: %5</source>
             <translation>עפֿנט געצײַג, אײַנשטעלונג־קאָנטראָלע פֿאַר די פּרטים.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>דריקט צו אויסשאלטן.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>דריקט כדי צו זען װעלכע פּראָגראַמען נוצן עס.</translation>
         </message>
     </context>
     <context>
@@ -18151,6 +18163,10 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>שטיצע־פּעקל</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>דיבאג צוטריט</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18244,6 +18260,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>עפֿנט געצײַג, אײַנשטעלונג־קאָנטראָלע פֿאַר די פּרטים.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>דריקט כדי צו זען װעלכע פּראָגראַמען נוצן עס.</translation>
         </message>
     </context>
     <context>
@@ -25853,6 +25873,165 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>סעסיעס: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>יעצט</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>פֿאַר %1 ס</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>פֿאַר %1 מינ</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>פֿאַר %1 ש</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>דיבאג צוטריט</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>דיבאג צוטריט אויסשאַלטן</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>אָפּשנײַדן אַלע פּראָגראַמען</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>עפֿענען פּרעפֿערענצן</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>עפֿענט דעם אָפּטייל דיבאג צוטריט אין פּרעפֿערענצן.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>פּראָגראַמען</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>קיין פּראָגראַם איז נישט פֿאַרבונדן אָדער דערלויבט. אַ פּראָגראַם וואָס וויל נוצן דיבאג צוטריט פֿרעגט אײַך ערשט. זי שטייט דאָ בעת זי וואַרט אויף אײַער ענטפֿער און ווי לאַנג זי איז פֿאַרבונדן.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>אָפּשנײַדן שליסט די פֿאַרבינדונג און פֿאַרגעסט אַז איר האָט דערלויבט די פּראָגראַם, אַזוי זי פֿרעגט אײַך װידער. שאַלט אויס דיבאג צוטריט כּדי אַוועקצונעמען דעם רער פֿאַר יעדע פּראָגראַם. יעדער באַנוץ ווערט פֿאַרשריבן אין אַ לאָג אין Studio'ס דאַטן־טעקע.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>אַ פּראָגראַם</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>וואַרט אויף אײַך</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>פֿאַרבונדן</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>דערלויבט, נישט פֿאַרבונדן</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>אָפּשנידונג</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>אָפּשנײַדן %1 (פּראָצעס %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>שליסט די פֿאַרבינדונג און פֿאַרגעסט אַז איר האָט דערלויבט די פּראָגראַם, אַזוי זי פֿרעגט אײַך װידער.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>צוריקנעמען דערלויבעניש</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>צוריקנעמען דערלויבעניש פֿאַר %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>פֿאַרגעסט אַז איר האָט דערלויבט די פּראָגראַם, אַזוי זי פֿרעגט אײַך װידער.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>די פּראָגראַם איז נישט באַקאַנט.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>פּראָצעס %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>דערלויבט צו: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio פֿרעגט אײַך צי צו דערלויבן די פּראָגראַם. גאָרנישט װערט געגעבן ביז איר ענטפֿערט.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>דערלויבט ביז Studio ענדיקט זיך. זי איז יעצט נישט פֿאַרבונדן, און מע פֿרעגט נישט װידער װען זי פֿאַרבינדט זיך.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>פֿאַרבונדן זינט %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>בקשות: %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>לעצטע בקשה: %1, %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>לעצטע בקשה: %1, אָפּגעזאָגט, %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>קען נישט לייענען די בייטס פֿון טראַפֿיק.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>קען יעצט לייענען די בייטס פֿון טראַפֿיק.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>דערלויבט צו לייענען די בייטס פֿון טראַפֿיק, אָבער דער טראַפֿיק־שאַלטער איז אויס.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>אָן. עס שאַלט זיך אַליין אויס אין %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>אויס. אַ פּראָגראַם קען נישט לייענען די בייטס װאָס אײַערע פּאָרטן טראָגן.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>דיבאג צוטריט איז אויס, דעריבער קען קיין פּראָגראַם זיך נישט פֿאַרבינדן.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>לאזן זיי לייענען די בייטס פון טראפיק צען מינוט</translation>
         </message>
     </context>
     <context>

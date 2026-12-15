@@ -50,16 +50,40 @@ struct approval
 using approve_function =
     std::function<void(const client_request&, std::function<void(approval)>)>;
 
-/// A client that is connected.
+/// A client that is connected, or that has said hello and waits for the
+/// person's answer.
 struct client_view
 {
     std::uint64_t id = 0;
     std::string name;
     std::string program;
     std::uint64_t process_id = 0;
+    /// What the person allowed.  Nothing yet while `waiting`.
     scope_set granted = 0;
+    /// True from the hello until the person answers.  Such a client is served
+    /// nothing.
+    bool waiting = false;
     bool watching_trace = false;
+    /// When the connection was made.
     std::chrono::system_clock::time_point since;
+    /// The requests served or refused since the client was let in, and the
+    /// last one: its name (`debug.snapshot`), whether it succeeded and when.
+    /// `last_at` is the epoch while there has been none.
+    std::uint64_t requests = 0;
+    std::string last_operation;
+    bool last_ok = true;
+    std::chrono::system_clock::time_point last_at{};
+};
+
+/// A program the person chose to allow until the server stops, whether or not
+/// it is connected now.
+struct approved_program
+{
+    /// The path the system reported, which is what the approval is kept by.
+    std::string program;
+    /// What the program called itself when it was let in.
+    std::string name;
+    scope_set granted = 0;
 };
 
 struct server_options
@@ -120,14 +144,26 @@ public:
     const std::string& instance() const noexcept;
     std::string address() const;
 
+    /// The clients that are connected or waiting for the person.
     std::vector<client_view> clients() const;
     /// Closes every client and forgets the approvals that were remembered.
     void disconnect_all();
+    /// Closes one client, and forgets the approval that was remembered for its
+    /// program, so the next hello from that program asks the person again.
+    /// False when there is no such client.
+    bool disconnect(std::uint64_t id);
+    /// The programs the person allowed until the server stops.
+    std::vector<approved_program> approved() const;
+    /// Forgets the approval remembered for a program and closes the clients
+    /// that come from it.  False when nothing was remembered for it.
+    bool withdraw(const std::string& program);
 
     /// The person's second switch.  While it is on, a client with the data
     /// scope may ask for traffic; it turns itself off after the window.
     void set_traffic(bool on);
     bool traffic_on() const;
+    /// How long the traffic switch has left, zero while it is off.
+    std::chrono::milliseconds traffic_remaining() const;
 
 private:
     class impl;

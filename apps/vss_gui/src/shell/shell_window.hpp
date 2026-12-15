@@ -44,6 +44,7 @@ class PluginNotice;
 namespace support
 {
 class PluginPromptQueue;
+class DebugAccessPanel;
 class DecodedDialog;
 class RemoteDialog;
 }
@@ -264,7 +265,12 @@ private:
 
     void open_setup_check();
     void open_driver_setup();
-    void open_settings();
+    /// `page` is a page of the dialog, or -1 for the one it opens on.
+    void open_settings(int page = -1);
+    /// Shows or hides the Debug access tab to follow debug access.
+    void sync_debug_dock();
+    /// The status bar chip and Settings ask for the tab.
+    void show_debug_tab();
     void open_troubleshoot();
     void open_shortcuts();
     /// With `updates_tab` the dialog opens on the Updates tab and a check
@@ -382,6 +388,16 @@ private:
     QDockWidget* links_dock_ = nullptr;
     QDockWidget* log_dock_ = nullptr;
     QDockWidget* json_dock_ = nullptr;
+    /// The Debug access tab beside Monitor, Log and Topology JSON.  Shown
+    /// only while debug access is on.
+    QDockWidget* debug_dock_ = nullptr;
+    support::DebugAccessPanel* debug_panel_ = nullptr;
+    /// The person closed the tab; it stays closed until debug access is
+    /// turned off and on again, or they ask for it from the status bar chip
+    /// or Settings.
+    bool debug_tab_closed_ = false;
+    bool debug_was_on_ = false;
+    bool settings_open_ = false;
     DockPanes* dock_panes_ = nullptr;
     QToolBar* toolbar_ = nullptr;
     PaneHeader* ports_header_ = nullptr;
