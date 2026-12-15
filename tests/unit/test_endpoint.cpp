@@ -326,7 +326,7 @@ TEST_CASE("endpoint: a stalled transport takes only so many breaks")
     auto hub = start_hub();
 
     endpoint_options options = test_options();
-    options.max_write_queue_bytes = 10 * endpoint_options::break_queue_cost_;
+    options.max_write_queue_bytes = 10 * break_queue_cost;
     options.capture_traffic = false;
 
     auto transport = std::make_shared<gated_transport>(hub->executor());

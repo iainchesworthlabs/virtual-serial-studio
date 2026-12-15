@@ -215,8 +215,7 @@ void endpoint::write_break(const line_break& item, write_handler handler)
     VSS_PROFILE_ZONE("endpoint.enqueue_break");
     {
         std::unique_lock lock(write_mutex_);
-        if (write_queue_bytes_ + (write_queue_breaks_ + 1) *
-                                     endpoint_options::break_queue_cost_ >
+        if (write_queue_bytes_ + (write_queue_breaks_ + 1) * break_queue_cost >
             options_.max_write_queue_bytes)
         {
             const bool log = !std::exchange(queue_full_logged_, true);
@@ -938,7 +937,7 @@ void endpoint::write(byte_buffer data, write_handler handler)
         std::unique_lock lock(write_mutex_);
         const std::size_t held =
             write_queue_bytes_ +
-            write_queue_breaks_ * endpoint_options::break_queue_cost_;
+            write_queue_breaks_ * break_queue_cost;
         if (held + size > options_.max_write_queue_bytes)
         {
             const bool log = !std::exchange(queue_full_logged_, true);
