@@ -43,7 +43,7 @@ struct follow_fixture
     vss::gui::FakeStudioBackend backend;
     vss::gui::MonitorPanel panel{backend};
     /// The history the tests fill; the default is too long to fill in a test.
-    static constexpr int cap = 10'000;
+    static constexpr int kCap = 10'000;
     vss::endpoint_id port = 0;
     int next = 0;
 
@@ -54,7 +54,7 @@ struct follow_fixture
         REQUIRE(id.has_value());
         port = *id;
         panel.set_commit_interval(0);
-        panel.set_history_rows(cap);
+        panel.set_history_rows(kCap);
         panel.set_advanced(true);
         panel.set_show_advanced_tabs(false);
         panel.resize(900, 400);
@@ -93,11 +93,11 @@ struct follow_fixture
     /// begun to leave.
     void fill_history()
     {
-        while (next < follow_fixture::cap)
+        while (next < follow_fixture::kCap)
             feed(500);
         feed(100);
         REQUIRE_EQ(table()->model()->rowCount(),
-                   follow_fixture::cap);
+                   follow_fixture::kCap);
     }
 
     /// The two Follow boxes, the one in the Simple bar and the one in the
@@ -436,7 +436,7 @@ TEST_CASE("monitor follow: with the history full the view stays on its rows")
     require_view_stays(fixture, before, 10, 100);
     REQUIRE(fixture.follow_is(false));
     REQUIRE_EQ(fixture.table()->model()->rowCount(),
-               follow_fixture::cap);
+               follow_fixture::kCap);
 }
 
 TEST_CASE("monitor follow: scrolling up with the history full stays put too")
@@ -655,11 +655,12 @@ TEST_CASE("monitor follow: rows leaving a full history are not the user")
     // so the scroll bar must report no action of its own and Follow must stay
     // as the person left it.
     follow_fixture fixture;
-    fixture.panel.set_commit_interval(33);
     fixture.fill_history();
     fixture.visible_follow()->click();
     fixture.pump();
     REQUIRE(fixture.follow_is(false));
+    // From here rows arrive through the commit timer, as in the program.
+    fixture.panel.set_commit_interval(33);
 
     fixture.show_at_top(300);
     fixture.table()->setFocus();
@@ -678,7 +679,9 @@ TEST_CASE("monitor follow: rows leaving a full history are not the user")
         run_for(40);
         follow_came_on = !fixture.follow_is(false);
     }
-    // 12,000 rows have come and gone: the chosen row left long ago.
+    // 12,000 rows have come and gone: the chosen row left long ago. Let the
+    // last queued rows reach the table first.
+    run_for(200);
     bool chosen_present = false;
     for (int row = 0; row < fixture.table()->model()->rowCount(); ++row)
     {
