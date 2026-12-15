@@ -51,11 +51,6 @@ constexpr int kControlHeight = 28;
 /// A bound a number does not state.
 constexpr double kUnbounded = 1.0e12;
 
-QString text_of(const char* source)
-{
-    return QCoreApplication::translate("PluginPanel", source);
-}
-
 /// A note keeps the line breaks the plugin wrote, and each line is made
 /// breakable on its own.
 QString note_text(const QString& text)
@@ -183,7 +178,8 @@ void PluginPanel::build_frame()
     progress_->setObjectName(QStringLiteral("panelProgress"));
     progress_->setRange(0, 1000);
     progress_->setTextVisible(false);
-    progress_->setAccessibleName(text_of("Progress"));
+    progress_->setAccessibleName(
+        QCoreApplication::translate("PluginPanel", "Progress"));
     progress_->hide();
     outer->addWidget(progress_);
 
@@ -232,18 +228,23 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
         description_ = plain_text(panel->description);
     }
     heading_->setText(wrappable_text(title_text_));
-    from_->setText(wrappable_text(text_of("From %1").arg(plugin_name_)));
+    from_->setText(
+        wrappable_text(QCoreApplication::translate("PluginPanel", "From %1")
+                           .arg(plugin_name_)));
     from_->setVisible(!plugin_name_.isEmpty());
     from_->setAccessibleName(
-        text_of("From the plugin %1").arg(plugin_name_));
+        QCoreApplication::translate("PluginPanel", "From the plugin %1")
+            .arg(plugin_name_));
     heading_->setAccessibleName(title_text_);
     about_->setText(wrappable_text(description_));
     about_->setVisible(!description_.isEmpty());
     setAccessibleName(
-        text_of("%1, panel of the plugin %2").arg(title_text_, plugin_name_));
+        QCoreApplication::translate("PluginPanel", "%1, panel of the plugin %2")
+            .arg(title_text_, plugin_name_));
 
     const bool had_view = has_view_;
-    const bool changed = panel != nullptr && (!had_view || view_ != panel->view);
+    const bool changed =
+        panel != nullptr && (!had_view || view_ != panel->view);
     if (panel != nullptr && panel->has_view)
     {
         has_view_ = true;
@@ -274,22 +275,35 @@ void PluginPanel::update_availability()
     QString text;
     if (!present_)
     {
-        text = text_of("This panel is not available. Its plugin is not "
-                       "installed or does not declare it.");
+        text = QCoreApplication::translate(
+            "PluginPanel", "This panel is not available. Its plugin is not "
+                           "installed or does not declare it.");
     }
     else if (!usable_)
     {
-        text = text_of("%1 is not running, so this panel is off. Open Plugins "
-                       "to start it.")
+        text = QCoreApplication::translate(
+                   "PluginPanel",
+                   "%1 is not running, so this panel is off. Open Plugins "
+                   "to start it.")
                    .arg(plugin_name_);
     }
     else if (!has_view_)
     {
-        text = text_of("Waiting for %1 to show this panel.").arg(plugin_name_);
+        text = QCoreApplication::translate("PluginPanel",
+                                           "Waiting for %1 to show this panel.")
+                   .arg(plugin_name_);
     }
     notice_->set_kind(!usable_ ? NoteBanner::kind::warn
                                : NoteBanner::kind::info);
     notice_->set_text(text);
+    // A plugin that is not running is started in Plugins, so the note says
+    // where, and the way there is a button.
+    if (present_ && !usable_)
+        notice_->set_action(
+            QCoreApplication::translate("PluginPanel", "Plugins"),
+            [this] { Q_EMIT plugins_requested(plugin_id_); });
+    else
+        notice_->clear_action();
     notice_->setVisible(!text.isEmpty());
     content_->setEnabled(usable_);
     status_->setText(wrappable_text(view_.status));
@@ -406,8 +420,8 @@ void PluginPanel::draw()
             frame->setObjectName(QStringLiteral("panelGroup"));
             layout = new QVBoxLayout(frame);
             layout->setContentsMargins(12, 10, 12, 12);
-            auto* name = make_plain_label(each.group, frame, text_style::heading,
-                                          true);
+            auto* name =
+                make_plain_label(each.group, frame, text_style::heading, true);
             name->setObjectName(QStringLiteral("panelGroupName"));
             layout->addWidget(name);
             frame->setAccessibleName(plain_text(each.group));
@@ -476,8 +490,7 @@ void PluginPanel::draw()
     applying_ = false;
     content_->setEnabled(usable_);
     // The scroll bar has no range until the content is laid out.
-    QTimer::singleShot(0, this,
-                       [this, scroll_at]
+    QTimer::singleShot(0, this, [this, scroll_at]
                        { scroll_->verticalScrollBar()->setValue(scroll_at); });
     if (!focus_key.isEmpty())
     {
@@ -539,8 +552,8 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
                         return;
                     const auto found =
                         items_.constFind(key(item::kind::control, id));
-                    if (found != items_.constEnd() &&
-                        found->timer != nullptr && found->timer->isActive())
+                    if (found != items_.constEnd() && found->timer != nullptr &&
+                        found->timer->isActive())
                         send_control(id);
                 });
         editor = spin;
@@ -587,12 +600,13 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
                         return;
                     const auto found =
                         items_.constFind(key(item::kind::control, id));
-                    if (found != items_.constEnd() &&
-                        found->timer != nullptr && found->timer->isActive())
+                    if (found != items_.constEnd() && found->timer != nullptr &&
+                        found->timer->isActive())
                         send_control(id);
                 });
         row->addWidget(edit, 1);
-        made.browse = new QPushButton(text_of("Browse..."), line);
+        made.browse = new QPushButton(
+            QCoreApplication::translate("PluginPanel", "Browse..."), line);
         made.browse->setObjectName(QStringLiteral("panelBrowse"));
         made.browse->setMinimumHeight(kControlHeight);
         set_role(made.browse, "secondary");
@@ -635,8 +649,8 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
                         return;
                     const auto found =
                         items_.constFind(key(item::kind::control, id));
-                    if (found != items_.constEnd() &&
-                        found->timer != nullptr && found->timer->isActive())
+                    if (found != items_.constEnd() && found->timer != nullptr &&
+                        found->timer->isActive())
                         send_control(id);
                 });
         editor = edit;
@@ -644,9 +658,9 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
     }
     }
     editor->setProperty("itemKey", mark);
-    editor->setMinimumHeight(
-        control.type == plugin_setting_type::places ? kControlHeight * 3
-                                                    : kControlHeight);
+    editor->setMinimumHeight(control.type == plugin_setting_type::places
+                                 ? kControlHeight * 3
+                                 : kControlHeight);
     editor->setObjectName(QStringLiteral("panelValue"));
     if (control.type != plugin_setting_type::path)
         layout->addWidget(editor);
@@ -680,7 +694,8 @@ QWidget* PluginPanel::make_list(const plugin_panel_list& list, item& made)
     made.label = make_plain_label({}, box, text_style::body, true);
     layout->addWidget(made.label);
 
-    auto* table = new QTableWidget(0, static_cast<int>(list.columns.size()), box);
+    auto* table =
+        new QTableWidget(0, static_cast<int>(list.columns.size()), box);
     table->setObjectName(QStringLiteral("panelTable"));
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -729,8 +744,7 @@ QWidget* PluginPanel::make_note(const plugin_panel_note& note, item& made)
     return box;
 }
 
-QWidget* PluginPanel::make_action(const plugin_panel_action& action,
-                                  item& made)
+QWidget* PluginPanel::make_action(const plugin_panel_action& action, item& made)
 {
     auto* button = new QPushButton(content_);
     button->setObjectName(QStringLiteral("panelAction"));
@@ -872,7 +886,8 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
         combo->clear();
         // The first entry has no place, so that nothing is chosen for the
         // person.
-        combo->addItem(text_of("Not chosen"), QString());
+        combo->addItem(QCoreApplication::translate("PluginPanel", "Not chosen"),
+                       QString());
         QStringList names = names_for(c.place_kind);
         if (!c.text.isEmpty() && !names.contains(c.text))
             names << c.text;
@@ -906,11 +921,13 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
         auto* edit = qobject_cast<QLineEdit*>(each.editor);
         if (!typing && edit->text() != c.text)
             edit->setText(c.text);
-        edit->setPlaceholderText(c.path_kind == plugin_path_kind::directory
-                                     ? text_of("A folder")
-                                     : text_of("A file"));
+        edit->setPlaceholderText(
+            c.path_kind == plugin_path_kind::directory
+                ? QCoreApplication::translate("PluginPanel", "A folder")
+                : QCoreApplication::translate("PluginPanel", "A file"));
         each.browse->setAccessibleName(
-            text_of("Browse for %1").arg(name));
+            QCoreApplication::translate("PluginPanel", "Browse for %1")
+                .arg(name));
         break;
     }
     case plugin_setting_type::text:
@@ -954,10 +971,9 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
         {
             for (int column = 0; column < table->columnCount(); ++column)
             {
-                const QString cell =
-                    column < entry.cells.size()
-                        ? plain_text(entry.cells.at(column))
-                        : QString();
+                const QString cell = column < entry.cells.size()
+                                         ? plain_text(entry.cells.at(column))
+                                         : QString();
                 auto* made = new QTableWidgetItem(cell);
                 made->setToolTip(cell);
                 if (column == 0)
@@ -980,9 +996,9 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
     QString wanted = list.selected;
     if (wanted.isEmpty())
     {
-        const bool kept = std::any_of(
-            list.rows.begin(), list.rows.end(),
-            [&before](const plugin_panel_row& row) { return row.id == before; });
+        const bool kept = std::any_of(list.rows.begin(), list.rows.end(),
+                                      [&before](const plugin_panel_row& row)
+                                      { return row.id == before; });
         wanted = kept ? before : QString();
     }
     {
@@ -1012,9 +1028,10 @@ void PluginPanel::update_note(item& each, const plugin_panel_note& note)
     text->setText(note_text(note.text));
     text->setFont(Theme::instance().font(note.mono ? text_style::data
                                                    : text_style::body));
-    text->setAccessibleName(note.label.trimmed().isEmpty()
-                                ? text_of("Note")
-                                : plain_text(note.label));
+    text->setAccessibleName(
+        note.label.trimmed().isEmpty()
+            ? QCoreApplication::translate("PluginPanel", "Note")
+            : plain_text(note.label));
     text->setAccessibleDescription(plain_text(note.text));
     each.label->setText(wrappable_text(note.label));
     each.label->setVisible(!note.label.isEmpty());
@@ -1046,7 +1063,8 @@ void PluginPanel::update_row_actions()
             action.row_list.isEmpty() || !action.enabled ||
                     !selected_row(action.row_list).isEmpty()
                 ? QString()
-                : text_of("Choose a row of the list first.");
+                : QCoreApplication::translate(
+                      "PluginPanel", "Choose a row of the list first.");
         found->editor->setToolTip(why);
         found->editor->setAccessibleDescription(why);
     }
@@ -1122,9 +1140,8 @@ void PluginPanel::send_control(const QString& id)
         break;
     case plugin_setting_type::choice:
     case plugin_setting_type::place:
-        value = qobject_cast<QComboBox*>(found->editor)
-                    ->currentData()
-                    .toString();
+        value =
+            qobject_cast<QComboBox*>(found->editor)->currentData().toString();
         break;
     case plugin_setting_type::places:
         value = QJsonArray::fromStringList(
@@ -1193,10 +1210,10 @@ void PluginPanel::press(const plugin_panel_action& action)
             choices.push_back(
                 {QCoreApplication::translate("PluginPanel", "Cancel"),
                  QString(), true});
-            choices.push_back({label,
-                               danger ? QStringLiteral("danger")
-                                      : QStringLiteral("primary"),
-                               false});
+            choices.push_back(
+                {label,
+                 danger ? QStringLiteral("danger") : QStringLiteral("primary"),
+                 false});
             ConfirmDialog dialog(label,
                                  wrappable_text(plain_text(action.confirm)),
                                  choices, 0, window());

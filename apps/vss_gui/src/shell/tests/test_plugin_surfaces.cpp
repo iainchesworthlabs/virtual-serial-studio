@@ -1377,7 +1377,8 @@ namespace
 plugin_view replay_sample(const QString& file_kind = {})
 {
     static_cast<void>(file_kind);
-    plugin_view view = sample_of("com.virtualserialstudio.recorder");
+    plugin_view view = sample_of("com.virtualserialstudio.modbus");
+    view.id = QStringLiteral("com.virtualserialstudio.recorder");
     view.name = QStringLiteral("Diagnostics and replay");
     view.adds.resize(1);
     plugin_addition& point = view.adds[0];
@@ -1678,7 +1679,8 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     window.show();
     auto* advanced = window.findChild<QAction*>(QStringLiteral("view.advanced"));
     REQUIRE(advanced != nullptr);
-    advanced->trigger();
+    if (!advanced->isChecked())
+        advanced->trigger();
     settle();
 
     // A port takes both entries (one is for any place, one for a port), a link
@@ -1725,5 +1727,6 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     // In Simple mode there are none: the panels are an Advanced tool.
     advanced->trigger();
     settle();
+    REQUIRE(!advanced->isChecked());
     REQUIRE(window.panel_menu_entries(false).empty());
 }

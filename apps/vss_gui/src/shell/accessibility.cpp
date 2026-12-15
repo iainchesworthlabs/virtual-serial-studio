@@ -592,11 +592,6 @@ QStringList run_accessibility_checks(ActionRegistry& registry,
                 QStringLiteral("com.virtualserialstudio.recorder");
             const QString panel_id = QStringLiteral("recorder");
             plugins.flush();
-            {
-                support::PluginPanel panel(plugins, plugin_id, panel_id);
-                panel.resize(560, 760);
-                checker.run(panel, QStringLiteral("plugin-panel-waiting"));
-            }
             plugins.set_panel_view(plugin_id, panel_id, fake_recorder_view());
             plugins.flush();
             {

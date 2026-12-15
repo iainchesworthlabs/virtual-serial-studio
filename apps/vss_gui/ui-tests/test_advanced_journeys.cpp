@@ -33,6 +33,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStyle>
 #include <QTableView>
 #include <QTemporaryDir>
 
@@ -825,7 +826,11 @@ TEST_CASE("advanced: a plugin's panel opens from the View menu, takes the "
     auto* keep = qobject_cast<QCheckBox*>(page->control(QStringLiteral("keep")));
     REQUIRE(keep != nullptr);
     reveal(keep);
-    click(keep);
+    // A check box takes a press on its box or its words, not on the blank
+    // beside them.
+    click_at(keep, QPoint(keep->style()->pixelMetric(QStyle::PM_IndicatorWidth) /
+                              2 + 2,
+                          keep->height() / 2));
     events = host.panel_events();
     REQUIRE_EQ(events.back().id, QStringLiteral("keep"));
     REQUIRE(events.back().value.toBool());

@@ -56,9 +56,9 @@ class PluginPanel final : public QWidget
 public:
     /// Chooses a file or a folder and returns its path; empty when the person
     /// chose none. The default opens the native dialog.
-    using path_picker = std::function<QString(
-        const QString& title, plugin_path_kind kind, plugin_path_access access,
-        const QString& start)>;
+    using path_picker =
+        std::function<QString(const QString& title, plugin_path_kind kind,
+                              plugin_path_access access, const QString& start)>;
     /// Asks the person to confirm an action. `text` is the plugin's own;
     /// `action` is the button's label. True means go on.
     using confirmer = std::function<bool(const QString& text,
@@ -115,6 +115,11 @@ public:
     int rebuilds() const noexcept { return rebuilds_; }
     /// How many views were taken in all.
     int views_taken() const noexcept { return views_taken_; }
+
+Q_SIGNALS:
+    /// The note of a plugin that is not running asked for the Plugins page,
+    /// on this plugin.
+    void plugins_requested(const QString& plugin_id);
 
 private:
     struct item

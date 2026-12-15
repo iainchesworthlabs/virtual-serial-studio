@@ -44,7 +44,8 @@ struct Rig
     explicit Rig(plugin_panel_view view = fake_recorder_view())
     {
         backend.set_plugins({fake_recorder_plugin()});
-        backend.set_place_names({QStringLiteral("COM20"), QStringLiteral("COM21"),
+        backend.set_place_names({QStringLiteral("COM20"),
+                                 QStringLiteral("COM21"),
                                  QStringLiteral("COM22")});
         backend.set_panel_view(kPlugin, kPanel, std::move(view));
         backend.flush();
@@ -79,28 +80,29 @@ TEST_CASE("plugin panel: draws the view, groups in order, the plugin named")
         QStringLiteral("Diagnostics and replay")));
     // Items with no group come first; each group follows in the order of its
     // first item.
-    REQUIRE_EQ(panel.group_headings(),
-               (QStringList{QStringLiteral("Record"), QStringLiteral("Files")}));
+    REQUIRE_EQ(panel.group_headings(), (QStringList{QStringLiteral("Record"),
+                                                    QStringLiteral("Files")}));
     REQUIRE(panel.control(QStringLiteral("name")) != nullptr);
     REQUIRE(panel.list_table(QStringLiteral("recordings")) != nullptr);
     REQUIRE_EQ(panel.list_table(QStringLiteral("recordings"))->rowCount(), 2);
     REQUIRE_EQ(panel.note_label(QStringLiteral("hint"))->text(),
                QStringLiteral("line one\nline two"));
     REQUIRE(panel.status_label()->isVisible());
-    REQUIRE_EQ(panel.status_label()->text(), QStringLiteral("Ready to record."));
+    REQUIRE_EQ(panel.status_label()->text(),
+               QStringLiteral("Ready to record."));
     REQUIRE(!panel.progress_bar()->isVisible());
     // Nothing is sent by drawing.
     REQUIRE(rig.events().empty());
 }
 
-TEST_CASE("plugin panel: every widget has an accessible name and a 24 px target")
+TEST_CASE(
+    "plugin panel: every widget has an accessible name and a 24 px target")
 {
     Rig rig;
-    for (const QString& id :
-         {QStringLiteral("name"), QStringLiteral("keep"),
-          QStringLiteral("limit"), QStringLiteral("mode"),
-          QStringLiteral("ports"), QStringLiteral("folder"),
-          QStringLiteral("recordings")})
+    for (const QString& id : {QStringLiteral("name"), QStringLiteral("keep"),
+                              QStringLiteral("limit"), QStringLiteral("mode"),
+                              QStringLiteral("ports"), QStringLiteral("folder"),
+                              QStringLiteral("recordings")})
     {
         QWidget* widget = rig.panel->control(id);
         REQUIRE(widget != nullptr);
@@ -140,7 +142,8 @@ TEST_CASE("plugin panel: a changed control sends a change event")
     Rig rig;
     PluginPanel& panel = *rig.panel;
 
-    auto* keep = qobject_cast<QCheckBox*>(panel.control(QStringLiteral("keep")));
+    auto* keep =
+        qobject_cast<QCheckBox*>(panel.control(QStringLiteral("keep")));
     REQUIRE(keep != nullptr);
     keep->click();
     auto events = rig.events();
@@ -150,7 +153,8 @@ TEST_CASE("plugin panel: a changed control sends a change event")
     REQUIRE(events[0].value.isBool());
     REQUIRE(events[0].value.toBool());
 
-    auto* mode = qobject_cast<QComboBox*>(panel.control(QStringLiteral("mode")));
+    auto* mode =
+        qobject_cast<QComboBox*>(panel.control(QStringLiteral("mode")));
     REQUIRE(mode != nullptr);
     mode->setCurrentIndex(1);
     Q_EMIT mode->activated(1);
@@ -159,10 +163,12 @@ TEST_CASE("plugin panel: a changed control sends a change event")
     REQUIRE_EQ(events[1].value.toString(), QStringLiteral("bin"));
 
     // A text is sent after a pause, as one event, however many keys it took.
-    auto* name = qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    auto* name =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
     REQUIRE(name != nullptr);
-    for (const QString& typed : {QStringLiteral("B"), QStringLiteral("Be"),
-                                 QStringLiteral("Ben"), QStringLiteral("Bench 2")})
+    for (const QString& typed :
+         {QStringLiteral("B"), QStringLiteral("Be"), QStringLiteral("Ben"),
+          QStringLiteral("Bench 2")})
     {
         name->setText(typed);
         Q_EMIT name->textEdited(typed);
@@ -242,9 +248,9 @@ TEST_CASE("plugin panel: a path is a line and a Browse button")
 
     // A picker that chooses nothing sends nothing.
     rig.backend.clear_panel_requests();
-    rig.panel->set_path_picker([](const QString&, plugin_path_kind,
-                                  plugin_path_access, const QString&)
-                               { return QString(); });
+    rig.panel->set_path_picker(
+        [](const QString&, plugin_path_kind, plugin_path_access, const QString&)
+        { return QString(); });
     rig.panel->browse_button(QStringLiteral("folder"))->click();
     REQUIRE(rig.events().empty());
 }
@@ -358,7 +364,8 @@ TEST_CASE("plugin panel: a new view of the same shape changes widgets in place")
     next.has_progress = true;
     next.progress = 0.5;
     next.lists[0].rows.push_back(
-        {QStringLiteral("r3"), {QStringLiteral("third"), QStringLiteral("3 KB")}});
+        {QStringLiteral("r3"),
+         {QStringLiteral("third"), QStringLiteral("3 KB")}});
     next.lists[0].selected = QStringLiteral("r3");
     next.actions[0].enabled = false;
     next.controls[1].on = true;
@@ -385,7 +392,8 @@ TEST_CASE("plugin panel: a half-typed value survives a new view")
 {
     Rig rig;
     PluginPanel& panel = *rig.panel;
-    auto* name = qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    auto* name =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
     name->setFocus();
     name->setText(QStringLiteral("Bench and mo"));
     Q_EMIT name->textEdited(QStringLiteral("Bench and mo"));
@@ -408,7 +416,8 @@ TEST_CASE("plugin panel: a view of another shape is drawn again")
 {
     Rig rig;
     PluginPanel& panel = *rig.panel;
-    auto* name = qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    auto* name =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
     name->setFocus();
     QApplication::processEvents();
 
@@ -418,7 +427,8 @@ TEST_CASE("plugin panel: a view of another shape is drawn again")
     rig.next(next);
     REQUIRE_EQ(panel.rebuilds(), 2);
     REQUIRE(panel.control(QStringLiteral("keep")) == nullptr);
-    auto* again = qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    auto* again =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
     REQUIRE(again != nullptr);
     REQUIRE_EQ(again->text(), QStringLiteral("Other"));
 }
@@ -426,8 +436,7 @@ TEST_CASE("plugin panel: a view of another shape is drawn again")
 TEST_CASE("plugin panel: a plugin that is not running turns the panel off")
 {
     Rig rig;
-    rig.backend.change(kPlugin,
-                       [](plugin_view& plugin)
+    rig.backend.change(kPlugin, [](plugin_view& plugin)
                        { plugin.state = plugin_state::stopped; });
     rig.backend.flush();
     QApplication::processEvents();
@@ -435,6 +444,13 @@ TEST_CASE("plugin panel: a plugin that is not running turns the panel off")
     REQUIRE(rig.panel->notice()->isVisibleTo(rig.panel));
     REQUIRE(rig.panel->notice()->text().contains(
         QStringLiteral("Diagnostics and replay")));
+    // The note has the way to the Plugins page.
+    QString asked;
+    QObject::connect(rig.panel, &PluginPanel::plugins_requested, rig.panel,
+                     [&asked](const QString& id) { asked = id; });
+    REQUIRE(rig.panel->notice()->action_button() != nullptr);
+    rig.panel->notice()->action_button()->click();
+    REQUIRE_EQ(asked, kPlugin);
     REQUIRE(!rig.panel->action_button(QStringLiteral("record"))->isEnabled() ||
             !rig.panel->action_button(QStringLiteral("record"))
                  ->isEnabledTo(rig.panel));

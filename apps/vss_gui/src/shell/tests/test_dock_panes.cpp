@@ -806,8 +806,10 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
 
     QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
     REQUIRE(dock != nullptr);
-    // A tab beside the Monitor, moved like any pane, closed at the start.
-    REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
+    // In the bottom area with the Monitor, moved like any pane, and closed
+    // at the start.
+    REQUIRE_EQ(window.dockWidgetArea(dock),
+               window.dockWidgetArea(panes.monitor));
     REQUIRE(window.dock_panes()->docks().contains(dock));
     REQUIRE_EQ(dock->windowTitle(), QStringLiteral("Recorder"));
     REQUIRE(!dock->isVisible());
@@ -825,6 +827,8 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
     action->trigger();
     QApplication::processEvents();
     REQUIRE(dock->isVisible());
+    // It is a tab beside the Monitor.
+    REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
     REQUIRE(host.panel_open(kRecorder, kRecorderPanel));
     REQUIRE_EQ(host.panel_requests().size(), std::size_t{1});
 
@@ -934,7 +938,8 @@ TEST_CASE("plugin panel docks: the open panels are saved with the layout and "
             window.findChild<QAction*>(QStringLiteral("view.resetLayout"));
         reset->trigger();
         QApplication::processEvents();
-        REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
+        REQUIRE_EQ(window.dockWidgetArea(dock),
+                   window.dockWidgetArea(panes.monitor));
         REQUIRE(!dock->isVisible());
         REQUIRE(!backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
         window.close();

@@ -3739,6 +3739,8 @@ void ShellWindow::sync_plugin_docks()
             dock_panes_->manage(dock);
             connect(&backend_, &StudioBackend::ports_changed, page,
                     &support::PluginPanel::refresh_places);
+            connect(page, &support::PluginPanel::plugins_requested, this,
+                    [this](const QString& id) { open_plugins(id); });
             plugin_panels_.push_back({key, plugin.id, panel.id, dock, page});
 
             QAction* action = plugin_panel_actions_.value(key);
