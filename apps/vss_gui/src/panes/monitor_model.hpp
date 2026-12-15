@@ -98,8 +98,10 @@ public:
         bytes_role
     };
 
-    /// The design's named cap: 10,000 rows.
-    static constexpr int kMaxRows = 10'000;
+    /// How many rows the table keeps until it is told otherwise. The design's
+    /// first cap was 10,000; at the traffic of a fixture with breaks that was
+    /// full within minutes and the oldest rows left under a reader.
+    static constexpr int kDefaultMaxRows = 100'000;
     static constexpr int kPreviewBytes = 256;
     /// Rows also keep their whole payload for the capture export, so the
     /// payloads kept are bounded as well: the oldest rows go first.
@@ -129,6 +131,9 @@ public:
     void set_decoded_view(bool decoded);
     bool decoded_view() const noexcept { return decoded_view_; }
     void set_decoded_ports(const QSet<vss::endpoint_id>& ports);
+    /// The most rows kept; the oldest go first. Lowering it drops rows at once.
+    int max_rows() const noexcept { return max_rows_; }
+    void set_max_rows(int rows);
     void set_paused(bool paused);
     bool paused() const noexcept { return paused_; }
     void set_hex(bool hex);
@@ -171,11 +176,12 @@ private:
     /// Tells the views about rows pushed onto `rows_` since it had `before`
     /// rows: the oldest rows that were trimmed leave, the new rows that pass
     /// the filters arrive.  No reset, so a view keeps its scroll position and
-    /// does not lay out 10,000 rows again for every batch.
+    /// does not lay out the whole history again for every batch.
     void commit_appended(std::size_t before);
 
     std::deque<traffic_row> rows_;
     std::vector<traffic_row> queued_;
+    int max_rows_ = kDefaultMaxRows;
     qint64 retained_bytes_ = 0;
     QVector<int> visible_;
     vss::endpoint_id port_filter_ = 0;

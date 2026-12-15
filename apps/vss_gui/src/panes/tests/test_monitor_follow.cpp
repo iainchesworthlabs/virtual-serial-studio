@@ -40,6 +40,8 @@ struct follow_fixture
 {
     vss::gui::FakeStudioBackend backend;
     vss::gui::MonitorPanel panel{backend};
+    /// The history the tests fill; the default is too long to fill in a test.
+    static constexpr int cap = 10'000;
     vss::endpoint_id port = 0;
     int next = 0;
 
@@ -50,6 +52,7 @@ struct follow_fixture
         REQUIRE(id.has_value());
         port = *id;
         panel.set_commit_interval(0);
+        panel.set_history_rows(cap);
         panel.set_advanced(true);
         panel.set_show_advanced_tabs(false);
         panel.resize(900, 400);
@@ -88,11 +91,11 @@ struct follow_fixture
     /// begun to leave.
     void fill_history()
     {
-        while (next < vss::gui::MonitorModel::kMaxRows)
+        while (next < follow_fixture::cap)
             feed(500);
         feed(100);
         REQUIRE_EQ(table()->model()->rowCount(),
-                   vss::gui::MonitorModel::kMaxRows);
+                   follow_fixture::cap);
     }
 
     /// The two Follow boxes, the one in the Simple bar and the one in the
@@ -431,7 +434,7 @@ TEST_CASE("monitor follow: with the history full the view stays on its rows")
     require_view_stays(fixture, before, 10, 100);
     REQUIRE(fixture.follow_is(false));
     REQUIRE_EQ(fixture.table()->model()->rowCount(),
-               vss::gui::MonitorModel::kMaxRows);
+               follow_fixture::cap);
 }
 
 TEST_CASE("monitor follow: scrolling up with the history full stays put too")
@@ -622,3 +625,4 @@ TEST_CASE("monitor follow: Home goes to the first row, Ctrl+Home too")
         REQUIRE(fixture.follow_is(false));
     }
 }
+

@@ -1042,6 +1042,11 @@ void MonitorPanel::schedule_commit()
         commit_timer_->start(static_cast<int>(commit_interval_ms_ - since));
 }
 
+void MonitorPanel::set_history_rows(int rows)
+{
+    model_->set_max_rows(rows);
+}
+
 void MonitorPanel::set_commit_interval(int milliseconds)
 {
     commit_interval_ms_ = std::max(milliseconds, 0);

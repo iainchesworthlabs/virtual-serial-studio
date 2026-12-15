@@ -1,0 +1,1 @@
+**The Monitor keeps 100000 rows.** It kept 10000, and the oldest rows left from the front as new ones arrived. With break traffic that was full within minutes, and a view scrolled to the top of the history showed text that scrolled away under the reader. The Monitor now keeps 100000 rows. Payload bytes kept for the capture export are still limited to 32 MB.

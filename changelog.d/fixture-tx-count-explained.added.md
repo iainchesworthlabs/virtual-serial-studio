@@ -1,0 +1,1 @@
+**A fixture says what its TX count is.** The TX count of a fixture is what Studio wrote to it, not what the fixture sent, so a fixture with its generator off can show a lot of TX. When bytes have been written to a fixture, the inspector now says so and names the ports linked to it, or says that no link ends there.
