@@ -1620,6 +1620,8 @@ void ShellWindow::connect_plugins()
     plugin_notice_->set_backend(host);
     if (monitor_panel_ != nullptr)
         monitor_panel_->set_plugin_backend(host);
+    if (inspector_panel_ != nullptr)
+        inspector_panel_->set_plugin_backend(host);
     // A code or a control session a plugin asks for. Nothing waits on these
     // dialogs when the program ends.
     plugin_prompts_ = new support::PluginPromptQueue(*host, this, this);
@@ -1669,6 +1671,9 @@ void ShellWindow::connect_plugins()
     }
     connect(inspector_panel_, &InspectorPanel::monitor_requested, this,
             [this](vss::endpoint_id id) { open_in_monitor(id); });
+    connect(inspector_panel_, &InspectorPanel::decode_requested, this,
+            [this](vss::endpoint_id id, const QString& plugin_id,
+                   quint64 instance) { show_decode(id, plugin_id, instance); });
     connect(inspector_panel_, &InspectorPanel::plugin_action_requested, this,
             [this](const QString& id, int action)
             { handle_part_action(id, action); });
@@ -2651,15 +2656,11 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
         {
             if (const plugin_snapshot_ptr snapshot = host->snapshot())
             {
-                const auto choices = support::decoder_choices(*snapshot);
-                state.decode_shown = !choices.empty();
-                for (const support::decoder_choice& each : choices)
-                {
-                    if (each.usable)
-                        state.decode_enabled = true;
-                }
-                if (state.decode_shown && !state.decode_enabled)
-                    state.decode_reason = choices.front().reason;
+                const support::decode_availability available =
+                    support::decode_availability_of(*snapshot);
+                state.decode_shown = available.shown;
+                state.decode_enabled = available.enabled;
+                state.decode_reason = available.reason;
             }
         }
         // The entries that the panels of plugins add for a port.
@@ -2749,7 +2750,9 @@ void ShellWindow::open_in_monitor(vss::endpoint_id id)
         6000);
 }
 
-void ShellWindow::show_decode(vss::endpoint_id id)
+void ShellWindow::show_decode(vss::endpoint_id id,
+                              const QString& replace_plugin,
+                              quint64 replace_instance)
 {
     PluginBackend* host = backend_.plugin_backend();
     const auto port = backend_.port(id);
@@ -2765,6 +2768,9 @@ void ShellWindow::show_decode(vss::endpoint_id id)
     QMap<QString, QString> values;
     if (!choice.place_setting.isEmpty())
         values.insert(choice.place_setting, port->name);
+    // "Change...": the decoder the port had goes, so that it has one.
+    if (replace_instance != 0)
+        host->remove_instance(replace_plugin, replace_instance);
     host->add_instance(choice.plugin_id, choice.type_id, values);
     status_->showMessage(tr("Decoding %1 as %2. The Monitor shows the frames "
                             "in its Decoded view.")

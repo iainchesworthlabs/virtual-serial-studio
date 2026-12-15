@@ -251,8 +251,11 @@ private:
     void inspect_port(vss::endpoint_id id);
     /// Shows the Monitor with only this port's traffic.
     void open_in_monitor(vss::endpoint_id id);
-    /// "Decode as..." for a port: chooses a decoder and starts it.
-    void show_decode(vss::endpoint_id id);
+    /// "Decode as..." for a port: chooses a decoder and starts it. With
+    /// `replace_plugin` and `replace_instance` (the Inspector's "Change..."),
+    /// the decoder that port had is stopped when another is chosen.
+    void show_decode(vss::endpoint_id id, const QString& replace_plugin = {},
+                     quint64 replace_instance = 0);
     /// "Decoded traffic": what every running decoder has found.
     void show_decoded();
     /// "Remote computer": watch or control the other computer of a seat

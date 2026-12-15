@@ -86,6 +86,40 @@ struct decoder_choice
 /// as one to set up in Plugins.
 std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot);
 
+/// Whether "Decode as..." can be offered, for the port menu and the
+/// Inspector alike.
+struct decode_availability
+{
+    /// A plugin with a decoder is installed and on, or was and cannot be used
+    /// now.
+    bool shown = false;
+    /// At least one decoder can be started now.
+    bool enabled = false;
+    /// Why none can, when `shown` and not `enabled`: the first decoder's
+    /// reason. Otherwise empty.
+    QString reason;
+};
+
+decode_availability decode_availability_of(const plugin_snapshot& snapshot);
+
+/// A decoder instance that reads one port or link.
+struct decoder_in_use
+{
+    QString plugin_id;
+    QString plugin_name;
+    /// The decoder's own name, as the plugin declares it.
+    QString type_name;
+    /// Studio's number for the instance.
+    quint64 instance = 0;
+    plugin_instance_state state = plugin_instance_state::not_running;
+};
+
+/// The decoder instances whose settings name `place`, in the order the host
+/// lists them: those of the first plugin first. A place nothing reads has
+/// none.
+std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
+                                             const QString& place);
+
 // -- the canvas: placing a plugin's fixture type ------------------------------
 
 // A fixture type that needs one place and other settings (a file to play, a

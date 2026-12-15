@@ -270,6 +270,8 @@ struct plugin_instance_view
     QString refusal;
     /// The plugin's own words about a refusal. Untrusted.
     QString reason;
+    /// The ports and links its settings name, by name: what a decoder reads.
+    QStringList places;
     /// The plugin has older settings than the ones set.
     bool settings_pending = false;
     /// An instance of a decoder: what it found can be shown.

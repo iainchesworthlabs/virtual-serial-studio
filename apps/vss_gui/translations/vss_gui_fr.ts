@@ -3284,6 +3284,31 @@ Réseaux : %5</translation>
             <source>, errors: %1</source>
             <translation>, erreurs : %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>Décodage</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>Le trafic de ce port n'est pas décodé.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>Arrêter le décodage</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>Changer de décodeur</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>Décoder comme</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -14711,6 +14736,31 @@ Réseaux : %5</translation>
         <message>
             <source>, errors: %1</source>
             <translation>, erreurs : %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>Décodage</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>Le trafic de ce port n'est pas décodé.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>Arrêter le décodage</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>Changer de décodeur</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>Décoder comme</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="187" />

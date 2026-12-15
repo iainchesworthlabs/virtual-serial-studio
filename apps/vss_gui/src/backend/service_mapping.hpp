@@ -76,6 +76,11 @@ plugin_frames map_decoded_frames(
     const vss::plugin::host::decode_since<vss::plugin::host::decoded_frame>&
         since);
 
+/// The ports and links an instance's settings name, from its `places`,
+/// `place` and `port` settings (a JSON object), trimmed and without repeats.
+/// The Inspector uses it to say which decoder reads a port.
+std::vector<std::string> place_names_of(const std::string& params);
+
 /// The section ids of a support bundle that a plugin may use besides its own
 /// (docs/plugins.md, section 19.5): `traffic` and `notes` for Diagnostics and
 /// replay and `triggers` for Protocol decoding and triggers, when the plugin

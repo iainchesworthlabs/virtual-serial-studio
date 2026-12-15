@@ -298,6 +298,20 @@ The choice is next to **ASCII** and **Hex** (in the Simple view, the **Decoded**
 box). It is there while a decoder runs. **Export capture** always saves the raw
 bytes.
 
+The Inspector of a port or a network port has a **Decoding** section. It shows
+which decoder reads the port and which plugin provides it, as "*decoder*, from the
+plugin *plugin*". If the plugin does not run, a line under it says so.
+
+- **Change...** opens the same question as **Decode as...**. When you start the new
+  decoder, the decoder that read the port stops.
+- **Stop decoding** stops the decoder. The section does not need you to select the
+  port again. It changes when a decoder starts or stops, also when you do that in
+  **Plugins**.
+- When no decoder reads the port, the section has **Decode as...** in the
+  Advanced view. It is disabled while no decoder can be used, and its tool tip
+  gives the same reason as the menu of the port. In the Simple view the section
+  shows only a decoder that is already reading the port.
+
 **Tools → Decoded traffic...** is also in the Advanced view. It opens a window
 with what the decoders found, newest first. The window has a table with **Time**,
 **Place**, **Direction** (Received or Sent), **Type** (Frame or Trigger),
