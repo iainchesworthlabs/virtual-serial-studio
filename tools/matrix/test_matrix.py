@@ -63,6 +63,11 @@ class RunCellTests(unittest.TestCase):
         _, result = self.run_empty(["--t1-exit", "0", "--t1-note", "first pass failed gui_backend; the rerun passed"])
         self.assertEqual(result["results"][0]["status"], "pass")
         self.assertIn("gui_backend", result["results"][0]["detail"])
+        self.assertEqual(result["results"][0]["note"], "first pass failed gui_backend; the rerun passed")
+
+    def test_a_pass_with_no_rerun_carries_no_note(self) -> None:
+        _, result = self.run_empty(["--t1-exit", "0"])
+        self.assertNotIn("note", result["results"][0])
 
     def test_a_failed_ctest_is_a_fail(self) -> None:
         _, result = self.run_empty(["--t1-exit", "3"])
@@ -159,6 +164,17 @@ class MergeTests(unittest.TestCase):
     def test_all_green_passes_the_check(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:
             self.write(Path(scratch), cell("green", {"T1": "pass", "T2": "skip"}))
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(merge_results.main([scratch, "--check"]), 0)
+
+    def test_a_cell_that_needed_a_rerun_says_so_but_stays_green(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            data = cell("slow", {"T1": "pass", "T2": "skip"})
+            data["results"][0]["note"] = "first pass failed gui_backend; the rerun passed"
+            self.write(Path(scratch), data)
+            table = merge_results.render(merge_results.load(Path(scratch)))
+            self.assertIn("**slow**", table)
+            self.assertIn("- T1 rerun: first pass failed gui_backend; the rerun passed", table)
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(merge_results.main([scratch, "--check"]), 0)
 
