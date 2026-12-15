@@ -63,6 +63,9 @@ public:
     virtual void on_written(endpoint_id, bytes_view, time_point) noexcept {}
 };
 
+/// What one queued break counts against `max_write_queue_bytes`.
+inline constexpr std::size_t break_queue_cost = 64;
+
 /// How much a single endpoint buffers and records.
 struct endpoint_options
 {
@@ -72,12 +75,9 @@ struct endpoint_options
     std::size_t read_buffer_size = std::size_t{64} * 1024;
 
     /// Outstanding bytes allowed before new writes are rejected.  A queued
-    /// break counts as #break_queue_cost bytes, so a stream of breaks behind a
+    /// break counts as `break_queue_cost` bytes, so a stream of breaks behind a
     /// write that never finishes is bounded too.
     std::size_t max_write_queue_bytes = std::size_t{8} * 1024 * 1024;
-
-    /// What one queued break counts against `max_write_queue_bytes`.
-    static constexpr std::size_t break_queue_cost = 64;
 
     /// Record traffic in the hub's ring buffer.
     bool capture_traffic = true;
