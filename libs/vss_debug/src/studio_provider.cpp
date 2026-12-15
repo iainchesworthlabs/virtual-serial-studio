@@ -221,6 +221,7 @@ std::string studio_provider::snapshot_json() const
             json::object waiting;
             waiting["pending_writes"] = queue.pending;
             waiting["pending_bytes"] = queue.bytes;
+            waiting["pending_breaks"] = queue.breaks;
             waiting["writing"] = queue.writing;
             item["write_queue"] = std::move(waiting);
         }
