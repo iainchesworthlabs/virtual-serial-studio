@@ -20,6 +20,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QElapsedTimer>
 #include <QFocusEvent>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -27,6 +28,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTableView>
+#include <QThread>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -626,3 +628,68 @@ TEST_CASE("monitor follow: Home goes to the first row, Ctrl+Home too")
     }
 }
 
+
+namespace
+{
+
+/// Lets the event loop run for `milliseconds`, so timers fire as they do in
+/// the running program.
+void run_for(int milliseconds)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < milliseconds)
+    {
+        QApplication::processEvents(QEventLoop::AllEvents, 5);
+        QThread::msleep(1);
+    }
+}
+
+} // namespace
+
+TEST_CASE("monitor follow: rows leaving a full history are not the user")
+{
+    // The running program: rows arrive through the commit timer, the table has
+    // the keyboard focus after a click, and the row that was clicked is among
+    // those that leave. Nothing the person does is involved after the click,
+    // so the scroll bar must report no action of its own and Follow must stay
+    // as the person left it.
+    follow_fixture fixture;
+    fixture.panel.set_commit_interval(33);
+    fixture.fill_history();
+    fixture.visible_follow()->click();
+    fixture.pump();
+    REQUIRE(fixture.follow_is(false));
+
+    fixture.show_at_top(300);
+    fixture.table()->setFocus();
+    fixture.click_row(fixture.table()->rowAt(0) + 2);
+    REQUIRE(fixture.follow_is(false));
+    const QString chosen = fixture.preview(fixture.table()->currentIndex().row());
+
+    int actions = 0;
+    QObject::connect(fixture.table()->verticalScrollBar(),
+                     &QAbstractSlider::actionTriggered,
+                     [&actions](int) { ++actions; });
+    bool follow_came_on = false;
+    for (int batch = 0; batch < 120 && !follow_came_on; ++batch)
+    {
+        fixture.feed(100);
+        run_for(40);
+        follow_came_on = !fixture.follow_is(false);
+    }
+    // 12,000 rows have come and gone: the chosen row left long ago.
+    bool chosen_present = false;
+    for (int row = 0; row < fixture.table()->model()->rowCount(); ++row)
+    {
+        if (fixture.preview(row) == chosen)
+        {
+            chosen_present = true;
+            break;
+        }
+    }
+    REQUIRE(!chosen_present);
+    REQUIRE_EQ(actions, 0);
+    REQUIRE(!follow_came_on);
+    REQUIRE(fixture.follow_is(false));
+}

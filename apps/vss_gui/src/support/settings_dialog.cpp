@@ -44,6 +44,36 @@ namespace vss::gui::support
 namespace
 {
 
+/// The layout of a column that is never wider than `limit`. A parent layout
+/// asks a widget with a layout for its height by calling that layout at the
+/// width the parent has, and never looks at the widget's maximum width, so a
+/// hint that wraps to more lines at the width it really gets was given too
+/// few pixels and its text was cut at the top and the bottom. This layout
+/// answers for the width it will get.
+class WidthLimitedLayout final : public QVBoxLayout
+{
+public:
+    explicit WidthLimitedLayout(QWidget* column) : QVBoxLayout(column) {}
+
+    int heightForWidth(int width) const override
+    {
+        return QVBoxLayout::heightForWidth(std::min(width, limit()));
+    }
+
+    int minimumHeightForWidth(int width) const override
+    {
+        return QVBoxLayout::minimumHeightForWidth(std::min(width, limit()));
+    }
+
+private:
+    /// The maximum width of the widget the layout is on.
+    int limit() const
+    {
+        return parentWidget() != nullptr ? parentWidget()->maximumWidth()
+                                         : QWIDGETSIZE_MAX;
+    }
+};
+
 QLabel* section_title(const QString& text, QWidget* parent)
 {
     auto* label = new QLabel(text, parent);
@@ -224,7 +254,7 @@ void SettingsDialog::build()
     // keeps its first entry.
     auto* baud_holder = new QWidget(general);
     baud_holder->setMaximumWidth(320);
-    auto* baud_layout = new QVBoxLayout(baud_holder);
+    auto* baud_layout = new WidthLimitedLayout(baud_holder);
     baud_layout->setContentsMargins(0, 0, 0, 0);
     baud_layout->setSpacing(4);
     baud_ = new QComboBox(baud_holder);
@@ -441,7 +471,7 @@ void SettingsDialog::build()
             });
     auto* density_holder = new QWidget(appearance);
     density_holder->setMaximumWidth(320);
-    auto* density_layout = new QVBoxLayout(density_holder);
+    auto* density_layout = new WidthLimitedLayout(density_holder);
     density_layout->setContentsMargins(0, 0, 0, 0);
     density_layout->addWidget(density_);
     appearance_layout->addWidget(density_holder);
@@ -467,7 +497,7 @@ void SettingsDialog::build()
             });
     auto* links_holder = new QWidget(appearance);
     links_holder->setMaximumWidth(320);
-    auto* links_layout = new QVBoxLayout(links_holder);
+    auto* links_layout = new WidthLimitedLayout(links_holder);
     links_layout->setContentsMargins(0, 0, 0, 0);
     links_layout->addWidget(link_style_);
     appearance_layout->addWidget(links_holder);
@@ -516,7 +546,7 @@ void SettingsDialog::build()
     // both start from the saved setting.
     auto* refresh_holder = new QWidget(performance);
     refresh_holder->setMaximumWidth(460);
-    auto* refresh_layout = new QVBoxLayout(refresh_holder);
+    auto* refresh_layout = new WidthLimitedLayout(refresh_holder);
     refresh_layout->setContentsMargins(0, 0, 0, 0);
     refresh_layout->setSpacing(4);
     auto* refresh_heading = new QHBoxLayout();
@@ -622,7 +652,7 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Rendering"), performance));
     auto* render_holder = new QWidget(performance);
     render_holder->setMaximumWidth(460);
-    auto* render_layout = new QVBoxLayout(render_holder);
+    auto* render_layout = new WidthLimitedLayout(render_holder);
     render_layout->setContentsMargins(0, 0, 0, 0);
     render_layout->setSpacing(8);
     render_ = new SegmentedControl(render_holder);
@@ -663,7 +693,7 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Profiling"), performance));
     auto* profiling_holder = new QWidget(performance);
     profiling_holder->setMaximumWidth(460);
-    auto* profiling_layout = new QVBoxLayout(profiling_holder);
+    auto* profiling_layout = new WidthLimitedLayout(profiling_holder);
     profiling_layout->setContentsMargins(0, 0, 0, 0);
     profiling_layout->setSpacing(8);
     // Two switches and a status line. The initial state is not set here:
@@ -698,7 +728,7 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Debug access"), performance));
     auto* debug_holder = new QWidget(performance);
     debug_holder->setMaximumWidth(460);
-    auto* debug_layout = new QVBoxLayout(debug_holder);
+    auto* debug_layout = new WidthLimitedLayout(debug_holder);
     debug_layout->setContentsMargins(0, 0, 0, 0);
     debug_layout->setSpacing(8);
     debug_access_ = new Switch(

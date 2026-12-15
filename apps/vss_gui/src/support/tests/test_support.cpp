@@ -1449,3 +1449,49 @@ TEST_CASE("settings: Monitor limits out of range are clamped when read")
     REQUIRE_EQ(loaded.monitor_rows, support::kMonitorRowsDefault);
     REQUIRE_EQ(loaded.monitor_payload_mb, support::kMonitorPayloadMbDefault);
 }
+
+TEST_CASE("settings: every wrapped hint on a page is shown whole")
+{
+    clear_settings();
+    FakeStudioBackend backend;
+    support::SettingsDialog dialog(backend, support::load_ui_settings());
+    dialog.show();
+    QApplication::processEvents();
+
+    std::string cut;
+    // At the width the dialog opens at, and narrower and wider than that.
+    for (const QSize size : {QSize(720, 560), QSize(560, 560), QSize(960, 700)})
+    {
+        dialog.resize(size);
+        for (QAbstractButton* button : dialog.findChildren<QAbstractButton*>())
+        {
+            const QString text = button->text();
+            if (text != QStringLiteral("General") &&
+                text != QStringLiteral("Running") &&
+                text != QStringLiteral("Appearance") &&
+                text != QStringLiteral("Performance"))
+                continue;
+            button->click();
+            QApplication::processEvents();
+            QApplication::processEvents();
+            for (QLabel* label : dialog.findChildren<QLabel*>())
+            {
+                if (!label->wordWrap() || !label->isVisibleTo(&dialog) ||
+                    label->text().isEmpty())
+                    continue;
+                const int needed = label->heightForWidth(label->width());
+                if (label->height() < needed)
+                {
+                    cut += "\n  " + text.toStdString() + " page, " +
+                           std::to_string(size.width()) + " wide: " +
+                           std::to_string(label->height()) + " px for " +
+                           std::to_string(needed) + " px of text, width " +
+                           std::to_string(label->width()) + ": " +
+                           label->text().left(40).toStdString();
+                }
+            }
+        }
+    }
+    if (!cut.empty())
+        throw vss_test::failure("hints are cut off:" + cut);
+}
