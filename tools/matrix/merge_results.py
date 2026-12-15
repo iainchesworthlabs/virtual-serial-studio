@@ -5,8 +5,10 @@
     merge_results.py results/ [--check]
 
 It prints a Markdown table (one row per cell, one column per test) followed by the
-detail of every test that did not pass. With --check the exit status is 1 when any
-applicable test failed or was left unrun, or when no result file was found.
+detail of every test that did not pass, and a line for every test that passed only
+after a rerun. With --check the exit status is 1 when any applicable test failed or
+was left unrun, or when no result file was found. A rerun that passed is not a
+failure, so --check does not count it.
 """
 
 from __future__ import annotations
@@ -41,6 +43,13 @@ def problems(cell: dict) -> list[dict]:
     return [r for r in cell["results"] if r["status"] in ("fail", "not_run")]
 
 
+def reruns(cell: dict) -> list[dict]:
+    """Records that needed a second attempt and still passed, so the table does not hide them."""
+    if cell.get("error"):
+        return []
+    return [r for r in cell["results"] if r.get("note") and r["status"] not in ("fail", "not_run")]
+
+
 def render(cells: list[dict]) -> str:
     lines = ["| Cell | Commit | " + " | ".join(ORDER) + " |", "|---|---|" + "---|" * len(ORDER)]
     for cell in cells:
@@ -51,11 +60,14 @@ def render(cells: list[dict]) -> str:
     lines.append("")
     for cell in cells:
         bad = problems(cell)
-        if not bad:
+        again = reruns(cell)
+        if not bad and not again:
             continue
         lines.append(f"**{cell['cell']}**")
         for entry in bad:
             lines.append(f"- {entry['id']} {SYMBOL[entry['status']]}: {entry['detail']}")
+        for entry in again:
+            lines.append(f"- {entry['id']} rerun: {entry['note']}")
         lines.append("")
     return "\n".join(lines)
 

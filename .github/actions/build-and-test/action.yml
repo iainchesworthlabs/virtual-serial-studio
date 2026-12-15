@@ -13,6 +13,28 @@ inputs:
       true to let the build continue past a failing target, so the programs that do build can
       still be tested. The build step still fails if any target failed.
     default: "false"
+  rerun_failed_once:
+    description: >
+      true to run the suites that failed once more when the first pass fails, and to say in the
+      t1-note output which suites failed on each pass. The platform matrix sets it; a pull
+      request does not, so a red pull request stays red on its first pass.
+    default: "false"
+
+outputs:
+  t1-exit:
+    description: >
+      The ctest exit code the cell should report: the rerun's when one ran, the first pass's when
+      there was nothing to rerun. Set only when rerun_failed_once is true.
+    value: ${{ steps.rerun-failed-once.outputs.exit }}
+  t1-note:
+    description: >
+      What happened on the way to the ctest result, including what could not be rerun. Empty when
+      the first pass passed.
+    value: ${{ steps.rerun-failed-once.outputs.note }}
+  t1-log:
+    description: >
+      A file holding the log of every test pass that ran, with a marker line before each pass.
+    value: ${{ steps.rerun-failed-once.outputs.log }}
 
 runs:
   using: composite
@@ -53,7 +75,88 @@ runs:
         echo "VSS_REQUIRE_LOOPBACK=1" >> "$GITHUB_ENV"
 
     - name: Test
+      id: first-pass
       shell: bash
       env:
         PRESET: ${{ inputs.preset }}
-      run: ctest --preset "$PRESET"
+        RERUN: ${{ inputs.rerun_failed_once }}
+      run: |
+        # The first pass is the ctest run a pull request sees, and its exit code is the result
+        # unless a rerun follows. Keep its log either way, so a rerun can name the suites that
+        # failed rather than guess.
+        first=0
+        ctest --preset "$PRESET" 2>&1 | tee "$RUNNER_TEMP/t1-first.log" || first=${PIPESTATUS[0]}
+        echo "first-pass-exit=$first" >> "$GITHUB_OUTPUT"
+        [ "$RERUN" = true ] || exit "$first"
+        exit 0
+
+    # The guests rerun a failed suite once and put the names in the T1 detail (docs/platforms.md).
+    # The matrix asks for the same here, so a loaded runner does not fail a cell that passes a
+    # second time. Only this second pass decides the result: a suite that fails twice fails the
+    # cell. Nothing here can tell a loaded runner from a real fault, so both passes are kept, with
+    # a marker before each, and the note says what each pass found for a person to read.
+    - name: Rerun the failed suites once
+      id: rerun-failed-once
+      if: ${{ !cancelled() && inputs.rerun_failed_once == 'true' }}
+      shell: bash
+      env:
+        PRESET: ${{ inputs.preset }}
+        FIRST_EXIT: ${{ steps.first-pass.outputs.first-pass-exit }}
+      run: |
+        set -uo pipefail
+        first_log="$RUNNER_TEMP/t1-first.log"
+        second_log="$RUNNER_TEMP/t1-rerun.log"
+        both_log="$RUNNER_TEMP/t1.log"
+        failed_names() {
+          sed -nE 's/^[[:space:]]+[0-9]+ - ([^ ]+) \(.*/\1/p' "$1" | paste -sd, -
+        }
+        report() {
+          {
+            echo "exit=$1"
+            echo "note=$2"
+            echo "log=$3"
+          } >> "$GITHUB_OUTPUT"
+        }
+
+        # A build that failed leaves no pass to rerun. The build step has already failed the cell.
+        if [ -z "$FIRST_EXIT" ]; then
+          echo "no test pass ran, so there is nothing to rerun"
+          report 1 "the test step never ran, so there was nothing to rerun" ""
+          exit 1
+        fi
+        if [ "$FIRST_EXIT" = 0 ]; then
+          echo "the first pass passed, so there is nothing to rerun"
+          report 0 "" "$first_log"
+          exit 0
+        fi
+        first_names="$(failed_names "$first_log" || true)"
+        # A pass that failed at setup names no suite, so there is nothing to rerun here either.
+        if [ -z "$first_names" ]; then
+          echo "the first pass failed with exit $FIRST_EXIT and named no suite, so there is nothing to rerun"
+          report "$FIRST_EXIT" "the first pass failed with exit $FIRST_EXIT and named no suite, so there was nothing to rerun" "$first_log"
+          exit "$FIRST_EXIT"
+        fi
+
+        echo "rerunning the failed suites once: $first_names"
+        second=0
+        ctest --preset "$PRESET" --rerun-failed 2>&1 | tee "$second_log" || second=${PIPESTATUS[0]}
+        {
+          echo "===== pass 1: the whole suite ====="
+          cat "$first_log"
+          echo
+          echo "===== pass 2: only the suites that failed in pass 1 ====="
+          cat "$second_log"
+        } > "$both_log"
+        if [ "$second" = 0 ]; then
+          note="first pass failed $first_names; the rerun passed"
+        else
+          second_names="$(failed_names "$second_log" || true)"
+          if [ -n "$second_names" ]; then
+            note="first pass failed $first_names; the rerun failed too: $second_names"
+          else
+            note="first pass failed $first_names; the rerun failed too with exit $second and named no suite"
+          fi
+        fi
+        echo "$note"
+        report "$second" "$note" "$both_log"
+        exit "$second"
