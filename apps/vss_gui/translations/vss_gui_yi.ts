@@ -3284,6 +3284,21 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>, טעותן: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>די TX־צאָל איז וואָס Studio האָט געשריבן צו דעם פֿיקסטור. דער פֿיקסטור האָט עס נישט געשיקט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>קיין פֿאַרבינדונג ענדיקט זיך נישט דאָ, דעריבער האָט אַ פּראָגראַם אָדער אַ פּלאַגין עס געשריבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>עס איז געקומען איבער אַ פֿאַרבינדונג פֿון %1.</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7573,6 +7588,31 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (פראצעס %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>מאָניטאָר־היסטאָריע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>שורות וואָס ווערן געהאַלטן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>דאַטן וואָס ווערן געהאַלטן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>דער מאָניטאָר האַלט אַזוי פֿיל שורות. ער האַלט אויך די בייטן פֿון יעדער שורה פֿאַר עקספּאָרטירן קאַפּטשער, ביז אַזוי פֿיל מעגאַבייט. ווען איינס פֿון די לימיטן ווערט דערגרייכט, גייען די עלטסטע שורות ערשט אַרויס. אַ העכערער לימיט ניצט מער זכּרון.</translation>
         </message>
     </context>
     <context>
@@ -14550,6 +14590,21 @@ Networks: %5</source>
         <message>
             <source>, errors: %1</source>
             <translation>, טעותן: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>די TX־צאָל איז וואָס Studio האָט געשריבן צו דעם פֿיקסטור. דער פֿיקסטור האָט עס נישט געשיקט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>קיין פֿאַרבינדונג ענדיקט זיך נישט דאָ, דעריבער האָט אַ פּראָגראַם אָדער אַ פּלאַגין עס געשריבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>עס איז געקומען איבער אַ פֿאַרבינדונג פֿון %1.</translation>
         </message>
     </context>
     <context>

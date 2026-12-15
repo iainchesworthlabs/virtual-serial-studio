@@ -3284,6 +3284,21 @@ Redes: %5</translation>
             <source>, errors: %1</source>
             <translation>, errores: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>El contador TX es lo que Studio escribió en este dispositivo simulado. El dispositivo simulado no lo envió.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>Ningún enlace termina aquí, así que lo escribió un programa o un plugin.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>Llegó por un enlace desde %1.</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7573,6 +7588,31 @@ Redes: %5</translation>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (proceso %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>Historial del monitor</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>Filas guardadas</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>Datos guardados</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>El monitor guarda esta cantidad de filas. También guarda los bytes de cada fila para Exportar captura, hasta esta cantidad de megabytes. Cuando se alcanza uno de los límites, las filas más antiguas salen primero. Un límite más alto usa más memoria.</translation>
         </message>
     </context>
     <context>
@@ -14550,6 +14590,21 @@ Redes: %5</translation>
         <message>
             <source>, errors: %1</source>
             <translation>, errores: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>El contador TX es lo que Studio escribió en este dispositivo simulado. El dispositivo simulado no lo envió.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>Ningún enlace termina aquí, así que lo escribió un programa o un plugin.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>Llegó por un enlace desde %1.</translation>
         </message>
     </context>
     <context>

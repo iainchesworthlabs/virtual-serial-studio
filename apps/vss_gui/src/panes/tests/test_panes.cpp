@@ -385,6 +385,32 @@ TEST_CASE("monitor: the history holds 100,000 rows until told otherwise")
                QByteArray::number(300));
 }
 
+TEST_CASE("monitor: the payload kept has its own limit")
+{
+    vss::gui::MonitorModel model;
+    REQUIRE_EQ(model.max_retained_bytes(), qint64{32} * 1024 * 1024);
+    vss::gui::event_batch rows;
+    for (int index = 0; index < 50; ++index)
+    {
+        rows.push_back(data_event(1, QStringLiteral("a"),
+                                  vss::data_direction::rx,
+                                  QByteArray(100, static_cast<char>('a'))));
+    }
+    model.append_events(rows);
+    REQUIRE_EQ(model.total_rows(), 50);
+    // 1000 bytes is ten rows of a hundred: the oldest forty go at once.
+    model.set_max_retained_bytes(1000);
+    REQUIRE_EQ(model.total_rows(), 10);
+    REQUIRE_EQ(model.rowCount(), 10);
+    // The newest row stays however big it is.
+    model.set_max_retained_bytes(0);
+    REQUIRE_EQ(model.total_rows(), 1);
+    // Rows keep arriving within the limit.
+    model.set_max_retained_bytes(300);
+    model.append_events(rows);
+    REQUIRE_EQ(model.total_rows(), 3);
+}
+
 TEST_CASE("monitor: ascii, hex, filtering, pause and drop rows")
 {
     vss::gui::MonitorModel model;

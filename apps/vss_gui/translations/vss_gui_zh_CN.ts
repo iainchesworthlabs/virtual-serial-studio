@@ -3282,6 +3282,21 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>，错误：%1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>TX 计数是 Studio 写入此模拟设备的数据量，不是模拟设备发送的。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>没有链接在此结束，所以是程序或插件写入的。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>它通过来自 %1 的链接到达。</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7568,6 +7583,31 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1（进程 %2）：%3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>监视器历史</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>保留的行数</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>保留的数据量</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>监视器保留这么多行。它还为导出捕获保留每一行的字节，最多到这么多兆字节。达到任一限制时，最旧的行先被删除。限制越高，占用的内存越多。</translation>
         </message>
     </context>
     <context>
@@ -14541,6 +14581,21 @@ Networks: %5</source>
         <message>
             <source>, errors: %1</source>
             <translation>，错误：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>TX 计数是 Studio 写入此模拟设备的数据量，不是模拟设备发送的。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>没有链接在此结束，所以是程序或插件写入的。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>它通过来自 %1 的链接到达。</translation>
         </message>
     </context>
     <context>

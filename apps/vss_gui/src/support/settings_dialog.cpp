@@ -23,6 +23,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -30,6 +31,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QStackedWidget>
 #include <QStringList>
 #include <QTimer>
@@ -560,6 +562,59 @@ void SettingsDialog::build()
         refresh_holder));
     performance_layout->addWidget(refresh_holder);
 
+    // -- Monitor history ---------------------------------------------------
+    // How much the Monitor keeps. The oldest rows go first when either limit
+    // is full.
+    performance_layout->addWidget(section_title(
+        QCoreApplication::translate("Settings", "Monitor history"),
+        performance));
+    auto* history_holder = new QWidget(performance);
+    history_holder->setMaximumWidth(460);
+    auto* history_form = new QGridLayout(history_holder);
+    history_form->setContentsMargins(0, 0, 0, 0);
+    history_form->setHorizontalSpacing(12);
+    history_form->setVerticalSpacing(8);
+    const auto add_history_row = [&](int row, const QString& text,
+                                     const QString& object_name, int minimum,
+                                     int maximum, int step, int value,
+                                     const QString& suffix)
+    {
+        auto* label = new QLabel(text, history_holder);
+        label->setFont(theme_bold);
+        auto* spin = new QSpinBox(history_holder);
+        spin->setObjectName(object_name);
+        spin->setAccessibleName(text);
+        spin->setRange(minimum, maximum);
+        spin->setSingleStep(step);
+        spin->setSuffix(suffix);
+        spin->setGroupSeparatorShown(true);
+        spin->setValue(value);
+        spin->setMinimumHeight(28);
+        label->setBuddy(spin);
+        history_form->addWidget(label, row, 0);
+        history_form->addWidget(spin, row, 1);
+        return spin;
+    };
+    monitor_rows_ = add_history_row(
+        0, QCoreApplication::translate("Settings", "Rows kept"),
+        QStringLiteral("monitorRowsSpin"), kMonitorRowsMin, kMonitorRowsMax,
+        10'000, settings_.monitor_rows, QString());
+    monitor_payload_ = add_history_row(
+        1, QCoreApplication::translate("Settings", "Payload kept"),
+        QStringLiteral("monitorPayloadSpin"), kMonitorPayloadMbMin,
+        kMonitorPayloadMbMax, 8, settings_.monitor_payload_mb,
+        QCoreApplication::translate("Settings", " MB"));
+    history_form->setColumnStretch(2, 1);
+    performance_layout->addWidget(history_holder);
+    performance_layout->addWidget(hint_label(
+        QCoreApplication::translate(
+            "Settings",
+            "The Monitor keeps this many rows. It also keeps the bytes of "
+            "each row for Export capture, up to this many megabytes. When "
+            "either limit is reached the oldest rows go first. A higher "
+            "limit uses more memory."),
+        performance));
+
     // -- Rendering ---------------------------------------------------------
     // How the canvas is drawn. The choice is read at start-up, so a change
     // only takes effect after a restart.
@@ -741,6 +796,18 @@ void SettingsDialog::build()
             {
                 settings_.refresh_ms = value;
                 apply_refresh();
+            });
+    connect(monitor_rows_, &QSpinBox::valueChanged, this,
+            [this](int value)
+            {
+                settings_.monitor_rows = value;
+                persist();
+            });
+    connect(monitor_payload_, &QSpinBox::valueChanged, this,
+            [this](int value)
+            {
+                settings_.monitor_payload_mb = value;
+                persist();
             });
     apply_refresh();
 
@@ -1013,6 +1080,10 @@ void SettingsDialog::reset_to_defaults()
         close_background_->setChecked(settings_.keep_running_on_close);
         close_quit_->setChecked(!settings_.keep_running_on_close);
         refresh_->setValue(settings_.refresh_ms);
+        const QSignalBlocker block_rows(monitor_rows_);
+        const QSignalBlocker block_payload(monitor_payload_);
+        monitor_rows_->setValue(settings_.monitor_rows);
+        monitor_payload_->setValue(settings_.monitor_payload_mb);
         const QSignalBlocker block_density(density_);
         density_->set_current(0);
         const QSignalBlocker block_links(link_style_);

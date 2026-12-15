@@ -3286,6 +3286,21 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>، أخطاء: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>عدد TX هو ما كتبه Studio إلى جهاز المحاكاة هذا. لم يرسله جهاز المحاكاة.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>لا يوجد ارتباط ينتهي هنا، لذلك كتبه برنامج أو مكوّن إضافي.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>وصل عبر ارتباط من %1.</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7587,6 +7602,31 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (العملية %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>سجل المراقبة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>الصفوف المحفوظة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>البيانات المحفوظة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> ميغابايت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>تحتفظ المراقبة بهذا العدد من الصفوف. وتحتفظ أيضًا ببايتات كل صف من أجل تصدير الالتقاط، حتى هذا العدد من الميغابايت. عند الوصول إلى أحد الحدين تُحذف الصفوف الأقدم أولًا. الحد الأعلى يستخدم ذاكرة أكثر.</translation>
         </message>
     </context>
     <context>
@@ -14580,6 +14620,21 @@ Networks: %5</source>
         <message>
             <source>, errors: %1</source>
             <translation>، أخطاء: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>عدد TX هو ما كتبه Studio إلى جهاز المحاكاة هذا. لم يرسله جهاز المحاكاة.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>لا يوجد ارتباط ينتهي هنا، لذلك كتبه برنامج أو مكوّن إضافي.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>وصل عبر ارتباط من %1.</translation>
         </message>
     </context>
     <context>

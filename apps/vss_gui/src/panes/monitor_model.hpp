@@ -105,7 +105,7 @@ public:
     static constexpr int kPreviewBytes = 256;
     /// Rows also keep their whole payload for the capture export, so the
     /// payloads kept are bounded as well: the oldest rows go first.
-    static constexpr qint64 kMaxRetainedBytes = qint64{32} * 1024 * 1024;
+    static constexpr qint64 kDefaultMaxRetainedBytes = qint64{32} * 1024 * 1024;
 
     explicit MonitorModel(QObject* parent = nullptr);
 
@@ -134,6 +134,10 @@ public:
     /// The most rows kept; the oldest go first. Lowering it drops rows at once.
     int max_rows() const noexcept { return max_rows_; }
     void set_max_rows(int rows);
+    /// The most payload bytes kept for the capture export; the oldest rows go
+    /// first, and the newest row stays however big it is.
+    qint64 max_retained_bytes() const noexcept { return max_retained_bytes_; }
+    void set_max_retained_bytes(qint64 bytes);
     void set_paused(bool paused);
     bool paused() const noexcept { return paused_; }
     void set_hex(bool hex);
@@ -182,6 +186,7 @@ private:
     std::deque<traffic_row> rows_;
     std::vector<traffic_row> queued_;
     int max_rows_ = kDefaultMaxRows;
+    qint64 max_retained_bytes_ = kDefaultMaxRetainedBytes;
     qint64 retained_bytes_ = 0;
     QVector<int> visible_;
     vss::endpoint_id port_filter_ = 0;

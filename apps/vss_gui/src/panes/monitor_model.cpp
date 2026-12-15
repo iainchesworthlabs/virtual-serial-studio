@@ -218,6 +218,12 @@ void MonitorModel::set_max_rows(int rows)
     commit_appended(rows_.size());
 }
 
+void MonitorModel::set_max_retained_bytes(qint64 bytes)
+{
+    max_retained_bytes_ = std::max<qint64>(bytes, 0);
+    commit_appended(rows_.size());
+}
+
 void MonitorModel::set_paused(bool paused)
 {
     paused_ = paused;
@@ -282,7 +288,7 @@ std::size_t MonitorModel::trim()
     for (std::size_t index = 0; index < excess; ++index)
         dropped_bytes += rows_[index].data.size();
     while (excess + 1 < rows_.size() &&
-           retained_bytes_ - dropped_bytes > kMaxRetainedBytes)
+           retained_bytes_ - dropped_bytes > max_retained_bytes_)
     {
         dropped_bytes += rows_[excess].data.size();
         ++excess;

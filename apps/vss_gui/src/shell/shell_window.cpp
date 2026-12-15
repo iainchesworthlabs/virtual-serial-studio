@@ -32,6 +32,7 @@
 #include "flows/watch_dialog.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/inspector_panel.hpp"
+#include "panes/monitor_model.hpp"
 #include "panes/monitor_panel.hpp"
 #include "panes/ports_panel.hpp"
 #include "panes/send_panel.hpp"
@@ -139,6 +140,11 @@
 
 namespace vss::gui
 {
+
+// The Monitor model's own defaults and the Settings defaults are one number.
+static_assert(MonitorModel::kDefaultMaxRows == support::kMonitorRowsDefault);
+static_assert(MonitorModel::kDefaultMaxRetainedBytes ==
+              qint64{support::kMonitorPayloadMbDefault} * 1024 * 1024);
 using namespace support;
 
 namespace
@@ -1189,6 +1195,12 @@ void ShellWindow::build_docks()
     inspector_panel_ = new InspectorPanel(backend_, this);
     send_panel_ = new SendPanel(backend_, this);
     monitor_panel_ = new MonitorPanel(backend_, this);
+    {
+        const ui_settings saved = load_ui_settings();
+        monitor_panel_->set_history_rows(saved.monitor_rows);
+        monitor_panel_->set_history_bytes(qint64{saved.monitor_payload_mb} *
+                                          1024 * 1024);
+    }
     behaviours_ = new FixtureBehaviours(backend_, this);
     inspector_panel_->set_behaviours(behaviours_);
 
@@ -3662,7 +3674,12 @@ void ShellWindow::open_settings()
             [this](bool advanced) { level_.set_advanced(advanced); });
     connect(&dialog, &SettingsDialog::settings_changed, this,
             [this](const ui_settings& changed)
-            { topology_->set_link_style(changed.links); });
+            {
+                topology_->set_link_style(changed.links);
+                monitor_panel_->set_history_rows(changed.monitor_rows);
+                monitor_panel_->set_history_bytes(
+                    qint64{changed.monitor_payload_mb} * 1024 * 1024);
+            });
     dialog.exec();
     update_actions();
     status_->refresh();

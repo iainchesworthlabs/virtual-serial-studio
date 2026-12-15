@@ -3284,6 +3284,21 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>, שגיאות: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>מספר ה־TX הוא מה ש־Studio כתב אל התקן הדמה הזה. התקן הדמה לא שלח אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>אין קישור שמסתיים כאן, לכן תוכנית או תוסף כתבו אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>הוא הגיע דרך קישור מ־%1.</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -7573,6 +7588,31 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (תהליך %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>היסטוריית המוניטור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>שורות שנשמרות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>נתונים שנשמרים</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>המוניטור שומר מספר זה של שורות. הוא שומר גם את הבייטים של כל שורה עבור ייצוא לכידה, עד מספר זה של מגה־בייט. כשמגיעים לאחד הגבולות, השורות הישנות ביותר יוצאות ראשונות. גבול גבוה יותר משתמש ביותר זיכרון.</translation>
         </message>
     </context>
     <context>
@@ -14550,6 +14590,21 @@ Networks: %5</source>
         <message>
             <source>, errors: %1</source>
             <translation>, שגיאות: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>מספר ה־TX הוא מה ש־Studio כתב אל התקן הדמה הזה. התקן הדמה לא שלח אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>אין קישור שמסתיים כאן, לכן תוכנית או תוסף כתבו אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>הוא הגיע דרך קישור מ־%1.</translation>
         </message>
     </context>
     <context>
