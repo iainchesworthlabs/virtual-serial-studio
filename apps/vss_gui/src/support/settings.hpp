@@ -44,11 +44,22 @@ struct ui_settings
     /// by the GPU when there is a usable one. A change applies at the next
     /// start. See `docs/gui-design/docs/11-rendering.md`.
     rendering::render_mode render_mode = rendering::render_mode::automatic;
+    /// How many rows the Monitor keeps (`ui/monitorRows`), and how many
+    /// megabytes of payload it keeps for Export capture
+    /// (`ui/monitorPayloadMb`). The oldest rows go first when either is full.
+    int monitor_rows = 100'000;
+    int monitor_payload_mb = 32;
 };
 
 inline constexpr int kRefreshMinMs = 50;
 inline constexpr int kRefreshMaxMs = 5000;
 inline constexpr int kRefreshDefaultMs = 250;
+inline constexpr int kMonitorRowsMin = 1'000;
+inline constexpr int kMonitorRowsMax = 1'000'000;
+inline constexpr int kMonitorRowsDefault = 100'000;
+inline constexpr int kMonitorPayloadMbMin = 1;
+inline constexpr int kMonitorPayloadMbMax = 1'024;
+inline constexpr int kMonitorPayloadMbDefault = 32;
 inline constexpr int kDefaultBaudRate = 115200;
 
 ui_settings default_ui_settings();

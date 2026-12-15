@@ -211,6 +211,19 @@ void MonitorModel::clear()
     endResetModel();
 }
 
+void MonitorModel::set_max_rows(int rows)
+{
+    max_rows_ = std::max(rows, 1);
+    // Rows beyond a lower cap leave now, as they would with the next batch.
+    commit_appended(rows_.size());
+}
+
+void MonitorModel::set_max_retained_bytes(qint64 bytes)
+{
+    max_retained_bytes_ = std::max<qint64>(bytes, 0);
+    commit_appended(rows_.size());
+}
+
 void MonitorModel::set_paused(bool paused)
 {
     paused_ = paused;
@@ -268,14 +281,14 @@ void MonitorModel::set_selected_port(vss::endpoint_id id)
 std::size_t MonitorModel::trim()
 {
     // The newest row always stays, however big it is.
-    std::size_t excess = rows_.size() > static_cast<std::size_t>(kMaxRows)
-                             ? rows_.size() - static_cast<std::size_t>(kMaxRows)
+    std::size_t excess = rows_.size() > static_cast<std::size_t>(max_rows_)
+                             ? rows_.size() - static_cast<std::size_t>(max_rows_)
                              : 0;
     qint64 dropped_bytes = 0;
     for (std::size_t index = 0; index < excess; ++index)
         dropped_bytes += rows_[index].data.size();
     while (excess + 1 < rows_.size() &&
-           retained_bytes_ - dropped_bytes > kMaxRetainedBytes)
+           retained_bytes_ - dropped_bytes > max_retained_bytes_)
     {
         dropped_bytes += rows_[excess].data.size();
         ++excess;

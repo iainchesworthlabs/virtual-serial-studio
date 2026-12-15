@@ -102,6 +102,8 @@ private:
     void build();
     void update_content();
     void update_connection_rows(const port_view& port);
+    /// What the TX count of a fixture is: bytes written to it, and by whom.
+    QString fixture_feed_note(const port_view& port) const;
     void update_lines();
     void update_plugin_part();
     void update_monitor_block();

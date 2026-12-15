@@ -3285,6 +3285,21 @@ Netzwerke: %5</translation>
             <translation>, Fehler: %1</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>Die TX-Zahl ist das, was Studio an dieses Testgerät geschrieben hat. Das Testgerät hat es nicht gesendet.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>Es endet hier keine Verknüpfung, also hat es ein Programm oder ein Plugin geschrieben.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>Es kam über eine Verknüpfung von %1.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
             <source>Decoding</source>
             <translation>Dekodierung</translation>
@@ -7598,6 +7613,31 @@ Netzwerke: %5</translation>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (Prozess %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>Monitor-Verlauf</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>Gespeicherte Zeilen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>Gespeicherte Nutzdaten</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>Der Monitor behält so viele Zeilen. Er behält auch die Bytes jeder Zeile für „Aufzeichnung exportieren“, bis zu dieser Zahl von Megabyte. Wenn eine der Grenzen erreicht ist, gehen die ältesten Zeilen zuerst. Eine höhere Grenze braucht mehr Speicher.</translation>
         </message>
         <message>
             <source>Show the Debug access tab</source>
@@ -14592,6 +14632,21 @@ Netzwerke: %5</translation>
         <message>
             <source>, errors: %1</source>
             <translation>, Fehler: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>Die TX-Zahl ist das, was Studio an dieses Testgerät geschrieben hat. Das Testgerät hat es nicht gesendet.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>Es endet hier keine Verknüpfung, also hat es ein Programm oder ein Plugin geschrieben.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>Es kam über eine Verknüpfung von %1.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />

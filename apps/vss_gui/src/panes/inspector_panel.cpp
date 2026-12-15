@@ -988,6 +988,42 @@ void InspectorPanel::update_monitor_block()
         tr("Open %1 in the Monitor").arg(source->name));
 }
 
+QString InspectorPanel::fixture_feed_note(const port_view& port) const
+{
+    // A fixture plays the device.  Its RX is what the device sent; its TX is
+    // what Studio wrote to it, which only a link or a program puts there.
+    if (port.kind != vss::endpoint_kind::mock || port.stats.bytes_tx == 0)
+        return {};
+    QStringList names;
+    for (const link_view& link : backend_.links())
+    {
+        if (link.shape == link_shape::monitor)
+            continue;
+        if (!link.sources.contains(port.id) && !link.targets.contains(port.id))
+            continue;
+        for (const auto& members : {link.sources, link.targets})
+        {
+            for (const vss::endpoint_id id : members)
+            {
+                const auto other = backend_.port(id);
+                if (id != port.id && other && !names.contains(other->name))
+                    names.push_back(other->name);
+            }
+        }
+    }
+    const QString intro =
+        tr("The TX count is what Studio wrote to this fixture. The fixture "
+           "did not send it.");
+    if (names.isEmpty())
+    {
+        return intro + QLatin1Char(' ') +
+               tr("No link ends here, so a program or a plugin wrote it.");
+    }
+    return intro + QLatin1Char(' ') +
+           tr("It came over a link from %1.")
+               .arg(names.join(QStringLiteral(", ")));
+}
+
 void InspectorPanel::update_content()
 {
     const bool has_port = port_.has_value();
@@ -1054,6 +1090,8 @@ void InspectorPanel::update_content()
     const QString status = PortModel::status_text(port);
     if (!status.isEmpty())
         note = note.isEmpty() ? status : note + QStringLiteral(" ") + status;
+    if (const QString feed = fixture_feed_note(port); !feed.isEmpty())
+        note = note.isEmpty() ? feed : note + QStringLiteral(" ") + feed;
     help_text_->setVisible(!note.isEmpty());
     help_text_->setText(note);
     help_link_->setText(

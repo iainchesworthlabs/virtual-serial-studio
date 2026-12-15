@@ -1,0 +1,1 @@
+**Hints in Settings are shown whole.** A long hint, such as the one under Debug access ("For finding out why a port will not open"), was cut off at the top and the bottom, and more so in a wider window. The page worked out the height of the hint for a wider column than the one the text is set in.

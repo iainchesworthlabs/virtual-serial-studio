@@ -30,7 +30,12 @@ button.
   operating system's page for them.
 - **Performance** has *Refresh interval*, from 50 to 5000 ms. A shorter interval
   updates the display more often. A longer interval puts less load on a busy
-  machine. The page has three groups:
+  machine. *Monitor history* sets how many rows the Monitor keeps. The range is
+  1,000 to 1,000,000 and the default is 100,000. It also sets how many megabytes
+  of payload the Monitor keeps for **Export capture**. The range is 1 to 1024
+  and the default is 32. When either limit is reached, the oldest rows go first.
+  A higher limit uses more memory. A lower limit drops the oldest rows at once.
+  The page has three more groups:
     - *Rendering* chooses how Studio draws the canvas. The choices are
       **Automatic** (the graphics card when there is a usable one),
       **Hardware (GPU)** and **Software (CPU)**. Studio reads the choice when it

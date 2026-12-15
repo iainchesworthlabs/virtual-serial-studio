@@ -248,6 +248,8 @@ TEST_CASE("ports: the other side's format, clients and a speed mismatch")
 TEST_CASE("monitor: 10,000 row burst stays bounded and responsive")
 {
     vss::gui::MonitorModel model;
+    // The burst is the size of the history it tests.
+    model.set_max_rows(10'000);
     vss::gui::event_batch events;
     for (int index = 0; index < 10'000; ++index)
     {
@@ -328,7 +330,7 @@ TEST_CASE("monitor: new traffic is added without resetting the model")
     // stay keep their order.
     model.set_filters(0, true, true, true, {});
     vss::gui::event_batch flood;
-    for (int index = 0; index < vss::gui::MonitorModel::kMaxRows; ++index)
+    for (int index = 0; index < vss::gui::MonitorModel::kDefaultMaxRows; ++index)
     {
         flood.push_back(data_event(1, QStringLiteral("a"),
                                    vss::data_direction::rx,
@@ -336,16 +338,77 @@ TEST_CASE("monitor: new traffic is added without resetting the model")
     }
     const int resets_before_flood = resets;
     model.append_events(flood);
-    REQUIRE_EQ(model.total_rows(), vss::gui::MonitorModel::kMaxRows);
-    REQUIRE_EQ(model.rowCount(), vss::gui::MonitorModel::kMaxRows);
+    REQUIRE_EQ(model.total_rows(), vss::gui::MonitorModel::kDefaultMaxRows);
+    REQUIRE_EQ(model.rowCount(), vss::gui::MonitorModel::kDefaultMaxRows);
     REQUIRE(removed > 0);
     REQUIRE_EQ(resets, resets_before_flood);
     REQUIRE_EQ(model.row_at(0)->preview().toByteArray(),
                QByteArrayLiteral("0"));
-    REQUIRE_EQ(model.row_at(vss::gui::MonitorModel::kMaxRows - 1)
+    REQUIRE_EQ(model.row_at(vss::gui::MonitorModel::kDefaultMaxRows - 1)
                    ->preview()
                    .toByteArray(),
-               QByteArray::number(vss::gui::MonitorModel::kMaxRows - 1));
+               QByteArray::number(vss::gui::MonitorModel::kDefaultMaxRows - 1));
+}
+
+TEST_CASE("monitor: the history holds 100,000 rows until told otherwise")
+{
+    vss::gui::MonitorModel model;
+    REQUIRE_EQ(model.max_rows(), 100'000);
+    REQUIRE_EQ(vss::gui::MonitorModel::kDefaultMaxRows, 100'000);
+
+    vss::gui::event_batch rows;
+    for (int index = 0; index < 500; ++index)
+    {
+        rows.push_back(data_event(1, QStringLiteral("a"),
+                                  vss::data_direction::rx,
+                                  QByteArray::number(index)));
+    }
+    model.append_events(rows);
+    REQUIRE_EQ(model.total_rows(), 500);
+    // A lower cap drops the oldest rows at once, and the view is told.
+    int removed = 0;
+    QObject::connect(&model, &QAbstractItemModel::rowsRemoved, &model,
+                     [&removed](const QModelIndex&, int first, int last)
+                     { removed += last - first + 1; });
+    model.set_max_rows(200);
+    REQUIRE_EQ(removed, 300);
+    REQUIRE_EQ(model.total_rows(), 200);
+    REQUIRE_EQ(model.rowCount(), 200);
+    REQUIRE_EQ(model.row_at(0)->preview().toByteArray(),
+               QByteArray::number(300));
+    REQUIRE_EQ(model.row_at(199)->preview().toByteArray(),
+               QByteArray::number(499));
+    // And it keeps to the new cap as rows arrive.
+    model.append_events(rows);
+    REQUIRE_EQ(model.total_rows(), 200);
+    REQUIRE_EQ(model.row_at(0)->preview().toByteArray(),
+               QByteArray::number(300));
+}
+
+TEST_CASE("monitor: the payload kept has its own limit")
+{
+    vss::gui::MonitorModel model;
+    REQUIRE_EQ(model.max_retained_bytes(), qint64{32} * 1024 * 1024);
+    vss::gui::event_batch rows;
+    for (int index = 0; index < 50; ++index)
+    {
+        rows.push_back(data_event(1, QStringLiteral("a"),
+                                  vss::data_direction::rx,
+                                  QByteArray(100, static_cast<char>('a'))));
+    }
+    model.append_events(rows);
+    REQUIRE_EQ(model.total_rows(), 50);
+    // 1000 bytes is ten rows of a hundred: the oldest forty go at once.
+    model.set_max_retained_bytes(1000);
+    REQUIRE_EQ(model.total_rows(), 10);
+    REQUIRE_EQ(model.rowCount(), 10);
+    // The newest row stays however big it is.
+    model.set_max_retained_bytes(0);
+    REQUIRE_EQ(model.total_rows(), 1);
+    // Rows keep arriving within the limit.
+    model.set_max_retained_bytes(300);
+    model.append_events(rows);
+    REQUIRE_EQ(model.total_rows(), 3);
 }
 
 TEST_CASE("monitor: ascii, hex, filtering, pause and drop rows")
@@ -1918,6 +1981,47 @@ TEST_CASE("inspector: Pause and Resume for a port made from an address")
     backend.set_capabilities(caps);
     panel.refresh();
     REQUIRE(pause()->isHidden());
+}
+
+TEST_CASE("inspector: a fixture says where its TX bytes came from")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto fixture = backend.create_mock_port(
+        QStringLiteral("fixture-1"), {}, QStringLiteral("scripted"));
+    const auto other = backend.create_mock_port(
+        QStringLiteral("fixture-2"), {}, QStringLiteral("scripted"));
+    REQUIRE(fixture.has_value());
+    REQUIRE(other.has_value());
+    vss::gui::InspectorPanel panel(backend);
+    panel.set_selected_port(*fixture);
+    QApplication::processEvents();
+
+    const auto says_tx = [&panel]
+    {
+        for (QLabel* label : panel.findChildren<QLabel*>())
+        {
+            if (label->isVisibleTo(&panel) &&
+                label->text().contains(QStringLiteral("TX count is what")))
+                return label->text();
+        }
+        return QString();
+    };
+    // Nothing was written to it: nothing to explain.
+    REQUIRE(says_tx().isEmpty());
+
+    // Bytes written to a fixture with no link ending at it.
+    REQUIRE(backend.send(*fixture, QByteArrayLiteral("abc")).has_value());
+    panel.refresh();
+    QApplication::processEvents();
+    REQUIRE(says_tx().contains(QStringLiteral("did not send it")));
+    REQUIRE(says_tx().contains(QStringLiteral("No link ends here")));
+
+    // With a link, it names the port at the other end.
+    REQUIRE(backend.connect_ports(*other, *fixture, {}).has_value());
+    panel.refresh();
+    QApplication::processEvents();
+    REQUIRE(says_tx().contains(QStringLiteral("from fixture-2")));
+    REQUIRE(!says_tx().contains(QStringLiteral("No link ends here")));
 }
 
 TEST_CASE("inspector: waiting sentence and control line chips")

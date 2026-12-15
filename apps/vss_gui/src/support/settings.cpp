@@ -27,6 +27,8 @@ constexpr const char* kAskOnDiscard = "ui/askOnDiscard";
 constexpr const char* kCloseAction = "ui/closeAction";
 constexpr const char* kProfileOnStart = "ui/profileOnStart";
 constexpr const char* kRenderMode = "ui/renderMode";
+constexpr const char* kMonitorRows = "ui/monitorRows";
+constexpr const char* kMonitorPayloadMb = "ui/monitorPayloadMb";
 
 } // namespace
 
@@ -65,6 +67,14 @@ ui_settings load_ui_settings()
     settings.render_mode = rendering::mode_from_key(
         store.value(QLatin1String(kRenderMode), QStringLiteral("auto"))
             .toString());
+    settings.monitor_rows = std::clamp(
+        store.value(QLatin1String(kMonitorRows), kMonitorRowsDefault).toInt(),
+        kMonitorRowsMin, kMonitorRowsMax);
+    settings.monitor_payload_mb =
+        std::clamp(store.value(QLatin1String(kMonitorPayloadMb),
+                               kMonitorPayloadMbDefault)
+                       .toInt(),
+                   kMonitorPayloadMbMin, kMonitorPayloadMbMax);
     return settings;
 }
 
@@ -87,6 +97,12 @@ void save_ui_settings(const ui_settings& settings)
     store.setValue(QLatin1String(kProfileOnStart), settings.profile_on_start);
     store.setValue(QLatin1String(kRenderMode),
                    rendering::mode_key(settings.render_mode));
+    store.setValue(
+        QLatin1String(kMonitorRows),
+        std::clamp(settings.monitor_rows, kMonitorRowsMin, kMonitorRowsMax));
+    store.setValue(QLatin1String(kMonitorPayloadMb),
+                   std::clamp(settings.monitor_payload_mb, kMonitorPayloadMbMin,
+                              kMonitorPayloadMbMax));
 }
 
 QString theme_key(theme_mode mode)

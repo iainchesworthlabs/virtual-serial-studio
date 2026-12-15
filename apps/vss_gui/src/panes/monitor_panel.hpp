@@ -78,6 +78,10 @@ public:
     static constexpr int kCommitIntervalMs = 33;
     /// Changes that time. Rows that are waiting wait for the new time.
     void set_commit_interval(int milliseconds);
+    /// The most rows the table keeps. See `MonitorModel::set_max_rows`.
+    void set_history_rows(int rows);
+    /// The most payload bytes kept for Export capture.
+    void set_history_bytes(qint64 bytes);
 
     /// Lets the Advanced controls share the pane's title row. They sit there
     /// while the row is wide enough for all of them, and drop to a row of

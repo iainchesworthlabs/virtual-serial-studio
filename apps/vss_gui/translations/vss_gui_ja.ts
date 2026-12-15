@@ -3283,6 +3283,21 @@ Networks: %5</source>
             <translation>、エラー: %1</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>TX の数は、Studio がこのフィクスチャに書き込んだ量です。フィクスチャが送信したものではありません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>ここで終わるリンクはないため、プログラムまたはプラグインが書き込みました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>%1 からのリンク経由で届きました。</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
             <source>Decoding</source>
             <translation>デコード</translation>
@@ -7593,6 +7608,31 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1（プロセス %2）: %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>モニターの履歴</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>保持する行数</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>保持するデータ量</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>モニターはこの数の行を保持します。また、キャプチャをエクスポートするために、各行のバイトもこのメガバイト数まで保持します。どちらかの上限に達すると、古い行から順に削除されます。上限を大きくすると、使用するメモリが増えます。</translation>
         </message>
         <message>
             <source>Show the Debug access tab</source>
@@ -14583,6 +14623,21 @@ Networks: %5</source>
         <message>
             <source>, errors: %1</source>
             <translation>、エラー: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>TX の数は、Studio がこのフィクスチャに書き込んだ量です。フィクスチャが送信したものではありません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>ここで終わるリンクはないため、プログラムまたはプラグインが書き込みました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>%1 からのリンク経由で届きました。</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
