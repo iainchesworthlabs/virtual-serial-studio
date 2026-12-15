@@ -98,6 +98,22 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
                 add_item(item, at_point ? std::optional<QPointF>(point)
                                         : std::nullopt);
             });
+    // A plugin's tile dropped on the canvas goes where it was dropped, as any
+    // tile does.  A type that cannot be placed now says so and adds nothing.
+    connect(view_, &topology::TopologyView::plugin_fixture_requested, this,
+            [this](const QString& plugin_id, const QString& type_id,
+                   const QPointF& point)
+            {
+                const auto choice = placeable_fixture_type(plugin_id, type_id);
+                if (!choice.has_value())
+                {
+                    Q_EMIT message(
+                        tr("%1 is not available now, so nothing was added.")
+                            .arg(plugin_id));
+                    return;
+                }
+                add_plugin_fixture(*choice, point);
+            });
     connect(view_, &topology::TopologyView::wire_requested, this,
             [this](vss::endpoint_id from, vss::endpoint_id to, wire_kind kind)
             { wire(from, to, kind); });
