@@ -1129,6 +1129,8 @@ void ShellWindow::build_central()
             { open_network_endpoint_for(port, server); });
     connect(canvas_, &CanvasController::bus_with_requested, this,
             [this](vss::endpoint_id port) { open_bus_with(port); });
+    connect(canvas_, &CanvasController::bus_watch_requested, this,
+            [this](vss::link_id bus) { show_watch(bus); });
     connect(canvas_, &CanvasController::batch_finished, this,
             [this]
             {
@@ -2814,10 +2816,12 @@ void ShellWindow::show_attach_device()
     show_port_ready(dialog.logical_port(), QStringLiteral("auto"));
 }
 
-void ShellWindow::show_watch()
+void ShellWindow::show_watch(vss::link_id bus)
 {
     WatchDialog dialog(backend_, selection_.port(), vss::gui::host_platform(),
                        this);
+    if (bus != 0)
+        dialog.select_bus(bus);
     const int result = dialog.exec();
     // The empty list offers "Create a port": open that flow now the Watch
     // window has closed.
@@ -2828,7 +2832,6 @@ void ShellWindow::show_watch()
     }
     if (result != QDialog::Accepted || dialog.link_id() == 0)
         return;
-    const auto source = backend_.port(dialog.source_id());
     const auto watcher = backend_.port(dialog.watcher_id());
     if (dialog.open_monitor_requested())
         focus_monitor(dialog.source_id());
@@ -2844,10 +2847,10 @@ void ShellWindow::show_watch()
             monitor_action_->setChecked(false);
         }
     }
-    status_->showMessage(tr("Watching %1. The watcher is %2.")
-                             .arg(source ? source->path : QString(),
-                                  watcher ? watcher->name : QString()),
-                         6000);
+    status_->showMessage(
+        tr("Watching %1. The watcher is %2.")
+            .arg(dialog.watched_label(), watcher ? watcher->name : QString()),
+        6000);
 }
 
 void ShellWindow::show_port_ready(vss::endpoint_id port,

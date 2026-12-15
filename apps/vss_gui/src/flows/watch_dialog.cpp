@@ -6,6 +6,7 @@
 
 #include "flows/watch_dialog.hpp"
 
+#include "backend/canvas_edit.hpp"
 #include "backend/other_ports.hpp"
 #include "theme/icon_provider.hpp"
 #include "theme/theme.hpp"
@@ -30,6 +31,14 @@
 
 namespace vss::gui
 {
+namespace
+{
+
+/// The role that holds a bus's link id on the entry of a bus.  An entry of a
+/// port has none.
+constexpr int bus_role = Qt::UserRole + 1;
+
+} // namespace
 
 WatchDialog::WatchDialog(StudioBackend& backend, vss::endpoint_id selected,
                          platform_kind platform, QWidget* parent)
@@ -87,6 +96,15 @@ void WatchDialog::build()
                                   ? tr("%1 (Studio only)").arg(port.name)
                                   : tr("%1 (%2)").arg(port.name, port.path);
         port_->addItem(label, static_cast<qulonglong>(port.id));
+    }
+    // A bus is watched as a whole, so each one has an entry after the ports.
+    // The monitor is made from the first member (see `bus_watch`), so the
+    // entry's data is that port and its role says which bus it is.
+    for (const bus_watch& watch : watchable_buses(backend_))
+    {
+        port_->addItem(watch.label, static_cast<qulonglong>(watch.port));
+        port_->setItemData(port_->count() - 1,
+                           static_cast<qulonglong>(watch.bus), bus_role);
     }
     // Ports another program made are not in the list.  Say so beside the
     // list when there are some, so the list does not look complete.
@@ -214,6 +232,29 @@ void WatchDialog::show_empty_state(const std::vector<device_view>& others,
     layout->insertWidget(0, empty);
 }
 
+vss::link_id WatchDialog::selected_bus() const
+{
+    return port_ == nullptr ? 0
+                            : static_cast<vss::link_id>(
+                                  port_->currentData(bus_role).toULongLong());
+}
+
+void WatchDialog::select_bus(vss::link_id bus)
+{
+    if (port_ == nullptr)
+        return;
+    for (int index = 0; index < port_->count(); ++index)
+    {
+        if (static_cast<vss::link_id>(
+                port_->itemData(index, bus_role).toULongLong()) == bus &&
+            bus != 0)
+        {
+            port_->setCurrentIndex(index);
+            return;
+        }
+    }
+}
+
 void WatchDialog::update_for_source()
 {
     VSS_PROFILE_ZONE("gui.flows.watch.update_for_source");
@@ -229,9 +270,25 @@ void WatchDialog::update_for_source()
         return;
     }
     source_ = id;
+    const vss::link_id bus = selected_bus();
     if (name_auto_ || name_->text().isEmpty())
-        name_->setText(tr("%1-monitor").arg(view->name));
+    {
+        name_->setText(bus != 0 ? next_free_name(backend_.ports(),
+                                                 QStringLiteral("bus-monitor"))
+                                : tr("%1-monitor").arg(view->name));
+    }
 
+    if (bus != 0)
+    {
+        const QString text =
+            tr("Watching never changes what the ports on the bus hear. The "
+               "watcher is a read-only copy of all the traffic on the bus, "
+               "and it never drives modem lines.");
+        info_->setText(text);
+        info_->setAccessibleName(text);
+        info_->setVisible(true);
+        return;
+    }
     info_->setText(
         tr("Watching never changes what <b>%1</b> sees. The watcher is a "
            "read-only copy, and it never drives modem lines.")
@@ -313,6 +370,8 @@ void WatchDialog::start_watching()
     }
 
     source_ = id;
+    bus_ = selected_bus();
+    watched_ = bus_ != 0 ? port_->currentText() : source->path;
     watcher_ = *created;
     link_ = *linked;
     backend_.refresh();

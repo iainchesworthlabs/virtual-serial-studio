@@ -9,6 +9,7 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QCoreApplication>
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
@@ -554,6 +555,50 @@ vss::result<bundle_made> build_bundle(StudioBackend& backend,
     }
     backend.refresh();
     return made;
+}
+
+std::optional<bus_watch> bus_watch_of(const StudioBackend& backend,
+                                      vss::link_id bus)
+{
+    const auto link = backend.link(bus);
+    if (!link || link->shape != link_shape::bus || link->sources.isEmpty())
+        return std::nullopt;
+
+    // Name the first few members, so a bus of eight does not make a label of
+    // eight names.
+    constexpr qsizetype named = 3;
+    QStringList names;
+    for (qsizetype index = 0; index < link->sources.size() && index < named;
+         ++index)
+    {
+        const auto member = backend.port(link->sources[index]);
+        if (!member)
+            return std::nullopt;
+        names.append(member->name);
+    }
+    QString list = names.join(QStringLiteral(", "));
+    if (link->sources.size() > named)
+        list += QStringLiteral(", ...");
+
+    bus_watch watch;
+    watch.bus = bus;
+    watch.port = link->sources.first();
+    watch.label =
+        QCoreApplication::translate("BusWatch", "Bus of %1").arg(list);
+    return watch;
+}
+
+std::vector<bus_watch> watchable_buses(const StudioBackend& backend)
+{
+    std::vector<bus_watch> out;
+    for (const link_view& link : backend.links())
+    {
+        if (link.shape != link_shape::bus)
+            continue;
+        if (const auto watch = bus_watch_of(backend, link.id))
+            out.push_back(*watch);
+    }
+    return out;
 }
 
 vss::result<vss::link_id> make_wire(StudioBackend& backend,
