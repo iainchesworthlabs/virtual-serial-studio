@@ -258,6 +258,10 @@ Q_SIGNALS:
     /// menu.  `at_point` is false when the tile should go to a free spot.
     void add_requested(vss::gui::canvas_item item, const QPointF& scene_point,
                        bool at_point);
+    /// A plugin's fixture tile dropped on the canvas, at the drop point.
+    void plugin_fixture_requested(const QString& plugin_id,
+                                  const QString& type_id,
+                                  const QPointF& scene_point);
     void wire_requested(vss::endpoint_id from, vss::endpoint_id to,
                         vss::gui::wire_kind kind);
     void wire_new_requested(vss::endpoint_id from, vss::gui::slot_kind kind,

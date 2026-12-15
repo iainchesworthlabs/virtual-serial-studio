@@ -9,6 +9,7 @@
 #include "backend/canvas_edit.hpp"
 #include "backend/capabilities.hpp"
 
+#include <QByteArray>
 #include <QListWidget>
 #include <QString>
 #include <QStringList>
@@ -25,6 +26,21 @@ namespace vss::gui::topology
 QString toolbox_mime_type();
 /// The tile a drag carries, if it is one.
 std::optional<canvas_item> item_from_mime(const QMimeData* data);
+
+/// A plugin's fixture tile, as a drag carries it: the plugin's id and the
+/// type's id.
+struct plugin_tile_ref
+{
+    QString plugin_id;
+    QString type_id;
+};
+
+/// The MIME type a plugin's tile carries while it is dragged onto the canvas.
+QString plugin_tile_mime_type();
+/// The plugin tile a drag carries, if it is one.
+std::optional<plugin_tile_ref> plugin_tile_from_mime(const QMimeData* data);
+/// The data of a drag of a plugin tile.
+QByteArray plugin_tile_payload(const plugin_tile_ref& tile);
 
 /// The tile's one-word label, its "What it builds" sentence and its icon.
 QString item_label(canvas_item item);
@@ -45,8 +61,9 @@ struct plugin_tile
 };
 
 /// The Advanced canvas toolbox: a rail of port and bundle tiles to drag onto
-/// the canvas, or to add with Enter, Space or a double-click.  A tile the build
-/// cannot make is disabled with "Not available in this build".  See
+/// the canvas, or to add with Enter, Space or a double-click.  A plugin's tile
+/// is dragged the same way when it is enabled.  A tile the build cannot make is
+/// disabled with "Not available in this build".  See
 /// `docs/gui-design/docs/screens/07-canvas-editor.md`.
 class Toolbox final : public QListWidget
 {

@@ -39,6 +39,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QKeyEvent>
+#include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -46,6 +47,8 @@
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTimer>
+
+#include <memory>
 
 namespace topo = vss::gui::topology;
 using vss::gui::canvas_item;
@@ -437,6 +440,173 @@ TEST_CASE("canvas: a tile dropped on the canvas asks to add it there")
                             Qt::NoModifier);
     QApplication::sendEvent(view.viewport(), &refused);
     REQUIRE(!refused.isAccepted());
+}
+
+namespace
+{
+
+topo::plugin_tile plugin_tile_for(const QString& label, bool enabled)
+{
+    topo::plugin_tile tile;
+    tile.plugin_id = QStringLiteral("com.example.recorder");
+    tile.type_id = label.toLower();
+    tile.label = label;
+    tile.accessible_name = label;
+    tile.accessible_description = label;
+    tile.tooltip = enabled ? QStringLiteral("Ready")
+                           : QStringLiteral("Switched off");
+    tile.enabled = enabled;
+    return tile;
+}
+
+QListWidgetItem* tile_named(topo::Toolbox& toolbox, const QString& label)
+{
+    for (int row = 0; row < toolbox.count(); ++row)
+    {
+        if (toolbox.item(row)->text() == label)
+            return toolbox.item(row);
+    }
+    return nullptr;
+}
+
+} // namespace
+
+TEST_CASE("canvas: an enabled plugin tile can be dragged and carries its ids")
+{
+    topo::Toolbox toolbox;
+    toolbox.set_plugin_tiles({plugin_tile_for(QStringLiteral("Recorded"), true),
+                              plugin_tile_for(QStringLiteral("Off"), false)});
+    QListWidgetItem* ready = tile_named(toolbox, QStringLiteral("Recorded"));
+    QListWidgetItem* off = tile_named(toolbox, QStringLiteral("Off"));
+    REQUIRE(ready != nullptr);
+    REQUIRE(off != nullptr);
+
+    // Only the enabled tile can be dragged.  The disabled one still takes
+    // focus, and keeps the reason in its tooltip.
+    REQUIRE((ready->flags() & Qt::ItemIsDragEnabled) != 0);
+    REQUIRE((off->flags() & Qt::ItemIsDragEnabled) == 0);
+    REQUIRE((off->flags() & Qt::ItemIsSelectable) != 0);
+    REQUIRE_EQ(off->toolTip(), QStringLiteral("Switched off"));
+    // A built-in tile is still draggable.
+    REQUIRE((tile_named(toolbox, QStringLiteral("Pair"))->flags() &
+             Qt::ItemIsDragEnabled) != 0);
+
+    const QModelIndex index = toolbox.model()->index(toolbox.row(ready), 0);
+    std::unique_ptr<QMimeData> data(toolbox.model()->mimeData({index}));
+    REQUIRE(data != nullptr);
+    const auto carried = topo::plugin_tile_from_mime(data.get());
+    REQUIRE(carried.has_value());
+    REQUIRE_EQ(carried->plugin_id, QStringLiteral("com.example.recorder"));
+    REQUIRE_EQ(carried->type_id, QStringLiteral("recorded"));
+    // It is not a built-in tile, and a built-in tile is not a plugin tile.
+    REQUIRE(!topo::item_from_mime(data.get()).has_value());
+    QMimeData built_in;
+    built_in.setData(topo::toolbox_mime_type(),
+                     QByteArray::number(static_cast<int>(canvas_item::pair)));
+    REQUIRE(!topo::plugin_tile_from_mime(&built_in).has_value());
+
+    // A tile that is not enabled carries nothing, even if it is asked.
+    const QModelIndex off_index = toolbox.model()->index(toolbox.row(off), 0);
+    std::unique_ptr<QMimeData> none(toolbox.model()->mimeData({off_index}));
+    REQUIRE(none == nullptr);
+
+    // A payload that is not a plugin tile is not taken.
+    QMimeData broken;
+    broken.setData(topo::plugin_tile_mime_type(), QByteArray("not json"));
+    REQUIRE(!topo::plugin_tile_from_mime(&broken).has_value());
+    QMimeData empty_id;
+    empty_id.setData(
+        topo::plugin_tile_mime_type(),
+        topo::plugin_tile_payload({QStringLiteral("a"), QString()}));
+    REQUIRE(!topo::plugin_tile_from_mime(&empty_id).has_value());
+}
+
+TEST_CASE("canvas: a plugin tile dropped on the canvas asks to add it there")
+{
+    topo::TopologyView view;
+    view.resize(800, 600);
+    view.show();
+    view.set_editing(true);
+    QApplication::processEvents();
+
+    int asked = 0;
+    QString plugin;
+    QString type;
+    QPointF where_scene;
+    int built_in = 0;
+    QObject::connect(&view, &topo::TopologyView::plugin_fixture_requested,
+                     [&](const QString& plugin_id, const QString& type_id,
+                         const QPointF& point)
+                     {
+                         ++asked;
+                         plugin = plugin_id;
+                         type = type_id;
+                         where_scene = point;
+                     });
+    QObject::connect(&view, &topo::TopologyView::add_requested,
+                     [&](canvas_item, const QPointF&, bool) { ++built_in; });
+    QMimeData data;
+    data.setData(topo::plugin_tile_mime_type(),
+                 topo::plugin_tile_payload({QStringLiteral("com.example.a"),
+                                            QStringLiteral("recorded")}));
+    const QPointF where(200.0, 150.0);
+    QDragEnterEvent enter(where, Qt::CopyAction, &data, Qt::LeftButton,
+                          Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &enter);
+    REQUIRE(enter.isAccepted());
+    QDropEvent drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                    Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &drop);
+    REQUIRE_EQ(asked, 1);
+    REQUIRE_EQ(plugin, QStringLiteral("com.example.a"));
+    REQUIRE_EQ(type, QStringLiteral("recorded"));
+    REQUIRE_EQ(built_in, 0);
+    REQUIRE(where_scene == view.mapToScene(where.toPoint()));
+
+    // Not editing: the canvas takes no drops, and nothing is asked.
+    view.set_editing(false);
+    QDragEnterEvent refused(where, Qt::CopyAction, &data, Qt::LeftButton,
+                            Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &refused);
+    REQUIRE(!refused.isAccepted());
+    QDropEvent refused_drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                            Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &refused_drop);
+    REQUIRE_EQ(asked, 1);
+}
+
+TEST_CASE("canvas: a plugin tile of a type that cannot be placed says so and "
+          "adds nothing")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    topo::TopologyView view;
+    view.resize(800, 600);
+    view.show();
+    view.set_editing(true);
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, &view, nullptr, nullptr);
+    QStringList said;
+    QObject::connect(&canvas, &vss::gui::CanvasController::message,
+                     [&said](const QString& text) { said << text; });
+
+    QMimeData data;
+    data.setData(topo::plugin_tile_mime_type(),
+                 topo::plugin_tile_payload({QStringLiteral("com.example.gone"),
+                                            QStringLiteral("recorded")}));
+    const QPointF where(200.0, 150.0);
+    QDragEnterEvent enter(where, Qt::CopyAction, &data, Qt::LeftButton,
+                          Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &enter);
+    QDropEvent drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                    Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &drop);
+    QApplication::processEvents();
+
+    REQUIRE_EQ(said.size(), 1);
+    REQUIRE(said.front().contains(QStringLiteral("com.example.gone")));
+    REQUIRE(backend.ports().empty());
+    REQUIRE(!undo.undo());
 }
 
 TEST_CASE("canvas: new nodes go where the tile was dropped")

@@ -363,7 +363,7 @@ A tile is the same 64 by 56 tile: the fixture icon, the type's name as its label
 
 - Accessible name: "<type name>, plugin". Accessible description: "Fixture from the plugin <plugin name>. <trust line>." then the type's description.
 - Tooltip, three lines: the type's name; "From the plugin <plugin name>"; the trust line.
-- Enter, Space or a drag opens the Add sheet as for a built-in fixture, titled "Add <type name>", with the type's settings form under the usual fields and the muted line "Provided by the plugin <plugin name> (<trust line>)."
+- Enter, Space or a double-click opens the Add sheet as for a built-in fixture, and a drag onto the canvas opens it at the drop point. Only an enabled tile can be dragged; a disabled tile stays focusable and its reason stays in the tooltip. A type that can no longer be placed when the tile is dropped says so in the status line and adds nothing. The sheet is titled "Add <type name>", with the type's settings form under the usual fields and the muted line "Provided by the plugin <plugin name> (<trust line>)."
 
 Recommendation, and the rule: **hide what the user switched off or cannot switch on; show disabled, with the reason, what the user switched on and cannot use right now.**
 
