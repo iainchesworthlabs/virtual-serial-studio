@@ -7574,6 +7574,14 @@ Réseaux : %5</translation>
             <source>%1 (process %2): %3</source>
             <translation>%1 (processus %2) : %3</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>Afficher l'onglet Accès de débogage</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>L'onglet se trouve en mode Avancé. Activez-le dans Général.</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10562,6 +10570,10 @@ Réseaux : %5</translation>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>distant contrôle surveiller associer poste autre ordinateur module</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>Accès de débogage</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10802,8 +10814,8 @@ Réseaux : %5</translation>
             <translation>Ouvrez Outils, Vérification de la configuration pour les détails.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>Appuyez pour le désactiver.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>Appuyez pour voir quels programmes l'utilisent.</translation>
         </message>
     </context>
     <context>
@@ -18146,6 +18158,10 @@ Réseaux : %5</translation>
             <source>Support bundle</source>
             <translation>Archive de support</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>Accès de débogage</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18239,6 +18255,10 @@ Réseaux : %5</translation>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>Ouvrez Outils, Vérification de la configuration pour les détails.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>Appuyez pour voir quels programmes l'utilisent.</translation>
         </message>
     </context>
     <context>
@@ -25833,6 +25853,165 @@ Programme : %4</translation>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>sessions : %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>à l'instant</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>il y a %1 s</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>il y a %1 min</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>il y a %1 h</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>Accès de débogage</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>Désactiver l'accès de débogage</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>Déconnecter tous les programmes</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>Ouvrir les paramètres</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>Ouvre la section Accès de débogage des paramètres.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>Programmes</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>Aucun programme n'est connecté ni autorisé. Un programme qui veut utiliser l'accès de débogage vous le demande d'abord. Il figure ici pendant qu'il attend votre réponse et tant qu'il est connecté.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>Déconnecter ferme la connexion et oublie que vous avez autorisé le programme, qui vous le demande donc à nouveau. Désactivez l'accès de débogage pour supprimer le tube de tous les programmes. Chaque utilisation est inscrite dans un journal du dossier de données de Studio.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>Un programme</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>Attend votre réponse</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>Autorisé, non connecté</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>Déconnexion</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>Déconnecter %1 (processus %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>Ferme la connexion et oublie que vous avez autorisé ce programme, qui vous le demande donc à nouveau.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>Retirer l'autorisation</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>Retirer l'autorisation de %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>Oublie que vous avez autorisé ce programme, qui vous le demande donc à nouveau.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>Le programme est inconnu.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>Processus %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>Autorisé à : %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio vous demande s'il faut autoriser ce programme. Rien n'est fourni avant votre réponse.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>Autorisé jusqu'à la fermeture de Studio. Il n'est pas connecté pour le moment, et la question n'est pas reposée quand il se connecte.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>Connecté depuis %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>Requêtes : %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>Dernière requête : %1, %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>Dernière requête : %1, refusée, %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>Ne peut pas lire les octets du trafic.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>Peut lire les octets du trafic en ce moment.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>Peut lire les octets du trafic, mais l'interrupteur du trafic est désactivé.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>Activé. Il se désactive tout seul dans %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>Désactivé. Un programme ne peut pas lire les octets que vos ports transportent.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>L'accès de débogage est désactivé, donc aucun programme ne peut se connecter.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>Les laisser lire les octets du trafic pendant dix minutes</translation>
         </message>
     </context>
 </TS>

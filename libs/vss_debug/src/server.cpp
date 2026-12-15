@@ -175,6 +175,20 @@ public:
         return on;
     }
 
+    std::chrono::milliseconds traffic_remaining() const
+    {
+        const std::lock_guard lock(mutex_);
+        if (!traffic_on_)
+            return std::chrono::milliseconds{0};
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            traffic_until_ - std::chrono::steady_clock::now());
+        return std::max(left, std::chrono::milliseconds{0});
+    }
+
+    bool disconnect(std::uint64_t id);
+    std::vector<approved_program> approved() const;
+    bool withdraw(const std::string& program);
+
     // -- helpers the connections use ---------------------------------------
 
     const server_options& options() const noexcept { return options_; }
@@ -210,15 +224,18 @@ public:
         const auto found = remembered_.find(program);
         if (found == remembered_.end())
             return std::nullopt;
-        return found->second;
+        return found->second.granted;
     }
 
-    void remember(const std::string& program, scope_set granted)
+    void remember(const std::string& program, const std::string& name,
+                  scope_set granted)
     {
         if (program.empty())
             return;
         const std::lock_guard lock(mutex_);
-        remembered_[program] |= granted;
+        auto& entry = remembered_[program];
+        entry.granted |= granted;
+        entry.name = name;
     }
 
     std::uint64_t next_id() { return ++last_id_; }
@@ -276,7 +293,12 @@ private:
     mutable std::mutex mutex_;
     std::map<std::uint64_t, std::shared_ptr<connection>> connections_;
     std::map<std::uint64_t, client_view> views_;
-    std::map<std::string, scope_set> remembered_;
+    struct remembered_entry
+    {
+        scope_set granted = 0;
+        std::string name;
+    };
+    std::map<std::string, remembered_entry> remembered_;
     bool traffic_on_ = false;
     std::chrono::steady_clock::time_point traffic_until_{};
 };
@@ -338,8 +360,13 @@ public:
         out.program = program_;
         out.process_id = process_id_;
         out.granted = granted_;
+        out.waiting = hello_done_ && !opened_;
         out.watching_trace = watching;
         out.since = since_;
+        out.requests = requests_;
+        out.last_operation = last_operation_;
+        out.last_ok = last_ok_;
+        out.last_at = last_at_;
         return out;
     }
 
@@ -473,6 +500,7 @@ private:
             args = json::serialize(*given);
         if (op == "debug.trace.subscribe" || op == "debug.trace.unsubscribe")
         {
+            note_request(op, true);
             reply(id, change_subscription(op, object));
             return;
         }
@@ -523,6 +551,9 @@ private:
                 if (!ec && !self->opened_)
                     self->decide(0, 0, false, "approval_timed_out");
             });
+
+        // The window lists the program while it waits for the answer.
+        owner_->publish_view(view());
 
         // A program the person has already let in, for these scopes, is not
         // asked again.
@@ -589,7 +620,7 @@ private:
         owner_->publish_view(view());
         deadline_.cancel();
         if (remember)
-            owner_->remember(program_, granted);
+            owner_->remember(program_, name_, granted);
         owner_->audit("debug.session.opened",
                       {{"client", name_},
                        {"program", cut(owner_->options().redact.apply(program_),
@@ -846,9 +877,21 @@ private:
         return ++window_count_ <= owner_->options().max_requests_per_second;
     }
 
+    /// What the window lists of a client: how many requests it made and the
+    /// last.  Runs on the io thread, which owns the fields.
+    void note_request(const std::string& op, bool ok)
+    {
+        ++requests_;
+        last_operation_ = op;
+        last_ok_ = ok;
+        last_at_ = std::chrono::system_clock::now();
+        owner_->publish_view(view());
+    }
+
     void audit_request(const std::string& op, const std::string& args, bool ok,
                        const std::string& code)
     {
+        note_request(op, ok);
         std::vector<control::audit_field> fields{
             {"client", name_}, {"id", id_}, {"op", op}, {"ok", ok}};
         if (!code.empty())
@@ -919,6 +962,10 @@ private:
     std::uint64_t process_id_ = 0;
     std::chrono::steady_clock::time_point window_start_{};
     std::size_t window_count_ = 0;
+    std::uint64_t requests_ = 0;
+    std::string last_operation_;
+    bool last_ok_ = true;
+    std::chrono::system_clock::time_point last_at_{};
 
 public:
     bool watching = false;
@@ -988,6 +1035,74 @@ void server::impl::disconnect_all()
                           for (const auto& item : open)
                               item->close("disconnected_by_user");
                       });
+}
+
+bool server::impl::disconnect(std::uint64_t id)
+{
+    std::shared_ptr<connection> found;
+    std::string program;
+    {
+        const std::lock_guard lock(mutex_);
+        const auto item = connections_.find(id);
+        if (item == connections_.end())
+            return false;
+        found = item->second;
+        if (const auto view = views_.find(id); view != views_.end())
+            program = view->second.program;
+        if (!program.empty())
+            remembered_.erase(program);
+    }
+    if (!program.empty())
+        audit(
+            "debug.approval.withdrawn",
+            {{"program", cut(options_.redact.apply(program), audit_text_limit)},
+             {"how", "disconnected"}});
+    boost::asio::post(io_, [found] { found->close("disconnected_by_user"); });
+    changed();
+    return true;
+}
+
+std::vector<approved_program> server::impl::approved() const
+{
+    std::vector<approved_program> out;
+    const std::lock_guard lock(mutex_);
+    out.reserve(remembered_.size());
+    for (const auto& [program, entry] : remembered_)
+        out.push_back({program, entry.name, entry.granted});
+    return out;
+}
+
+bool server::impl::withdraw(const std::string& program)
+{
+    std::vector<std::shared_ptr<connection>> open;
+    bool had = false;
+    {
+        const std::lock_guard lock(mutex_);
+        had = remembered_.erase(program) > 0;
+        for (const auto& [id, view] : views_)
+        {
+            if (view.program != program)
+                continue;
+            if (const auto item = connections_.find(id);
+                item != connections_.end())
+                open.push_back(item->second);
+        }
+    }
+    if (had)
+        audit(
+            "debug.approval.withdrawn",
+            {{"program", cut(options_.redact.apply(program), audit_text_limit)},
+             {"how", "withdrawn"}});
+    if (!open.empty())
+        boost::asio::post(io_,
+                          [open]
+                          {
+                              for (const auto& item : open)
+                                  item->close("disconnected_by_user");
+                          });
+    if (had)
+        changed();
+    return had || !open.empty();
 }
 
 std::vector<client_view> server::impl::clients() const
@@ -1166,6 +1281,26 @@ std::vector<client_view> server::clients() const
 void server::disconnect_all()
 {
     impl_->disconnect_all();
+}
+
+bool server::disconnect(std::uint64_t id)
+{
+    return impl_->disconnect(id);
+}
+
+std::vector<approved_program> server::approved() const
+{
+    return impl_->approved();
+}
+
+bool server::withdraw(const std::string& program)
+{
+    return impl_->withdraw(program);
+}
+
+std::chrono::milliseconds server::traffic_remaining() const
+{
+    return impl_->traffic_remaining();
 }
 
 void server::set_traffic(bool on)

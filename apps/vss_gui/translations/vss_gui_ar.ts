@@ -7588,6 +7588,14 @@ Networks: %5</source>
             <source>%1 (process %2): %3</source>
             <translation>%1 (العملية %2): %3</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>إظهار تبويب الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>التبويب موجود في الوضع المتقدم. فعّله من «عام».</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10588,6 +10596,10 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>بعيد تحكم مراقبة اقتران مقعد حاسوب آخر إضافة</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>الوصول للتصحيح</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10832,8 +10844,8 @@ Networks: %5</source>
             <translation>افتح الأدوات ثم فحص الإعداد لمعرفة التفاصيل.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>اضغط لإيقافه.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>اضغط لمعرفة البرامج التي تستخدمه.</translation>
         </message>
     </context>
     <context>
@@ -18192,6 +18204,10 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>حزمة الدعم</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>الوصول للتصحيح</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18285,6 +18301,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>افتح الأدوات ثم فحص الإعداد لمعرفة التفاصيل.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>اضغط لمعرفة البرامج التي تستخدمه.</translation>
         </message>
     </context>
     <context>
@@ -26003,6 +26023,165 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>الجلسات: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>الآن</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>قبل %1 ث</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>قبل %1 د</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>قبل %1 س</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>إيقاف الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>فصل جميع البرامج</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>فتح التفضيلات</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>يفتح قسم الوصول للتصحيح في التفضيلات.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>البرامج</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>لا يوجد أي برنامج متصل أو مسموح له. البرنامج الذي يريد استخدام الوصول للتصحيح يسألك أولاً. يظهر هنا أثناء انتظار ردك وطالما هو متصل.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>يغلق «فصل» الاتصال وينسى أنك سمحت للبرنامج، فيسألك مرة أخرى. أوقف الوصول للتصحيح لإزالة الأنبوب لجميع البرامج. يُسجَّل كل استخدام في سجل داخل مجلد بيانات Studio.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>برنامج</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>بانتظار ردك</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>متصل</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>مسموح، غير متصل</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>فصل الجهاز</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>فصل %1 (العملية %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>يغلق الاتصال وينسى أنك سمحت لهذا البرنامج، فيسألك مرة أخرى.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>سحب الموافقة</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>سحب الموافقة عن %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>ينسى أنك سمحت لهذا البرنامج، فيسألك مرة أخرى.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>البرنامج غير معروف.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>العملية %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>مسموح له: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>يسألك Studio إن كنت تريد السماح لهذا البرنامج. لا يُقدَّم له أي شيء حتى تجيب.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>مسموح حتى إغلاق Studio. هو غير متصل الآن، ولن يُسأل مرة أخرى عند اتصاله.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>متصل منذ %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>الطلبات: %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>آخر طلب: %1، %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>آخر طلب: %1، مرفوض، %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>لا يستطيع قراءة بايتات حركة البيانات.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>يستطيع قراءة بايتات حركة البيانات الآن.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>مسموح له بقراءة بايتات حركة البيانات، لكن مفتاح حركة البيانات متوقف.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1، %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>قيد التشغيل. يتوقف تلقائياً بعد %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>متوقف. لا يستطيع أي برنامج قراءة البايتات التي تنقلها منافذك.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>الوصول للتصحيح متوقف، لذا لا يستطيع أي برنامج الاتصال.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>السماح لها بقراءة بايتات حركة البيانات لمدة عشر دقائق</translation>
         </message>
     </context>
 </TS>

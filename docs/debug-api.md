@@ -29,6 +29,7 @@ a support channel.
 | The audit log | `<state folder>/debug/audit`, in the format and with the hash chain of the gateway's log |
 | The instance files a client reads to find a Studio | `<state folder>/debug/instances/<process number>.json` |
 | The switch, the approval dialog, the chip and the window's part of the answers | `apps/vss_gui/src/support/debug_access.cpp`, the **Debug access** section of Settings, Performance, and the chip in `status_bar.cpp` |
+| The Debug access tab: every program that waits, is connected or was allowed, and a button for each | `apps/vss_gui/src/support/debug_access_panel.cpp`, a bottom tab made in `shell_window.cpp`; the screen is in `docs/gui-design/docs/screens/02-workspace.md` |
 | The command line client | `vss_cli debug` (`apps/vss_cli/debug_command.cpp`) |
 | The support bundle's **Calls to Windows** row | `apps/vss_gui/src/support/bundle.cpp`, `trace.txt` |
 | Read-only counters added to the engine | `hub::dispatch_queue_depth()` and `endpoint::write_queue()`; neither changes behaviour |
@@ -44,6 +45,15 @@ Where it differs from the first design:
 - **`debug.run` calls the studio directly**, not the window's `StudioBackend`. The window follows the engine's events and
   shows the change within a refresh.
 - **The settings page is in Performance**, beside Profiling, not in a page of its own.
+- **The chip opens the Debug access tab and does not turn it off.** The tab holds what the person needs while a program
+  is using debug access: each program that waits for an answer, is connected, or was allowed until Studio quits, with
+  its path, what it may do, when it connected, how many requests it made, the last one, and whether it can read traffic
+  bytes; **Disconnect** for one program (it also forgets that the program was allowed, so it is asked again);
+  **Withdraw approval** for a program that was allowed and is not connected; **Disconnect all programs**; the traffic
+  switch with the time that is left; **Turn off debug access**; and **Open Settings**. The tab is there only while debug
+  access is on. In Simple mode, which has no bottom tabs, the chip opens Settings on the Performance page. The server
+  gained read-only views of each client (state, request count, last operation), `disconnect` for one client, `withdraw`
+  for a program, `approved` and `traffic_remaining`; the rules of section 2 are the same.
 - **Serial opens are recorded as one call, `serial.open`, with the raw code the library returned.** The calls inside
   Boost.VirtualSerial (`CreateFile`, `SetCommState` and so on) are not named until that library reports them: slice 5.
 
@@ -84,7 +94,8 @@ These come from AGENTS.md and the remote control design, and are not open.
 - **Off by default, at every start.** Whether it is on is never remembered. A person switches it on in Studio each
   time they want it.
 - **Visible.** While it is on the status bar shows a chip in the warning token colour with text ("Debug access on, 1
-  client"), and one click turns it off. The chip is not hidden by a setting.
+  client"), and one click on it shows the Debug access tab, which lists every program and has the way to turn it off.
+  The chip is not hidden by a setting, and it never changes whether debug access is on.
 - **The user approves each client.** The first request from a program shows a dialog naming the program, its path and
   process number, and what it asks for. Nothing is served until the person says yes. The answer lasts until Studio
   quits or the person withdraws it.
