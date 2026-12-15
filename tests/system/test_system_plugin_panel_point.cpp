@@ -104,7 +104,7 @@ extension_point point_of(extension_kind kind, std::string id,
 /// that manages nothing, and an adapter `manual` that no panel manages.
 struct world
 {
-    explicit world(std::vector<permission> granted = {})
+    explicit world(const std::vector<permission>& granted = {})
         : hub(panel_hub::create(
               panel_sink{[this](const std::string& plugin,
                                 const std::string& panel, const panel_view& view)
@@ -129,7 +129,7 @@ struct world
         context.plugin_id = std::string(plugin_id);
         context.plugin_name = "Recorder";
         context.plugin_version = "1.0.0";
-        context.granted = std::move(granted);
+        context.granted = granted;
         context.instances = instances;
         context.executor = io.get_executor();
         context.declared_points = declared;

@@ -504,14 +504,15 @@ bool FakePluginBackend::set_panel_view(const QString& plugin_id,
     change(plugin_id,
            [&](plugin_view& plugin)
            {
-               for (plugin_panel_decl& panel : plugin.panels)
-               {
-                   if (panel.id != panel_id)
-                       continue;
-                   panel.view = std::move(view);
-                   panel.has_view = true;
-                   found = true;
-               }
+               const auto it = std::find_if(
+                   plugin.panels.begin(), plugin.panels.end(),
+                   [&](const plugin_panel_decl& each)
+                   { return each.id == panel_id; });
+               if (it == plugin.panels.end())
+                   return;
+               it->view = std::move(view);
+               it->has_view = true;
+               found = true;
            });
     return found;
 }

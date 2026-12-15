@@ -54,6 +54,8 @@ struct Rig
         panel->show();
         QApplication::processEvents();
     }
+    Rig(const Rig&) = delete;
+    Rig& operator=(const Rig&) = delete;
     ~Rig() { delete panel; }
 
     void next(plugin_panel_view view)
