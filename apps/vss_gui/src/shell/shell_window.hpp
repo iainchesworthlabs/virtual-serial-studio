@@ -301,7 +301,8 @@ private:
     void show_add_port(bool pair_selected = false);
     void show_pair();
     void show_attach_device();
-    void show_watch();
+    /// "Watch traffic".  With a bus, its entry is chosen to start with.
+    void show_watch(vss::link_id bus = 0);
     void show_port_ready(vss::endpoint_id port, const QString& virtual_kind);
     void focus_monitor(vss::endpoint_id port);
 

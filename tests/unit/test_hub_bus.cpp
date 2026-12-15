@@ -725,6 +725,38 @@ TEST_CASE("relay: a monitor shows both directions of a port, once, in order")
     REQUIRE_EQ(fixture.ports[2].written(), std::string("T1R1T2"));
 }
 
+// A monitor of one member of a bus is a monitor of the bus: the member reads
+// what its own device sends and has what every other member sends written into
+// it, and the monitor copies both.  This is how Studio watches a bus, so the
+// whole bus must show up in it, each chunk once, whichever member sent it, and
+// the bus itself must not hear the monitor.
+TEST_CASE("relay: a monitor of one bus member shows all the traffic of the bus")
+{
+    // 0, 1 and 2 are the members, 3 is the monitor port of member 0.
+    bus_fixture fixture(4);
+    REQUIRE(fixture.hub->bus(fixture.ids(0, 3)));
+    REQUIRE(fixture.hub->monitor(fixture.id(0), fixture.id(3)));
+
+    fixture.ports[0].inject_read("A"); // the member the monitor hangs off
+    REQUIRE(settles_on(fixture, 3, "A"));
+    fixture.ports[1].inject_read("B"); // another member
+    REQUIRE(settles_on(fixture, 3, "AB"));
+    fixture.ports[2].inject_read("C"); // the third member
+    REQUIRE(settles_on(fixture, 3, "ABC"));
+
+    // The members hear each other as on any bus.
+    REQUIRE(settles_on(fixture, 0, "BC"));
+    REQUIRE(settles_on(fixture, 1, "AC"));
+    REQUIRE(settles_on(fixture, 2, "AB"));
+
+    // Whatever a program writes to the monitor port goes nowhere.
+    fixture.ports[3].inject_read("X");
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(fixture.ports[0].written(), std::string("BC"));
+    REQUIRE_EQ(fixture.ports[1].written(), std::string("AC"));
+    REQUIRE_EQ(fixture.ports[2].written(), std::string("AB"));
+}
+
 // A monitor's direction says which bytes of its port it copies: what the
 // port's program writes (transmit), what links write into it (receive), or
 // both.  The monitor port never sends anything on.

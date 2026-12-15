@@ -12319,6 +12319,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio 无法创建只读监视链接。未做任何更改。</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>监视从不改变总线上的端口所听到的内容。监视端是总线上所有流量的只读副本，从不驱动调制解调器线路。</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -18725,6 +18730,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio 无法创建只读监视链接。未做任何更改。</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>监视从不改变总线上的端口所听到的内容。监视端是总线上所有流量的只读副本，从不驱动调制解调器线路。</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::WiringDialog</name>
@@ -20555,6 +20565,11 @@ Networks: %5</source>
             <source>Zoom in</source>
             <translation>放大</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>向总线添加监视端...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21438,6 +21453,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>与以下端口建立总线...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>向总线添加监视端...</translation>
         </message>
     </context>
     <context>
@@ -25789,6 +25809,14 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>会话：%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>%1 的总线</translation>
         </message>
     </context>
 </TS>

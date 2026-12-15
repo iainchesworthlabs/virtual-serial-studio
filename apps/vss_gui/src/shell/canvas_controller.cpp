@@ -61,6 +61,9 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
         // What a slot can take from a plugin.  Without the capability the
         // answer is empty, so the sheet has no such entry to lie about.
         sheet.set_plugin_fixture_choices(placeable_fixture_types());
+        // A monitor can watch a bus as a whole.
+        if (item == canvas_item::monitor)
+            sheet.set_bus_choices(watchable_buses(backend_));
         if (placed_choice_)
         {
             sheet.set_plugin_fixture_placed(placed_choice_->plugin_id,
@@ -129,6 +132,8 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
             { remove_bus_member(port, bus); });
     connect(view_, &topology::TopologyView::bus_with_requested, this,
             &CanvasController::bus_with_requested);
+    connect(view_, &topology::TopologyView::bus_watch_requested, this,
+            &CanvasController::bus_watch_requested);
     connect(view_, &topology::TopologyView::network_requested, this,
             &CanvasController::network_requested);
     connect(view_, &topology::TopologyView::settings_requested, this,

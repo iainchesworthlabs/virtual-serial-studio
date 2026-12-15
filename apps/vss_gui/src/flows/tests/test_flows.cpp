@@ -18,6 +18,7 @@
 #include "flows/release_port_dialog.hpp"
 #include "flows/rename_dialog.hpp"
 #include "flows/watch_dialog.hpp"
+#include "shell/canvas_controller.hpp"
 #include "shell/launcher.hpp"
 #include "shell/shell_window.hpp"
 #include "theme/theme.hpp"
@@ -54,6 +55,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <functional>
 
 namespace
 {
@@ -1069,6 +1071,122 @@ TEST_CASE("flows: watch creates a loopback watcher and monitor link")
     REQUIRE_EQ(backend.links().front().shape, vss::gui::link_shape::monitor);
     REQUIRE(!backend.links().front().options.emulate_modem_lines);
     REQUIRE(vss_test::require_value(backend.port(dialog.watcher_id())).studio_only);
+}
+
+TEST_CASE("flows: watch lists a bus and watches it from its first member")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto first = *backend.create_mock_port(QStringLiteral("first"), {},
+                                                 QStringLiteral("scripted"));
+    const auto second = *backend.create_mock_port(QStringLiteral("second"), {},
+                                                  QStringLiteral("scripted"));
+    const auto third = *backend.create_mock_port(QStringLiteral("third"), {},
+                                                 QStringLiteral("scripted"));
+    const auto bus = backend.bus({first, second, third}, {});
+    REQUIRE(bus.has_value());
+
+    // Each port has its entry, then the bus has one.  Choosing the bus names
+    // the watcher for the bus and says what it hears.
+    vss::gui::WatchDialog dialog(backend, first,
+                                 vss::gui::platform_kind::linux);
+    dialog.show();
+    settle();
+    REQUIRE_EQ(dialog.port_combo()->count(), 4);
+    REQUIRE_EQ(dialog.port_combo()->itemText(3),
+               QStringLiteral("Bus of first, second, third"));
+    REQUIRE_EQ(dialog.watcher_name_edit()->text(),
+               QStringLiteral("first-monitor"));
+    dialog.select_bus(*bus);
+    settle();
+    REQUIRE_EQ(dialog.port_combo()->currentIndex(), 3);
+    REQUIRE_EQ(dialog.watcher_name_edit()->text(),
+               QStringLiteral("bus-monitor-1"));
+    const auto labels = dialog.findChildren<QLabel*>();
+    const bool says_bus =
+        std::any_of(labels.begin(), labels.end(),
+                    [](const QLabel* label)
+                    {
+                        return label->text().contains(
+                            QStringLiteral("all the traffic on the bus"));
+                    });
+    REQUIRE(says_bus);
+    REQUIRE(dialog.primary_button()->isEnabled());
+
+    // The monitor is made from the first member, and the bus is not changed.
+    dialog.primary_button()->click();
+    REQUIRE_EQ(dialog.result(), QDialog::Accepted);
+    REQUIRE_EQ(dialog.bus_id(), *bus);
+    REQUIRE_EQ(dialog.source_id(), first);
+    REQUIRE_EQ(dialog.watched_label(),
+               QStringLiteral("Bus of first, second, third"));
+    REQUIRE_EQ(backend.links().size(), 2);
+    const auto monitor =
+        vss_test::require_value(backend.link(dialog.link_id()));
+    REQUIRE_EQ(monitor.shape, vss::gui::link_shape::monitor);
+    REQUIRE_EQ(monitor.sources.size(), 1);
+    REQUIRE_EQ(monitor.sources.front(), first);
+    REQUIRE_EQ(vss_test::require_value(backend.link(*bus)).sources.size(), 3);
+    REQUIRE(
+        vss_test::require_value(backend.port(dialog.watcher_id())).studio_only);
+
+    // A port that is watched stays what it was: no bus, and its own path.
+    vss::gui::WatchDialog port_dialog(backend, second,
+                                      vss::gui::platform_kind::linux);
+    port_dialog.show();
+    settle();
+    port_dialog.primary_button()->click();
+    REQUIRE_EQ(port_dialog.bus_id(), vss::link_id{0});
+    REQUIRE_EQ(port_dialog.watched_label(),
+               vss_test::require_value(backend.port(second)).path);
+}
+
+TEST_CASE(
+    "flows: the window opens Watch traffic with the bus that was asked for")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto one = *backend.create_mock_port(QStringLiteral("one"), {},
+                                               QStringLiteral("scripted"));
+    const auto two = *backend.create_mock_port(QStringLiteral("two"), {},
+                                               QStringLiteral("scripted"));
+    const auto bus = backend.bus({one, two}, {});
+    REQUIRE(bus.has_value());
+
+    ShellWindow window(backend);
+    window.show();
+    settle();
+    auto* canvas = window.findChild<vss::gui::CanvasController*>();
+    REQUIRE(canvas != nullptr);
+
+    // The dialog is modal, so it is read and closed from a timer while the
+    // request is being handled.
+    QString chosen;
+    bool opened = false;
+    std::function<void()> look = [&]
+    {
+        auto* dialog = qobject_cast<vss::gui::WatchDialog*>(
+            QApplication::activeModalWidget());
+        if (dialog == nullptr)
+        {
+            QTimer::singleShot(10, look);
+            return;
+        }
+        opened = true;
+        chosen = dialog->port_combo()->currentText();
+        dialog->close();
+    };
+    QTimer::singleShot(10, look);
+    Q_EMIT canvas->bus_watch_requested(*bus);
+    REQUIRE(opened);
+    REQUIRE_EQ(chosen, QStringLiteral("Bus of one, two"));
+    REQUIRE(backend.links().size() == 1);
 }
 
 TEST_CASE("flows: watch with no ports says why and offers a next step")

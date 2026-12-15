@@ -3276,6 +3276,11 @@ void TopologyView::populate_node_menu(QMenu* menu, vss::endpoint_id id)
         // the bus keeps the others.  A bus of two has no member to spare, so
         // nothing is offered for it and the backend is never asked.
         const link_view* member_of = bus_holding(id);
+        if (member_of != nullptr)
+        {
+            const vss::link_id watched_bus = member_of->id;
+            add_bus_watch_action(menu, watched_bus);
+        }
         if (member_of != nullptr && member_of->sources.size() > 2)
         {
             const vss::link_id member_bus = member_of->id;
@@ -3350,6 +3355,20 @@ void TopologyView::populate_selection_menu(QMenu* menu, vss::endpoint_id id)
                     { Q_EMIT delete_requested(ports, links); });
 }
 
+void TopologyView::add_bus_watch_action(QMenu* menu, vss::link_id bus)
+{
+    // A monitor is a link to a new port, so it needs what the other links
+    // need.  The row stays and says why it cannot be used, as the rows of a
+    // bus do when it is full.
+    QAction* watch =
+        menu->addAction(tr("Add a monitor to the bus..."), this,
+                        [this, bus] { Q_EMIT bus_watch_requested(bus); });
+    const bool available = caps_.links && caps_.create_ports;
+    watch->setEnabled(available);
+    if (!available)
+        watch->setToolTip(tr("Not available in this build"));
+}
+
 void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
 {
     const auto link =
@@ -3399,6 +3418,8 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
         menu->addAction(tr("Reverse direction"), this,
                         [this, id] { Q_EMIT reverse_requested(id); });
     }
+    if (link != links_.end() && link->shape == link_shape::bus)
+        add_bus_watch_action(menu, id);
     // Bus membership, one group: which member can leave this bus, and which
     // port can join it.  One separator opens the group, whichever of the two
     // this link has to offer.

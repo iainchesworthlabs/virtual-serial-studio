@@ -1765,6 +1765,179 @@ TEST_CASE("canvas: a monitor of an existing port shows that port's settings "
     REQUIRE(sheet.settings_editable());
 }
 
+TEST_CASE("canvas: a monitor can watch a bus, and no other tile offers one")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto c = *backend.create_mock_port(QStringLiteral("c"), {},
+                                             QStringLiteral("scripted"));
+    const auto three = backend.bus({a, b, c}, {});
+    REQUIRE(three.has_value());
+
+    // The buses of the setup, each at its first member and named by the first
+    // few of them.
+    const auto buses = vss::gui::watchable_buses(backend);
+    REQUIRE_EQ(buses.size(), std::size_t{1});
+    REQUIRE_EQ(buses.front().bus, *three);
+    REQUIRE_EQ(buses.front().port, a);
+    REQUIRE_EQ(buses.front().label, QStringLiteral("Bus of a, b, c"));
+    REQUIRE(!vss::gui::bus_watch_of(backend, 9999).has_value());
+
+    topo::AddSheet sheet(canvas_item::monitor, backend.ports());
+    sheet.set_bus_choices(buses);
+    // Only the watched end can be a bus; the copy is a port of its own.
+    REQUIRE(
+        sheet.slot_kind_entries(0).contains(QStringLiteral("Bus of a, b, c")));
+    REQUIRE(
+        !sheet.slot_kind_entries(1).contains(QStringLiteral("Bus of a, b, c")));
+    topo::AddSheet pair(canvas_item::pair, backend.ports());
+    pair.set_bus_choices(buses);
+    REQUIRE(
+        !pair.slot_kind_entries(0).contains(QStringLiteral("Bus of a, b, c")));
+
+    // The bus names its first member, and the monitor runs at that port's
+    // speed like the monitor of any existing port.
+    sheet.set_slot_bus(0, *three);
+    const auto request = sheet.request();
+    REQUIRE_EQ(request.slots.size(), 2);
+    REQUIRE(request.slots[0].kind == slot_kind::existing);
+    REQUIRE_EQ(request.slots[0].name, QStringLiteral("a"));
+    REQUIRE(request.slots[1].kind == slot_kind::new_port);
+    REQUIRE(!sheet.settings_editable());
+    REQUIRE(sheet.add_button()->isEnabled());
+
+    // Adding makes the copy port and a monitor from the first member.
+    const auto made = vss::gui::build_bundle(backend, request);
+    REQUIRE(made.has_value());
+    REQUIRE_EQ(made->created.size(), 1);
+    const auto links = backend.links();
+    const auto monitor = std::find_if(
+        links.begin(), links.end(), [](const vss::gui::link_view& link)
+        { return link.shape == vss::gui::link_shape::monitor; });
+    REQUIRE(monitor != links.end());
+    REQUIRE_EQ(monitor->sources.size(), 1);
+    REQUIRE_EQ(monitor->sources.front(), a);
+    // The bus itself is as it was.
+    REQUIRE_EQ(vss_test::require_value(backend.link(*three)).sources.size(), 3);
+}
+
+TEST_CASE("canvas: a bus with many members is named by its first three")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    std::vector<vss::endpoint_id> members;
+    for (const char* name : {"m1", "m2", "m3", "m4", "m5"})
+        members.push_back(*backend.create_mock_port(
+            QString::fromLatin1(name), {}, QStringLiteral("scripted")));
+    const auto bus = backend.bus(members, {});
+    REQUIRE(bus.has_value());
+    const auto watch = vss::gui::bus_watch_of(backend, *bus);
+    REQUIRE(watch.has_value());
+    REQUIRE_EQ(watch->label, QStringLiteral("Bus of m1, m2, m3, ..."));
+    REQUIRE_EQ(watch->port, members.front());
+}
+
+TEST_CASE("canvas: the bus menu and a member's menu offer a monitor")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto lone = *backend.create_mock_port(QStringLiteral("lone"), {},
+                                                QStringLiteral("scripted"));
+    const auto bus = backend.bus({a, b}, {});
+    REQUIRE(bus.has_value());
+
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+    view.set_capabilities(caps);
+    view.set_editing(true);
+    view.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+
+    // A bus of two is offered it too: it has no member to spare, but it can be
+    // watched.  A port on no bus has no bus to watch.
+    const QString label = QStringLiteral("Add a monitor to the bus...");
+    REQUIRE(view.link_menu_labels(*bus).contains(label));
+    REQUIRE(view.node_menu_labels(b).contains(label));
+    REQUIRE(!view.node_menu_labels(lone).contains(label));
+
+    // The member's menu asks for the bus it is on.
+    vss::link_id asked = 0;
+    QObject::connect(&view, &topo::TopologyView::bus_watch_requested,
+                     [&](vss::link_id watched) { asked = watched; });
+    const QPoint at = view.mapFromScene(view.node_rect(b).center());
+    QContextMenuEvent context(QContextMenuEvent::Mouse, at,
+                              view.viewport()->mapToGlobal(at));
+    QApplication::sendEvent(view.viewport(), &context);
+    QApplication::processEvents();
+    QMenu* menu = view.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() == label)
+        {
+            REQUIRE(action->isEnabled());
+            action->trigger();
+        }
+    }
+    menu->close();
+    QApplication::processEvents();
+    REQUIRE_EQ(asked, *bus);
+
+    // The canvas controller passes the request on to the window, which opens
+    // Watch traffic with the bus chosen.
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, &view, nullptr, nullptr);
+    vss::link_id passed = 0;
+    QObject::connect(&canvas, &vss::gui::CanvasController::bus_watch_requested,
+                     [&](vss::link_id watched) { passed = watched; });
+    Q_EMIT view.bus_watch_requested(*bus);
+    REQUIRE_EQ(passed, *bus);
+
+    // A build that cannot link ports keeps the row, off, and says why.
+    caps.links = false;
+    topo::TopologyView plain;
+    plain.resize(1000, 700);
+    plain.show();
+    plain.set_capabilities(caps);
+    plain.set_editing(true);
+    plain.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+    const QPoint plain_at = plain.mapFromScene(plain.node_rect(b).center());
+    QContextMenuEvent plain_context(QContextMenuEvent::Mouse, plain_at,
+                                    plain.viewport()->mapToGlobal(plain_at));
+    QApplication::sendEvent(plain.viewport(), &plain_context);
+    QApplication::processEvents();
+    menu = plain.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    bool seen = false;
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() != label)
+            continue;
+        seen = true;
+        REQUIRE(!action->isEnabled());
+        REQUIRE(!action->toolTip().isEmpty());
+    }
+    REQUIRE(seen);
+    menu->close();
+}
+
 TEST_CASE("canvas: renders a review screenshot in both themes")
 {
     clear_canvas_settings();
