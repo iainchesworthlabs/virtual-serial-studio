@@ -126,6 +126,16 @@ PluginPanel::PluginPanel(PluginBackend& backend, QString plugin_id,
     refresh();
 }
 
+void PluginPanel::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    if (!stale_)
+        return;
+    stale_ = false;
+    draw();
+    update_availability();
+}
+
 PluginPanel::~PluginPanel()
 {
     // The widgets go first, while the members they call back into are there:
@@ -255,7 +265,9 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
             const bool same_shape = had_view && shape_of(next) == shape_;
             view_ = next;
             activity_ = next.activity;
-            if (same_shape)
+            if (!isVisible())
+                stale_ = true;
+            else if (same_shape)
                 update_in_place();
             else
                 draw();

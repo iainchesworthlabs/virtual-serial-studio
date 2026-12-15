@@ -801,6 +801,8 @@ TEST_CASE("advanced: a plugin's panel opens from the View menu, takes the "
     REQUIRE(dock != nullptr);
     REQUIRE(!dock->isVisible());
     s.step(QStringLiteral("open Recorder from View, Panes"));
+    // The page draws a dozen controls, a list and a note at once.
+    Probe::instance().allow_bulk(12);
     choose_menu_path(s, {QStringLiteral("View"), QStringLiteral("Panes"),
                          QStringLiteral("Recorder")});
     s.settle();

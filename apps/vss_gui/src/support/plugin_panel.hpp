@@ -39,6 +39,7 @@ class QPushButton;
 class QScrollArea;
 class QTableWidget;
 class QTimer;
+class QShowEvent;
 class QVBoxLayout;
 
 namespace vss::gui
@@ -115,6 +116,9 @@ public:
     int rebuilds() const noexcept { return rebuilds_; }
     /// How many views were taken in all.
     int views_taken() const noexcept { return views_taken_; }
+
+protected:
+    void showEvent(QShowEvent* event) override;
 
 Q_SIGNALS:
     /// The note of a plugin that is not running asked for the Plugins page,
@@ -196,6 +200,9 @@ private:
     int rebuilds_ = 0;
     int views_taken_ = 0;
     bool applying_ = false;
+    /// A view came while the page was hidden: it is drawn when it is shown,
+    /// so a tab that nobody has opened costs nothing.
+    bool stale_ = false;
 
     QLabel* heading_ = nullptr;
     QLabel* from_ = nullptr;
