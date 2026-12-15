@@ -16,6 +16,8 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <utility>
+#include <vector>
 
 namespace vss::gui
 {
@@ -77,50 +79,77 @@ void MonitorModel::commit_queued()
     if (queued_.empty())
         return;
     VSS_PROFILE_ZONE("gui.monitor.commit");
-    const std::size_t before = rows_.size();
+    const std::uint64_t before = raw_.end();
     for (traffic_row& row : queued_)
     {
         retained_bytes_ += row.data.size();
-        rows_.push_back(std::move(row));
+        row.order = next_order_++;
+        raw_.rows.push_back(std::move(row));
     }
     queued_.clear();
-    VSS_PROFILE_PLOT("gui.monitor.rows", rows_.size());
-    commit_appended(before);
+    VSS_PROFILE_PLOT("gui.monitor.rows", total_rows());
+    commit_appended(false, before);
 }
 
-void MonitorModel::commit_appended(std::size_t before)
+void MonitorModel::drop_trimmed()
 {
-    std::size_t removed = 0;
+    trimmed lost;
     {
         VSS_PROFILE_ZONE("gui.monitor.trim");
-        removed = trim();
+        lost = trim();
+    }
+    if (lost.raw == 0 && lost.frames == 0)
+        return;
+
+    // The shown rows that left are those whose number is below the first row
+    // of their ring. They are not one run at the front: while one ring is
+    // trimmed further than the other, the rows of the other that sit among
+    // them stay. Look from the front until both rings that lost rows have
+    // shown a row that stayed, because every row after that stays too.
+    // Frames that are not in the view cannot be among the shown rows.
+    bool look_for_raw = lost.raw > 0;
+    bool look_for_frames = lost.frames > 0 && decoded_view_;
+    std::vector<std::pair<qsizetype, qsizetype>> runs;
+    const qsizetype size = visible_.size();
+    for (qsizetype position = 0;
+         position < size && (look_for_raw || look_for_frames); ++position)
+    {
+        const entry value = visible_[position];
+        const bool frame = is_frame_entry(value);
+        if (number_of(value) >= ring_of(frame).first)
+        {
+            (frame ? look_for_frames : look_for_raw) = false;
+            continue;
+        }
+        if (!runs.empty() && runs.back().second + 1 == position)
+            runs.back().second = position;
+        else
+            runs.emplace_back(position, position);
     }
 
-    // Rows trimmed from the front take their visible entries with them; the
-    // entries are indexes into `rows_`, in ascending order.
-    qsizetype leaving = 0;
-    while (leaving < visible_.size() &&
-           static_cast<std::size_t>(visible_[leaving]) < removed)
-        ++leaving;
-    if (leaving > 0)
+    // From the last run to the first, so the places of the runs before it do
+    // not move. Each run is a removal the views are told about.
+    VSS_PROFILE_ZONE("gui.monitor.remove_rows");
+    for (auto run = runs.rbegin(); run != runs.rend(); ++run)
     {
-        VSS_PROFILE_ZONE("gui.monitor.remove_rows");
-        beginRemoveRows({}, 0, static_cast<int>(leaving) - 1);
-        visible_.remove(0, leaving);
+        beginRemoveRows({}, static_cast<int>(run->first),
+                        static_cast<int>(run->second));
+        visible_.remove(run->first, run->second - run->first + 1);
         endRemoveRows();
     }
-    if (removed > 0)
-    {
-        for (int& entry : visible_)
-            entry -= static_cast<int>(removed);
-    }
+}
 
-    QVector<int> arriving;
-    const std::size_t first_new = before >= removed ? before - removed : 0;
-    for (std::size_t index = first_new; index < rows_.size(); ++index)
+void MonitorModel::commit_appended(bool frames, std::uint64_t first_new)
+{
+    drop_trimmed();
+
+    const ring& added = ring_of(frames);
+    QVector<entry> arriving;
+    for (std::uint64_t number = std::max(first_new, added.first);
+         number < added.end(); ++number)
     {
-        if (matches(rows_[index]))
-            arriving.push_back(static_cast<int>(index));
+        if (matches(added.rows[static_cast<std::size_t>(number - added.first)]))
+            arriving.push_back(make_entry(frames, number));
     }
     if (arriving.isEmpty())
         return;
@@ -145,21 +174,22 @@ void MonitorModel::append_drop(const QString& port, std::uint64_t bytes,
     row.bytes = bytes;
     row.dropped = true;
     row.bus = bus;
-    const std::size_t before = rows_.size();
-    rows_.push_back(std::move(row));
-    commit_appended(before);
+    const std::uint64_t before = raw_.end();
+    row.order = next_order_++;
+    raw_.rows.push_back(std::move(row));
+    commit_appended(false, before);
 }
 
-void MonitorModel::append_frames(const std::vector<decoded_row>& frames)
+void MonitorModel::append_frames(const std::vector<decoded_row>& frames_in)
 {
-    if (paused_ || frames.empty())
+    if (paused_ || frames_in.empty())
         return;
     VSS_PROFILE_ZONE("gui.monitor.append_frames");
     // Rows still waiting are older than these.
     commit_queued();
     const QDateTime now = QDateTime::currentDateTime();
-    const std::size_t before = rows_.size();
-    for (const decoded_row& each : frames)
+    const std::uint64_t before = frames_.end();
+    for (const decoded_row& each : frames_in)
     {
         traffic_row row;
         row.time = now;
@@ -170,9 +200,10 @@ void MonitorModel::append_frames(const std::vector<decoded_row>& frames)
         row.bytes = each.bytes;
         row.is_frame = true;
         row.decoded = each.text;
-        rows_.push_back(std::move(row));
+        row.order = next_order_++;
+        frames_.rows.push_back(std::move(row));
     }
-    commit_appended(before);
+    commit_appended(true, before);
 }
 
 void MonitorModel::set_decoded_view(bool decoded)
@@ -205,7 +236,8 @@ void MonitorModel::clear()
 {
     beginResetModel();
     queued_.clear();
-    rows_.clear();
+    raw_.rows.clear();
+    frames_.rows.clear();
     retained_bytes_ = 0;
     visible_.clear();
     endResetModel();
@@ -215,13 +247,13 @@ void MonitorModel::set_max_rows(int rows)
 {
     max_rows_ = std::max(rows, 1);
     // Rows beyond a lower cap leave now, as they would with the next batch.
-    commit_appended(rows_.size());
+    drop_trimmed();
 }
 
 void MonitorModel::set_max_retained_bytes(qint64 bytes)
 {
     max_retained_bytes_ = std::max<qint64>(bytes, 0);
-    commit_appended(rows_.size());
+    drop_trimmed();
 }
 
 void MonitorModel::set_paused(bool paused)
@@ -278,39 +310,66 @@ void MonitorModel::set_selected_port(vss::endpoint_id id)
     }
 }
 
-std::size_t MonitorModel::trim()
+MonitorModel::trimmed MonitorModel::trim()
 {
-    // The newest row always stays, however big it is.
-    std::size_t excess = rows_.size() > static_cast<std::size_t>(max_rows_)
-                             ? rows_.size() - static_cast<std::size_t>(max_rows_)
-                             : 0;
+    trimmed lost;
+    const auto cap = static_cast<std::size_t>(max_rows_);
+
+    // The frames have a cap of their own, and no payload to count.
+    if (frames_.rows.size() > cap)
+    {
+        lost.frames = frames_.rows.size() - cap;
+        frames_.rows.erase(frames_.rows.begin(),
+                           frames_.rows.begin() +
+                               static_cast<std::ptrdiff_t>(lost.frames));
+        frames_.first += lost.frames;
+    }
+
+    // The newest raw row always stays, however big it is.
+    std::size_t excess = raw_.rows.size() > cap ? raw_.rows.size() - cap : 0;
     qint64 dropped_bytes = 0;
     for (std::size_t index = 0; index < excess; ++index)
-        dropped_bytes += rows_[index].data.size();
-    while (excess + 1 < rows_.size() &&
+        dropped_bytes += raw_.rows[index].data.size();
+    while (excess + 1 < raw_.rows.size() &&
            retained_bytes_ - dropped_bytes > max_retained_bytes_)
     {
-        dropped_bytes += rows_[excess].data.size();
+        dropped_bytes += raw_.rows[excess].data.size();
         ++excess;
     }
-    if (excess == 0)
-        return 0;
-    rows_.erase(rows_.begin(),
-                rows_.begin() + static_cast<std::ptrdiff_t>(excess));
-    retained_bytes_ -= dropped_bytes;
-    return excess;
+    if (excess > 0)
+    {
+        raw_.rows.erase(raw_.rows.begin(),
+                        raw_.rows.begin() +
+                            static_cast<std::ptrdiff_t>(excess));
+        raw_.first += excess;
+        retained_bytes_ -= dropped_bytes;
+        lost.raw = excess;
+    }
+    return lost;
 }
 
 void MonitorModel::rebuild_visible()
 {
     VSS_PROFILE_ZONE("gui.monitor.rebuild_visible");
 
+    // The two rings are each in the order of time; merge them by `order`.
+    // Frames are only ever shown in the decoded view.
+    const std::size_t raw_count = raw_.rows.size();
+    const std::size_t frame_count = decoded_view_ ? frames_.rows.size() : 0;
     visible_.clear();
-    visible_.reserve(static_cast<qsizetype>(rows_.size()));
-    for (int index = 0; index < static_cast<int>(rows_.size()); ++index)
+    visible_.reserve(static_cast<qsizetype>(raw_count + frame_count));
+    std::size_t raw_at = 0;
+    std::size_t frame_at = 0;
+    while (raw_at < raw_count || frame_at < frame_count)
     {
-        if (matches(rows_[static_cast<std::size_t>(index)]))
-            visible_.push_back(index);
+        const bool frame =
+            frame_at < frame_count &&
+            (raw_at >= raw_count ||
+             frames_.rows[frame_at].order < raw_.rows[raw_at].order);
+        const std::size_t at = frame ? frame_at++ : raw_at++;
+        const ring& from = ring_of(frame);
+        if (matches(from.rows[at]))
+            visible_.push_back(make_entry(frame, from.first + at));
     }
 }
 
@@ -368,8 +427,7 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
     VSS_PROFILE_ZONE("gui.monitor.data");
     if (!index.isValid() || index.row() < 0 || index.row() >= rowCount())
         return {};
-    const traffic_row& row =
-        rows_[static_cast<std::size_t>(visible_[index.row()])];
+    const traffic_row& row = row_for(visible_[index.row()]);
     switch (item_role)
     {
     case Qt::DisplayRole:
@@ -472,14 +530,14 @@ vss::endpoint_id MonitorModel::port_at(int row) const
 {
     if (row < 0 || row >= rowCount())
         return 0;
-    return rows_[static_cast<std::size_t>(visible_[row])].endpoint;
+    return row_for(visible_[row]).endpoint;
 }
 
 const traffic_row* MonitorModel::row_at(int row) const
 {
     if (row < 0 || row >= rowCount())
         return nullptr;
-    return &rows_[static_cast<std::size_t>(visible_[row])];
+    return &row_for(visible_[row]);
 }
 
 QString MonitorModel::preview_for(const traffic_row& row) const
@@ -537,9 +595,9 @@ QString MonitorModel::export_text() const
     QStringList lines;
     lines << QStringLiteral("Time\tPort\tDirection\tBytes\tPreview");
     // The rows the table shows, so a file and the table never disagree.
-    for (const int index : visible_)
+    for (const entry value : visible_)
     {
-        const traffic_row& row = rows_[static_cast<std::size_t>(index)];
+        const traffic_row& row = row_for(value);
         const QString direction =
             row.direction == traffic_direction::rx   ? QStringLiteral("RX")
             : row.direction == traffic_direction::tx ? QStringLiteral("TX")
@@ -588,8 +646,9 @@ capture_export MonitorModel::export_capture() const
     vss::time_point origin{};
     bool have_origin = false;
     // A capture holds the bytes on the wire, so it takes the raw rows that
-    // pass the filters, also while the table shows decoded frames.
-    for (const traffic_row& row : rows_)
+    // pass the filters, also while the table shows decoded frames. The frames
+    // are in a ring of their own and are not exported.
+    for (const traffic_row& row : raw_.rows)
     {
         if (!matches(row, false) || !exportable(row))
             continue;
@@ -613,7 +672,7 @@ capture_export MonitorModel::export_capture() const
         std::chrono::duration_cast<std::chrono::system_clock::duration>(
             vss::clock_type::now() - origin);
 
-    for (const traffic_row& row : rows_)
+    for (const traffic_row& row : raw_.rows)
     {
         if (!matches(row, false) || !exportable(row))
             continue;

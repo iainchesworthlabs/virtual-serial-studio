@@ -34,7 +34,9 @@ button.
   1,000 to 1,000,000 and the default is 100,000. It also sets how many megabytes
   of payload the Monitor keeps for **Export capture**. The range is 1 to 1024
   and the default is 32. When either limit is reached, the oldest rows go first.
-  A higher limit uses more memory. A lower limit drops the oldest rows at once.
+  The row limit is for the raw rows and, on its own, for the decoded frames of
+  the **Decoded** view. A higher limit uses more memory. A lower limit drops the
+  oldest rows at once.
   The page has three more groups:
     - *Rendering* chooses how Studio draws the canvas. The choices are
       **Automatic** (the graphics card when there is a usable one),
