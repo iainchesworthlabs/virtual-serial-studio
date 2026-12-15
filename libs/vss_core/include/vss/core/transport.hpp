@@ -155,6 +155,14 @@ public:
         return std::nullopt;
     }
 
+    /// True while nothing is attached to take what is written: no program has
+    /// a driver port open, so a real port with its receiver off would lose
+    /// the bytes.  The endpoint then drops what is queued for the transport,
+    /// counts it in `stats().dropped` and says so once in the log, in place
+    /// of holding it for a reader that may never come.  May be called from
+    /// any thread.  False for every transport that has no such state.
+    virtual bool discards_writes() const noexcept { return false; }
+
     /// True when the transport can show a break to the program or device on
     /// its far side.  False means a break written to it is not delivered:
     /// the endpoint says so once in the log and counts it as dropped.  A
