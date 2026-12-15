@@ -306,6 +306,17 @@ Then it sends `bundle.cancel` and leaves the section out of the bundle, with the
 The user can cancel a section while the plugin prepares it. The host sends `bundle.cancel` then too. A plugin that does
 not send `bundle.progress` has the 30 seconds.
 
+**The place of the recording.** `source_place` names the place of the recording to play (version 1.3). The host refuses
+the request with `refused` when the recording has no such place. Without it, the place that is named like `place`
+plays. If there is none, the only place of the recording plays.
+
+**An instance of a fixture.** The host plays it through the fixture's own write. The bytes arrive at the port of the
+fixture, as if the device sent them. A recorded break becomes a `fixture.break`. The host does not play the control
+lines that the recorded device drove, and it counts them as skipped.
+
+`place` must be the port of the fixture. The host refuses `include_sent` for a fixture with `refused`. The bytes of the
+program are not the device's to play.
+
 A recording that the user starts in Studio needs no message of its own. A recorder is an `adapter` instance. Studio makes
 it with `instance.create` (the places and the ring in `params`), and the plugin sends `capture.start`. To change the
 places, Studio sends `params.changed`. To stop, it sends `instance.stop`.

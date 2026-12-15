@@ -209,6 +209,10 @@ struct timeline_load_message
     /// The name the hub gives the place it plays onto: 1 to `max_api_name`
     /// bytes.
     std::string place;
+    /// The place of the recording to play: 1 to `max_api_name` bytes, or
+    /// empty for the place that is named like `place`, or else the only place
+    /// the recording has (API 1.3).
+    std::string source_place;
     /// `min_time_scale` to `max_time_scale`.  1.0 is the recorded timing.
     double time_scale = 1.0;
     /// The seed of the replay, 0 to `max_api_number`.  None keeps the one

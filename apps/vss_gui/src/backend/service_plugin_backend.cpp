@@ -1582,9 +1582,12 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
             return host::feed_timing::async;
         };
         // Replay of a recording onto a port (`timeline.load`) writes to the
-        // same ports a generator does.
+        // same ports a generator does.  An instance of a fixture plays
+        // through the fixture's own write, so the bytes arrive at its mock
+        // port as the device sent them.
         handlers.push_back(host::make_timeline_point(
-            context, owner.find_port, slow_.get_executor()));
+            context, owner.find_port, slow_.get_executor(),
+            make_fixture_owner(context.instances)));
         handlers.push_back(
             host::make_generator_point(context, std::move(owner)));
     }

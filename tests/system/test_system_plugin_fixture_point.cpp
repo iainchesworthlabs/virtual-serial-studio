@@ -7,10 +7,12 @@
 // makes the handler with a hand-made `extension_context` and a `fixture_owner`
 // of fakes that record what they are asked, so nothing starts a process or a
 // hub: the point is checked as an object of the host library, which is what
-// the plugin service hands a plugin.  The same point on a real port, with a
-// plugin that answers, is not covered here: Studio cannot place a fixture of
-// a plugin on the canvas yet, so the two halves are joined in the change that
-// opens them.
+// the plugin service hands a plugin.  Studio puts such a fixture on the canvas
+// as a mock port and joins the two halves in
+// `apps/vss_gui/src/backend/service_plugin_backend.cpp`, which makes the owner
+// of the fixture from `vss::studio` (`inject_data`, `send_break`, `inject_fault`
+// and the rule sets).  A replay of a recording for a fixture plays through the
+// same owner: see test_system_plugin_timeline.cpp.
 //
 
 #include <vss/core/bytes.hpp>

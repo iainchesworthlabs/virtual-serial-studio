@@ -9,6 +9,11 @@
 // `recording_writer`, and reads the replayed bytes back at a mock port of a
 // real hub.  Nothing here starts a process.
 //
+// An instance of kind fixture is played through the fixture owner's own
+// functions: the rig's owner delivers bytes as the device would, with
+// `mock_endpoint::inject_read`, which is how Studio's `inject_data` reaches a
+// mock port, and the test reads them at the far end of a link.
+//
 
 #include "support/test_support.hpp"
 
@@ -17,6 +22,7 @@
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/host/extension.hpp>
+#include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/instances.hpp>
 #include <vss/plugin/host/recording.hpp>
@@ -36,6 +42,7 @@
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -77,6 +84,10 @@ constexpr std::string_view loop_name = "port-b";
 /// A port that cannot show a break to its program.
 constexpr std::string_view deaf_name = "port-c";
 constexpr std::uint64_t instance_number = 3;
+/// A mock port at the far end of a link from `port_name`.
+constexpr std::string_view far_name = "port-far";
+/// The number of an instance of kind fixture, which stands at `port_name`.
+constexpr std::uint64_t fixture_number = 4;
 
 /// A transport with the default of every optional part: it takes bytes, and it
 /// has no way to show a break.
@@ -189,10 +200,12 @@ fs::path write_recording(const fs::path& folder, std::string place,
 
 api_message load_of(std::string recording, std::string place, double scale,
                     std::uint64_t instance = instance_number,
-                    std::uint64_t id = 1, bool include_sent = false)
+                    std::uint64_t id = 1, bool include_sent = false,
+                    std::string source_place = {})
 {
     timeline_load_message body;
     body.include_sent = include_sent;
+    body.source_place = std::move(source_place);
     body.instance = instance;
     body.recording = std::move(recording);
     body.place = std::move(place);
@@ -212,6 +225,7 @@ struct rig
 {
     explicit rig(std::vector<permission> granted = {permission::ports_write})
         : hub(start_hub()), first(add_mock(*hub, std::string(port_name))),
+          distant(add_mock(*hub, std::string(far_name))),
           loop(add_loopback(*hub, std::string(loop_name))),
           deaf_wire(std::make_shared<deaf_transport>(hub->executor())),
           deaf(*hub->add_endpoint(std::string(deaf_name),
@@ -221,7 +235,8 @@ struct rig
           instances(std::make_shared<plugin_instances>(
               std::vector<extension_point>{
                   point_for(extension_kind::generator, "replay"),
-                  point_for(extension_kind::adapter, "other")},
+                  point_for(extension_kind::adapter, "other"),
+                  point_for(extension_kind::fixture, "device")},
               [this](api_message message,
                      plugin_instances::answer_handler on_answer)
               {
@@ -254,7 +269,44 @@ struct rig
                     return deaf;
                 return name == loop_name ? loop : nullptr;
             },
-            slow.get_executor());
+            slow.get_executor(), fixture_owner());
+    }
+
+    /// What the program does for a fixture at `port_name`: the bytes arrive at
+    /// the port as the device sent them, and a break is only noted.
+    vss::plugin::host::fixture_owner fixture_owner()
+    {
+        vss::plugin::host::fixture_owner owner;
+        owner.place_of =
+            [](std::uint64_t instance) -> std::optional<std::string>
+        {
+            if (instance == fixture_number)
+                return std::string(port_name);
+            return std::nullopt;
+        };
+        owner.may_act = [](std::uint64_t, std::string_view place)
+        { return place == port_name; };
+        owner.write = [this](std::string_view place,
+                             vss::byte_buffer data) -> vss::error_code
+        {
+            if (place != port_name)
+                return make_error_code(vss::errc::not_found);
+            const std::string text(data.begin(), data.end());
+            {
+                std::lock_guard lock(fixture_mutex);
+                fixture_writes += text;
+            }
+            first.inject_read(text);
+            return {};
+        };
+        owner.serial_break = [this](std::string_view,
+                                    std::uint64_t duration_us) -> vss::error_code
+        {
+            std::lock_guard lock(fixture_mutex);
+            fixture_breaks.push_back(duration_us);
+            return {};
+        };
+        return owner;
     }
 
     rig(const rig&) = delete;
@@ -285,6 +337,16 @@ struct rig
                 copy(vss::error_code{}, ok_reply());
             }
         }
+    }
+
+    static instance_spec fixture_instance()
+    {
+        instance_spec spec;
+        spec.instance = fixture_number;
+        spec.kind = extension_kind::fixture;
+        spec.type = "device";
+        spec.params = "{}";
+        return spec;
     }
 
     static instance_spec replay_instance()
@@ -338,6 +400,7 @@ struct rig
     scratch_directory scratch{};
     std::shared_ptr<vss::hub> hub;
     mock_endpoint first;
+    mock_endpoint distant;
     std::shared_ptr<vss::endpoint> loop;
     std::shared_ptr<deaf_transport> deaf_wire;
     std::shared_ptr<vss::endpoint> deaf;
@@ -351,6 +414,9 @@ struct rig
     std::shared_ptr<plugin_instances> instances;
     std::vector<answered> answers{};
     boost::asio::thread_pool slow{1};
+    std::mutex fixture_mutex{};
+    std::string fixture_writes{};
+    std::vector<std::uint64_t> fixture_breaks{};
     std::unique_ptr<timeline_point> handler;
 };
 
@@ -792,4 +858,227 @@ TEST_CASE("a replay plays the breaks the place sent only when asked to")
     REQUIRE(breaks_seen(events).empty());
     REQUIRE_EQ(r.handler->counts().sent_skipped, std::uint64_t{1});
     REQUIRE_EQ(r.handler->counts().breaks, std::uint64_t{0});
+}
+
+// -- the place of the recording -------------------------------------------------
+
+namespace
+{
+
+/// A recording of two places, `first_name` and `beta`, each with bytes of its
+/// own.
+fs::path write_two_places(const fs::path& folder,
+                          const std::string& first_name = "alpha")
+{
+    recording_options options;
+    options.origin_utc = std::chrono::floor<std::chrono::seconds>(
+        std::chrono::system_clock::now());
+    for (const std::string& name : {first_name, std::string("beta")})
+    {
+        vss::plugin::host::place_spec spec;
+        spec.name = name;
+        options.places.push_back(std::move(spec));
+    }
+    options.made_by.plugin = "com.example.replay";
+    options.made_by.version = "1.0.0";
+    auto writer = recording_writer::open(folder, std::move(options));
+    REQUIRE(writer.has_value());
+    const std::string from_alpha = "AAA";
+    const std::string from_beta = "bb";
+    REQUIRE(writer->add_data(0, 0, vss::data_direction::rx,
+                             vss::byte_buffer(from_alpha.begin(),
+                                              from_alpha.end())));
+    REQUIRE(writer->add_data(1, 1'000, vss::data_direction::rx,
+                             vss::byte_buffer(from_beta.begin(),
+                                              from_beta.end())));
+    REQUIRE(writer->finish().has_value());
+    return folder;
+}
+
+} // namespace
+
+TEST_CASE("timeline.load plays the place that source_place names")
+{
+    rig r;
+    write_two_places(r.data / "recordings" / "two");
+    r.have(rig::replay_instance());
+    // The port is named like neither place, so the plugin says which to play.
+    REQUIRE(rig::is_ok(r.ask(load_of("recordings/two", std::string(port_name),
+                                     1.0, instance_number, 1, false,
+                                     "beta"))));
+    REQUIRE(r.arrived(2));
+    REQUIRE_EQ(r.first.written(), std::string("bb"));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    REQUIRE_EQ(r.handler->counts().bytes, std::uint64_t{2});
+}
+
+TEST_CASE("source_place wins over a place that is named like the port")
+{
+    rig r;
+    write_two_places(r.data / "recordings" / "two", std::string(port_name));
+    r.have(rig::replay_instance());
+    // The first place is named like this port, and `beta` is asked for.
+    REQUIRE(rig::is_ok(r.ask(load_of("recordings/two", std::string(port_name),
+                                     1.0, instance_number, 1, false,
+                                     "beta"))));
+    REQUIRE(r.arrived(2));
+    REQUIRE_EQ(r.first.written(), std::string("bb"));
+}
+
+TEST_CASE("timeline.load refuses a source_place that the recording lacks")
+{
+    rig r;
+    write_two_places(r.data / "recordings" / "two");
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_error(
+        r.ask(load_of("recordings/two", std::string(port_name), 1.0,
+                      instance_number, 1, false, "gamma")),
+        api_errc::refused));
+    REQUIRE_EQ(r.handler->counts().started, std::uint64_t{0});
+    // Without it, two places and none named like the port is refused too.
+    REQUIRE(rig::is_error(
+        r.ask(load_of("recordings/two", std::string(port_name), 1.0)),
+        api_errc::refused));
+    // And a recording of one place is refused for a name it does not have,
+    // though it would be played without a source_place.
+    write_recording(r.data / "recordings" / "single", "only", {0}, {"a"});
+    REQUIRE(rig::is_error(
+        r.ask(load_of("recordings/single", std::string(port_name), 1.0,
+                      instance_number, 1, false, "other")),
+        api_errc::refused));
+    REQUIRE(rig::is_ok(r.ask(load_of("recordings/single",
+                                     std::string(port_name), 1.0))));
+}
+
+// -- an instance of a fixture ---------------------------------------------------
+
+TEST_CASE("a fixture plays through its own write, to the far end of a link")
+{
+    rig r;
+    REQUIRE(r.hub->connect(r.first.endpoint->id(), r.distant.endpoint->id()));
+    write_recording(r.data / "recordings" / "one", std::string(port_name),
+                    {0, 1'000'000, 2'000'000}, {"abc", "de", "f"});
+    r.have(rig::fixture_instance());
+    REQUIRE(rig::is_ok(r.ask(load_of("recordings/one", std::string(port_name),
+                                     1.0, fixture_number))));
+    // The bytes come out of the far end of the link: they arrived at the
+    // fixture's port as the device sent them.
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.distant.written().size() >= 6;
+        },
+        20000ms));
+    REQUIRE_EQ(r.distant.written(), std::string("abcdef"));
+    // And they were not written to the device end of the mock, which is what
+    // `endpoint::write` does and which only records them.
+    REQUIRE_EQ(r.first.written(), std::string());
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    {
+        std::lock_guard lock(r.fixture_mutex);
+        REQUIRE_EQ(r.fixture_writes, std::string("abcdef"));
+    }
+    REQUIRE_EQ(r.handler->counts().chunks, std::uint64_t{3});
+    REQUIRE_EQ(r.handler->counts().bytes, std::uint64_t{6});
+    REQUIRE_EQ(r.handler->counts().write_errors, std::uint64_t{0});
+}
+
+TEST_CASE("a fixture plays at its own port only, and never the sent bytes")
+{
+    rig r;
+    write_recording(r.data / "recordings" / "one", std::string(port_name), {0},
+                    {"a"});
+    r.have(rig::fixture_instance());
+    // Another port than the one the owner made for the fixture.
+    REQUIRE(rig::is_error(
+        r.ask(load_of("recordings/one", std::string(loop_name), 1.0,
+                      fixture_number)),
+        api_errc::refused));
+    // The program's bytes are not the device's to play.
+    REQUIRE(rig::is_error(
+        r.ask(load_of("recordings/one", std::string(port_name), 1.0,
+                      fixture_number, 1, true)),
+        api_errc::refused));
+    REQUIRE_EQ(r.handler->counts().started, std::uint64_t{0});
+    {
+        std::lock_guard lock(r.fixture_mutex);
+        REQUIRE(r.fixture_writes.empty());
+    }
+}
+
+TEST_CASE("a fixture plays a break through the fixture's own break")
+{
+    rig r;
+    write_break_recording(r.data / "recordings" / "dmx",
+                          std::string(port_name), 20'000'000, true,
+                          vss::data_direction::rx);
+    r.have(rig::fixture_instance());
+    REQUIRE(rig::is_ok(r.ask(load_of("recordings/dmx", std::string(port_name),
+                                     1.0, fixture_number))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    {
+        std::lock_guard lock(r.fixture_mutex);
+        REQUIRE_EQ(r.fixture_writes, std::string("ABCD"));
+        REQUIRE_EQ(r.fixture_breaks.size(), std::size_t{1});
+        REQUIRE_EQ(r.fixture_breaks.front(), std::uint64_t{20'000});
+    }
+    REQUIRE_EQ(r.handler->counts().breaks, std::uint64_t{1});
+    REQUIRE_EQ(r.handler->counts().breaks_not_played, std::uint64_t{0});
+}
+
+TEST_CASE("a fixture skips the control lines of the recording")
+{
+    rig r;
+    const fs::path folder = r.data / "recordings" / "lines";
+    recording_options options;
+    options.origin_utc = std::chrono::floor<std::chrono::seconds>(
+        std::chrono::system_clock::now());
+    vss::plugin::host::place_spec spec;
+    spec.name = std::string(port_name);
+    options.places.push_back(std::move(spec));
+    options.made_by.plugin = "com.example.replay";
+    options.made_by.version = "1.0.0";
+    auto writer = recording_writer::open(folder, std::move(options));
+    REQUIRE(writer.has_value());
+    const std::string text = "x";
+    REQUIRE(writer->add_data(0, 0, vss::data_direction::rx,
+                             vss::byte_buffer(text.begin(), text.end())));
+    vss::control_lines lines;
+    lines.set(vss::control_line::cts, true);
+    vss::control_lines changed;
+    changed.set(vss::control_line::cts, true);
+    REQUIRE(writer->add_line(0, 1'000, lines, changed));
+    REQUIRE(writer->finish().has_value());
+    r.have(rig::fixture_instance());
+    REQUIRE(rig::is_ok(r.ask(load_of("recordings/lines",
+                                     std::string(port_name), 1.0,
+                                     fixture_number))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    REQUIRE_EQ(r.handler->counts().lines_skipped, std::uint64_t{1});
+    REQUIRE_EQ(r.handler->counts().line_changes, std::uint64_t{0});
 }
