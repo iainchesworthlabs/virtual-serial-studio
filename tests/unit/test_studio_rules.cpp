@@ -636,15 +636,16 @@ TEST_CASE("studio rules: a line action that sets RI is refused until RI "
 TEST_CASE("rules build check: what this build refuses, by itself, and for a "
           "setup file")
 {
-    const auto problems_of =
-        [](std::string_view text, bool setup, bool line_errors = true)
+    const auto problems_of = [](std::string_view text, bool setup,
+                                bool line_errors = true,
+                                bool lines_allowed = true)
     {
         std::vector<rules::problem> problems;
         const auto set = make_set(text);
         if (setup)
             check_rules_for_setup(*set, problems);
         else
-            check_rules_for_build(*set, problems, line_errors);
+            check_rules_for_build(*set, problems, line_errors, lines_allowed);
         return problems;
     };
     const std::string fine = peer_set(one_step(on_bytes, R"j({"mark": "x"})j"));
@@ -662,8 +663,8 @@ TEST_CASE("rules build check: what this build refuses, by itself, and for a "
     // Everything of one set, in the order of the document: the rules, then
     // the timeline.  A `station` role is taken here; which port it stands at
     // is what `install_rules` looks at.  What such a set does to a line is a
-    // problem, because a fixture drives no control line in this build.
-    const auto station = problems_of(
+    // problem only at a port that drives no line at all.
+    const std::string station_text =
         R"j({"attach": {"role": "station", "port": "device"},
              "rules": [
                {"name": "edge", "when": {"lines": {"rts": true}},
@@ -672,8 +673,8 @@ TEST_CASE("rules build check: what this build refuses, by itself, and for a "
                 "do": [{"reply": ["aa"], "precision": "tight"},
                        {"lines": {"ri": true}}]}],
              "timeline": [{"at_us": 10, "do": [{"lines": {"dtr": true}}]}]
-            })j",
-        false);
+            })j";
+    const auto station = problems_of(station_text, false, true, false);
     REQUIRE_EQ(station.size(), std::size_t{4});
     REQUIRE_EQ(station[0].path, std::string("rules[0].when.lines"));
     REQUIRE_EQ(station[1].path, std::string("rules[1].do[0].precision"));
@@ -681,10 +682,48 @@ TEST_CASE("rules build check: what this build refuses, by itself, and for a "
     REQUIRE_EQ(station[3].path, std::string("timeline[0].do[0].lines"));
     for (const auto& each : station)
         REQUIRE(!each.message.empty());
-    REQUIRE_EQ(
-        station[2].message,
-        std::string("a \"station\" set cannot set \"lines\": a fixture "
-                    "drives no control line in this build"));
+    REQUIRE_EQ(station[2].message,
+               std::string("a \"station\" set cannot set \"lines\": this port "
+                           "drives no control line"));
+
+    // At a port that does drive its lines, the same document is only a
+    // problem for its RI.  The DTR of the timeline is what the device drives:
+    // the hub takes it across the link, and the program sees DSR and DCD.
+    const auto driven = problems_of(station_text, false);
+    REQUIRE_EQ(driven.size(), std::size_t{3});
+    REQUIRE_EQ(driven[0].path, std::string("rules[0].when.lines"));
+    REQUIRE_EQ(driven[1].path, std::string("rules[1].do[0].precision"));
+    REQUIRE_EQ(driven[2].path, std::string("rules[1].do[1].lines"));
+    REQUIRE_EQ(driven[2].message,
+               std::string("RI cannot be driven in this build"));
+
+    // The lines of a device are two: the ones the program drives are refused,
+    // and so is BREAK, which is not a level a device holds.
+    for (const char* name : {"cts", "dsr", "dcd", "break"})
+    {
+        const std::string action =
+            R"j({"lines": {")j" + std::string(name) + R"j(": true}})j";
+        const auto wrong = problems_of(
+            station_set(one_step(on_bytes, action), "", "device"), false);
+        REQUIRE_EQ(wrong.size(), std::size_t{1});
+        REQUIRE_EQ(wrong[0].path,
+                   std::string("rules[0].sequence[0].do[0].lines"));
+        REQUIRE_EQ(
+            wrong[0].message,
+            std::string("a \"station\" set drives the lines a device drives: "
+                        "DTR and RTS"));
+    }
+
+    // DTR and RTS are taken, at a port that drives them.
+    for (const char* name : {"dtr", "rts"})
+    {
+        const std::string action =
+            R"j({"lines": {")j" + std::string(name) + R"j(": true}})j";
+        REQUIRE(
+            problems_of(station_set(one_step(on_bytes, action), "", "device"),
+                        false)
+                .empty());
+    }
 
     // The role comes first, before the rules and the timeline.
     const auto in_line = problems_of(
@@ -1202,20 +1241,19 @@ TEST_CASE("studio rules: a station set is kept to its budget, and the bytes "
                std::uint64_t{4});
 }
 
-TEST_CASE("studio rules: a station set raises its line error on the fixture, "
-          "and cannot set a line")
+TEST_CASE("studio rules: a station set drives DTR and RTS, raises its line "
+          "error on the fixture, and is refused on the rest")
 {
     station_bench b;
     std::vector<rules::problem> problems;
 
-    // A fixture drives no control line in this build, so what a station set
-    // did to a line would reach nothing: it is refused, not dropped.
-    for (const std::string action : {R"j({"lines": {"dtr": true}})j",
-                                     R"j({"lines": {"rts": true}})j",
-                                     R"j({"lines": {"cts": true}})j",
-                                     R"j({"lines": {"dsr": true}})j",
-                                     R"j({"lines": {"dcd": true}})j",
-                                     R"j({"lines": {"ri": true}})j"})
+    // The lines of a station set are the two a device drives: CTS, DSR and
+    // DCD belong to the program on the far side of the link, RI reaches no
+    // program in this build, and BREAK is not a level a device holds.  What
+    // cannot be carried out is refused, not dropped.
+    for (const std::string action :
+         {R"j({"lines": {"cts": true}})j", R"j({"lines": {"dsr": true}})j",
+          R"j({"lines": {"dcd": true}})j", R"j({"lines": {"break": true}})j"})
     {
         problems.clear();
         const std::string step = one_step(R"j({"bytes": "01"})j", action);
@@ -1227,11 +1265,65 @@ TEST_CASE("studio rules: a station set raises its line error on the fixture, "
         REQUIRE_EQ(problems.size(), std::size_t{1});
         REQUIRE_EQ(problems[0].path,
                    std::string("rules[0].sequence[0].do[0].lines"));
+        REQUIRE_EQ(
+            problems[0].message,
+            std::string("a \"station\" set drives the lines a device drives: "
+                        "DTR and RTS"));
     }
+    problems.clear();
+    const auto ri = b.app.install_rules(
+        make_set(station_set(
+            one_step(R"j({"bytes": "01"})j", R"j({"lines": {"ri": true}})j"),
+            "", "meter")),
+        rules_install_options{}, &problems);
+    REQUIRE(!ri);
+    REQUIRE_EQ(problems.size(), std::size_t{1});
+    REQUIRE_EQ(problems[0].message,
+               std::string("RI cannot be driven in this build"));
     REQUIRE(!b.app.rules_generation(b.meter->id()).has_value());
+
+    // DTR and RTS of the fixture are driven, and the hub carries them across
+    // the link: the program on the other side sees DSR, DCD and CTS move.  The
+    // pair is asserted when the port opens, so the first rule takes it away.
+    REQUIRE(b.install(station_set(
+        R"j([
+          {"name": "down", "when": {"bytes": "01"},
+           "do": [{"lines": {"dtr": false, "rts": false}}]},
+          {"name": "up", "when": {"bytes": "02"},
+           "do": [{"lines": {"dtr": true, "rts": true}}]}
+        ])j",
+        "", "meter")));
+    b.speak("01");
+    b.wait_seen();
+    REQUIRE(wait_until(
+        [&] { return !b.meter->lines().dtr() && !b.meter->lines().rts(); },
+        5000ms));
+    REQUIRE(wait_until(
+        [&]
+        {
+            const control_lines shown = b.tool->lines();
+            return !shown.dsr() && !shown.dcd() && !shown.cts();
+        },
+        5000ms));
+
+    // The other rule brings them back.  RI is wired to nothing, so it stays
+    // where it is: a rule cannot drive it anywhere.
+    b.speak("02");
+    b.wait_seen();
+    REQUIRE(wait_until(
+        [&] { return b.meter->lines().dtr() && b.meter->lines().rts(); },
+        5000ms));
+    REQUIRE(wait_until(
+        [&]
+        {
+            const control_lines shown = b.tool->lines();
+            return shown.dsr() && shown.dcd() && shown.cts() && !shown.ri();
+        },
+        5000ms));
 
     // A line error is raised on the fixture, as on any other fixture: the
     // fault is the device's own.
+    REQUIRE(b.app.remove_rules(b.meter->id()));
     REQUIRE(b.install(station_set(
         one_step(R"j({"bytes": "01"})j", R"j({"line_error": "framing"})j"), "",
         "meter")));

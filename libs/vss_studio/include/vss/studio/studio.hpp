@@ -322,7 +322,9 @@ public:
     /// from the next bytes its links deliver to the fixture it matches them,
     /// and what it replies is spoken by the fixture, so it travels the
     /// fixture's links like any other byte the device sends.  What the
-    /// fixture itself says passes through such a set unnoticed.
+    /// fixture itself says passes through such a set unnoticed.  Such a set
+    /// drives the fixture's own DTR and RTS, which the hub carries across the
+    /// link: the program on the other side sees DSR, DCD and CTS move.
     ///
     /// This build installs rules that match `bytes`, `quiet_us` or a
     /// `signal`.  Anything else is refused with `errc::unsupported` and never
@@ -330,10 +332,11 @@ public:
     /// a fixture (the reason names what that port is), a `station` set on a
     /// fixture that echoes, a rule on `lines` or `port`, an `ask`, a
     /// `line_error` on a port that takes none, a line a device does not
-    /// drive, and a `lines` action of a `station` set, whose fixture drives
-    /// no control line here.  `errc::not_found` for a port that does not
-    /// exist, `errc::already_exists` for one that has a set, and
-    /// `errc::queue_full` when the studio has `rules::max_hub_sets` sets
+    /// drive, a line other than DTR and RTS in the `lines` action of a
+    /// `station` set, RI anywhere, and a `lines` action of a `station` set
+    /// at a port that drives no control line.  `errc::not_found` for a port
+    /// that does not exist, `errc::already_exists` for one that has a set,
+    /// and `errc::queue_full` when the studio has `rules::max_hub_sets` sets
     /// already or the set would take their compiled sizes past
     /// `rules::max_hub_bytes`.  `problems`, when given, says what was
     /// refused and where.

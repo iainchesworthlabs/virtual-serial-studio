@@ -452,7 +452,12 @@ FakeStudioBackend::attach_serial(const QString& name, const QString& uri,
     view.kind = kind_for_uri(uri);
     view.state = vss::endpoint_state::open;
     view.open = true;
-    view.supports_control_lines = view.kind == vss::endpoint_kind::physical;
+    // What the engine answers for the backend the URI names.  A real serial
+    // port drives its lines, an RFC 2217 session carries them, and a mock port
+    // made from a URI holds its own DTR and RTS.  A raw tcp or udp bridge has
+    // no line to drive.
+    view.supports_control_lines = view.kind != vss::endpoint_kind::tcp &&
+                                  view.kind != vss::endpoint_kind::udp;
     view.serial = settings;
     view.stats.started = vss::clock_type::now();
     view.path = uri;
@@ -1333,7 +1338,8 @@ FakeStudioBackend::build_document(const vss::config::document& document,
     std::vector<std::pair<std::string, vss::endpoint_id>> names;
     vss::endpoint_id next_port = next_port_;
 
-    // Ports: every new port starts open.  A mock port has no control lines.
+    // Ports: every new port starts open.  Only a raw tcp or udp bridge has no
+    // line to drive: a mock port holds its own DTR and RTS, as the engine says.
     std::vector<bool> reused(ports_.size(), false);
     for (const auto& entry : document.ports)
     {
@@ -1374,7 +1380,8 @@ FakeStudioBackend::build_document(const vss::config::document& document,
         view.serial = entry.serial;
         view.state = vss::endpoint_state::open;
         view.open = true;
-        view.supports_control_lines = entry.kind != "mock";
+        view.supports_control_lines =
+            entry.kind != "tcp" && entry.kind != "udp";
         // The path shown depends on the kind: a loopback exists only inside
         // Studio, and a mock port is shown by its target.
         if (entry.kind == "virtual")

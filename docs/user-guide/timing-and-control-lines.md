@@ -223,3 +223,12 @@ are switches, and **Break** is a button. CTS, DSR, DCD and RI are chips ("CTS on
 or "CTS off"). A port that cannot drive lines says so. Virtual ports accept the
 operations and report their own state, but they have no physical wires. The
 Inspector is an Advanced pane.
+
+A Studio mock port, such as a plugin's fixture, holds DTR and RTS too. What it
+sets crosses its link, as the lines of a device do. The program on the port at
+the other end sees DSR, DCD and CTS move.
+
+A mock port has no wire to hold down for a break. The **Break** button there sets
+the port's own level, and the program on the link hears nothing. For a break the
+program can read, use a break in **Send**, or inject the **Break** fault on the
+fixture. See [Mock fixture](adding-ports.md#mock-fixture-advanced).

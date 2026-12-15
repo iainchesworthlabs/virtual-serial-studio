@@ -21,9 +21,11 @@ class build_check
 {
 public:
     build_check(const rules::compiled_rule_set& set,
-                std::vector<rules::problem>& problems, bool line_errors_allowed)
+                std::vector<rules::problem>& problems, bool line_errors_allowed,
+                bool lines_allowed)
         : set_(set), problems_(problems),
           line_errors_allowed_(line_errors_allowed),
+          lines_allowed_(lines_allowed),
           station_(set.attach.as == rules::role::station)
     {
     }
@@ -95,14 +97,18 @@ private:
                         "and a port of the Windows driver do");
                 break;
             case rules::action_kind::set_lines:
-                // A station set is the device at the end of a link.  In this
-                // build a fixture drives no control line, so what such an
-                // action sets reaches no program: it is refused, not dropped.
-                if (station_)
+                // A station set stands as the device at the end of a link:
+                // what it drives are the two lines of a device, DTR and RTS,
+                // and the hub carries them across the link, where the program
+                // sees DSR, DCD and CTS move.  Whether the port drives any
+                // line at all is a fact of the port, like a line error: at one
+                // that drives none, what such an action sets reaches no
+                // program, so it is refused, not dropped.
+                if (station_ && !lines_allowed_)
                 {
                     bad(here + ".lines",
-                        "a \"station\" set cannot set \"lines\": a fixture "
-                        "drives no control line in this build");
+                        "a \"station\" set cannot set \"lines\": this port "
+                        "drives no control line");
                     break;
                 }
                 for (const rules::line_value& line : action.lines)
@@ -110,6 +116,17 @@ private:
                     if (line.which == control_line::ri)
                         bad(here + ".lines",
                             "RI cannot be driven in this build");
+                    else if (station_)
+                    {
+                        // CTS, DSR and DCD are what the program on the far
+                        // side of the link drives, and BREAK is not a level a
+                        // device holds.
+                        if (line.which != control_line::dtr &&
+                            line.which != control_line::rts)
+                            bad(here + ".lines",
+                                "a \"station\" set drives the lines a device "
+                                "drives: DTR and RTS");
+                    }
                     else if ((line_mask(line.which) &
                               control_lines::input_bits()) == 0)
                         bad(here + ".lines",
@@ -133,6 +150,8 @@ private:
     const rules::compiled_rule_set& set_;
     std::vector<rules::problem>& problems_;
     const bool line_errors_allowed_;
+    /// The port the set will go on drives control lines of its own.
+    const bool lines_allowed_;
     /// The set stands as the device at the end of a link.
     const bool station_;
 };
@@ -141,9 +160,9 @@ private:
 
 void check_rules_for_build(const rules::compiled_rule_set& set,
                            std::vector<rules::problem>& problems,
-                           bool line_errors_allowed)
+                           bool line_errors_allowed, bool lines_allowed)
 {
-    build_check(set, problems, line_errors_allowed).run();
+    build_check(set, problems, line_errors_allowed, lines_allowed).run();
 }
 
 void check_rules_for_setup(const rules::compiled_rule_set& set,

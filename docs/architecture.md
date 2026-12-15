@@ -346,7 +346,8 @@ fixture port. The build refuses each of these with `unsupported`:
 * a `station` set on a port that is not a fixture
 * a `station` set on a fixture that echoes what its links deliver
 * a rule on `lines` or `port`
-* a `lines` action of a `station` set
+* a `lines` action of a `station` set on a line other than DTR and RTS
+* a `lines` action of a `station` set on a port that drives no control line
 * an `ask`
 * a `line_error` on a port that takes none
 * a line that a device does not drive
@@ -360,7 +361,9 @@ the hub's clock reaches that time, never before.
 
 A `station` set takes the other half of the stage. It is shown what the links deliver to the fixture, and not what the
 fixture reads for itself. Its reply is spoken by the fixture, as `studio::inject_data` speaks it, and its line error is
-raised on the fixture. So such a set answers as the device, and it never answers the device.
+raised on the fixture. Its `lines` action drives the fixture's own DTR and RTS with `endpoint::set_line`. The hub carries
+those two across the fixture's links, so the program on the port at the other end sees DSR, DCD and CTS move. So such a
+set answers as the device, and it never answers the device.
 
 At most 1024 actions wait at a port. The scheduler counts more actions as `overrun` and does not do them.
 `remove_rules` returns only when the set does nothing more. By then, an action in progress is finished. The set
