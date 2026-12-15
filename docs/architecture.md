@@ -460,7 +460,7 @@ Each endpoint has one write queue for its transport. A write waits in it until t
 waits in its place between the bytes before it and after it.
 
 The queue is bounded by bytes. `endpoint_options::max_write_queue_bytes` sets the bound, 8 MiB by default. Each queued
-break counts as `endpoint_options::break_queue_cost` (64) bytes. So a stream of breaks behind a write that never ends
+break counts as `endpoint_options::break_queue_cost_` (64) bytes. So a stream of breaks behind a write that never ends
 is bounded too. This matters when the far side stops taking bytes. Examples are a serial device with flow control held
 off, a TCP peer that does not read, and a driver port that no program reads.
 
