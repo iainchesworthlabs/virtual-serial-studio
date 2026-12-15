@@ -291,7 +291,7 @@ bytes.
 
 The Inspector of a port or a network port has a **Decoding** section. It shows
 which decoder reads the port and which plugin provides it, as "*decoder*, from the
-plugin *plugin*". If the plugin is not running, a line under it says so.
+plugin *plugin*". If the plugin does not run, a line under it says so.
 
 - **Change...** opens the same question as **Decode as...**. When you start the new
   decoder, the decoder that read the port stops.
