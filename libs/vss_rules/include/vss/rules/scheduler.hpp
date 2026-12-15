@@ -143,6 +143,10 @@ struct scheduler_hooks
     std::function<void(suspend_reason, time_point)> suspended;
 };
 
+/// A rule set, its timer and its budget of firings in one object.  It is a
+/// stage on the byte path of the port, it is held alive by its own timer, and
+/// the budget is its own state: three things, so three bases.
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class scheduler final : public read_stage,
                         public std::enable_shared_from_this<scheduler>,
                         private firing_gate

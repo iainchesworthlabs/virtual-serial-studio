@@ -26,6 +26,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -431,6 +432,19 @@ public:
     /// has none. The backend owns it.
     virtual PluginBackend* plugin_backend() const { return nullptr; }
 
+    /// Says what plugins provide at the port named `name`, for a port made
+    /// here and not read from a setup (capability `plugin_fixtures`).
+    ///
+    /// `studio` keeps the `plugins` list of a setup it applied and gives no
+    /// way to name one for a port it made by hand, so a backend that can say
+    /// this holds the list here and `snapshot` writes it: the canvas, the
+    /// Inspector and the setup file then tell the same story. An empty list
+    /// says the port has none. The default does nothing, and a backend that
+    /// cannot say it shows no plugin part for a new port. On the GUI thread.
+    virtual void
+    set_port_plugins(const QString& name,
+                     const std::vector<vss::config::plugin_binding>& plugins);
+
     // -- documents ---------------------------------------------------------
 
     virtual vss::config::document snapshot() const = 0;
@@ -528,6 +542,15 @@ Q_SIGNALS:
     /// The licence in use, or the list of licence files, changed.
     void licence_changed();
 };
+
+/// Writes what `set_port_plugins` recorded into `document`, which is the
+/// setup as the engine has it: a port named in `recorded` takes that list,
+/// and a record of a port that is no longer there is dropped, so a name that
+/// a later setup uses does not take a plugin part from the one before it.
+/// Both backends call this from `snapshot`.
+void apply_recorded_plugins(
+    vss::config::document& document,
+    std::map<std::string, std::vector<vss::config::plugin_binding>>& recorded);
 
 } // namespace vss::gui
 

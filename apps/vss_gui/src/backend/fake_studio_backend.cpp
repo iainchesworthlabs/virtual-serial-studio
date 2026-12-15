@@ -452,7 +452,12 @@ FakeStudioBackend::attach_serial(const QString& name, const QString& uri,
     view.kind = kind_for_uri(uri);
     view.state = vss::endpoint_state::open;
     view.open = true;
-    view.supports_control_lines = view.kind == vss::endpoint_kind::physical;
+    // What the engine answers for the backend the URI names.  A real serial
+    // port drives its lines, an RFC 2217 session carries them, and a mock port
+    // made from a URI holds its own DTR and RTS.  A raw tcp or udp bridge has
+    // no line to drive.
+    view.supports_control_lines = view.kind != vss::endpoint_kind::tcp &&
+                                  view.kind != vss::endpoint_kind::udp;
     view.serial = settings;
     view.stats.started = vss::clock_type::now();
     view.path = uri;
@@ -475,7 +480,11 @@ vss::result<void> FakeStudioBackend::remove_port(vss::endpoint_id id)
                      [id](const port_view& view) { return view.id == id; });
     if (it == ports_.end())
         return vss::make_error_code(vss::errc::not_found);
+    // What a plugin provided at the port goes with it, as it does in the
+    // engine: a port made later with the same name has none.
+    const QString gone = it->name;
     ports_.erase(it);
+    static_cast<void>(port_plugins_.erase(gone.toStdString()));
     std::erase(echoing_, id);
 
     std::vector<vss::link_id> removed_links;
@@ -1131,16 +1140,25 @@ void FakeStudioBackend::refresh_lines(vss::endpoint_id id)
         Q_EMIT lines_changed(id);
 }
 
+// The setup as a file would hold it: what the window saves, and what a test
+// reads to see what the fake made.  The fake keeps its ports and links as
+// views with ids, while a file names places, so every id here is turned back
+// into a name and every choice into the word the file uses.
 vss::config::document FakeStudioBackend::snapshot() const
 {
+    const std::lock_guard<std::recursive_mutex> lock(mutex_);
     vss::config::document document;
     document.name = "fake";
 
+    // Each port: its name, its serial settings, and the word for what it is.
     for (const auto& view : ports_)
     {
         vss::config::port_entry entry;
         entry.name = view.name.toStdString();
         entry.serial = view.serial;
+        // Where the address goes depends on the kind, as it does in the file:
+        // a virtual port says whether it is a loopback pair, a mock names what
+        // it is made to be, and the rest give a URI.
         switch (view.kind)
         {
         case vss::endpoint_kind::virtual_port:
@@ -1173,9 +1191,14 @@ vss::config::document FakeStudioBackend::snapshot() const
         document.ports.push_back(std::move(entry));
     }
 
+    // Each link: the word for its shape, then its ends by name.  An id whose
+    // port has gone is left out, because the view kept the id and the port did
+    // not.
     for (const auto& view : links_)
     {
         vss::config::link_entry entry;
+        // The shape the fake holds a link in is the mode the file holds it in,
+        // under the file's name.
         switch (view.shape)
         {
         case link_shape::two_way:
@@ -1197,6 +1220,8 @@ vss::config::document FakeStudioBackend::snapshot() const
             entry.mode = "bus";
             break;
         }
+        // Everyone on a bus is a member; every other shape has sources and
+        // targets.
         for (const vss::endpoint_id id : view.sources)
         {
             for (const auto& candidate : ports_)
@@ -1217,6 +1242,9 @@ vss::config::document FakeStudioBackend::snapshot() const
                     entry.targets.push_back(candidate.name.toStdString());
             }
         }
+        // What the link was set with, in the file's words.  Only a bus has a
+        // half-duplex line, and only the others have their wire timing, so one
+        // of the two is written and the other is left out.
         entry.emulate_modem_lines = view.options.emulate_modem_lines;
         entry.policy = view.options.policy;
         entry.direction = view.options.direction;
@@ -1228,7 +1256,25 @@ vss::config::document FakeStudioBackend::snapshot() const
             entry.wire_timing = view.options.wire_timing;
         document.links.push_back(std::move(entry));
     }
+    // What a plugin provides at a port is kept beside the port, as the engine
+    // keeps it, and goes back into the entry of that name here; a record whose
+    // port has gone is dropped with it.
+    apply_recorded_plugins(document, port_plugins_);
     return document;
+}
+
+void FakeStudioBackend::set_port_plugins(
+    const QString& name,
+    const std::vector<vss::config::plugin_binding>& plugins)
+{
+    const std::lock_guard<std::recursive_mutex> lock(mutex_);
+    const std::string key = name.toStdString();
+    if (plugins.empty())
+    {
+        static_cast<void>(port_plugins_.erase(key));
+        return;
+    }
+    port_plugins_[key] = plugins;
 }
 
 vss::result<void>
@@ -1292,7 +1338,8 @@ FakeStudioBackend::build_document(const vss::config::document& document,
     std::vector<std::pair<std::string, vss::endpoint_id>> names;
     vss::endpoint_id next_port = next_port_;
 
-    // Ports: every new port starts open.  A mock port has no control lines.
+    // Ports: every new port starts open.  Only a raw tcp or udp bridge has no
+    // line to drive: a mock port holds its own DTR and RTS, as the engine says.
     std::vector<bool> reused(ports_.size(), false);
     for (const auto& entry : document.ports)
     {
@@ -1333,7 +1380,8 @@ FakeStudioBackend::build_document(const vss::config::document& document,
         view.serial = entry.serial;
         view.state = vss::endpoint_state::open;
         view.open = true;
-        view.supports_control_lines = entry.kind != "mock";
+        view.supports_control_lines =
+            entry.kind != "tcp" && entry.kind != "udp";
         // The path shown depends on the kind: a loopback exists only inside
         // Studio, and a mock port is shown by its target.
         if (entry.kind == "virtual")
@@ -1362,6 +1410,21 @@ FakeStudioBackend::build_document(const vss::config::document& document,
         }
         names.emplace_back(entry.name, view.id);
         next_ports.push_back(std::move(view));
+    }
+
+    // As the studio does for a setup it applied: the plugin bindings of the
+    // document go with the ports they name, and a port made in any other way
+    // has none.  The fake keeps them so that `snapshot` writes them back.
+    if (!additive)
+        port_plugins_.clear();
+    for (std::size_t index = 0; index < document.ports.size(); ++index)
+    {
+        const std::size_t slot =
+            additive ? static_cast<std::size_t>(ports_.size()) + index : index;
+        const std::string key = next_ports[slot].name.toStdString();
+        static_cast<void>(port_plugins_.erase(key));
+        if (!document.ports[index].plugins.empty())
+            port_plugins_[key] = document.ports[index].plugins;
     }
 
     // Links: with ports looked up by name.  A name that no

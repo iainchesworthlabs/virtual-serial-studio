@@ -17,6 +17,7 @@
 
 #include <functional>
 #include <optional>
+#include <vector>
 
 class QWidget;
 
@@ -76,11 +77,28 @@ public:
 
     // The operations, also reachable without the view for the tests.
     bool add_item(canvas_item item, std::optional<QPointF> at = {});
+    /// Puts one fixture type of a plugin on the canvas: the sheet of that type,
+    /// then the same add as any other tile.  The port is a mock port with the
+    /// plugin's part named on it, and its instance is asked of the plugin with
+    /// the port's name.  Nothing is offered without the fixture capability.
+    bool add_plugin_fixture(const plugin_fixture_choice& choice,
+                            std::optional<QPointF> at = {});
+    /// The fixture type of a plugin that the canvas can place, or nothing when
+    /// this build cannot place one, the plugin is not available now, or the
+    /// type has settings this sheet cannot ask for.  The tile of such a type
+    /// opens Plugins instead, as `screens/10-plugins.md` says.
+    std::optional<plugin_fixture_choice>
+    placeable_fixture_type(const QString& plugin_id,
+                           const QString& type_id) const;
     bool add_request(const bundle_request& request,
                      std::optional<QPointF> at = {});
     bool wire(vss::endpoint_id from, vss::endpoint_id to, wire_kind kind);
     /// Puts `port` on the bus `bus` in place, with an undo step.
     bool extend_bus(vss::endpoint_id port, vss::link_id bus);
+    /// Takes `port` off the bus `bus` in place, with an undo step.  The port
+    /// stays and the other members keep the bus; the backend refuses a bus of
+    /// two members, and the menus do not offer it.
+    bool remove_bus_member(vss::endpoint_id port, vss::link_id bus);
     bool wire_new(vss::endpoint_id from, slot_kind kind, wire_kind wire,
                   std::optional<QPointF> at = {});
     bool duplicate(const QVector<vss::endpoint_id>& ports);
@@ -128,6 +146,16 @@ private:
     }
 
     void push_created(const QString& text, const QStringList& created);
+    /// The fixture types of plugins that can be placed now, or empty without
+    /// `capabilities::plugin_fixtures`.
+    std::vector<plugin_fixture_choice> placeable_fixture_types() const;
+    /// Why a request naming a plugin's fixture type cannot be carried out
+    /// now, or empty when it can.  Said before anything is made.
+    QString plugin_place_refusal(const bundle_request& request) const;
+    /// Asks the plugin for one instance of each fixture type the request
+    /// placed, with the settings that name the port made for it.
+    void place_plugin_instances(const bundle_request& request,
+                                const QStringList& created);
     void select_names(const QStringList& names);
     QVector<vss::endpoint_id> ids_of(const QStringList& names) const;
     QString describe(const QVector<vss::endpoint_id>& ports,
@@ -141,6 +169,9 @@ private:
     sheet_function sheet_;
     confirm_function confirm_;
     std::function<void(canvas_item)> open_flow_;
+    /// Set while the sheet of a plugin's fixture type is open, so the sheet
+    /// adds that type and is named for it.
+    std::optional<plugin_fixture_choice> placed_choice_;
     int batch_depth_ = 0;
     bool setup_offered_ = false;
 };

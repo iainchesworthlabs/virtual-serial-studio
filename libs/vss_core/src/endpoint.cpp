@@ -798,10 +798,19 @@ void endpoint::on_write(const std::shared_ptr<pending_write>& write,
             write_queue_bytes_ -= std::min(write_queue_bytes_, write->data->size());
             VSS_PROFILE_PLOT("endpoint.write_queue", write_queue_bytes_);
         }
-        if (options_.capture_traffic)
+        // The write's one time: for a stage that stands as the device at this
+        // endpoint, and for the data event.  Read here, so the two agree and
+        // neither includes the time the stage took.
+        if (read_stage_ || options_.capture_traffic)
         {
-            auto done = std::shared_ptr<const byte_buffer>(write->data);
-            emit_data(data_direction::tx, std::move(done), owner_.now());
+            const time_point written_at = owner_.now();
+            if (read_stage_)
+                read_stage_->on_written(id_, *write->data, written_at);
+            if (options_.capture_traffic)
+            {
+                auto done = std::shared_ptr<const byte_buffer>(write->data);
+                emit_data(data_direction::tx, std::move(done), written_at);
+            }
         }
         if (finished)
         {

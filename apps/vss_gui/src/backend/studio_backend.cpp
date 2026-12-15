@@ -17,6 +17,38 @@ StudioBackend::StudioBackend(QObject* parent) : QObject(parent) {}
 
 StudioBackend::~StudioBackend() = default;
 
+void StudioBackend::set_port_plugins(
+    const QString& name,
+    const std::vector<vss::config::plugin_binding>& plugins)
+{
+    // A backend that cannot say what a plugin provides at one of its own
+    // ports keeps neither the name nor the list.
+    static_cast<void>(name);
+    static_cast<void>(plugins);
+}
+
+void apply_recorded_plugins(
+    vss::config::document& document,
+    std::map<std::string, std::vector<vss::config::plugin_binding>>& recorded)
+{
+    std::vector<std::string> here;
+    here.reserve(document.ports.size());
+    for (const auto& entry : document.ports)
+        here.push_back(entry.name);
+    std::erase_if(recorded,
+                  [&here](const auto& each)
+                  {
+                      return std::find(here.begin(), here.end(), each.first) ==
+                             here.end();
+                  });
+    for (auto& entry : document.ports)
+    {
+        const auto found = recorded.find(entry.name);
+        if (found != recorded.end())
+            entry.plugins = found->second;
+    }
+}
+
 vss::license::entitlement StudioBackend::entitlement(const QString& feature) const
 {
     return vss::license::check(licence().status, feature.toStdString());

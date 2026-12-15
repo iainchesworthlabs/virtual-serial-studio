@@ -5,8 +5,10 @@
 //
 // The read time and the read stage: an endpoint reads the hub's clock once
 // for a chunk, and a stage put on the endpoint is shown the chunk with that
-// time before it is routed.  The last case changes the stage under traffic,
-// and the ThreadSanitizer leg is what gives it its teeth.
+// time before it is routed.  A stage may stand as the device at the end of a
+// link instead: then it is shown what the hub writes into the port, with the
+// one time that write's event carries.  The last case changes the stage under
+// traffic, and the ThreadSanitizer leg is what gives it its teeth.
 //
 
 #include "support/test_support.hpp"
@@ -70,6 +72,7 @@ class recording_stage final : public read_stage
 public:
     struct seen
     {
+        /// The endpoint that read the chunk, or the one it was written into.
         endpoint_id from = 0;
         std::string data;
         time_point when{};
@@ -98,10 +101,28 @@ public:
         seen_.push_back(std::move(entry));
     }
 
+    void on_written(endpoint_id to, bytes_view data,
+                    time_point when) noexcept override
+    {
+        seen entry;
+        entry.from = to;
+        entry.data.assign(data.begin(), data.end());
+        entry.when = when;
+        std::lock_guard lock(mutex_);
+        written_.push_back(std::move(entry));
+    }
+
     std::vector<seen> snapshot() const
     {
         std::lock_guard lock(mutex_);
         return seen_;
+    }
+
+    /// What was written into the port, in the order the writes were made.
+    std::vector<seen> written_snapshot() const
+    {
+        std::lock_guard lock(mutex_);
+        return written_;
     }
 
     std::string text() const
@@ -113,10 +134,20 @@ public:
         return all;
     }
 
+    std::string written_text() const
+    {
+        std::lock_guard lock(mutex_);
+        std::string all;
+        for (const auto& entry : written_)
+            all += entry.data;
+        return all;
+    }
+
 private:
     const std::shared_ptr<vss::serial_transport> watched_;
     mutable std::mutex mutex_;
     std::vector<seen> seen_;
+    std::vector<seen> written_;
 };
 
 /// Puts `stage` on `port` and returns once it is there.
@@ -232,6 +263,63 @@ TEST_CASE("read stage: a written chunk's event is timed by the hub's clock")
                        5000ms));
     for (const auto& event : events.snapshot())
         REQUIRE(event.when == at);
+}
+
+TEST_CASE("read stage: a stage is shown what the hub writes into a port, in "
+          "order, with the one write time")
+{
+    const hand_clock clock;
+    const auto hub = start_hub_on(clock);
+    const mock_endpoint from = add_mock(*hub, "from");
+    const mock_endpoint to = add_mock(*hub, "to");
+    REQUIRE(hub->connect(from.endpoint->id(), to.endpoint->id()));
+
+    // Both ends have a stage.  Only the one at the device end is shown the
+    // bytes the link delivers to it.
+    const auto source = std::make_shared<recording_stage>();
+    const auto device = std::make_shared<recording_stage>();
+    put_stage(from, source);
+    put_stage(to, device);
+    const event_recorder events = record_data(*hub, to.endpoint->id());
+
+    clock.advance(250ms);
+    const time_point first = clock.now();
+    from.inject_read("first");
+    REQUIRE(wait_until([&] { return device->written_text() == "first"; },
+                       5000ms));
+
+    clock.advance(1s);
+    const time_point second = clock.now();
+    from.inject_read("second");
+    REQUIRE(wait_until([&] { return device->written_text() == "firstsecond"; },
+                       5000ms));
+
+    const auto shown = device->written_snapshot();
+    REQUIRE_EQ(shown.size(), std::size_t{2});
+    REQUIRE_EQ(shown[0].data, std::string("first"));
+    REQUIRE_EQ(shown[1].data, std::string("second"));
+    for (const auto& entry : shown)
+        REQUIRE_EQ(entry.from, to.endpoint->id());
+    REQUIRE(shown[0].when == first);
+    REQUIRE(shown[1].when == second);
+
+    // The one time, shared with the write's data event.  The events travel
+    // on their own strand, so the second one can still be on its way when the
+    // stage has already been shown both writes: wait for the pair before
+    // looking at them.
+    REQUIRE(wait_until([&] { return events.snapshot().size() == std::size_t{2}; },
+                       5000ms));
+    const auto published = events.snapshot();
+    REQUIRE_EQ(published.size(), std::size_t{2});
+    for (const auto& event : published)
+        REQUIRE(event.direction == data_direction::tx);
+    REQUIRE(published[0].when == first);
+    REQUIRE(published[1].when == second);
+
+    // A stage on the port that wrote is not shown the bytes again: a stage
+    // for a program's port is shown what that port read only.
+    REQUIRE_EQ(source->written_text(), std::string());
+    REQUIRE_EQ(source->text(), std::string("firstsecond"));
 }
 
 TEST_CASE("read stage: a stage that replaces another sees what follows, and "

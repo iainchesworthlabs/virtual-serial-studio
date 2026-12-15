@@ -8,7 +8,10 @@
 // studio runs on a clock the case moves by hand wherever a time is asserted,
 // and a mock fixture is the device: what it "says" (studio::inject_data) is
 // what the program on the port wrote, and what the set sends is what the
-// hub writes to the fixture, which shows as a `tx` data event.
+// hub writes to the fixture, which shows as a `tx` data event.  A station set
+// is tested on two fixtures joined by a link: what the far one says is what
+// the links deliver to the near one, and what such a set replies is spoken by
+// the fixture it stands for, so it comes back as a write to the far one.
 //
 
 #include "support/test_support.hpp"
@@ -88,6 +91,22 @@ std::string peer_set(std::string_view rules_json, std::string_view extra = "",
 {
     std::string text = R"j({"version": 1, "name": "device", )j";
     text += R"j("attach": {"role": "peer", "port": ")j";
+    text += port;
+    text += R"j("}, )j";
+    text += extra;
+    text += R"j("rules": )j";
+    text += rules_json;
+    text += '}';
+    return text;
+}
+
+/// The same set as a `station` one: it stands as the device at `port`.
+std::string station_set(std::string_view rules_json,
+                        std::string_view extra = "",
+                        std::string_view port = "device")
+{
+    std::string text = R"j({"version": 1, "name": "device", )j";
+    text += R"j("attach": {"role": "station", "port": ")j";
     text += port;
     text += R"j("}, )j";
     text += extra;
@@ -360,6 +379,11 @@ TEST_CASE("studio rules: a port has one set, and a port that is not there has "
 namespace
 {
 
+bool contains(std::string_view text, std::string_view part)
+{
+    return text.find(part) != std::string_view::npos;
+}
+
 /// `install_rules` must refuse `text` as `unsupported`, install nothing on
 /// `port`, and name `expected` as the paths of the problems, in that order.
 void require_refused(studio& app, std::string_view port, std::string_view text,
@@ -403,29 +427,61 @@ const char* const on_bytes = R"j({"bytes": "01"})j";
 
 } // namespace
 
-TEST_CASE("studio rules: a set for another role is refused")
+TEST_CASE("studio rules: an inline set is refused, and a station set only "
+          "stands at a fixture")
 {
     studio app;
     REQUIRE(app.create_mock_port("device"));
-    REQUIRE(app.create_mock_port("other"));
+    REQUIRE(app.create_virtual_port("loop", virtual_port_kind::loopback));
+    const endpoint_id fixture = app.find("device")->id();
 
     // The role is the first thing looked at: the port may be there or not.
     require_refused(app, "device",
-                    R"j({"attach": {"role": "station", "port": "device"},
-                         "rules": [{"name": "r", "when": {"bytes": "01"},
-                                    "do": [{"reply": ["aa"]}]}]})j",
-                    {"attach.role"});
-    require_refused(app, "device",
-                    R"j({"attach": {"role": "station", "port": "nowhere"},
-                         "rules": [{"name": "r", "when": {"bytes": "01"},
-                                    "do": [{"mark": "x"}]}]})j",
-                    {"attach.role"});
-    require_refused(app, "device",
                     R"j({"attach": {"role": "inline", "from": "device",
-                                    "to": "other"},
+                                    "to": "loop"},
                          "rules": [{"name": "r", "when": {"bytes": "01"},
                                     "do": [{"mark": "x"}]}]})j",
                     {"attach.role"});
+
+    // A station set stands as the device, so its port has to be one this
+    // build can drive as a device: a mock fixture.  The reason says what the
+    // port is instead.
+    std::vector<rules::problem> problems;
+    const auto refused = app.install_rules(
+        make_set(station_set(idle_rules, "", "loop")), rules_install_options{},
+        &problems);
+    REQUIRE(!refused);
+    REQUIRE_EQ(refused.error(), unsupported);
+    REQUIRE_EQ(problems.size(), std::size_t{1});
+    REQUIRE_EQ(problems[0].path, std::string("attach.role"));
+    REQUIRE(contains(problems[0].message, "virtual"));
+    REQUIRE(!app.rules_generation(app.find("loop")->id()).has_value());
+
+    // The port is looked for before what kind it is: a station set on a port
+    // that is not there is `not_found`, as a peer set is.
+    problems.clear();
+    const auto gone = app.install_rules(
+        make_set(station_set(idle_rules, "", "nowhere")),
+        rules_install_options{}, &problems);
+    REQUIRE(!gone);
+    REQUIRE_EQ(gone.error(), not_found);
+    REQUIRE_EQ(problems.size(), std::size_t{1});
+    REQUIRE_EQ(problems[0].path, std::string("attach.port"));
+
+    // At a fixture the set is taken, with the same rules about one set per
+    // port and the generations.
+    const auto taken = app.install_rules(make_set(station_set(idle_rules)));
+    REQUIRE(taken);
+    REQUIRE_EQ(taken->place, fixture);
+    REQUIRE(app.rules_generation(fixture) == taken->generation);
+    problems.clear();
+    const auto second = app.install_rules(
+        make_set(station_set(idle_rules)), rules_install_options{}, &problems);
+    REQUIRE(!second);
+    REQUIRE_EQ(second.error(), already_exists);
+    REQUIRE_EQ(problems[0].path, std::string("attach.port"));
+    REQUIRE(app.rules_generation(fixture) == taken->generation);
+    REQUIRE(app.remove_rules(fixture));
 }
 
 TEST_CASE("studio rules: a rule on lines or the port is refused")
@@ -580,15 +636,16 @@ TEST_CASE("studio rules: a line action that sets RI is refused until RI "
 TEST_CASE("rules build check: what this build refuses, by itself, and for a "
           "setup file")
 {
-    const auto problems_of =
-        [](std::string_view text, bool setup, bool line_errors = true)
+    const auto problems_of = [](std::string_view text, bool setup,
+                                bool line_errors = true,
+                                bool lines_allowed = true)
     {
         std::vector<rules::problem> problems;
         const auto set = make_set(text);
         if (setup)
             check_rules_for_setup(*set, problems);
         else
-            check_rules_for_build(*set, problems, line_errors);
+            check_rules_for_build(*set, problems, line_errors, lines_allowed);
         return problems;
     };
     const std::string fine = peer_set(one_step(on_bytes, R"j({"mark": "x"})j"));
@@ -603,9 +660,11 @@ TEST_CASE("rules build check: what this build refuses, by itself, and for a "
         REQUIRE_EQ(problems.size(), std::size_t{1});
     }
 
-    // Everything of one set, in the order of the document: the role, the
-    // rules, the timeline.
-    const auto station = problems_of(
+    // Everything of one set, in the order of the document: the rules, then
+    // the timeline.  A `station` role is taken here; which port it stands at
+    // is what `install_rules` looks at.  What such a set does to a line is a
+    // problem only at a port that drives no line at all.
+    const std::string station_text =
         R"j({"attach": {"role": "station", "port": "device"},
              "rules": [
                {"name": "edge", "when": {"lines": {"rts": true}},
@@ -614,16 +673,70 @@ TEST_CASE("rules build check: what this build refuses, by itself, and for a "
                 "do": [{"reply": ["aa"], "precision": "tight"},
                        {"lines": {"ri": true}}]}],
              "timeline": [{"at_us": 10, "do": [{"lines": {"dtr": true}}]}]
-            })j",
-        false);
-    REQUIRE_EQ(station.size(), std::size_t{5});
-    REQUIRE_EQ(station[0].path, std::string("attach.role"));
-    REQUIRE_EQ(station[1].path, std::string("rules[0].when.lines"));
-    REQUIRE_EQ(station[2].path, std::string("rules[1].do[0].precision"));
-    REQUIRE_EQ(station[3].path, std::string("rules[1].do[1].lines"));
-    REQUIRE_EQ(station[4].path, std::string("timeline[0].do[0].lines"));
+            })j";
+    const auto station = problems_of(station_text, false, true, false);
+    REQUIRE_EQ(station.size(), std::size_t{4});
+    REQUIRE_EQ(station[0].path, std::string("rules[0].when.lines"));
+    REQUIRE_EQ(station[1].path, std::string("rules[1].do[0].precision"));
+    REQUIRE_EQ(station[2].path, std::string("rules[1].do[1].lines"));
+    REQUIRE_EQ(station[3].path, std::string("timeline[0].do[0].lines"));
     for (const auto& each : station)
         REQUIRE(!each.message.empty());
+    REQUIRE_EQ(station[2].message,
+               std::string("a \"station\" set cannot set \"lines\": this port "
+                           "drives no control line"));
+
+    // At a port that does drive its lines, the same document is only a
+    // problem for its RI.  The DTR of the timeline is what the device drives:
+    // the hub takes it across the link, and the program sees DSR and DCD.
+    const auto driven = problems_of(station_text, false);
+    REQUIRE_EQ(driven.size(), std::size_t{3});
+    REQUIRE_EQ(driven[0].path, std::string("rules[0].when.lines"));
+    REQUIRE_EQ(driven[1].path, std::string("rules[1].do[0].precision"));
+    REQUIRE_EQ(driven[2].path, std::string("rules[1].do[1].lines"));
+    REQUIRE_EQ(driven[2].message,
+               std::string("RI cannot be driven in this build"));
+
+    // The lines of a device are two: the ones the program drives are refused,
+    // and so is BREAK, which is not a level a device holds.
+    for (const char* name : {"cts", "dsr", "dcd", "break"})
+    {
+        const std::string action =
+            R"j({"lines": {")j" + std::string(name) + R"j(": true}})j";
+        const auto wrong = problems_of(
+            station_set(one_step(on_bytes, action), "", "device"), false);
+        REQUIRE_EQ(wrong.size(), std::size_t{1});
+        REQUIRE_EQ(wrong[0].path,
+                   std::string("rules[0].sequence[0].do[0].lines"));
+        REQUIRE_EQ(
+            wrong[0].message,
+            std::string("a \"station\" set drives the lines a device drives: "
+                        "DTR and RTS"));
+    }
+
+    // DTR and RTS are taken, at a port that drives them.
+    for (const char* name : {"dtr", "rts"})
+    {
+        const std::string action =
+            R"j({"lines": {")j" + std::string(name) + R"j(": true}})j";
+        REQUIRE(
+            problems_of(station_set(one_step(on_bytes, action), "", "device"),
+                        false)
+                .empty());
+    }
+
+    // The role comes first, before the rules and the timeline.
+    const auto in_line = problems_of(
+        R"j({"attach": {"role": "inline", "from": "device", "to": "other"},
+             "rules": [
+               {"name": "edge", "when": {"lines": {"rts": true}},
+                "do": [{"mark": "x"}]}],
+             "timeline": [{"at_us": 10, "do": [{"mark": "y"}]}]
+            })j",
+        false);
+    REQUIRE_EQ(in_line.size(), std::size_t{2});
+    REQUIRE_EQ(in_line[0].path, std::string("attach.role"));
+    REQUIRE_EQ(in_line[1].path, std::string("rules[0].when.lines"));
 
     // A line error is a problem of the port, so it is one only when the
     // caller says the port takes none.
@@ -904,6 +1017,384 @@ TEST_CASE("studio rules: the counters of a set follow its traffic")
     REQUIRE_EQ(stats->overrun, std::uint64_t{0});
     REQUIRE_EQ(stats->cancelled, std::uint64_t{0});
     b.wait_sent("aa bb cc aa bb cc");
+}
+
+// -- a station set stands as the device --------------------------------------
+
+namespace
+{
+
+/// A studio on a clock the case moves, with a mock fixture "meter" that a
+/// station set stands for, and a second mock fixture "tool" at the other end
+/// of their link.  What "tool" says travels the link and is what the hub
+/// delivers to the meter: that is what a station set is shown.  What such a
+/// set replies is spoken by the meter, so it leaves as a write the hub makes
+/// to "tool" and shows as a `tx` data event there.
+class station_bench
+{
+public:
+    hand_clock clock;
+    studio app;
+    event_recorder events;
+    std::shared_ptr<endpoint> meter;
+    std::shared_ptr<endpoint> tool;
+
+    station_bench()
+        : app(options_on(clock))
+    {
+        const auto meter_port = app.create_mock_port("meter");
+        REQUIRE(meter_port);
+        const auto tool_port = app.create_mock_port("tool");
+        REQUIRE(tool_port);
+        REQUIRE(app.connect("tool", "meter"));
+        meter = *meter_port;
+        tool = *tool_port;
+        app.engine().subscribe({}, [recorder = events](const endpoint_event& e)
+                               { recorder.record(e); });
+    }
+
+    ~station_bench()
+    {
+        // Give the set the chance to be shown everything before it goes
+        // away.  Not a requirement: a set that is suspended, or has been
+        // taken off, is shown nothing more.
+        wait_until(
+            [this]
+            {
+                const auto stats = app.rule_stats(meter->id());
+                if (!stats)
+                    return true;
+                if (stats->suspended != rules::suspend_reason::none)
+                    return true;
+                return stats->machine.bytes_seen >= spoken_;
+            },
+            5000ms);
+    }
+
+    /// A set that starts its run now has no memory of the stream, so what
+    /// `wait_seen` waits for starts at nothing.
+    void starts_fresh() { spoken_ = 0; }
+
+    /// The set was stopped when the last bytes were spoken, so it is not
+    /// shown them: stop waiting for them.
+    void expect_no_more() { spoken_ = 0; }
+
+    result<rules_installation> install(
+        std::string_view text, const rules_install_options& options = {},
+        std::vector<rules::problem>* found = nullptr)
+    {
+        auto made = app.install_rules(make_set(text), options, found);
+        if (made)
+            starts_fresh();
+        return made;
+    }
+
+    /// Makes "tool" speak `hex`: the bytes travel the link to the meter.
+    void speak(std::string_view hex)
+    {
+        const auto bytes = from_hex(hex);
+        REQUIRE(bytes);
+        REQUIRE(app.inject_data(tool->id(), bytes_view(*bytes)));
+        spoken_ += bytes->size();
+    }
+
+    /// Waits until the set has been shown every byte spoken so far.
+    void wait_seen()
+    {
+        REQUIRE(wait_until(
+            [this]
+            {
+                const auto stats = app.rule_stats(meter->id());
+                return stats && stats->machine.bytes_seen >= spoken_;
+            },
+            5000ms));
+    }
+
+    /// Every byte the meter has spoken, in order.
+    std::string spoken() const
+    {
+        std::string all;
+        for (const auto& chunk : sent_to(events, "tool"))
+            all += chunk.data;
+        return all;
+    }
+
+    std::vector<sent_chunk> written() const { return sent_to(events, "tool"); }
+
+    void wait_spoken(std::string_view hex)
+    {
+        const std::string want = raw(hex);
+        REQUIRE(wait_until([&] { return spoken() == want; }, 5000ms));
+    }
+
+    void require_quiet() const { REQUIRE(spoken().empty()); }
+
+private:
+    std::size_t spoken_ = 0;
+};
+
+/// A rule that answers one byte with one, after 5 ms.
+const char* const answer_after_5ms = R"j([
+  {"name": "answer", "when": {"bytes": "01"},
+   "do": [{"reply": ["aa"], "delay": {"fixed_us": 5000}}]}
+])j";
+
+} // namespace
+
+TEST_CASE("studio rules: a station set answers what its links deliver, and "
+          "the fixture speaks the answer")
+{
+    station_bench b;
+    std::vector<rules::problem> problems;
+    const auto installed =
+        b.install(station_set(answer_after_5ms, "", "meter"),
+                  rules_install_options{}, &problems);
+    REQUIRE(installed);
+    REQUIRE(problems.empty());
+    REQUIRE_EQ(installed->place, b.meter->id());
+
+    const time_point spoke_at = b.clock.now();
+    b.speak("01");
+    b.wait_seen();
+
+    // The action is scheduled, not carried past: nothing is said before its
+    // time, and it is said once the clock reaches that time.
+    b.require_quiet();
+    b.clock.advance(4999us);
+    std::this_thread::sleep_for(30ms);
+    b.require_quiet();
+    b.clock.advance(1us);
+    b.wait_spoken("aa");
+
+    const auto writes = b.written();
+    REQUIRE_EQ(writes.size(), std::size_t{1});
+    REQUIRE(writes[0].when == spoke_at + 5ms);
+
+    auto stats = b.app.rule_stats(b.meter->id());
+    REQUIRE(stats);
+    REQUIRE_EQ(stats->machine.bytes_seen, std::uint64_t{1});
+    REQUIRE_EQ(stats->machine.firings, std::uint64_t{1});
+    REQUIRE_EQ(stats->machine.replies, std::uint64_t{1});
+    REQUIRE_EQ(stats->scheduled, std::uint64_t{1});
+    REQUIRE_EQ(stats->done, std::uint64_t{1});
+    REQUIRE_EQ(stats->overrun, std::uint64_t{0});
+    REQUIRE_EQ(stats->cancelled, std::uint64_t{0});
+
+    // What the fixture says is not what the set is shown.  The byte the set
+    // replied with, and any other the fixture sends, pass through it: a set
+    // does not answer the device it stands for.
+    REQUIRE(b.app.inject_data(b.meter->id(), as_bytes(raw("01"))));
+    REQUIRE(wait_until(
+        [&] { return b.spoken().find(raw("01")) != std::string::npos; },
+        5000ms));
+    stats = b.app.rule_stats(b.meter->id());
+    REQUIRE(stats);
+    REQUIRE_EQ(stats->machine.bytes_seen, std::uint64_t{1});
+    REQUIRE_EQ(stats->machine.firings, std::uint64_t{1});
+    REQUIRE_EQ(b.spoken(), raw("aa") + raw("01"));
+}
+
+TEST_CASE("studio rules: a station set is kept to its budget, and the bytes "
+          "on its links carry on")
+{
+    station_bench b;
+    rules_install_options options;
+    options.limits.firings_per_second = 2;
+    REQUIRE(b.install(station_set(answer_after_5ms, "", "meter"), options));
+
+    b.speak("01");
+    b.speak("01");
+    b.wait_seen();
+    REQUIRE(b.app.rule_stats(b.meter->id())->suspended ==
+            rules::suspend_reason::none);
+
+    // One more firing at the same instant finds the budget spent.  The bytes
+    // still travel the link to the fixture: only the set stops.  It is shown
+    // the byte that found the budget spent, which is the firing that stopped
+    // it; a byte after that reaches a suspended set not at all.
+    b.speak("01");
+    REQUIRE(wait_until(
+        [&] { return b.meter->stats().bytes_tx == std::size_t{3}; }, 5000ms));
+    const auto stats = b.app.rule_stats(b.meter->id());
+    REQUIRE(stats);
+    REQUIRE(stats->suspended == rules::suspend_reason::budget);
+    REQUIRE_EQ(stats->suspensions, std::uint64_t{1});
+    REQUIRE_EQ(stats->suspended_firings, std::uint64_t{1});
+    REQUIRE_EQ(stats->machine.firings, std::uint64_t{3});
+    REQUIRE_EQ(stats->scheduled, std::uint64_t{2});
+    REQUIRE_EQ(stats->machine.bytes_seen, std::uint64_t{3});
+    b.expect_no_more();
+
+    // Resumed, the set is shown the bytes again and fires again.
+    REQUIRE(b.app.resume_rules(b.meter->id()));
+    REQUIRE(b.app.rule_stats(b.meter->id())->suspended ==
+            rules::suspend_reason::none);
+    b.speak("01");
+    REQUIRE(wait_until(
+        [&]
+        {
+            const auto made = b.app.rule_stats(b.meter->id());
+            return made && made->machine.bytes_seen == std::uint64_t{4};
+        },
+        5000ms));
+    REQUIRE_EQ(b.app.rule_stats(b.meter->id())->machine.firings,
+               std::uint64_t{4});
+}
+
+TEST_CASE("studio rules: a station set drives DTR and RTS, raises its line "
+          "error on the fixture, and is refused on the rest")
+{
+    station_bench b;
+    std::vector<rules::problem> problems;
+
+    // The lines of a station set are the two a device drives: CTS, DSR and
+    // DCD belong to the program on the far side of the link, RI reaches no
+    // program in this build, and BREAK is not a level a device holds.  What
+    // cannot be carried out is refused, not dropped.
+    for (const std::string action :
+         {R"j({"lines": {"cts": true}})j", R"j({"lines": {"dsr": true}})j",
+          R"j({"lines": {"dcd": true}})j", R"j({"lines": {"break": true}})j"})
+    {
+        problems.clear();
+        const std::string step = one_step(R"j({"bytes": "01"})j", action);
+        const auto refused = b.app.install_rules(
+            make_set(station_set(step, "", "meter")), rules_install_options{},
+            &problems);
+        REQUIRE(!refused);
+        REQUIRE_EQ(refused.error(), unsupported);
+        REQUIRE_EQ(problems.size(), std::size_t{1});
+        REQUIRE_EQ(problems[0].path,
+                   std::string("rules[0].sequence[0].do[0].lines"));
+        REQUIRE_EQ(
+            problems[0].message,
+            std::string("a \"station\" set drives the lines a device drives: "
+                        "DTR and RTS"));
+    }
+    problems.clear();
+    const auto ri = b.app.install_rules(
+        make_set(station_set(
+            one_step(R"j({"bytes": "01"})j", R"j({"lines": {"ri": true}})j"),
+            "", "meter")),
+        rules_install_options{}, &problems);
+    REQUIRE(!ri);
+    REQUIRE_EQ(problems.size(), std::size_t{1});
+    REQUIRE_EQ(problems[0].message,
+               std::string("RI cannot be driven in this build"));
+    REQUIRE(!b.app.rules_generation(b.meter->id()).has_value());
+
+    // DTR and RTS of the fixture are driven, and the hub carries them across
+    // the link: the program on the other side sees DSR, DCD and CTS move.  The
+    // pair is asserted when the port opens, so the first rule takes it away.
+    REQUIRE(b.install(station_set(
+        R"j([
+          {"name": "down", "when": {"bytes": "01"},
+           "do": [{"lines": {"dtr": false, "rts": false}}]},
+          {"name": "up", "when": {"bytes": "02"},
+           "do": [{"lines": {"dtr": true, "rts": true}}]}
+        ])j",
+        "", "meter")));
+    b.speak("01");
+    b.wait_seen();
+    REQUIRE(wait_until(
+        [&] { return !b.meter->lines().dtr() && !b.meter->lines().rts(); },
+        5000ms));
+    REQUIRE(wait_until(
+        [&]
+        {
+            const control_lines shown = b.tool->lines();
+            return !shown.dsr() && !shown.dcd() && !shown.cts();
+        },
+        5000ms));
+
+    // The other rule brings them back.  RI is wired to nothing, so it stays
+    // where it is: a rule cannot drive it anywhere.
+    b.speak("02");
+    b.wait_seen();
+    REQUIRE(wait_until(
+        [&] { return b.meter->lines().dtr() && b.meter->lines().rts(); },
+        5000ms));
+    REQUIRE(wait_until(
+        [&]
+        {
+            const control_lines shown = b.tool->lines();
+            return shown.dsr() && shown.dcd() && shown.cts() && !shown.ri();
+        },
+        5000ms));
+
+    // A line error is raised on the fixture, as on any other fixture: the
+    // fault is the device's own.
+    REQUIRE(b.app.remove_rules(b.meter->id()));
+    REQUIRE(b.install(station_set(
+        one_step(R"j({"bytes": "01"})j", R"j({"line_error": "framing"})j"), "",
+        "meter")));
+    b.speak("01");
+    b.wait_seen();
+    REQUIRE(wait_until([&] { return b.meter->state() != endpoint_state::open; },
+                       5000ms));
+}
+
+TEST_CASE("studio rules: a station set on a fixture that echoes is refused")
+{
+    station_bench b;
+    REQUIRE(b.app.set_fixture_echo(b.meter->id(), true));
+
+    std::vector<rules::problem> problems;
+    const auto refused = b.app.install_rules(
+        make_set(station_set(answer_after_5ms, "", "meter")),
+        rules_install_options{}, &problems);
+    REQUIRE(!refused);
+    REQUIRE_EQ(refused.error(), unsupported);
+    REQUIRE_EQ(problems.size(), std::size_t{1});
+    REQUIRE_EQ(problems[0].path, std::string("attach.role"));
+    REQUIRE(contains(problems[0].message, "echoes"));
+    REQUIRE(!b.app.rules_generation(b.meter->id()).has_value());
+
+    // With the echo off, the same set is taken.
+    REQUIRE(b.app.set_fixture_echo(b.meter->id(), false));
+    REQUIRE(b.install(station_set(answer_after_5ms, "", "meter")));
+}
+
+TEST_CASE("studio rules: replacing a station set moves its stage, and removing "
+          "it stops the answers")
+{
+    station_bench b;
+    const auto first = b.install(station_set(answer_after_5ms, "", "meter"));
+    REQUIRE(first);
+    b.speak("01");
+    b.wait_seen();
+    b.clock.advance(5ms);
+    b.wait_spoken("aa");
+
+    std::vector<rules::problem> problems;
+    const auto again = b.app.replace_rules(
+        make_set(station_set(
+            R"j([
+              {"name": "other", "when": {"bytes": "02"},
+               "do": [{"reply": ["bb"], "delay": {"fixed_us": 5000}}]}
+            ])j",
+            "", "meter")),
+        rules_replace_options{}, &problems);
+    REQUIRE(again);
+    REQUIRE(problems.empty());
+    REQUIRE(again->generation > first->generation);
+    REQUIRE(b.app.rules_generation(b.meter->id()) == again->generation);
+    b.starts_fresh();
+
+    // The new set is shown what the links deliver, and the old one answers
+    // nothing more.
+    b.speak("01");
+    b.speak("02");
+    b.wait_seen();
+    b.clock.advance(5ms);
+    b.wait_spoken("aa bb");
+    REQUIRE_EQ(b.written().size(), std::size_t{2});
+
+    REQUIRE(b.app.remove_rules(b.meter->id()));
+    REQUIRE(!b.app.rules_generation(b.meter->id()).has_value());
+    b.speak("02");
+    b.clock.advance(1s);
+    std::this_thread::sleep_for(50ms);
+    REQUIRE_EQ(b.written().size(), std::size_t{2});
 }
 
 // -- taking a set off --------------------------------------------------------

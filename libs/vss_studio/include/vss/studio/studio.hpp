@@ -312,19 +312,32 @@ public:
     // -- response timing rules ---------------------------------------------
 
     /// Installs a compiled rule set on the port it names (see
-    /// docs/response-timing.md).  From the next chunk the port reads, the
-    /// set matches what the program on the port wrote and answers by
-    /// writing to the port.  The set's run starts at the call: its timeline
-    /// and its seed are counted from it.
+    /// docs/response-timing.md).  The set's run starts at the call: its
+    /// timeline and its seed are counted from it.
     ///
-    /// This build installs `peer` sets whose rules match `bytes`,
-    /// `quiet_us` or a `signal`.  Anything else is refused with
-    /// `errc::unsupported` and never approximated: another role, a rule on
-    /// `lines` or `port`, an `ask`, a `line_error` on a port that takes
-    /// none, a line a device does not drive.  `errc::not_found` for a port
+    /// A `peer` set stands for the device on the far side of the port: from
+    /// the next chunk the port reads, it matches what the program on the port
+    /// wrote, and answers by writing to the port.  A `station` set is the
+    /// device at the end of a link, and is taken only for a mock fixture:
+    /// from the next bytes its links deliver to the fixture it matches them,
+    /// and what it replies is spoken by the fixture, so it travels the
+    /// fixture's links like any other byte the device sends.  What the
+    /// fixture itself says passes through such a set unnoticed.  Such a set
+    /// drives the fixture's own DTR and RTS, which the hub carries across the
+    /// link: the program on the other side sees DSR, DCD and CTS move.
+    ///
+    /// This build installs rules that match `bytes`, `quiet_us` or a
+    /// `signal`.  Anything else is refused with `errc::unsupported` and never
+    /// approximated: the `inline` role, a `station` set on a port that is not
+    /// a fixture (the reason names what that port is), a `station` set on a
+    /// fixture that echoes, a rule on `lines` or `port`, an `ask`, a
+    /// `line_error` on a port that takes none, a line a device does not
+    /// drive, a line other than DTR and RTS in the `lines` action of a
+    /// `station` set, RI anywhere, and a `lines` action of a `station` set
+    /// at a port that drives no control line.  `errc::not_found` for a port
     /// that does not exist, `errc::already_exists` for one that has a set,
-    /// and `errc::queue_full` when the studio has `rules::max_hub_sets`
-    /// sets already or the set would take their compiled sizes past
+    /// and `errc::queue_full` when the studio has `rules::max_hub_sets` sets
+    /// already or the set would take their compiled sizes past
     /// `rules::max_hub_bytes`.  `problems`, when given, says what was
     /// refused and where.
     result<rules_installation>
@@ -826,6 +839,9 @@ private:
     {
         std::shared_ptr<endpoint> place;
         rules::scheduler_hooks hooks;
+        /// The role the set asked for, which is `peer` or `station` once the
+        /// set is accepted.
+        rules::role as = rules::role::peer;
     };
 
     /// Checks a set against this build and its port.  On a refusal `found`
@@ -836,10 +852,12 @@ private:
     /// The set of a port, if it has one.
     std::shared_ptr<rules::scheduler> rules_of(endpoint_id place) const;
 
-    /// Does one action of a rule set on its port.  Called on the set's
-    /// scheduler strand.
+    /// Does one action of a rule set on its port, as the role the set stands
+    /// in: a `peer` set writes to the port, a `station` set is spoken by the
+    /// fixture.  Called on the set's scheduler strand.
     void carry_out_rule_action(endpoint_id id,
                                const std::shared_ptr<endpoint>& port,
+                               rules::role as,
                                const rules::planned_action& action);
     /// Closes every rule set, so that none calls the studio again.
     void close_all_rules();

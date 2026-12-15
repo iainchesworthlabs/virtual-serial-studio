@@ -18,16 +18,51 @@
     "zones": [
       "gui.event",
       "gui.theme.apply",
+      "gui.bridge.drain",
       "gui.paint.canvas_background",
-      "gui.simple.page.build"
+      "gui.simple.page.build",
+      "gui.backend.merge_port_plugins",
+      "gui.shell.plugin_surfaces",
+      "gui.support.plugin_parts.port_parts",
+      "gui.support.plugin_parts.tiles",
+      "gui.topology.set_plugin_parts"
     ],
     "areas": ["gui", "studio", "ports", "hub", "endpoint", "config"]
   },
   "tests": {
     "zones": [
       "hub.route",
-      "endpoint.read"
+      "endpoint.read",
+      "rules.parse",
+      "rules.compile",
+      "rules.feed",
+      "plugin.manifest_parse",
+      "plugin.message_encode",
+      "plugin.message_decode",
+      "plugin.decode_add_records",
+      "plugin.generator_batch",
+      "agent.frame_encode",
+      "agent.frame_decode",
+      "control.request_encode",
+      "control.request_decode",
+      "update.feed_parse",
+      "machine.who_can_write"
     ],
-    "areas": ["test", "hub", "endpoint", "studio", "ports", "config", "link", "core"]
+    "areas": [
+      "test",
+      "hub",
+      "endpoint",
+      "studio",
+      "ports",
+      "config",
+      "link",
+      "core",
+      "rules",
+      "plugin",
+      "agent",
+      "control",
+      "update",
+      "machine"
+    ]
   }
 }

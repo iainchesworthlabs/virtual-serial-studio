@@ -16,9 +16,11 @@
 #include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/engine_point.hpp>
-#include <vss/plugin/host/trigger_point.hpp>
+#include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/timeline_point.hpp>
+#include <vss/plugin/host/traffic_tap.hpp>
+#include <vss/plugin/host/trigger_point.hpp>
 #include <vss/plugin/install.hpp>
 #include <vss/plugin/locations.hpp>
 #include <vss/plugin/manifest.hpp>
@@ -41,12 +43,14 @@
 #include <algorithm>
 #include <chrono>
 #include <compare>
+#include <cstdint>
 #include <fstream>
 #include <future>
 #include <iterator>
 #include <optional>
 #include <random>
 #include <string_view>
+#include <vector>
 
 namespace vss::gui
 {
@@ -425,7 +429,359 @@ vss::fault_kind fault_for(plug::line_fault fault)
     return vss::fault_kind::parity;
 }
 
+/// Nanoseconds from `from` to `to`, never negative: what a plugin is told the
+/// clock of, as the capture handler and the decoder handler say it.
+std::uint64_t nanoseconds_since(vss::time_point from,
+                                vss::time_point to) noexcept
+{
+    if (to <= from)
+        return 0;
+    return static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(to - from)
+            .count());
+}
+
+/// One `fixture.data` holds at most this many bytes, and at most this long a
+/// run of arrivals.  The first of the two to be reached ends the message; the
+/// bytes that do not fit begin the next one.  The length of a run is counted
+/// in nanoseconds, without sign.
+constexpr std::size_t kFixtureGatherBytes = std::size_t{8} * 1024;
+constexpr std::uint64_t kFixtureGatherNs = 1000000;
+/// What one pump takes from the tap: enough for a second of a fast line, and
+/// no more, so that the rest of the strand's work is not kept waiting.
+constexpr std::size_t kFixtureTakeItems = 512;
+constexpr std::size_t kFixtureTakeBytes = std::size_t{512} * 1024;
+
+/// A fixture handler with the traffic of its ports told to it.  The handler
+/// of a fixture never touches a port: the program that owns the ports says
+/// what arrived on them, and this is the saying.
+///
+/// What a fixture hears is what the ports on the far side of its links take
+/// in, so the tap watches those other ports and keeps only what they read
+/// (`rx`): the bytes a program wrote at such a port are read in there and
+/// carried to the fixture, while what the fixture answered is written *out*
+/// there (`tx`).  Watching the fixture's own port instead would hand the
+/// plugin its own replies back.  The lines the plugin is told of are the
+/// DTR and RTS of those same ports, which is what the program set.
+///
+/// One tap per plugin, drained on the service's strand, where the bytes of one
+/// port are gathered into one message.  Made, called and destroyed on that
+/// strand, as every handler is.
+class fed_fixture_point final : public host::fixture_point
+{
+public:
+    fed_fixture_point(
+        std::unique_ptr<host::fixture_point> inner, vss::hub& source,
+        host::extension_context context,
+        std::function<std::shared_ptr<vss::endpoint>(std::string_view)>
+            find_port,
+        std::function<std::vector<vss::endpoint_id>(std::string_view)>
+            find_peers)
+        : inner_(std::move(inner)), source_(source),
+          context_(std::move(context)), find_port_(std::move(find_port)),
+          find_peers_(std::move(find_peers)),
+          alive_(std::make_shared<bool>(true))
+    {
+    }
+
+    ~fed_fixture_point() override
+    {
+        // The tap goes first: a delivery that is running finds it gone.
+        tap_.reset();
+        *alive_ = false;
+    }
+
+    fed_fixture_point(const fed_fixture_point&) = delete;
+    fed_fixture_point& operator=(const fed_fixture_point&) = delete;
+
+    bool take(const vss::plugin::api_message& message) override
+    {
+        return inner_->take(message);
+    }
+    void plugin_ready() override
+    {
+        inner_->plugin_ready();
+        watch();
+    }
+    void instances_changed() override
+    {
+        inner_->instances_changed();
+        watch();
+    }
+    void plugin_gone() override
+    {
+        inner_->plugin_gone();
+        tap_.reset();
+        places_.clear();
+        groups_.clear();
+    }
+    void sync() override { inner_->sync(); }
+    host::fixture_counts counts() const override { return inner_->counts(); }
+    std::size_t installed_sets() const override
+    {
+        return inner_->installed_sets();
+    }
+    void data_arrived(std::uint64_t instance, std::uint64_t ts_ns,
+                      vss::bytes_view data) override
+    {
+        inner_->data_arrived(instance, ts_ns, data);
+    }
+    void lines_arrived(std::uint64_t instance, std::uint64_t ts_ns, bool dtr,
+                       bool rts) override
+    {
+        inner_->lines_arrived(instance, ts_ns, dtr, rts);
+    }
+
+private:
+    /// The bytes of one port that wait to be sent as one message.
+    struct group
+    {
+        vss::byte_buffer bytes;
+        /// The hub's time of the first of them.
+        vss::time_point first{};
+    };
+
+    /// Puts the tap over the ports on the far side of this plugin's fixture
+    /// ports' links.  Called when the plugin is ready and when its instances
+    /// changed, which is the only time those ports change.  Which ports are
+    /// watched is a choice of what is worth taking, not the rule of who may
+    /// act: the owner still decides that, for every byte and every line.
+    void watch()
+    {
+        if (!context_.instances)
+            return;
+        std::vector<host::tap_place> watched;
+        std::map<std::string, std::uint64_t> by_place;
+        for (const host::instance_view& view : context_.instances->views())
+        {
+            if (view.spec.kind != plug::extension_kind::fixture ||
+                !context_.instances->running(view.spec.instance))
+                continue;
+            const std::vector<std::string> names =
+                place_names_of(view.spec.params);
+            if (names.size() != 1)
+                continue;
+            const std::shared_ptr<vss::endpoint> port =
+                find_port_(names.front());
+            if (!port)
+                continue;
+            // The place the tap reports keeps the fixture's own name, so the
+            // bytes of the ports around it come back under it; a fixture with
+            // no links has nothing to hear.
+            std::vector<vss::endpoint_id> peers = find_peers_(names.front());
+            if (peers.empty())
+                continue;
+            by_place.emplace(names.front(), view.spec.instance);
+            watched.push_back(
+                host::tap_place{names.front(), std::move(peers), 0});
+        }
+        if (watched.empty())
+        {
+            tap_.reset();
+            places_.clear();
+            groups_.clear();
+            return;
+        }
+        if (!tap_)
+        {
+            started_ = vss::clock_type::now();
+            tap_ = std::make_unique<host::traffic_tap>(source_,
+                                                       std::move(watched));
+            tap_->set_notify(
+                [alive = alive_, this]
+                {
+                    if (*alive)
+                        pump_later();
+                },
+                context_.executor);
+        }
+        else
+            tap_->set_places(std::move(watched));
+        places_ = std::move(by_place);
+    }
+
+    void pump_later()
+    {
+        if (pumping_posted_)
+            return;
+        pumping_posted_ = true;
+        boost::asio::post(context_.executor,
+                          [alive = alive_, this]
+                          {
+                              if (!*alive)
+                                  return;
+                              pumping_posted_ = false;
+                              pump();
+                          });
+    }
+
+    void pump()
+    {
+        if (!tap_)
+            return;
+        const host::tap_batch batch =
+            tap_->take(kFixtureTakeItems, kFixtureTakeBytes);
+        for (const host::tap_item& item : batch.items)
+        {
+            const auto found = places_.find(item.place);
+            if (found == places_.end())
+                continue;
+            if (item.kind == host::tap_item_kind::data)
+            {
+                // Only what the watched port read: what it wrote is the
+                // fixture's own answer, on its way to the program.
+                if (item.direction == vss::data_direction::rx)
+                    gather(found->second, item);
+            }
+            else if (item.kind == host::tap_item_kind::lines)
+            {
+                inner_->lines_arrived(found->second,
+                                      nanoseconds_since(started_, item.when),
+                                      item.lines.dtr(), item.lines.rts());
+            }
+        }
+        for (const auto& [number, what] : groups_)
+            send_group(number, what);
+        groups_.clear();
+        // More is waiting: let the rest of the strand go first.
+        if (tap_ && tap_->queued_items() != 0)
+            pump_later();
+    }
+
+    void gather(std::uint64_t instance, const host::tap_item& item)
+    {
+        if (!item.bytes)
+            return;
+        const vss::byte_buffer& data = *item.bytes;
+        group& into = groups_[instance];
+        const bool over_bytes =
+            into.bytes.size() + data.size() > kFixtureGatherBytes;
+        const bool over_time =
+            !into.bytes.empty() &&
+            nanoseconds_since(into.first, item.when) > kFixtureGatherNs;
+        if (over_bytes || over_time)
+        {
+            send_group(instance, into);
+            into.bytes.clear();
+        }
+        if (into.bytes.empty())
+            into.first = item.when;
+        into.bytes.insert(into.bytes.end(), data.begin(), data.end());
+    }
+
+    void send_group(std::uint64_t instance, const group& what)
+    {
+        if (what.bytes.empty())
+            return;
+        inner_->data_arrived(instance, nanoseconds_since(started_, what.first),
+                             vss::bytes_view(what.bytes));
+    }
+
+    std::unique_ptr<host::fixture_point> inner_;
+    vss::hub& source_;
+    host::extension_context context_;
+    std::function<std::shared_ptr<vss::endpoint>(std::string_view)> find_port_;
+    /// The ports on the far side of a place's links.
+    std::function<std::vector<vss::endpoint_id>(std::string_view)> find_peers_;
+    /// False once this handler has gone, for what the tap posts.  Read and
+    /// written on the service's strand only.
+    std::shared_ptr<bool> alive_;
+    std::unique_ptr<host::traffic_tap> tap_;
+    /// The port the bytes of this instance are taken from, and the instance
+    /// each port belongs to.
+    std::map<std::string, std::uint64_t> places_;
+    std::map<std::uint64_t, group> groups_;
+    /// When this plugin began to have its ports watched: the start of the
+    /// clock the plugin is told.
+    vss::time_point started_{};
+    bool pumping_posted_ = false;
+};
+
 } // namespace
+
+std::shared_ptr<vss::endpoint>
+ServicePluginBackend::find_endpoint(std::string_view name) const
+{
+    std::shared_ptr<const plugin_endpoint_table> table;
+    {
+        const std::scoped_lock lock(mutex_);
+        table = writable_;
+    }
+    if (!table)
+        return nullptr;
+    const auto found = table->find(name);
+    return found == table->end() ? nullptr : found->second;
+}
+
+std::vector<vss::endpoint_id>
+ServicePluginBackend::find_peers(std::string_view name) const
+{
+    std::vector<vss::endpoint_id> out;
+    const std::shared_ptr<vss::endpoint> port = find_endpoint(name);
+    if (!port)
+        return out;
+    std::shared_ptr<const plugin_place_table> table;
+    {
+        const std::scoped_lock lock(mutex_);
+        table = places_;
+    }
+    if (!table)
+        return out;
+    // The links of the setup, as the window has them: a link place names its
+    // member ports.  Every other member of a link the port belongs to is on
+    // the far side of it.
+    for (const auto& [place, what] : *table)
+    {
+        static_cast<void>(place);
+        if (what.kind != host::place_kind::link)
+            continue;
+        const std::vector<vss::endpoint_id>& ends = what.tap.endpoints;
+        if (std::find(ends.begin(), ends.end(), port->id()) == ends.end())
+            continue;
+        for (const vss::endpoint_id peer : ends)
+        {
+            if (peer == port->id() ||
+                std::find(out.begin(), out.end(), peer) != out.end())
+                continue;
+            out.push_back(peer);
+        }
+    }
+    return out;
+}
+
+bool ServicePluginBackend::may_act_on(
+    const std::shared_ptr<const host::plugin_instances>& instances,
+    std::uint64_t instance, std::string_view place) const
+{
+    if (!instances)
+        return false;
+    const auto view = instances->find(instance);
+    if (!view.has_value())
+        return false;
+    const std::shared_ptr<vss::endpoint> target = find_endpoint(place);
+    if (!target)
+        return false;
+    std::shared_ptr<const plugin_place_table> places;
+    {
+        const std::scoped_lock lock(mutex_);
+        places = places_;
+    }
+    for (const std::string& name : place_names_of(view->spec.params))
+    {
+        if (name == place)
+            return true;
+        if (!places)
+            continue;
+        const auto found = places->find(name);
+        if (found == places->end() ||
+            found->second.kind != host::place_kind::link)
+            continue;
+        const auto& ends = found->second.tap.endpoints;
+        if (std::find(ends.begin(), ends.end(), target->id()) != ends.end())
+            return true;
+    }
+    return false;
+}
 
 host::engine_owner ServicePluginBackend::make_engine_owner(
     const std::shared_ptr<const host::plugin_instances>& instances) const
@@ -438,51 +794,12 @@ host::engine_owner ServicePluginBackend::make_engine_owner(
         return owner;
     const auto port_of =
         [this](std::string_view name) -> std::shared_ptr<vss::endpoint>
-    {
-        std::shared_ptr<const plugin_endpoint_table> table;
-        {
-            const std::scoped_lock lock(mutex_);
-            table = writable_;
-        }
-        if (!table)
-            return nullptr;
-        const auto found = table->find(name);
-        return found == table->end() ? nullptr : found->second;
-    };
+    { return find_endpoint(name); };
     // An instance acts on the places the user set up for it, and on the
     // ports of a link that is one of them.
-    owner.may_act = [this, instances, port_of](std::uint64_t instance,
-                                               std::string_view place)
-    {
-        if (!instances)
-            return false;
-        const auto view = instances->find(instance);
-        if (!view.has_value())
-            return false;
-        const std::shared_ptr<vss::endpoint> target = port_of(place);
-        if (!target)
-            return false;
-        std::shared_ptr<const plugin_place_table> places;
-        {
-            const std::scoped_lock lock(mutex_);
-            places = places_;
-        }
-        for (const std::string& name : place_names_of(view->spec.params))
-        {
-            if (name == place)
-                return true;
-            if (!places)
-                continue;
-            const auto found = places->find(name);
-            if (found == places->end() ||
-                found->second.kind != host::place_kind::link)
-                continue;
-            const auto& ends = found->second.tap.endpoints;
-            if (std::find(ends.begin(), ends.end(), target->id()) != ends.end())
-                return true;
-        }
-        return false;
-    };
+    owner.may_act =
+        [this, instances](std::uint64_t instance, std::string_view place)
+    { return may_act_on(instances, instance, place); };
     owner.fault = [studio, port_of](std::string_view place,
                                     plug::line_fault fault) -> error_code
     {
@@ -511,7 +828,7 @@ host::engine_owner ServicePluginBackend::make_engine_owner(
         return {};
     };
     owner.write = [port_of](std::string_view place,
-                            vss::byte_buffer data) -> error_code
+                            const vss::byte_buffer& data) -> error_code
     {
         const auto port = port_of(place);
         if (!port)
@@ -562,6 +879,134 @@ host::engine_owner ServicePluginBackend::make_engine_owner(
     return owner;
 }
 
+host::fixture_owner ServicePluginBackend::make_fixture_owner(
+    const std::shared_ptr<const host::plugin_instances>& instances) const
+{
+    host::fixture_owner owner;
+    vss::studio* const studio = options_.studio;
+    // A fixture stands at a port of this program's own hub.  Without a
+    // studio, or without the hub those ports belong to, there is no port for
+    // a plugin to stand at and no fixture is offered at all.
+    if (studio == nullptr || options_.hub == nullptr)
+        return owner;
+    const auto port_of =
+        [this](std::string_view name) -> std::shared_ptr<vss::endpoint>
+    { return find_endpoint(name); };
+    // The port of a fixture is what the user set up for the instance: the one
+    // place its settings name, and only a port whose device end is Studio's
+    // own.  A plugin never names the port of its fixture, and a port of
+    // another program, or one that reaches another computer, has no device
+    // for a plugin to stand in for.
+    owner.place_of = [instances, port_of](
+                         std::uint64_t instance) -> std::optional<std::string>
+    {
+        if (!instances)
+            return std::nullopt;
+        const auto view = instances->find(instance);
+        if (!view.has_value() ||
+            view->spec.kind != plug::extension_kind::fixture)
+        {
+            return std::nullopt;
+        }
+        const std::vector<std::string> names =
+            place_names_of(view->spec.params);
+        if (names.size() != 1)
+            return std::nullopt;
+        const std::shared_ptr<vss::endpoint> port = port_of(names.front());
+        if (!port || port->kind() != vss::endpoint_kind::mock)
+            return std::nullopt;
+        return names.front();
+    };
+    owner.may_act =
+        [this, instances](std::uint64_t instance, std::string_view place)
+    { return may_act_on(instances, instance, place); };
+    // The bytes a fixture sends arrive at the port as if the device had sent
+    // them: `endpoint::write` would hand them to the device instead, which a
+    // mock only records.
+    owner.write = [studio, port_of](std::string_view place,
+                                    const vss::byte_buffer& data) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->inject_data(port->id(), vss::bytes_view(data)));
+    };
+    // DTR and RTS are the fixture's own outputs, so the fixture sets them.
+    owner.lines =
+        [port_of](std::string_view place,
+                  const plug::fixture_line_set_message& asked) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        if (asked.dtr.has_value())
+        {
+            if (const auto failed =
+                    port->set_line(vss::control_line::dtr, *asked.dtr))
+                return failed;
+        }
+        if (asked.rts.has_value())
+        {
+            if (const auto failed =
+                    port->set_line(vss::control_line::rts, *asked.rts))
+                return failed;
+        }
+        return {};
+    };
+    owner.fault = [studio, port_of](std::string_view place,
+                                    plug::line_fault fault) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->inject_fault(port->id(), fault_for(fault)));
+    };
+    owner.serial_break = [studio,
+                          port_of](std::string_view place,
+                                   std::uint64_t duration_us) -> error_code
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return make_error_code(vss::errc::not_found);
+        return error_of(studio->send_break(
+            port->id(), std::chrono::microseconds(duration_us)));
+    };
+    owner.rules_generation =
+        [studio,
+         port_of](std::string_view place) -> std::optional<std::uint64_t>
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return std::nullopt;
+        return studio->rules_generation(port->id());
+    };
+    // The set of a fixture stands as the fixture.  This build's engine names
+    // the sets it can put on a port; when it will not take this one it says
+    // so here, in the problem it reports, and the plugin is answered that.
+    owner.install_rules =
+        [studio](std::shared_ptr<const vss::rules::compiled_rule_set> set,
+                 bool replace, std::vector<vss::rules::problem>& problems)
+        -> vss::result<std::uint64_t>
+    {
+        const auto installed =
+            replace ? studio->replace_rules(std::move(set), {}, &problems)
+                    : studio->install_rules(std::move(set), {}, &problems);
+        if (installed.has_error())
+            return installed.error();
+        return installed.value().generation;
+    };
+    owner.remove_rules =
+        [studio, port_of](std::string_view place, std::uint64_t generation)
+    {
+        const auto port = port_of(place);
+        if (!port)
+            return;
+        if (studio->rules_generation(port->id()) == generation)
+            static_cast<void>(studio->remove_rules(port->id()));
+    };
+    return owner;
+}
+
 ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
                                            QObject* parent)
     : PluginBackend(parent), options_(std::move(options)),
@@ -603,6 +1048,15 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
     // The engine operations that this program can do for a plugin.
     for (std::string& name :
          host::engine_capabilities(make_engine_owner(nullptr)))
+        service.plan.capabilities.push_back(std::move(name));
+    // Standing in for a device at one of this program's ports.  The one name
+    // is offered only when every function of it is there, so that what a
+    // plugin is told it may use and what the handler answers cannot differ.
+    // A plugin whose manifest needs it only starts on a Studio that offers it.
+    const std::vector<std::string> fixture_names =
+        host::fixture_capabilities(make_fixture_owner(nullptr));
+    fixture_offered_ = !fixture_names.empty();
+    for (std::string name : fixture_names)
         service.plan.capabilities.push_back(std::move(name));
     // Studio's other engine capabilities are not offered to plugins yet.
     capabilities_ = service.plan.capabilities;
@@ -985,6 +1439,66 @@ void ServicePluginBackend::remove_instance(const QString& plugin_id,
                       });
 }
 
+void ServicePluginBackend::drop_instance(const QString& plugin_id,
+                                         const QString& type_id,
+                                         const QString& place)
+{
+    boost::asio::post(
+        slow_,
+        [this, plugin_id, type_id, place]
+        {
+            const std::string id = plugin_id.toStdString();
+            const std::string type = type_id.toStdString();
+            const auto found = instances_.find(id);
+            if (found == instances_.end())
+                return;
+            // The canvas knows the port it made, not the number this list
+            // gave the instance.  The instance's settings name the port, so
+            // the settings say which instance is meant.
+            const auto mine =
+                [&type, &place](const host::instance_spec& spec)
+            {
+                if (spec.type != type)
+                    return false;
+                const QJsonDocument given = QJsonDocument::fromJson(
+                    QByteArray::fromStdString(spec.params));
+                if (!given.isObject())
+                    return false;
+                const QJsonObject settings = given.object();
+                for (auto each = settings.constBegin();
+                     each != settings.constEnd(); ++each)
+                {
+                    if (each.value().isString() && each.value().toString()
+                                                     == place)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            std::vector<std::uint64_t> numbers;
+            for (const host::instance_spec& spec : found->second.list)
+            {
+                if (mine(spec))
+                    numbers.push_back(spec.instance);
+            }
+            if (numbers.empty())
+                return;
+            std::erase_if(
+                found->second.list,
+                [&numbers](const host::instance_spec& spec)
+                {
+                    return std::find(numbers.begin(), numbers.end(),
+                                     spec.instance)
+                           != numbers.end();
+                });
+            for (const std::uint64_t number : numbers)
+                forget_stores(id, number);
+            save_instances();
+            service_->set_instances(id, found->second.list);
+        });
+}
+
 void ServicePluginBackend::set_writable_ports(
     std::shared_ptr<const plugin_endpoint_table> ports)
 {
@@ -1096,6 +1610,28 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 return std::nullopt;
             return *bytes;
         }));
+    // A plugin that stands in for a device at one of Studio's own ports:
+    // `fixture.create` for each running instance of a fixture type, what
+    // arrives at that port told to the plugin, and what the plugin answers
+    // done at the port.  This stands before the engine handler on purpose:
+    // the rule set of a fixture's port is the fixture handler's message,
+    // because a place holds one set and the delayed replies of the plugin go
+    // onto it.
+    //
+    // `fixture_offered_` says the capability was published, which needs every
+    // function of the fixture owner, and `make_fixture_owner` gives none
+    // without a hub to stand the fixture at.  The hub is tested here as well,
+    // as the two blocks above do, so this function settles for itself that
+    // the hub it hands over is there.
+    if (fixture_offered_ && options_.hub != nullptr)
+    {
+        handlers.push_back(std::make_unique<fed_fixture_point>(
+            host::make_fixture_point(context,
+                                     make_fixture_owner(context.instances)),
+            *options_.hub, context,
+            [this](std::string_view name) { return find_endpoint(name); },
+            [this](std::string_view name) { return find_peers(name); }));
+    }
     // Faults, lines, writes, rule sets and slots for what a plugin decided.
     handlers.push_back(
         host::make_engine_point(context, make_engine_owner(context.instances)));

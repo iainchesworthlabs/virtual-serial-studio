@@ -20291,6 +20291,11 @@ Networks: %5</source>
     <context>
         <name>AddSheet</name>
         <message>
+            <location filename="../src/topology/add_sheet.cpp" line="324" />
+            <source>%1 (plugin)</source>
+            <translation>%1 (פּלאַגין)</translation>
+        </message>
+        <message>
             <location filename="../src/topology/add_sheet.cpp" line="490" />
             <source>Set up Virtual Serial Studio</source>
             <translation>אײַנשטעלן Virtual Serial Studio</translation>
@@ -20574,6 +20579,11 @@ Networks: %5</source>
     <context>
         <name>CanvasController</name>
         <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="238" />
+            <source>%1 is not available now, so nothing was added.</source>
+            <translation>%1 איז נישט בנימצא איצט, דעריבער איז נישט געצוגעפֿן.</translation>
+        </message>
+        <message>
             <location filename="../src/shell/canvas_controller.cpp" line="67" />
             <source>Delete</source>
             <translation>Delete</translation>
@@ -20753,6 +20763,21 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="315" />
             <source>Put %1 on the bus with %2.</source>
             <translation>אַרויפֿלייגן %1 אויפֿן באַס מיט %2.</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="352" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>האָט נישט געקענט אַראָפּנעמען %1 פֿון באַס: %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="383" />
+            <source>Take off bus</source>
+            <translation>אַראָפּנעמען פֿון באַס</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="405" />
+            <source>Took %1 off the bus.</source>
+            <translation>%1 איז אַראָפּגענומען פֿון באַס.</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="721" />
@@ -21377,6 +21402,33 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2823" />
             <source>Add %1 to the bus with %2</source>
             <translation>צולייגן %1 צום באַס מיט %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3230" />
+            <source>Add to a bus</source>
+            <translation>צולייגן צו אַ באַס</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3235" />
+            <source>Add to the bus with %1</source>
+            <translation>צולייגן צום באַס מיט %1</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3246" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3419" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>אַ באַס נעמט אָן העכסטנס %1 פּאָרטן.</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3411" />
+            <source>Add %1 to the bus</source>
+            <translation>צולייגן %1 צום באַס</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
+            <source>Take %1 off the bus</source>
+            <translation>אַראָפּנעמען %1 פֿון באַס</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2837" />
@@ -24416,6 +24468,11 @@ Networks: %5</source>
     <context>
         <name>PluginToolbox</name>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="579" />
+            <source>Provided by the plugin %1 (%2).</source>
+            <translation>צוגעשטעלט דורך דעם פּלאַגין %1 (%2).</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="1" />
             <source>%1 is starting.</source>
             <translation>%1 הייבט זיך אָן.</translation>
@@ -24445,9 +24502,9 @@ From the plugin %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>מען קען נאך נישט אוועקשטעלן %1. צו פארנעמען דעם פלאץ פון א מכשיר דארף מען די צייט-ליניע פון דעם מאטאר, וואס די ווערסיע פון Studio האט נאך נישט.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 קען נאך נישט געפּלאַצט ווערן. דעדיע אויספֿירונג פֿון Studio נעמט נישט די מעלדונגען פֿון אַ פֿיקסטור, דערום קען אַ פּלאַגין נישט שטיין ווי אַ געריט אויף אַ פּאָרט.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

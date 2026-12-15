@@ -30,6 +30,39 @@ std::optional<port_view> named(const StudioBackend& backend,
     return std::nullopt;
 }
 
+/// What the setup says provides what at this port.
+std::vector<vss::config::plugin_binding>
+provided_at(const StudioBackend& backend, const QString& name)
+{
+    for (const auto& entry : backend.snapshot().ports)
+    {
+        if (QString::fromStdString(entry.name) == name)
+            return entry.plugins;
+    }
+    return {};
+}
+
+/// A slot for the fixture type `meter` of the plugin `acme`.
+bundle_slot plugin_slot(const QString& name)
+{
+    bundle_slot slot;
+    slot.kind = slot_kind::plugin_fixture;
+    slot.name = name;
+    slot.plugin_id = QStringLiteral("org.example.acme");
+    slot.plugin_name = QStringLiteral("Acme Meters");
+    slot.type_id = QStringLiteral("meter");
+    return slot;
+}
+
+/// A build whose plugin host takes the messages of a fixture.
+void allow_plugin_fixtures(FakeStudioBackend& backend)
+{
+    capabilities caps = backend.caps();
+    caps.plugins = true;
+    caps.plugin_fixtures = true;
+    backend.set_capabilities(caps);
+}
+
 } // namespace
 
 TEST_CASE("canvas edit: a pair of two fixtures is made in one step")
@@ -348,4 +381,106 @@ TEST_CASE("canvas edit: the connected set follows the links that carry data")
     slow.baud_rate = 9600;
     REQUIRE(backend.set_port_settings(*c, slow).has_value());
     REQUIRE(!same_line_format(backend, {*a, *b, *c}));
+}
+
+TEST_CASE("canvas edit: a plugin fixture slot names its plugin on the port")
+{
+    FakeStudioBackend backend;
+    allow_plugin_fixtures(backend);
+    bundle_request request;
+    request.item = canvas_item::fixture;
+    request.slots = {plugin_slot(QStringLiteral("meter"))};
+
+    const auto made = build_bundle(backend, request);
+    REQUIRE(made.has_value());
+    const auto port = named(backend, QStringLiteral("meter"));
+    REQUIRE(port.has_value());
+    // A plugin stands in for the port, so the port is a mock port.
+    REQUIRE(port->kind == vss::endpoint_kind::mock);
+    const auto recorded = provided_at(backend, QStringLiteral("meter"));
+    REQUIRE_EQ(recorded.size(), std::size_t{1});
+    REQUIRE(recorded[0].id == "org.example.acme");
+    REQUIRE(recorded[0].kind == "fixture");
+    REQUIRE(recorded[0].type == "meter");
+    REQUIRE(recorded[0].name == "Acme Meters");
+    // The name comes from the type, as any other new port's does.
+    REQUIRE_EQ(slot_name_base(plugin_slot(QStringLiteral("x"))),
+               QStringLiteral("meter"));
+}
+
+TEST_CASE("canvas edit: without the capability no plugin port is made")
+{
+    FakeStudioBackend backend;
+    bundle_request request;
+    request.item = canvas_item::fixture;
+    request.slots = {plugin_slot(QStringLiteral("meter"))};
+    // The sheet never offers this entry, and a request that names one anyway
+    // makes nothing: a plain mock port with a plugin's name on it would lie.
+    REQUIRE(!build_bundle(backend, request).has_value());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{0});
+}
+
+TEST_CASE("canvas edit: a bundle that fails leaves no plugin part behind")
+{
+    FakeStudioBackend backend;
+    allow_plugin_fixtures(backend);
+    REQUIRE(backend
+                .create_mock_port(QStringLiteral("base"), {},
+                                  QStringLiteral("scripted"))
+                .has_value());
+    bundle_request request;
+    request.item = canvas_item::pair;
+    request.slots = {plugin_slot(QStringLiteral("meter")),
+                     {slot_kind::existing, QStringLiteral("gone")}};
+    // The other end names a port that is not there, so the whole add is taken
+    // back: no port is left, and no part is named on a port made with that
+    // name later.
+    REQUIRE(!build_bundle(backend, request).has_value());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE(backend
+                .create_mock_port(QStringLiteral("meter"), {},
+                                  QStringLiteral("scripted"))
+                .has_value());
+    REQUIRE(provided_at(backend, QStringLiteral("meter")).empty());
+}
+
+TEST_CASE("canvas edit: undo takes the port and its plugin part back")
+{
+    FakeStudioBackend backend;
+    allow_plugin_fixtures(backend);
+    bundle_request request;
+    request.item = canvas_item::fixture;
+    request.slots = {plugin_slot(QStringLiteral("meter"))};
+    REQUIRE(build_bundle(backend, request).has_value());
+    const auto port = named(backend, QStringLiteral("meter"));
+    REQUIRE(port.has_value());
+
+    const removal what = describe_removal(backend, {port->id}, {});
+    REQUIRE_EQ(what.ports.size(), 1);
+    REQUIRE_EQ(what.ports.front().plugins.size(), std::size_t{1});
+    REQUIRE(apply_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{0});
+    REQUIRE(restore_removal(backend, what).has_value());
+    const auto back = provided_at(backend, QStringLiteral("meter"));
+    REQUIRE_EQ(back.size(), std::size_t{1});
+    REQUIRE(back[0].id == "org.example.acme");
+}
+
+TEST_CASE("canvas edit: a copy of a port a plugin provides has no part")
+{
+    FakeStudioBackend backend;
+    allow_plugin_fixtures(backend);
+    bundle_request request;
+    request.item = canvas_item::fixture;
+    request.slots = {plugin_slot(QStringLiteral("meter"))};
+    REQUIRE(build_bundle(backend, request).has_value());
+    const auto port = named(backend, QStringLiteral("meter"));
+    REQUIRE(port.has_value());
+    const auto copied = duplicate_ports(backend, {port->id});
+    REQUIRE(copied.has_value());
+    REQUIRE_EQ(copied->created.size(), 1);
+    // One instance of the plugin's fixture, not two.
+    REQUIRE(provided_at(backend, copied->created.front()).empty());
+    REQUIRE_EQ(provided_at(backend, QStringLiteral("meter")).size(),
+               std::size_t{1});
 }

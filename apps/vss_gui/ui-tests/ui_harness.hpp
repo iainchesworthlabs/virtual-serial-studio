@@ -38,6 +38,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -241,6 +242,28 @@ public:
     QAbstractItemView* ports_view();
     /// How many rows the Ports dock shows; 0 when it shows its empty state.
     int ports_rows();
+
+    /// Waits until the backend holds `ports` ports and, when `links` has a
+    /// value, `links` links, and then lets the queued work run. Applying a
+    /// setup (an example, a saved file, a job's Create, an undo that brings
+    /// ports back) runs off the GUI thread, so the ports land some time after
+    /// the click that asked for them: a journey counts them once they are
+    /// there, never at once. `what` names the wait in the words a person
+    /// would use. A wait that runs out fails the journey, and the message
+    /// says what it waited for and what the counts were.
+    void require_counts_after_wait(std::size_t ports,
+                                   std::optional<std::size_t> links,
+                                   const char* what);
+
+    /// Waits until `names` are the names of the ports that run, in name order,
+    /// and then lets the queued work run. The names and not only their number:
+    /// opening a file over a setup that runs replaces its ports, so a journey
+    /// that asks what is on show has to wait for those ports, not for the
+    /// window to be idle again. A wait that runs out fails the journey, and the
+    /// message says what it waited for, which ports run and which were wanted.
+    /// `what` names the wait in the words a person would use.
+    void require_port_names_after_wait(const QStringList& names,
+                                       const char* what);
 
     /// Switches mode through the Advanced mode switch of the window.
     void set_mode(mode where);

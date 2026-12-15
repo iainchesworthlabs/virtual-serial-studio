@@ -58,11 +58,13 @@ class Recorder:
         self.results: list[dict] = []
         self.observations: dict = {}
 
-    def add(self, test: str, status: str, detail: str, evidence: str | None = None) -> None:
+    def add(self, test: str, status: str, detail: str, evidence: str | None = None, note: str = "") -> None:
         assert status in ("pass", "fail", "skip", "not_run"), status
         entry = {"id": test, "status": status, "detail": detail}
         if evidence:
             entry["evidence"] = evidence
+        if note:
+            entry["note"] = note
         self.results.append(entry)
         print(f"{test:4} {status:8} {detail}", flush=True)
 
@@ -285,9 +287,17 @@ def test_t1(rec: Recorder, args, out: Path) -> None:
         evidence = write_evidence(out, "t1.log", Path(args.t1_log).read_text(errors="replace"))
     note = f" ({args.t1_note})" if args.t1_note else ""
     if args.t1_exit == 0:
-        rec.add("T1", "pass", "ctest passed" + note, evidence)
-    else:
-        rec.add("T1", "fail", "the build or the ctest suite failed" + note + "; the job log has the output", evidence)
+        # A pass that needed a second attempt is still a pass. The note says so, and
+        # merge_results.py prints it, so the rerun is visible in the run summary.
+        rec.add("T1", "pass", "ctest passed" + note, evidence, note=args.t1_note)
+        return
+    rec.add(
+        "T1",
+        "fail",
+        "the build or the ctest suite failed" + note + "; the job log has the output",
+        evidence,
+        note=args.t1_note,
+    )
 
 
 def test_t4(rec: Recorder, cli: Path | None, out: Path) -> None:

@@ -18,6 +18,7 @@ add_library(vss_plugin_host
   src/decoder_point.cpp
   src/engine_point.cpp
   src/extension.cpp
+  src/fixture_point.cpp
   src/generator_feed.cpp
   src/generator_point.cpp
   src/instances.cpp

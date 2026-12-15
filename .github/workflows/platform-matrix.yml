@@ -63,7 +63,11 @@ jobs:
           sudo apt-get install -y libgl1-mesa-dev xvfb xauth libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
 
-      # T1. A failure here does not stop the cell tests: they report what they find.
+      # T1. A failure here does not stop the cell tests: they report what they find. The cell gets
+      # the one rerun of a failed suite that the guest scripts get. The note names what each pass
+      # found, and the artifact keeps both logs with a marker before each. A suite that fails
+      # twice still fails the cell, and the run summary says when a cell passed only on the
+      # second attempt.
       - name: Build and run the suite
         id: suite
         continue-on-error: true
@@ -71,6 +75,7 @@ jobs:
         with:
           preset: ${{ matrix.preset }}
           keep-going: "true"
+          rerun_failed_once: "true"
 
       # T7 asks pyserial what it lists, so the probe needs it in the interpreter that runs the cell.
       - name: Install pyserial for the enumeration probe
@@ -102,6 +107,9 @@ jobs:
           PRESET: ${{ matrix.preset }}
           RUNNER_LABEL: ${{ matrix.os }}
           SUITE_OUTCOME: ${{ steps.suite.outcome }}
+          SUITE_EXIT: ${{ steps.suite.outputs.t1-exit }}
+          SUITE_NOTE: ${{ steps.suite.outputs.t1-note }}
+          SUITE_LOG: ${{ steps.suite.outputs.t1-log }}
           COMMIT: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
         run: |
@@ -111,9 +119,15 @@ jobs:
           [ -x "$RUNNER_TEMP/probe/bin/python" ] && PY="$RUNNER_TEMP/probe/bin/python"
           suite=1
           [ "$SUITE_OUTCOME" = success ] && suite=0
-          "$PY" tools/matrix/run_cell.py --cell "$CELL" --build-dir "build/$PRESET" --out out \
-            --commit "$COMMIT" --runner-label "$RUNNER_LABEL" --workflow-run "$RUN_ID" --t1-exit "$suite" \
-            --package "$RUNNER_TEMP/package.tar.gz"
+          # When the action ran a pass it reports the number itself: the rerun's when one ran,
+          # the first pass's when there was nothing to rerun.
+          case "$SUITE_EXIT" in '' | *[!0-9]*) ;; *) suite="$SUITE_EXIT" ;; esac
+          arguments=(tools/matrix/run_cell.py --cell "$CELL" --build-dir "build/$PRESET" --out out
+            --commit "$COMMIT" --runner-label "$RUNNER_LABEL" --workflow-run "$RUN_ID" --t1-exit "$suite"
+            --package "$RUNNER_TEMP/package.tar.gz")
+          [ -n "$SUITE_NOTE" ] && arguments+=(--t1-note "$SUITE_NOTE")
+          [ -n "$SUITE_LOG" ] && [ -f "$SUITE_LOG" ] && arguments+=(--t1-log "$SUITE_LOG")
+          "$PY" "${arguments[@]}"
 
       - name: Keep the results
         if: ${{ !cancelled() }}

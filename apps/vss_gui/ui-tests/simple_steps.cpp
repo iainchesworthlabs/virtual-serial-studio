@@ -96,19 +96,19 @@ void remove_shown_setup(Session& session)
     click(button(shown, QStringLiteral("Remove setup")));
     session.settle();
     session.pilot().check();
-    if (!session.backend().ports().empty() ||
-        !session.backend().links().empty())
-        throw vss_test::failure(
-            "the setup is still there after Remove setup: " +
-            std::to_string(session.backend().ports().size()) + " ports");
+    session.require_counts_after_wait(0, 0, "the setup to be taken away");
     if (!session.simple_page()->jobs()->isVisible())
         throw vss_test::failure("the jobs page did not come back");
 }
 
 void require_counts(Session& session, const counts& expected)
 {
-    REQUIRE_EQ(session.backend().ports().size(), expected.ports);
-    REQUIRE_EQ(session.backend().links().size(), expected.links);
+    // A setup is built off the GUI thread, and taking one away can outlast the
+    // click too, so count only what the window has got to.
+    const char* what = expected.ports == 0 && expected.links == 0
+                           ? "the setups to be taken away"
+                           : "the setup to be applied";
+    session.require_counts_after_wait(expected.ports, expected.links, what);
 }
 
 void verify_in_advanced(Session& session)

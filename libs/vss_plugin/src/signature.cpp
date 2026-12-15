@@ -6,6 +6,7 @@
 
 #include <vss/plugin/signature.hpp>
 
+#include <vss/core/profile.hpp>
 #include <vss/license/signed_file.hpp>
 #include <vss/plugin/error.hpp>
 #include <vss/plugin/hash.hpp>
@@ -441,6 +442,8 @@ result<revocation_list> read_revocations(std::string_view file_text,
 signature_finding check_signature(const signature_input& input,
                                   std::string* explain)
 {
+    VSS_PROFILE_ZONE("plugin.signature_check");
+
     set_detail(explain, std::string{});
     if (!input.signature_text)
         return signature_finding{};

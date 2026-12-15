@@ -6,6 +6,7 @@
 
 #include <vss/plugin/discover.hpp>
 
+#include <vss/core/profile.hpp>
 #include <vss/plugin/measure.hpp>
 
 #include <algorithm>
@@ -419,6 +420,8 @@ std::string_view to_string(plugin_scope value) noexcept
 
 discovery discover_plugins(std::span<const plugin_root> roots)
 {
+    VSS_PROFILE_ZONE("plugin.discover_scan");
+
     discovery out;
     std::size_t reading = 0;
     // Every call above reports through an error code, so only running out of

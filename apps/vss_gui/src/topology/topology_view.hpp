@@ -275,9 +275,17 @@ Q_SIGNALS:
                                  vss::endpoint_id hub,
                                  vss::gui::canvas_item shape);
     void selection_changed(int count);
-    /// A port is put on a bus that is there already, from a line drawn to one
-    /// of its members or the menu of a port.
+    /// A port is put on a bus that is there already: from a line drawn to one
+    /// of its members, from the menu of a port that is on no bus, or from the
+    /// menu of the bus itself.  The bus keeps its id, its options and its
+    /// counters, and `CanvasController::extend_bus` is the one thing that does
+    /// it.
     void bus_extend_requested(vss::endpoint_id port, vss::link_id bus);
+    /// A port is taken off a bus it is on, from the menu of the bus or from
+    /// the port's own menu.  The port stays and the other members keep the
+    /// link; a bus of two members offers nothing, because it has no member to
+    /// spare.
+    void bus_remove_requested(vss::endpoint_id port, vss::link_id bus);
     /// "Make a bus with...": the Connect dialog on Shared bus, this port
     /// ticked.
     void bus_with_requested(vss::endpoint_id port);
@@ -361,6 +369,17 @@ private:
     void populate_canvas_menu(QMenu* menu, const QPointF& scene_point,
                               bool at_point);
     void add_link_selected_menu(QMenu* menu, vss::endpoint_id hub);
+    /// The bus that `id` is a member of, or null when the port is on no bus.
+    /// The menus read the bus's id and its members from what this returns.
+    const link_view* bus_holding(vss::endpoint_id id) const;
+    /// The ports that could join a bus: the ones on no bus at all, in the order
+    /// the nodes are listed.  A port can be on one bus only, so a member of a
+    /// bus is never a candidate and a bus is never offered its own members.
+    QVector<vss::endpoint_id> ports_on_no_bus() const;
+    /// The buses `port` could join: every bus it is not already a member of, in
+    /// the order the links are drawn.  A bus with no room left is in the list
+    /// too, because the menu says why it refuses rather than hiding the row.
+    QVector<const link_view*> buses_open_to(vss::endpoint_id port) const;
     void open_wire_menu(vss::endpoint_id to, const QPoint& viewport_position);
     void open_wire_new_menu(const QPoint& viewport_position);
     std::optional<std::pair<vss::endpoint_id, bool>>

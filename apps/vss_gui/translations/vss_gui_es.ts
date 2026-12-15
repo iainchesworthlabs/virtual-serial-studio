@@ -20291,6 +20291,11 @@ Redes: %5</translation>
     <context>
         <name>AddSheet</name>
         <message>
+            <location filename="../src/topology/add_sheet.cpp" line="324" />
+            <source>%1 (plugin)</source>
+            <translation>%1 (complemento)</translation>
+        </message>
+        <message>
             <location filename="../src/topology/add_sheet.cpp" line="490" />
             <source>Set up Virtual Serial Studio</source>
             <translation>Configurar Virtual Serial Studio</translation>
@@ -20574,6 +20579,11 @@ Redes: %5</translation>
     <context>
         <name>CanvasController</name>
         <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="238" />
+            <source>%1 is not available now, so nothing was added.</source>
+            <translation>%1 no está disponible ahora, así que no se añadió nada.</translation>
+        </message>
+        <message>
             <location filename="../src/shell/canvas_controller.cpp" line="67" />
             <source>Delete</source>
             <translation>Delete</translation>
@@ -20753,6 +20763,21 @@ Redes: %5</translation>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="315" />
             <source>Put %1 on the bus with %2.</source>
             <translation>Poner %1 en el bus con %2.</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="352" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>No se pudo quitar %1 del bus: %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="383" />
+            <source>Take off bus</source>
+            <translation>Quitar del bus</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="405" />
+            <source>Took %1 off the bus.</source>
+            <translation>%1 se ha quitado del bus.</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="721" />
@@ -21377,6 +21402,33 @@ Redes: %5</translation>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2823" />
             <source>Add %1 to the bus with %2</source>
             <translation>Añadir %1 al bus con %2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3230" />
+            <source>Add to a bus</source>
+            <translation>Añadir a un bus</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3235" />
+            <source>Add to the bus with %1</source>
+            <translation>Añadir al bus con %1</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3246" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3419" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>Un bus admite como máximo %1 puertos.</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3411" />
+            <source>Add %1 to the bus</source>
+            <translation>Añadir %1 al bus</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
+            <source>Take %1 off the bus</source>
+            <translation>Quitar %1 del bus</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2837" />
@@ -24416,6 +24468,11 @@ Redes: %5</translation>
     <context>
         <name>PluginToolbox</name>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="579" />
+            <source>Provided by the plugin %1 (%2).</source>
+            <translation>Proporcionado por el complemento %1 (%2).</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="1" />
             <source>%1 is starting.</source>
             <translation>%1 se está iniciando.</translation>
@@ -24445,9 +24502,9 @@ Del complemento %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>%1 todavía no se puede colocar. Sustituir a un dispositivo necesita la línea de tiempo del motor, que esta versión de Studio no tiene.</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 aún no se puede colocar. Esta versión de Studio no acepta los mensajes de un dispositivo simulado, así que un complemento no puede sustituir a un dispositivo en un puerto.</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

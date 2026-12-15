@@ -263,6 +263,7 @@ set(VSS_SYSTEM_TEST_SOURCES
   system/test_system_listen.cpp
   system/test_system_rfc2217_client.cpp
   system/test_system_proxy_latency.cpp
+  system/test_system_station_rules.cpp
   system/test_system_serial.cpp
   system/test_system_tcp.cpp
   system/test_system_udp.cpp)
@@ -324,6 +325,7 @@ list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_bundle.cpp
   system/test_system_plugin_capture.cpp
   system/test_system_plugin_engine_point.cpp
+  system/test_system_plugin_fixture_point.cpp
   system/test_system_plugin_control_relay.cpp
   system/test_system_plugin_generator.cpp
   system/test_system_plugin_decoder.cpp
@@ -670,8 +672,12 @@ endif()
 
 if(TARGET vss_gui_shell_tests)
   add_test(NAME gui_shell COMMAND vss_gui_shell_tests --verbose)
+  # The shell suite carries the frame, the actions, the update screens and the
+  # plugin surfaces, and each case makes a window of its own.  It has grown
+  # past what it needed when it was set, so the bound is wider here; it is
+  # still a hang detector, not a budget.
   set_tests_properties(gui_shell PROPERTIES
-    TIMEOUT 300
+    TIMEOUT 420
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PATH=${VSS_QT_BIN_DIR};$ENV{PATH}")
 endif()
 

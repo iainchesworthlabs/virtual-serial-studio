@@ -6,6 +6,8 @@
 
 #include <vss/plugin/host/decode_store.hpp>
 
+#include <vss/core/profile.hpp>
+
 #include <boost/asio/post.hpp>
 
 #include <algorithm>
@@ -672,6 +674,8 @@ void decode_store::tell()
 add_result decode_store::add_records(std::span<const decoded_frame> batch,
                                      std::uint64_t now_ns)
 {
+    VSS_PROFILE_ZONE("plugin.decode_add_records");
+
     add_result result;
     {
         const std::lock_guard lock(write_mutex_);
@@ -697,6 +701,8 @@ add_result decode_store::add_records(std::span<const decoded_frame> batch,
 add_result decode_store::add_triggers(std::span<const decoded_trigger> batch,
                                       std::uint64_t now_ns)
 {
+    VSS_PROFILE_ZONE("plugin.decode_add_triggers");
+
     add_result result;
     {
         const std::lock_guard lock(write_mutex_);

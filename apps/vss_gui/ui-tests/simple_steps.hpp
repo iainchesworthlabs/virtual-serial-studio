@@ -45,7 +45,8 @@ void select_setup_row(Session& session, int row);
 /// confirmation, and checks the window is back at the jobs.
 void remove_shown_setup(Session& session);
 
-/// Counts: ports and links as the backend holds them.
+/// Counts: ports and links as the backend holds them, waiting first for the
+/// setup the journey just asked for to be there.
 struct counts
 {
     std::size_t ports = 0;

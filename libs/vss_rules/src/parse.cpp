@@ -7,6 +7,7 @@
 #include <vss/rules/parse.hpp>
 
 #include <vss/core/bytes.hpp>
+#include <vss/core/profile.hpp>
 
 #include <boost/json.hpp>
 
@@ -1263,6 +1264,8 @@ void reader::table_of(const json::value& value, const std::string& path,
 result<rule_set_source> parse_rule_set(std::string_view text,
                                        std::vector<problem>* problems)
 {
+    VSS_PROFILE_ZONE("rules.parse");
+
     std::vector<problem> found;
     rule_set_source source;
     bool readable = false;

@@ -75,6 +75,11 @@ QString plain(QString text)
     return text;
 }
 
+/// How long a wait runs, in milliseconds: the same window `wait_for` gives a
+/// condition by default. Long enough for a worker thread to finish on a loaded
+/// machine, short enough that a setup that never lands is still a failure.
+constexpr int kWaitMilliseconds = 5000;
+
 std::string sanitized(const std::string& name)
 {
     std::string out;
@@ -889,6 +894,60 @@ int Session::ports_rows()
             return view->model()->rowCount();
     }
     return 0;
+}
+
+void Session::require_counts_after_wait(std::size_t ports,
+                                        std::optional<std::size_t> links,
+                                        const char* what)
+{
+    const bool arrived = vss_test::wait_until(
+        [&]
+        {
+            return backend_->ports().size() == ports &&
+                   (!links || backend_->links().size() == *links);
+        },
+        kWaitMilliseconds);
+    if (!arrived)
+    {
+        std::string text =
+            std::string("timed out waiting for ") + what +
+            ": the backend holds " + std::to_string(backend_->ports().size()) +
+            " ports and " + std::to_string(backend_->links().size()) + " links";
+        text += links ? ", expected " + std::to_string(ports) + " ports and " +
+                            std::to_string(*links) + " links"
+                      : ", expected " + std::to_string(ports) + " ports";
+        throw vss_test::failure(text);
+    }
+    settle();
+}
+
+void Session::require_port_names_after_wait(const QStringList& names,
+                                            const char* what)
+{
+    const auto running = [this]
+    {
+        QStringList seen;
+        for (const auto& port : backend_->ports())
+            seen << port.name;
+        seen.sort();
+        return seen;
+    };
+    const auto written = [](const QStringList& values)
+    {
+        return values.isEmpty() ? QStringLiteral("none")
+                                : values.join(QStringLiteral(", "));
+    };
+    const bool arrived =
+        vss_test::wait_until([&] { return running() == names; },
+                             kWaitMilliseconds);
+    if (!arrived)
+    {
+        throw vss_test::failure(std::string("timed out waiting for ") + what +
+                                ": the ports that run are " +
+                                written(running()).toStdString() +
+                                ", expected " + written(names).toStdString());
+    }
+    settle();
 }
 
 bool Session::is_advanced()

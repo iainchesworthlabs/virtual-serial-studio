@@ -283,6 +283,11 @@ private:
     /// Shows what the plugin host reports in the toolbox, on the canvas and
     /// in the Inspector.
     void update_plugin_surfaces();
+    /// Asks each plugin that runs for the instance that a setup this window
+    /// read names on one of its ports: the instance whose settings name that
+    /// port.  A part whose plugin is missing, or is not running, keeps its
+    /// note and nothing is made for it, as before.
+    void make_plugin_fixture_instances();
     void connect_plugins();
     /// A note's action, or "Show in Plugins", on a part a plugin provides.
     void handle_part_action(const QString& plugin_id, int action);

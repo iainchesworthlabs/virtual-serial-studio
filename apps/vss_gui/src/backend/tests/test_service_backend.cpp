@@ -605,6 +605,22 @@ vss::license::status a_valid_licence()
 
 } // namespace
 
+TEST_CASE("service backend: with no studio and no hub, no fixture is offered")
+{
+    // A fixture stands at a port of the program's own hub.  A backend with
+    // neither the studio nor the hub has no port for one to stand at, so it
+    // must not name the capability to a plugin: a plugin whose manifest needs
+    // it would otherwise start and be answered nothing.
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins);
+    const service_plugin_options options = options_for(root, plugins);
+    ServicePluginBackend backend(options);
+    REQUIRE(!backend.fixture_supported());
+    backend.shut_down();
+}
+
 TEST_CASE("service backend: a plugin allowed to read the licence is handed the "
           "file Studio uses, and one that is not is refused")
 {

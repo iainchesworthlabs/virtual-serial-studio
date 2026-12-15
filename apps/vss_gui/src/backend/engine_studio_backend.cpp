@@ -288,6 +288,11 @@ capabilities EngineStudioBackend::caps() const
     capabilities caps = capabilities{};
     caps.licences = licences_ != nullptr;
     caps.plugins = plugins_ != nullptr;
+    // The plugin host takes the messages of a fixture for a plugin that
+    // provides one, so such a type can stand in for a device at one of this
+    // setup's ports.  A host that cannot says so, and the toolbox tile of the
+    // type keeps its reason.
+    caps.plugin_fixtures = plugins_ != nullptr && plugins_->fixture_supported();
     // Boost.VirtualSerial's network backends only connect. Waiting for other
     // computers is `vss_ports`' listen transport (`tcp-listen://`,
     // `udp-listen://` and `rfc2217-listen://`), which
@@ -603,11 +608,23 @@ EngineStudioBackend::attach_serial(const QString& name, const QString& uri,
 vss::result<void> EngineStudioBackend::remove_port(vss::endpoint_id id)
 {
     unsigned freed = 0;
-    if (const auto view = port(id); view && view->driver_port)
-        freed = view->com_number;
+    QString gone;
+    if (const auto view = port(id))
+    {
+        gone = view->name;
+        if (view->driver_port)
+            freed = view->com_number;
+    }
     const auto removed = studio_.remove_port(id);
     if (!removed)
         return removed.error();
+    if (!gone.isEmpty())
+    {
+        // The part a plugin provided at a port goes with it, as in the
+        // engine: a port made later with the same name has none.
+        const std::lock_guard lock(snapshot_mutex_);
+        static_cast<void>(port_plugins_.erase(gone.toStdString()));
+    }
     if (freed != 0)
     {
         const std::lock_guard lock(removed_mutex_);
@@ -1127,7 +1144,30 @@ void EngineStudioBackend::refresh_lines(vss::endpoint_id id)
 
 vss::config::document EngineStudioBackend::snapshot() const
 {
-    return studio_.snapshot();
+    auto document = studio_.snapshot();
+    const std::scoped_lock lock(snapshot_mutex_);
+    {
+        // The merge is the plugin part of a snapshot: what a plugin provides
+        // at a port this window made itself, not the engine's own record.
+        VSS_PROFILE_ZONE("gui.backend.merge_port_plugins");
+        apply_recorded_plugins(document, port_plugins_);
+    }
+    return document;
+}
+
+void EngineStudioBackend::set_port_plugins(
+    const QString& name,
+    const std::vector<vss::config::plugin_binding>& plugins)
+{
+    VSS_PROFILE_ZONE("gui.backend.set_port_plugins");
+    const std::scoped_lock lock(snapshot_mutex_);
+    const std::string key = name.toStdString();
+    if (plugins.empty())
+    {
+        static_cast<void>(port_plugins_.erase(key));
+        return;
+    }
+    port_plugins_[key] = plugins;
 }
 
 vss::result<void>
@@ -1137,6 +1177,12 @@ EngineStudioBackend::apply(const vss::config::document& document,
     const auto applied = studio_.apply(document, rollback_on_error);
     if (!applied)
         return applied.error();
+    // What the setup says its ports provide is the engine's own now, so the
+    // records of ports made here are no longer wanted.
+    {
+        const std::lock_guard lock(snapshot_mutex_);
+        port_plugins_.clear();
+    }
     rebuild();
     return {};
 }
@@ -1149,6 +1195,10 @@ EngineStudioBackend::replace(const vss::config::document& document)
     rebuild();
     if (!replaced)
         return replaced.error();
+    {
+        const std::lock_guard lock(snapshot_mutex_);
+        port_plugins_.clear();
+    }
     return {};
 }
 

@@ -9,6 +9,8 @@
 #include "support/licence_text.hpp"
 #include "support/plugin_text.hpp"
 
+#include <vss/core/profile.hpp>
+
 #include <QCoreApplication>
 
 #include <algorithm>
@@ -279,6 +281,7 @@ describe_port_parts(const std::vector<port_view>& ports,
                     const vss::config::document& setup,
                     const plugin_snapshot& snapshot)
 {
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.port_parts");
     QHash<vss::endpoint_id, part_description> out;
     for (const vss::config::port_entry& entry : setup.ports)
     {
@@ -327,6 +330,7 @@ describe_port_parts(const std::vector<port_view>& ports,
 std::vector<plugin_tile_text>
 plugin_toolbox_tiles(const plugin_snapshot& snapshot, bool fixtures_can_run)
 {
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.tiles");
     // Collect one tile per fixture type a plugin adds, keeping the plugin's
     // name beside it so the tiles can be sorted afterwards.
     struct entry
@@ -383,16 +387,16 @@ plugin_toolbox_tiles(const plugin_snapshot& snapshot, bool fixtures_can_run)
             tile.type_id = addition.type_id;
             tile.label = plain_text(addition.type_name);
             // A plugin that is available still cannot stand in for a device
-            // until the engine can play its timeline.
-            const QString no_timeline = QCoreApplication::translate(
+            // until this build's plugin host takes the messages of a fixture.
+            const QString no_fixture = QCoreApplication::translate(
                 "PluginToolbox",
-                "%1 cannot be placed yet. Standing in for a device needs the "
-                "engine timeline, which this version of Studio does not "
-                "have.");
+                "%1 cannot be placed yet. This build of Studio does not take "
+                "the messages of a fixture, so a plugin cannot stand in for a "
+                "device at a port.");
             const bool usable = enabled && fixtures_can_run;
             const QString why =
                 enabled && !fixtures_can_run
-                    ? no_timeline.arg(plain_text(addition.type_name))
+                    ? no_fixture.arg(plain_text(addition.type_name))
                     : reason;
             // A tile that cannot be used shows the reason where a
             // description would otherwise be.
@@ -521,6 +525,136 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
                                     Qt::CaseInsensitive) < 0;
         });
     return out;
+}
+
+// -- placing a plugin's fixture type ------------------------------------------
+
+std::vector<plugin_fixture_choice>
+plugin_fixture_choices(const plugin_snapshot& snapshot)
+{
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.fixture_choices");
+    std::vector<plugin_fixture_choice> out;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        // Only a plugin that runs now.  An entry that cannot be filled this
+        // moment would say something false: the tile of a plugin that is
+        // starting, has stopped or needs a licence stays, disabled, and says
+        // why, and Plugins is where its instance is added.
+        if (plugin.state != plugin_state::available)
+            continue;
+        const QString name = plain_text(plugin.name);
+        for (const plugin_addition& addition : plugin.adds)
+        {
+            if (addition.kind != plugin_addition_kind::fixture ||
+                addition.decoder || addition.needs_settings)
+                continue;
+            // The port of a fixture is one of the instance's settings: the
+            // host sends `fixture.create` with the name it finds there.  A
+            // type that asks for the port and nothing else is one Studio can
+            // place; one that asks for more is not, because the sheet here
+            // cannot ask for the rest.
+            QString place;
+            for (const plugin_parameter_ask& ask : addition.asks)
+            {
+                if (!ask.place_name || !place.isEmpty())
+                {
+                    place.clear();
+                    break;
+                }
+                place = ask.id;
+            }
+            if (place.isEmpty())
+                continue;
+            // No room for one more instance of the type: nothing would be
+            // made, so the entry would promise what does not happen.
+            const int held = static_cast<int>(
+                std::count_if(plugin.instances.begin(), plugin.instances.end(),
+                              [&addition](const plugin_instance_view& each)
+                              { return each.point_id == addition.type_id; }));
+            if (held >= addition.max_instances)
+                continue;
+            plugin_fixture_choice choice;
+            choice.plugin_id = plugin.id;
+            choice.plugin_name = name;
+            choice.type_id = addition.type_id;
+            choice.type_name = plain_text(addition.type_name);
+            choice.place_setting = place;
+            choice.provided_by =
+                QCoreApplication::translate("PluginToolbox",
+                                            "Provided by the plugin %1 (%2).")
+                    .arg(name, trust_line(plugin));
+            out.push_back(std::move(choice));
+        }
+    }
+    std::stable_sort(
+        out.begin(), out.end(),
+        [](const plugin_fixture_choice& left,
+           const plugin_fixture_choice& right)
+        {
+            const int by_plugin = QString::compare(
+                left.plugin_name, right.plugin_name, Qt::CaseInsensitive);
+            if (by_plugin != 0)
+                return by_plugin < 0;
+            return QString::compare(left.type_name, right.type_name,
+                                    Qt::CaseInsensitive) < 0;
+        });
+    return out;
+}
+
+void ask_fixture_instances(
+    PluginBackend& host, const plugin_snapshot& snapshot,
+    std::span<const vss::config::port_entry> ports)
+{
+    const auto choices = plugin_fixture_choices(snapshot);
+    for (const vss::config::port_entry& entry : ports)
+    {
+        // Only a mock port can have a device standing in for it, so only
+        // such a port names a plugin's fixture part.
+        if (entry.kind != "mock")
+            continue;
+        const QString port_name = QString::fromStdString(entry.name);
+        for (const vss::config::plugin_binding& binding : entry.plugins)
+        {
+            if (binding.kind != "fixture")
+                continue;
+            const QString plugin_id = QString::fromStdString(binding.id);
+            const QString type_id = QString::fromStdString(binding.type);
+            const auto wanted = [&](const plugin_fixture_choice& each)
+            {
+                return each.plugin_id == plugin_id &&
+                       each.type_id == type_id;
+            };
+            const auto choice =
+                std::find_if(choices.begin(), choices.end(), wanted);
+            if (choice == choices.end())
+                continue;
+            // The same values the Plugins page gives an instance: the
+            // setting that names the port, with the port's name; the rest
+            // are the plugin's own defaults.
+            QMap<QString, QString> values;
+            values.insert(choice->place_setting, port_name);
+            host.add_instance(plugin_id, type_id, values);
+        }
+    }
+}
+
+void drop_fixture_instances(
+    PluginBackend& host, std::span<const vss::config::port_entry> ports)
+{
+    for (const vss::config::port_entry& entry : ports)
+    {
+        const QString port_name = QString::fromStdString(entry.name);
+        for (const vss::config::plugin_binding& binding : entry.plugins)
+        {
+            if (binding.kind != "fixture")
+                continue;
+            // By the port's name, because that is all the canvas knows of
+            // the instance it asked for.
+            host.drop_instance(QString::fromStdString(binding.id),
+                               QString::fromStdString(binding.type),
+                               port_name);
+        }
+    }
 }
 
 // -- the chip in the status bar -----------------------------------------------

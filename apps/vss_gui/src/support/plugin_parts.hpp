@@ -14,6 +14,8 @@
 
 #pragma once
 
+#include "backend/canvas_edit.hpp"
+#include "backend/plugin_backend.hpp"
 #include "backend/plugin_part_view.hpp"
 #include "backend/plugin_view.hpp"
 
@@ -24,6 +26,7 @@
 #include <QHash>
 #include <QString>
 
+#include <span>
 #include <vector>
 
 namespace vss::gui::support
@@ -82,6 +85,35 @@ struct decoder_choice
 /// reason. A decoder with a setting other than the place to read is listed
 /// as one to set up in Plugins.
 std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot);
+
+// -- the canvas: placing a plugin's fixture type ------------------------------
+
+/// The fixture types of the plugins that a port can be made for, in the order
+/// the toolbox tiles are: by plugin name, then type name.  A type is here only
+/// when Studio can make its instance by naming the port and nothing else: its
+/// settings have one place to name and no other setting that must be typed.
+/// A type with more to set is not offered, as an entry that could not be
+/// filled would say something false; Plugins is where such a type is added.
+/// A plugin that is not available has no entry, and neither has a type that
+/// has no room for one more instance.
+std::vector<plugin_fixture_choice>
+plugin_fixture_choices(const plugin_snapshot& snapshot);
+
+/// Asks the plugin for one instance of every fixture part on these ports,
+/// with the setting that names the port and the plugin's own defaults for
+/// the rest.  Only the types Studio can place by naming the port, and only
+/// where the plugin has room for one more: a part whose plugin is missing,
+/// switched off, not running or full keeps what the port says about it, and
+/// nothing here says otherwise.
+void ask_fixture_instances(
+    PluginBackend& host, const plugin_snapshot& snapshot,
+    std::span<const vss::config::port_entry> ports);
+
+/// Takes back the instance of every fixture part on these ports, by the
+/// name of the port it was made for.  A port that names no part, and a
+/// plugin that has nothing to take back, change nothing.
+void drop_fixture_instances(
+    PluginBackend& host, std::span<const vss::config::port_entry> ports);
 
 // -- parts on the canvas ------------------------------------------------------
 

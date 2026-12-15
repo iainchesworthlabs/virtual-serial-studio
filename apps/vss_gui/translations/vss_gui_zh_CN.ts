@@ -20271,6 +20271,11 @@ Networks: %5</source>
     <context>
         <name>AddSheet</name>
         <message>
+            <location filename="../src/topology/add_sheet.cpp" line="324" />
+            <source>%1 (plugin)</source>
+            <translation>%1（插件）</translation>
+        </message>
+        <message>
             <location filename="../src/topology/add_sheet.cpp" line="490" />
             <source>Set up Virtual Serial Studio</source>
             <translation>设置 Virtual Serial Studio</translation>
@@ -20554,6 +20559,11 @@ Networks: %5</source>
     <context>
         <name>CanvasController</name>
         <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="238" />
+            <source>%1 is not available now, so nothing was added.</source>
+            <translation>%1 目前不可用，因此未添加任何内容。</translation>
+        </message>
+        <message>
             <location filename="../src/shell/canvas_controller.cpp" line="67" />
             <source>Delete</source>
             <translation>Delete</translation>
@@ -20731,6 +20741,21 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="315" />
             <source>Put %1 on the bus with %2.</source>
             <translation>将 %1 与 %2 放到总线上。</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="352" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>无法将 %1 从总线移除：%2</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="383" />
+            <source>Take off bus</source>
+            <translation>从总线移除</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="405" />
+            <source>Took %1 off the bus.</source>
+            <translation>已将 %1 从总线移除。</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/shell/canvas_controller.cpp" line="721" />
@@ -21351,6 +21376,33 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2823" />
             <source>Add %1 to the bus with %2</source>
             <translation>将 %1 与 %2 一起添加到总线</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3230" />
+            <source>Add to a bus</source>
+            <translation>添加到总线</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3235" />
+            <source>Add to the bus with %1</source>
+            <translation>添加到与 %1 的总线</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3246" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3419" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>一条总线最多容纳 %1 个串口。</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3411" />
+            <source>Add %1 to the bus</source>
+            <translation>将 %1 添加到总线</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3191" />
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3321" />
+            <source>Take %1 off the bus</source>
+            <translation>将 %1 从总线移除</translation>
         </message>
         <message>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2837" />
@@ -24377,6 +24429,11 @@ Networks: %5</source>
     <context>
         <name>PluginToolbox</name>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="579" />
+            <source>Provided by the plugin %1 (%2).</source>
+            <translation>由插件 %1 提供（%2）。</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="1" />
             <source>%1 is starting.</source>
             <translation>%1 正在启动。</translation>
@@ -24406,9 +24463,9 @@ From the plugin %2
 %3</translation>
         </message>
         <message>
-            <location filename="../src/support/plugin_parts.cpp" line="357" />
-            <source>%1 cannot be placed yet. Standing in for a device needs the engine timeline, which this version of Studio does not have.</source>
-            <translation>%1 目前还不能放置。代替设备需要引擎时间线，而此版本的 Studio 还没有。</translation>
+            <location filename="../src/support/plugin_parts.cpp" line="387" />
+            <source>%1 cannot be placed yet. This build of Studio does not take the messages of a fixture, so a plugin cannot stand in for a device at a port.</source>
+            <translation>%1 目前还不能放置。此版本的 Studio 不接收模拟设备的消息，因此插件无法在端口上代替设备。</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_parts.cpp" line="466" />

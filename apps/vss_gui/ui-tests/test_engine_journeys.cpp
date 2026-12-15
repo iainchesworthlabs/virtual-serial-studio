@@ -24,6 +24,7 @@
 #include <vss/studio/studio.hpp>
 
 #include <QAbstractItemModel>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QLabel>
@@ -101,11 +102,16 @@ void drive_file_dialog(Session& s, const QString& path, const char* confirm)
             auto* chooser = qobject_cast<QFileDialog*>(d);
             REQUIRE(chooser != nullptr);
             chooser->selectFile(path);
-            QPushButton* ok = button(d, QString::fromLatin1(confirm));
-            // The dialog lists the folder in the background, and its button
-            // stays disabled until it knows the file.
-            REQUIRE(
-                vss_test::wait_until([ok] { return ok->isEnabled(); }, 5000));
+            // A person would press `confirm`. The step confirms the dialog
+            // through its interface instead, so the button is only checked for
+            // being there: it stays disabled until Qt's folder model, which
+            // works on a thread of its own, has listed the folder. What the
+            // step needs is the answer the dialog gives the window, and a full
+            // path is settled as soon as it is chosen.
+            REQUIRE(button(d, QString::fromLatin1(confirm)) != nullptr);
+            const QStringList chosen = chooser->selectedFiles();
+            REQUIRE(chosen.size() == 1);
+            REQUIRE(QDir::cleanPath(chosen.first()) == QDir::cleanPath(path));
             static_cast<QDialog*>(chooser)->accept();
         });
 }
@@ -117,6 +123,21 @@ void wait_until_applied(Session& s)
     wait_for("the window to finish opening the setup",
              [&s] { return !s.window().applying(); });
     s.settle();
+}
+
+/// Asks the window to open `path` over the setup that runs, and waits until it
+/// has taken the file. The window is idle again before the ports of the new
+/// file are on show, so a journey that counts ports waits for them
+/// (`require_port_names_after_wait`); this only says the window has taken the
+/// file. The dialog is checked here because a file dialog that was never
+/// answered, and an error dialog the open brings up, both leave the ports of
+/// the setup that was already running.
+void open_setup(Session& s, const QString& path)
+{
+    drive_file_dialog(s, path, "Open");
+    choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
+    wait_until_applied(s);
+    s.pilot().check();
 }
 
 /// True when a label of the dialog has this text in it.
@@ -140,16 +161,6 @@ void use_the_example(Session& s)
             click(accessible(d, QStringLiteral("Test bench, no hardware")));
             click(button(d, QStringLiteral("Use template")));
         });
-}
-
-/// The names of the ports that run, in order.
-QStringList port_names(Session& s)
-{
-    QStringList names;
-    for (const auto& port : s.backend().ports())
-        names << port.name;
-    names.sort();
-    return names;
 }
 
 } // namespace
@@ -288,14 +299,15 @@ TEST_CASE("engine: save, tear down and reopen a workspace")
     s.settle();
     choose_menu(s, QStringLiteral("File"), QStringLiteral("New"));
     s.settle();
-    REQUIRE(s.backend().ports().empty());
+    s.require_counts_after_wait(0, 0, "the workspace to start over");
     file_dialog("Open");
     choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
     s.settle();
     Probe::instance().tolerate(false);
     s.pilot().check();
-    REQUIRE_EQ(s.backend().ports().size(), 2);
-    REQUIRE_EQ(s.backend().links().size(), 1);
+    // Opening hands the setup to the engine on a worker thread, so the ports
+    // land some time after the file dialog has closed.
+    s.require_counts_after_wait(2, 1, "the saved setup to come back");
     ad::require_consistent(s);
     s.finish();
 }
@@ -338,31 +350,29 @@ TEST_CASE("engine: opening a setup replaces the one that runs")
     s.settle();
 
     s.step(QStringLiteral("open first.json while it runs"));
-    drive_file_dialog(s, first, "Open");
-    choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
-    wait_until_applied(s);
+    open_setup(s, first);
     // The ports are the file's, not those and a second set of them, and the
-    // ones that did not change are the same ports.
-    REQUIRE_EQ(port_names(s), (QStringList{"a", "b"}));
+    // ones that did not change are the same ports. The names are waited for
+    // and not just counted: a setup opened over one that runs has other
+    // ports, and the window is idle again before they are on show.
+    s.require_port_names_after_wait(QStringList{"a", "b"},
+                                    "the ports of first.json");
     REQUIRE_EQ(s.backend().links().size(), 1);
     REQUIRE(s.backend().port(a).has_value());
     REQUIRE(s.backend().port(b).has_value());
 
     s.step(QStringLiteral("open second.json while first.json runs"));
-    drive_file_dialog(s, second, "Open");
-    choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
-    wait_until_applied(s);
-    REQUIRE_EQ(port_names(s), (QStringList{"c", "d"}));
+    open_setup(s, second);
+    s.require_port_names_after_wait(QStringList{"c", "d"},
+                                    "the ports of second.json");
     REQUIRE_EQ(s.backend().links().size(), 1);
     ad::require_consistent(s);
 
     s.step(QStringLiteral("open first.json again"));
-    drive_file_dialog(s, first, "Open");
-    choose_menu(s, QStringLiteral("File"), QStringLiteral("Open"));
-    wait_until_applied(s);
+    open_setup(s, first);
     Probe::instance().tolerate(false);
-    s.pilot().check();
-    REQUIRE_EQ(port_names(s), (QStringList{"a", "b"}));
+    s.require_port_names_after_wait(QStringList{"a", "b"},
+                                    "the ports of first.json again");
     REQUIRE_EQ(s.backend().links().size(), 1);
 
     // Nothing was added to the file by opening the other one.

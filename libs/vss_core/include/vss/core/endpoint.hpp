@@ -31,8 +31,13 @@ namespace vss {
 
 class hub;
 
-/// Something that is shown what an endpoint reads, with the time it was
-/// read: the place where response rules watch a port (docs/response-timing.md).
+/// Something that stands at one place of a port and is shown what passes
+/// there, with the time it passed: the place where response rules watch a
+/// port (docs/response-timing.md).  Which side of the port a stage watches
+/// is its own choice.  A set that stands for the device on the far side of a
+/// program's port is shown the reads, which are what that program wrote.  A
+/// set that is the device at the end of a link is shown the writes, which are
+/// what the link delivers to that device.
 class read_stage
 {
 public:
@@ -45,6 +50,17 @@ public:
     /// not block; what takes time is handed to another strand.
     virtual void on_read(endpoint_id from, bytes_view data,
                          time_point when) noexcept = 0;
+
+    /// The hub wrote `data` into the endpoint `to` at `when`, once its
+    /// transport has taken all of it: for a device end, the bytes its links
+    /// deliver to it.  Called on the endpoint's strand, in the order the
+    /// writes were made, before the write's data event is published, and
+    /// with the one time that event carries.  A stage that does not stand as
+    /// the device ignores it, and pays nothing for the test of the pointer.
+    /// It delays the next write by as long as it takes, so it must not
+    /// block.  A break written into the endpoint is not shown: a stage is
+    /// shown bytes only.
+    virtual void on_written(endpoint_id, bytes_view, time_point) noexcept {}
 };
 
 /// How much a single endpoint buffers and records.
@@ -204,9 +220,10 @@ public:
     /// link (#transport::apply_peer_format).
     void set_peer_format(const line_format& format);
 
-    /// Puts `stage` where it is shown every chunk the endpoint reads (see
-    /// #read_stage), in place of the one there; null removes it.  The change
-    /// is made on the endpoint's strand, so between two chunks: the old stage
+    /// Puts `stage` where it is shown every chunk the endpoint reads and
+    /// every chunk the hub writes into it (see #read_stage), in place of the
+    /// one there; null removes it.  The change is made on the endpoint's
+    /// strand, so between two chunks and between two writes: the old stage
     /// has seen every chunk before it and the new one sees every chunk after.
     /// `done`, when given, runs on the strand once the change is made, and
     /// the old stage is not called again after that.  Safe from any thread.

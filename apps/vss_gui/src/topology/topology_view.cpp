@@ -113,6 +113,14 @@ std::pair<QString, int> connection_look(const port_view& port)
             static_cast<int>(port.connection->phase)};
 }
 
+/// True when the bus has no place for one more member: `hub::add_member`
+/// refuses at `max_bus_members`, and the menus say so instead of hiding the
+/// entry that would have done it.
+bool bus_is_full(const link_view& bus)
+{
+    return bus.sources.size() >= static_cast<qsizetype>(vss::max_bus_members);
+}
+
 bool same_graph(const std::vector<port_view>& left_ports,
                 const std::vector<port_view>& right_ports,
                 const std::vector<link_view>& left_links,
@@ -527,11 +535,17 @@ void TopologyView::rebuild_items()
             }
         }
         if (const auto part = plugin_parts_.constFind(port.id);
-            part != plugin_parts_.constEnd() && !part->running)
+            part != plugin_parts_.constEnd())
         {
+            // What stands at this port, in the same words as elsewhere: the
+            // line naming the plugin's type, and while the plugin is not
+            // running its badge and note as well.  A port that only runs what
+            // a plugin provides still says so, so the canvas tells the same
+            // story as the Inspector and the setup file.
             node.plugin_badge = part->badge;
             node.accessible_name = part->accessible_name;
-            node.tooltip += QLatin1Char('\n') + part->note;
+            node.tooltip += QLatin1Char('\n') +
+                            (part->running ? part->provided_by : part->note);
         }
         switch (port.kind)
         {
@@ -2548,15 +2562,19 @@ bool TopologyView::node_spin_timer_running() const
 void TopologyView::set_plugin_parts(
     const QHash<vss::endpoint_id, vss::gui::part_description>& parts)
 {
+    VSS_PROFILE_ZONE("gui.topology.set_plugin_parts");
     const auto look =
         [](const QHash<vss::endpoint_id, vss::gui::part_description>& all)
     {
         QHash<vss::endpoint_id, QString> out;
         for (auto each = all.begin(); each != all.end(); ++each)
         {
-            if (!each->running)
-                out.insert(each.key(),
-                           each->badge + QLatin1Char('|') + each->note);
+            // What the canvas says about the part: the line naming the type,
+            // and the badge and note while the plugin does not run.
+            out.insert(each.key(),
+                       each->accessible_name + QLatin1Char('|') + each->badge +
+                           QLatin1Char('|') +
+                           (each->running ? each->provided_by : each->note));
         }
         return out;
     };
@@ -2945,6 +2963,39 @@ QStringList TopologyView::wire_menu_labels(vss::endpoint_id from,
         tr("Monitor %1 on %2").arg(names_.value(from), names_.value(to))};
 }
 
+const link_view* TopologyView::bus_holding(vss::endpoint_id id) const
+{
+    for (const link_view& link : links_)
+    {
+        if (link.shape == link_shape::bus && link.sources.contains(id))
+            return &link;
+    }
+    return nullptr;
+}
+
+QVector<vss::endpoint_id> TopologyView::ports_on_no_bus() const
+{
+    QVector<vss::endpoint_id> spare;
+    for (const port_view& port : ports_)
+    {
+        if (bus_holding(port.id) == nullptr)
+            spare << port.id;
+    }
+    return spare;
+}
+
+QVector<const link_view*>
+TopologyView::buses_open_to(vss::endpoint_id port) const
+{
+    QVector<const link_view*> open;
+    for (const link_view& link : links_)
+    {
+        if (link.shape == link_shape::bus && !link.sources.contains(port))
+            open << &link;
+    }
+    return open;
+}
+
 void TopologyView::open_wire_menu(vss::endpoint_id to,
                                   const QPoint& viewport_position)
 {
@@ -2989,32 +3040,23 @@ void TopologyView::open_wire_menu(vss::endpoint_id to,
     if (caps_.shared_bus)
     {
         menu->addSeparator();
-        const auto bus_of = [this](vss::endpoint_id id) -> vss::link_id
-        {
-            for (const link_view& link : links_)
-            {
-                if (link.shape == link_shape::bus && link.sources.contains(id))
-                    return link.id;
-            }
-            return 0;
-        };
-        const vss::link_id to_bus = bus_of(to);
-        const vss::link_id from_bus = bus_of(from);
-        if (to_bus != 0 && from_bus == 0)
+        const link_view* to_bus = bus_holding(to);
+        const link_view* from_bus = bus_holding(from);
+        if (to_bus != nullptr && from_bus == nullptr)
         {
             menu->addAction(tr("Add %1 to the bus with %2")
                                 .arg(names_.value(from), names_.value(to)),
                             this, [this, from, to_bus]
-                            { Q_EMIT bus_extend_requested(from, to_bus); });
+                            { Q_EMIT bus_extend_requested(from, to_bus->id); });
         }
-        else if (from_bus != 0 && to_bus == 0)
+        else if (from_bus != nullptr && to_bus == nullptr)
         {
             menu->addAction(tr("Add %1 to the bus with %2")
                                 .arg(names_.value(to), names_.value(from)),
                             this, [this, to, from_bus]
-                            { Q_EMIT bus_extend_requested(to, from_bus); });
+                            { Q_EMIT bus_extend_requested(to, from_bus->id); });
         }
-        else if (from_bus == 0 && to_bus == 0)
+        else if (from_bus == nullptr && to_bus == nullptr)
         {
             menu->addAction(tr("Shared bus for %1 and %2")
                                 .arg(names_.value(from), names_.value(to)),
@@ -3180,6 +3222,53 @@ void TopologyView::populate_node_menu(QMenu* menu, vss::endpoint_id id)
         bus->setEnabled(caps_.shared_bus);
         if (!caps_.shared_bus)
             bus->setToolTip(tr("Not available in this build"));
+        // The other half of "Make a bus with...": this port joins a bus that
+        // is there already, in place and with an undo step.  A port is on one
+        // bus only, so a port that is already a member is not asked.  More
+        // than one bus goes in a submenu, which keeps the menu its length
+        // however many buses the setup has; with one bus the row stands on its
+        // own.  Each row is named by a member that stays on the bus, as the
+        // message of the step is, and every one of them asks
+        // `bus_extend_requested`, so the canvas controller keeps its single
+        // editing path and the wire-drag gesture keeps offering the same thing.
+        if (bus_holding(id) == nullptr)
+        {
+            const QVector<const link_view*> open = buses_open_to(id);
+            if (!open.isEmpty())
+            {
+                QMenu* choose =
+                    open.size() > 1 ? menu->addMenu(tr("Add to a bus")) : menu;
+                for (const link_view* other : open)
+                {
+                    const vss::link_id joined = other->id;
+                    QAction* join = choose->addAction(
+                        tr("Add to the bus with %1")
+                            .arg(names_.value(other->sources.value(0))),
+                        this, [this, id, joined]
+                        { Q_EMIT bus_extend_requested(id, joined); });
+                    // A bus with no room left and a build without shared buses
+                    // both keep their row and say why it cannot be used, as the
+                    // other limits here do.
+                    join->setEnabled(caps_.shared_bus && !bus_is_full(*other));
+                    if (!caps_.shared_bus)
+                        join->setToolTip(tr("Not available in this build"));
+                    else if (bus_is_full(*other))
+                        join->setToolTip(tr("A bus takes at most %1 ports.")
+                                             .arg(vss::max_bus_members));
+                }
+            }
+        }
+        // A member of a bus of three or more can leave it: the port stays and
+        // the bus keeps the others.  A bus of two has no member to spare, so
+        // nothing is offered for it and the backend is never asked.
+        const link_view* member_of = bus_holding(id);
+        if (member_of != nullptr && member_of->sources.size() > 2)
+        {
+            const vss::link_id member_bus = member_of->id;
+            menu->addAction(tr("Take %1 off the bus").arg(names_.value(id)),
+                            this, [this, id, member_bus]
+                            { Q_EMIT bus_remove_requested(id, member_bus); });
+        }
     }
     add_port_menu_actions(menu, this,
                           menu_state_ ? menu_state_(id) : port_menu_state{},
@@ -3295,6 +3384,50 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
     {
         menu->addAction(tr("Reverse direction"), this,
                         [this, id] { Q_EMIT reverse_requested(id); });
+    }
+    // Bus membership, one group: which member can leave this bus, and which
+    // port can join it.  One separator opens the group, whichever of the two
+    // this link has to offer.
+    const bool a_bus = link != links_.end() && link->shape == link_shape::bus;
+    // A bus of three or more ports can lose one and stay a bus, so each member
+    // is offered here.  Taking one off leaves the others on the bus and the
+    // port on the canvas.  A bus of two has no member to spare, so its menu
+    // says nothing about it.
+    const bool can_leave = a_bus && link->sources.size() > 2;
+    // The same edit the other way: a port that is on no bus joins this one, and
+    // the bus keeps its id, its options and its counters.  The wire-drag
+    // gesture has always offered this; the menu is the route to it without a
+    // drag, and it asks the same `bus_extend_requested`, so the canvas
+    // controller is still the only place a bus is edited.  A port can be on one
+    // bus only, so only the ports on no bus are candidates, and their own
+    // members are never offered to themselves.
+    const QVector<vss::endpoint_id> spare = a_bus && caps_.shared_bus
+                                                ? ports_on_no_bus()
+                                                : QVector<vss::endpoint_id>();
+    if (can_leave || !spare.isEmpty())
+        menu->addSeparator();
+    if (can_leave)
+    {
+        for (const vss::endpoint_id member : link->sources)
+        {
+            menu->addAction(tr("Take %1 off the bus").arg(names_.value(member)),
+                            this, [this, member, id]
+                            { Q_EMIT bus_remove_requested(member, id); });
+        }
+    }
+    for (const vss::endpoint_id port : spare)
+    {
+        QAction* join = menu->addAction(
+            tr("Add %1 to the bus").arg(names_.value(port)), this,
+            [this, port, id] { Q_EMIT bus_extend_requested(port, id); });
+        // A bus of `max_bus_members` has no place for one more, and the row
+        // says that rather than the menu pretending there is nothing to do.
+        join->setEnabled(!bus_is_full(*link));
+        if (bus_is_full(*link))
+        {
+            join->setToolTip(
+                tr("A bus takes at most %1 ports.").arg(vss::max_bus_members));
+        }
     }
     menu->addSeparator();
     QAction* remove = menu->addAction(tr("Delete"), this, [this, id]

@@ -73,19 +73,16 @@ std::optional<QVector<vss::endpoint_id>> ids_of(const StudioBackend& backend,
     return ids;
 }
 
-QString base_for(slot_kind kind)
+/// Puts what a setup said a plugin provides back onto a port made here, so
+/// the canvas, the Inspector and the setup file keep telling the same story.
+void record_plugins(StudioBackend& backend, vss::endpoint_id id,
+                    const vss::config::port_entry& entry)
 {
-    switch (kind)
-    {
-    case slot_kind::new_fixture:
-        return QStringLiteral("fixture");
-    case slot_kind::new_loopback:
-        return QStringLiteral("loopback");
-    case slot_kind::new_port:
-    case slot_kind::existing:
-        break;
-    }
-    return QStringLiteral("port");
+    if (entry.plugins.empty())
+        return;
+    const auto view = backend.port(id);
+    backend.set_port_plugins(
+        view ? view->name : QString::fromStdString(entry.name), entry.plugins);
 }
 
 /// Removes what a failed step left behind.
@@ -98,6 +95,8 @@ void roll_back(StudioBackend& backend, const QVector<vss::link_id>& links,
     {
         if (const auto port = port_named(backend, name))
             static_cast<void>(backend.remove_port(port->id));
+        // A port made here that named a plugin's part no longer has one.
+        backend.set_port_plugins(name, {});
     }
     backend.refresh();
 }
@@ -112,6 +111,26 @@ make_slot_port(StudioBackend& backend, const bundle_slot& slot,
     case slot_kind::new_fixture:
         return backend.create_mock_port(slot.name, settings,
                                         QStringLiteral("scripted"));
+    case slot_kind::plugin_fixture:
+    {
+        // Without the fixture messages a plugin cannot stand at a port, so
+        // this is refused: making a plain mock port that then carried a
+        // plugin's name would say something that is not true.
+        if (!backend.caps().plugin_fixtures)
+            return failure();
+        // A plugin stands in for the device at a mock port, so the port is
+        // made as any fixture is and the plugin's part is named on it: the
+        // setup, the canvas and the plugin host then all say which plugin,
+        // which type and which port.
+        made = backend.create_mock_port(slot.name, settings,
+                                        QStringLiteral("scripted"));
+        if (!made)
+            return made;
+        const auto view = backend.port(*made);
+        backend.set_port_plugins(view ? view->name : slot.name,
+                                 {binding_for(slot)});
+        return made;
+    }
     case slot_kind::new_loopback:
         made = backend.create_virtual_port(
             slot.name, vss::virtual_port_kind::loopback, true);
@@ -155,6 +174,35 @@ QString copy_name(const std::vector<port_view>& ports, const QString& name,
 }
 
 } // namespace
+
+QString slot_name_base(const bundle_slot& slot)
+{
+    switch (slot.kind)
+    {
+    case slot_kind::new_fixture:
+        return QStringLiteral("fixture");
+    case slot_kind::new_loopback:
+        return QStringLiteral("loopback");
+    case slot_kind::plugin_fixture:
+        // The type's id, not its name: an id is plain letters and digits, so
+        // it is a port name a setup can hold, whatever the plugin wrote.
+        return slot.type_id;
+    case slot_kind::new_port:
+    case slot_kind::existing:
+        break;
+    }
+    return QStringLiteral("port");
+}
+
+vss::config::plugin_binding binding_for(const bundle_slot& slot)
+{
+    vss::config::plugin_binding binding;
+    binding.id = slot.plugin_id.toStdString();
+    binding.kind = "fixture";
+    binding.type = slot.type_id.toStdString();
+    binding.name = slot.plugin_name.toStdString();
+    return binding;
+}
 
 bool is_bundle(canvas_item item)
 {
@@ -311,7 +359,7 @@ bundle_request default_request(canvas_item item,
     {
         bundle_slot slot;
         slot.kind = default_slot_kind(item, index);
-        slot.name = next_free_name(ports, base_for(slot.kind), taken);
+        slot.name = next_free_name(ports, slot_name_base(slot), taken);
         taken.append(slot.name);
         request.slots.append(slot);
     }
@@ -630,11 +678,14 @@ vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
     vss::result<vss::endpoint_id> made = failure();
     if (entry.kind == "mock")
     {
-        return backend.create_mock_port(
+        made = backend.create_mock_port(
             name, entry.serial,
             entry.mock_target.empty()
                 ? QStringLiteral("scripted")
                 : QString::fromStdString(entry.mock_target));
+        if (made)
+            record_plugins(backend, *made, entry);
+        return made;
     }
     if (entry.kind != "virtual")
     {
@@ -662,6 +713,10 @@ vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
     if (made && entry.serial != vss::serial_settings{} &&
         backend.caps().port_settings)
         static_cast<void>(backend.set_port_settings(*made, entry.serial));
+    // A port a setup said a plugin provides keeps that part when it is made
+    // again here, as Undo does.
+    if (made)
+        record_plugins(backend, *made, entry);
     return made;
 }
 
@@ -700,6 +755,9 @@ vss::result<bundle_made> duplicate_ports(StudioBackend& backend,
         }
         // A copy of a driver port takes the next free COM number.
         entry->com_number = 0;
+        // A copy is a plain port: no instance of the plugin is made for it,
+        // so the copy names no plugin part.  Plugins is where one is added.
+        entry->plugins.clear();
         const QString copy = copy_name(ports, name, taken);
         taken.append(copy);
         const auto port = make_port(backend, *entry, copy);
@@ -794,6 +852,8 @@ vss::result<void> apply_removal(StudioBackend& backend, const removal& what)
             continue;
         if (auto done = backend.remove_port(port->id); !done)
             return done;
+        // The part goes with the port, and comes back with it under Undo.
+        backend.set_port_plugins(QString::fromStdString(entry.name), {});
     }
     backend.refresh();
     return {};

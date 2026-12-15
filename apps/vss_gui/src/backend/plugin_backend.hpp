@@ -107,6 +107,19 @@ public:
     virtual QStringList place_names() const { return {}; }
     /// Takes the instance with this number away.
     virtual void remove_instance(const QString& plugin_id, quint64 number) = 0;
+    /// Takes away the instance of this plugin's extension point `type_id`
+    /// whose settings name `place`, when there is one.  Studio's Plugins
+    /// page takes an instance back by its number; the canvas does not know
+    /// the number it was given, only the port it made, so it asks by name.
+    /// A backend that cannot say takes nothing away.
+    virtual void drop_instance(const QString& plugin_id,
+                               const QString& type_id,
+                               const QString& place)
+    {
+        static_cast<void>(plugin_id);
+        static_cast<void>(type_id);
+        static_cast<void>(place);
+    }
     /// The user's answer to a `secret_requested`: `seen` when the code was on
     /// the screen, false when it could not be shown. Answer each request
     /// once.
@@ -140,6 +153,16 @@ public:
         static_cast<void>(timeout_ms);
         return 0;
     }
+
+    // -- a fixture of a plugin standing at a port
+    // (docs/plugin-api-reference.md, "Fixtures and rule sets").
+
+    /// This build takes the messages of a fixture for a plugin that provides
+    /// one: it makes a fixture at the port the instance's settings name,
+    /// tells the plugin what arrives there, and does at that port what the
+    /// plugin answers (the engine capability `fixture`). A backend without it
+    /// keeps the toolbox tile of such a type disabled, with the reason.
+    virtual bool fixture_supported() const { return false; }
 
     /// Asks a running plugin for one section of a support bundle. Returns
     /// the number of the request at once; the progress and the answer come

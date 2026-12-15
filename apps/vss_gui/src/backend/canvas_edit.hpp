@@ -49,6 +49,10 @@ enum class slot_kind
     new_port,
     new_fixture,
     new_loopback,
+    /// A fixture type of a plugin: a mock port with the plugin's part named
+    /// on it, which the plugin then stands in for at that port
+    /// (capability `plugin_fixtures`).
+    plugin_fixture,
     existing
 };
 
@@ -59,8 +63,31 @@ struct bundle_slot
     QString name;
     /// The COM number asked of the driver for a new port, or 0 for Automatic.
     unsigned com_number = 0;
+    /// For a plugin fixture: which plugin, and which of its fixture types.
+    QString plugin_id{};
+    QString plugin_name{};
+    QString type_id{};
 
     friend bool operator==(const bundle_slot&, const bundle_slot&) = default;
+};
+
+/// A fixture type of a plugin the canvas can place: what the Add sheet shows,
+/// and what makes the port and the instance.  Built from the plugin host's
+/// snapshot by `support::plugin_fixture_choices`, which leaves out every type
+/// it cannot place by naming the port alone.
+struct plugin_fixture_choice
+{
+    QString plugin_id{};
+    /// The plugin's name, for the setup and for the words of the sheet.
+    QString plugin_name{};
+    /// The type's id in the plugin's description, which a setup records.
+    QString type_id{};
+    /// The type's own name, for the sheet and the entry.
+    QString type_name{};
+    /// The id of the instance setting that names the port.
+    QString place_setting{};
+    /// "Provided by the plugin <name> (<trust line>)."
+    QString provided_by{};
 };
 
 /// A request to add a tile's ports and link in one step.
@@ -121,6 +148,15 @@ int slot_count(canvas_item item, int count);
 /// The kind of port a slot starts as: New fixture for a bench's fixtures and
 /// a Fixture tile, New loopback for a Loopback tile, otherwise New port.
 slot_kind default_slot_kind(canvas_item item, int index);
+
+/// The name a new port of `slot` starts from, before a number is put on it:
+/// "port", "fixture", "loopback", or the plugin type's id.
+QString slot_name_base(const bundle_slot& slot);
+
+/// What a setup records on the port of `slot`, so that a setup shared says
+/// which plugin it needs: kind `fixture`, the plugin's id and name, and the
+/// type's id.
+vss::config::plugin_binding binding_for(const bundle_slot& slot);
 
 /// A name no port uses and `taken` does not hold: `base-N`, counting from 1.
 QString next_free_name(const std::vector<port_view>& ports, const QString& base,

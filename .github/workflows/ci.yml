@@ -74,14 +74,30 @@ jobs:
         uses: iainchesworthlabs/icl-common-infra/actions/checkout-infra@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
       - name: Check the vendored CMake modules
         run: python3 tools/sync_cmake.py --infra .icl-infra --check
+      # What changed since the ref last moved. A pull request and a merge-queue entry compare with
+      # their base; a push to develop compares with the commit develop pointed at before the push,
+      # which is what lets the post-merge tier in tools/ci/plan_legs.py skip every build leg for a
+      # merge that only touched documentation (it could not do that while a push arrived with no
+      # file list and fell through to --force-all). A push that names a start this checkout cannot
+      # see — a new ref, a force push, the all-zero "before" — keeps the full plan, as do scheduled
+      # and requested runs, because nothing cheaper can be justified without knowing the range.
       - name: Decide scope
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "merge_group" ]; then
-            git diff --name-only "$BASE_SHA"...HEAD > "$RUNNER_TEMP/changed.txt"
+          base=""
+          case "$EVENT" in
+            pull_request | merge_group | push)
+              if [ -n "$BASE_SHA" ] &&
+                 [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ] &&
+                 git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+                base="$BASE_SHA"
+              fi ;;
+          esac
+          if [ -n "$base" ]; then
+            git diff --name-only "${base}"...HEAD > "$RUNNER_TEMP/changed.txt"
             python3 .icl-infra/scripts/plan_gate.py --config .github/ci/plan.json < "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/plan.txt"
           else
             : > "$RUNNER_TEMP/changed.txt"
@@ -617,8 +633,12 @@ jobs:
       # Each workload is captured the same way: tracy-capture waits for the program to listen,
       # the program is started with --profile-wait so its first zone is recorded, and the trace
       # is exported and checked against the zones its profile in perf/required-zones.json names.
+      # The report is written to the job summary through `tee`, so every step here starts with
+      # `set -euo pipefail`: without pipefail the status of the step is `tee`'s and a report
+      # that named a missing zone would still pass the leg.
       - name: Capture the performance suite
         run: |
+          set -euo pipefail
           ./tracy-tools/capture/tracy-capture -o tracy-perf.trace -a 127.0.0.1 -s 300 &
           CAP=$!
           ./build/linux-tracy-gui/bin/vss_perf --tracy --profile-wait=60 | tee perf-tracy.txt
@@ -633,6 +653,7 @@ jobs:
 
       - name: Capture the GUI scenario
         run: |
+          set -euo pipefail
           ./tracy-tools/capture/tracy-capture -o tracy-gui.trace -a 127.0.0.1 -s 600 &
           CAP=$!
           QT_QPA_PLATFORM=offscreen ./build/linux-tracy-gui/bin/vss_gui --selftest --profile --profile-wait=60
@@ -646,6 +667,7 @@ jobs:
 
       - name: Capture the unit tests
         run: |
+          set -euo pipefail
           ./tracy-tools/capture/tracy-capture -o tracy-tests.trace -a 127.0.0.1 -s 900 &
           CAP=$!
           ./build/linux-tracy-gui/bin/vss_unit_tests --tracy --profile-wait=60

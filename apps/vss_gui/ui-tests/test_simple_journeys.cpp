@@ -18,6 +18,8 @@
 #include <QComboBox>
 #include <QPlainTextEdit>
 
+#include <optional>
+
 namespace
 {
 
@@ -221,7 +223,9 @@ TEST_CASE("simple: let other computers use my device")
     st::choose_device(form, QStringLiteral("COM7"));
     s.step(QStringLiteral("click Create"));
     st::create(s);
-    REQUIRE_EQ(s.backend().ports().size(), 2);
+    // Create works on a worker thread, so wait for the bridge's ports before
+    // counting them.
+    s.require_counts_after_wait(2, std::nullopt, "the bridge to be running");
     st::verify_in_advanced(s);
     s.step(QStringLiteral("remove the setup"));
     st::remove_shown_setup(s);

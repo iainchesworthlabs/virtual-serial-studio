@@ -1580,10 +1580,28 @@ void ShellWindow::connect_plugins()
     {
         connect(toolbox_, &topology::Toolbox::show_in_plugins_requested, this,
                 [this](const QString& id) { open_plugins(id); });
-        connect(
-            toolbox_, &topology::Toolbox::plugin_add_requested, this,
-            [this](const QString&, const QString&)
-            { status_->showMessage(tr("Not available in this build"), 4000); });
+        // A tile of a fixture type puts that type on the canvas, as
+        // `screens/10-plugins.md` says: the Add sheet of the type makes a mock
+        // port, names the plugin's part on it and asks the plugin for the
+        // instance with that port's name.  A type this build cannot place, or
+        // one with settings the sheet cannot ask for, opens Plugins instead,
+        // where the instance is added and its settings name the port.
+        connect(toolbox_, &topology::Toolbox::plugin_add_requested, this,
+                [this](const QString& plugin_id, const QString& type_id)
+                {
+                    VSS_PROFILE_ZONE("gui.shell.plugin_tile_add");
+                    if (canvas_ != nullptr)
+                    {
+                        const auto choice =
+                            canvas_->placeable_fixture_type(plugin_id, type_id);
+                        if (choice.has_value())
+                        {
+                            canvas_->add_plugin_fixture(*choice);
+                            return;
+                        }
+                    }
+                    open_plugins(plugin_id);
+                });
     }
     connect(inspector_panel_, &InspectorPanel::monitor_requested, this,
             [this](vss::endpoint_id id) { open_in_monitor(id); });
@@ -1595,6 +1613,7 @@ void ShellWindow::connect_plugins()
 
 void ShellWindow::update_plugin_surfaces()
 {
+    VSS_PROFILE_ZONE("gui.shell.plugin_surfaces");
     PluginBackend* host = backend_.plugin_backend();
     if (host == nullptr)
         return;
@@ -1633,6 +1652,25 @@ void ShellWindow::update_plugin_surfaces()
     for (const auto& part : parts)
         used << part.plugin_id;
     plugin_notice_->set_used_plugins(used);
+}
+
+void ShellWindow::make_plugin_fixture_instances()
+{
+    VSS_PROFILE_ZONE("gui.shell.fixture_instances");
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr || !backend_.caps().plugin_fixtures)
+        return;
+    const plugin_snapshot_ptr snapshot = host->snapshot();
+    if (!snapshot)
+        return;
+    // Only the types Studio can make by naming the port, and only where the
+    // plugin has room for one more instance.  A part whose plugin is not
+    // installed, is switched off or cannot run keeps its note on the port, and
+    // nothing here says otherwise.  Undoing such a placement on the canvas
+    // takes the instance back, so the room rule is about the setups that came
+    // before, not about one that was undone.
+    const vss::config::document setup = backend_.snapshot();
+    support::ask_fixture_instances(*host, *snapshot, setup.ports);
 }
 
 void ShellWindow::handle_part_action(const QString& plugin_id, int action)
@@ -2395,6 +2433,12 @@ void ShellWindow::apply_in_background(
             status_->clearMessage();
             loading_ = false;
             backend_.refresh();
+            // A setup says which plugin provides what at its ports.  Ask the
+            // plugin for the instance of a fixture part it can run here, so
+            // that opening a setup makes the fixture run at its port.  What
+            // cannot be made keeps the note it already shows.
+            if (!state->error)
+                make_plugin_fixture_instances();
             if (!state->error || !replace)
             {
                 finished(state->error ? vss::result<void>(state->error)
@@ -4699,6 +4743,41 @@ bool ShellWindow::run_selftest()
             fail(QStringLiteral("the setups page did not stay after removal"));
         if (level_.advanced() && central_->currentWidget() != workspace_)
             fail(QStringLiteral("the empty canvas did not stay after removal"));
+    }
+
+    // The canvas paints only while its page is the one on screen, and Simple
+    // mode keeps the setups page up, so nothing in an offscreen self-test has
+    // ever painted a canvas. Lift the workspace page, draw one frame and put
+    // the page back: `gui.paint.canvas_background`, the first statement of
+    // TopologyView::drawBackground, is a required zone of the `gui` profile in
+    // perf/required-zones.json, so the GUI capture in the profiling leg needs
+    // this frame to be a paint that really happened (docs/profiling.md).
+    if (workspace_ == nullptr || topology_ == nullptr ||
+        topology_->viewport() == nullptr)
+    {
+        fail(QStringLiteral("the canvas has no viewport to paint"));
+    }
+    else
+    {
+        QWidget* const shown = central_->currentWidget();
+        central_->setCurrentWidget(workspace_);
+        QApplication::processEvents();
+        if (topology_->viewport()->width() < 2 ||
+            topology_->viewport()->height() < 2)
+        {
+            fail(QStringLiteral("the canvas has no size to paint at"));
+        }
+        // Synchronous, so the frame is drawn here and not whenever the
+        // platform next decides to expose the window.
+        topology_->viewport()->repaint();
+        // The software canvas paints through QGraphicsView, whose
+        // drawBackground carries the zone. With a graphics device the GPU
+        // canvas widget draws the whole frame itself and no drawBackground
+        // runs at all, so the check is only made of the software path.
+        if (!topology_->gpu_active() && topology_->last_paint_ms() <= 0.0)
+            fail(QStringLiteral("the canvas painted no frame"));
+        central_->setCurrentWidget(shown);
+        QApplication::processEvents();
     }
 
     if (backend_.caps().shared_bus)

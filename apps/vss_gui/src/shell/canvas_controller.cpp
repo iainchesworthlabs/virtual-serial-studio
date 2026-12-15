@@ -10,7 +10,9 @@
 #include "advanced/port_settings_dialog.hpp"
 #include "backend/com_number_uses.hpp"
 #include "backend/driver_error.hpp"
+#include "backend/plugin_backend.hpp"
 #include "dialogs/network_endpoint.hpp"
+#include "support/plugin_parts.hpp"
 #include "topology/add_sheet.hpp"
 #include "topology/toolbox.hpp"
 #include "topology/topology_text.hpp"
@@ -22,8 +24,10 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QHash>
+#include <QMap>
 #include <QWidget>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -54,6 +58,14 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
         topology::AddSheet sheet(item, backend_.ports(), parent_);
         if (item == canvas_item::port && backend_.caps().com_numbers)
             sheet.set_com_numbers(com_number_uses(backend_));
+        // What a slot can take from a plugin.  Without the capability the
+        // answer is empty, so the sheet has no such entry to lie about.
+        sheet.set_plugin_fixture_choices(placeable_fixture_types());
+        if (placed_choice_)
+        {
+            sheet.set_plugin_fixture_placed(placed_choice_->plugin_id,
+                                            placed_choice_->type_id);
+        }
         sheet.set_attempt(attempt);
         sheet.set_setup_offer([this] { return setup_offered_; });
         bool set_up = false;
@@ -96,6 +108,9 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
     connect(view_, &topology::TopologyView::bus_extend_requested, this,
             [this](vss::endpoint_id port, vss::link_id bus)
             { extend_bus(port, bus); });
+    connect(view_, &topology::TopologyView::bus_remove_requested, this,
+            [this](vss::endpoint_id port, vss::link_id bus)
+            { remove_bus_member(port, bus); });
     connect(view_, &topology::TopologyView::bus_with_requested, this,
             &CanvasController::bus_with_requested);
     connect(view_, &topology::TopologyView::network_requested, this,
@@ -149,7 +164,9 @@ void CanvasController::push_created(const QString& text,
                                     const QStringList& created)
 {
     // Undo takes the new ports away (their links go with them); redo makes
-    // them again from what undo saw, by name.
+    // them again from what undo saw, by name.  A port a plugin stands at goes
+    // further than that: undo takes the instance back as well, the way
+    // Plugins does, and redo asks the plugin for one again.
     auto saved = std::make_shared<removal>();
     undo_.push(
         {text,
@@ -159,15 +176,132 @@ void CanvasController::push_created(const QString& text,
                  [&]
                  {
                      *saved = describe_removal(backend_, ids_of(created), {});
-                     return saved->ports.size() == created.size() &&
-                            apply_removal(backend_, *saved).has_value();
+                     if (saved->ports.size() != created.size())
+                         return false;
+                     // The instance was asked for with the port's name, so
+                     // the port says which instance of the plugin to take
+                     // back.  A port that names no part changes nothing.
+                     PluginBackend* host = backend_.plugin_backend();
+                     if (host != nullptr && backend_.caps().plugin_fixtures)
+                     {
+                         support::drop_fixture_instances(*host, saved->ports);
+                     }
+                     return apply_removal(backend_, *saved).has_value();
                  });
          },
          [this, saved]
          {
              return batch(
-                 [&] { return restore_removal(backend_, *saved).has_value(); });
+                 [&]
+                 {
+                     if (!restore_removal(backend_, *saved).has_value())
+                         return false;
+                     PluginBackend* host = backend_.plugin_backend();
+                     if (host == nullptr || !backend_.caps().plugin_fixtures)
+                         return true;
+                     const plugin_snapshot_ptr snapshot = host->snapshot();
+                     if (!snapshot)
+                         return true;
+                     support::ask_fixture_instances(*host, *snapshot,
+                                                    saved->ports);
+                     return true;
+                 });
          }});
+}
+
+std::vector<plugin_fixture_choice>
+CanvasController::placeable_fixture_types() const
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.plugin_choices");
+    if (!backend_.caps().plugin_fixtures)
+        return {};
+    PluginBackend* host = backend_.plugin_backend();
+    const plugin_snapshot_ptr snapshot =
+        host != nullptr ? host->snapshot() : nullptr;
+    if (!snapshot)
+        return {};
+    return support::plugin_fixture_choices(*snapshot);
+}
+
+QString
+CanvasController::plugin_place_refusal(const bundle_request& request) const
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.place_refusal");
+    const auto who = [](const bundle_slot& slot)
+    { return slot.plugin_name.isEmpty() ? slot.plugin_id : slot.plugin_name; };
+    const auto unusable = std::find_if(
+        request.slots.begin(), request.slots.end(), [](const bundle_slot& slot)
+        { return slot.kind == slot_kind::plugin_fixture; });
+    if (unusable == request.slots.end())
+        return {};
+    // The tile of such a type is disabled with this sentence already, so the
+    // same words, from the same place, say why here.
+    if (!backend_.caps().plugin_fixtures)
+    {
+        return QCoreApplication::translate(
+                   "PluginToolbox",
+                   "%1 cannot be placed yet. This build of Studio "
+                   "does not take the messages of a fixture, so a "
+                   "plugin cannot stand in for a device at a port.")
+            .arg(who(*unusable));
+    }
+    // The type was on offer when the sheet opened.  It may have gone since:
+    // the plugin stopped, was switched off, or has no room for one more
+    // instance.  Then nothing is made, and the reason is said.
+    const auto choices = placeable_fixture_types();
+    for (const bundle_slot& slot : request.slots)
+    {
+        if (slot.kind != slot_kind::plugin_fixture)
+            continue;
+        const bool offered =
+            std::any_of(choices.begin(), choices.end(),
+                        [&slot](const plugin_fixture_choice& each)
+                        {
+                            return each.plugin_id == slot.plugin_id &&
+                                   each.type_id == slot.type_id;
+                        });
+        if (!offered)
+            return tr("%1 is not available now, so nothing was added.")
+                .arg(who(slot));
+    }
+    return {};
+}
+
+void CanvasController::place_plugin_instances(const bundle_request& request,
+                                              const QStringList& created)
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.plugin_instances");
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    const auto choices = placeable_fixture_types();
+    // `created` holds the new ports in the order of the slots, skipping the
+    // slots that name a port already on the canvas.
+    int which = 0;
+    for (const bundle_slot& slot : request.slots)
+    {
+        if (slot.kind == slot_kind::existing)
+            continue;
+        const QString name =
+            which < created.size() ? created[which] : QString();
+        ++which;
+        if (slot.kind != slot_kind::plugin_fixture || name.isEmpty())
+            continue;
+        const auto choice =
+            std::find_if(choices.begin(), choices.end(),
+                         [&slot](const plugin_fixture_choice& each)
+                         {
+                             return each.plugin_id == slot.plugin_id &&
+                                    each.type_id == slot.type_id;
+                         });
+        if (choice == choices.end())
+            continue;
+        // The same values the Plugins page gives: the setting that names the
+        // port, with the port's name.  The rest are the plugin's own defaults.
+        QMap<QString, QString> values;
+        values.insert(choice->place_setting, name);
+        host->add_instance(choice->plugin_id, choice->type_id, values);
+    }
 }
 
 bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
@@ -193,6 +327,15 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
         item,
         [this, item, at](const bundle_request& request) -> QString
         {
+            // A fixture type of a plugin needs its plugin to answer: say why
+            // and make nothing, rather than a port that runs as a plain
+            // fixture while the canvas says a plugin stands at it.
+            QString refusal = plugin_place_refusal(request);
+            if (!refusal.isEmpty())
+            {
+                Q_EMIT message(refusal);
+                return refusal;
+            }
             const auto made = batch(
                 [&]
                 {
@@ -214,6 +357,7 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
                 Q_EMIT message(error);
                 return error;
             }
+            place_plugin_instances(request, made->created);
             push_created(tr("Add %1").arg(topology::item_label(item).toLower()),
                          made->created);
             select_names(made->created);
@@ -223,10 +367,62 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
         });
 }
 
+std::optional<plugin_fixture_choice>
+CanvasController::placeable_fixture_type(const QString& plugin_id,
+                                         const QString& type_id) const
+{
+    const auto choices = placeable_fixture_types();
+    const auto found = std::find_if(
+        choices.begin(), choices.end(), [&](const plugin_fixture_choice& each)
+        { return each.plugin_id == plugin_id && each.type_id == type_id; });
+    if (found == choices.end())
+        return std::nullopt;
+    return *found;
+}
+
+bool CanvasController::add_plugin_fixture(const plugin_fixture_choice& choice,
+                                          std::optional<QPointF> at)
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.add_plugin_fixture");
+    if (!backend_.caps().plugin_fixtures)
+    {
+        // The tile of a fixture type is disabled without this, with the
+        // reason; the operation says the same when called another way.
+        Q_EMIT message(
+            QCoreApplication::translate("PluginToolbox",
+                                        "%1 cannot be placed yet. This build "
+                                        "of Studio does not take the "
+                                        "messages of a fixture, so a plugin "
+                                        "cannot stand in for a device "
+                                        "at a port.")
+                .arg(choice.type_name));
+        return false;
+    }
+    // The sheet of the type, then the ordinary add: the port, the part named
+    // on it and the instance all follow from one Add.  One undo step takes
+    // all three back: the host stops the instance and drops it from the list
+    // of instances it wants, which is what the Plugins page does.  Redo
+    // makes the port and its part and asks for one instance again.  A Delete
+    // of the port leaves the instance, and Plugins is where it is taken back.
+    placed_choice_ = choice;
+    struct clear
+    {
+        CanvasController* self;
+        ~clear() { self->placed_choice_.reset(); }
+    } guard{this};
+    return add_item(canvas_item::fixture, at);
+}
+
 bool CanvasController::add_request(const bundle_request& request,
                                    std::optional<QPointF> at)
 {
     VSS_PROFILE_ZONE("gui.shell.canvas.add_request");
+    const QString refusal = plugin_place_refusal(request);
+    if (!refusal.isEmpty())
+    {
+        Q_EMIT message(refusal);
+        return false;
+    }
     const auto made = batch(
         [&]
         {
@@ -241,6 +437,7 @@ bool CanvasController::add_request(const bundle_request& request,
             tr("Nothing was added: %1").arg(error_text(made.error())));
         return false;
     }
+    place_plugin_instances(request, made->created);
     push_created(tr("Add %1").arg(topology::item_label(request.item).toLower()),
                  made->created);
     select_names(made->created);
@@ -316,6 +513,90 @@ bool CanvasController::extend_bus(vss::endpoint_id port, vss::link_id bus)
                  });
          }});
     Q_EMIT message(tr("Put %1 on the bus with %2.").arg(name, anchor_name));
+    return true;
+}
+
+bool CanvasController::remove_bus_member(vss::endpoint_id port,
+                                         vss::link_id bus)
+{
+    VSS_PROFILE_ZONE("gui.shell.canvas.remove_bus_member");
+    const auto view = backend_.port(port);
+    const auto link = backend_.link(bus);
+    if (!view || !link)
+        return false;
+    // The step names a member that stays on the bus, so it is found again by
+    // name after another undo made the bus with a new id.
+    vss::endpoint_id anchor = 0;
+    for (const vss::endpoint_id member : link->sources)
+    {
+        if (member != port)
+        {
+            anchor = member;
+            break;
+        }
+    }
+    const auto kept = backend_.port(anchor);
+    if (!kept)
+        return false;
+    const auto gone = batch([&] { return backend_.remove_member(bus, port); });
+    if (!gone)
+    {
+        // A bus of two members is refused here, by the backend, which is the
+        // one place that rule is kept.
+        Q_EMIT message(tr("Could not take %1 off the bus: %2")
+                           .arg(view->name, error_text(gone.error())));
+        return false;
+    }
+    const QString name = view->name;
+    const QString anchor_name = kept->name;
+    const auto bus_of = [this](const QString& member) -> vss::link_id
+    {
+        for (const link_view& candidate : backend_.links())
+        {
+            if (candidate.shape != link_shape::bus)
+                continue;
+            for (const vss::endpoint_id id : candidate.sources)
+            {
+                const auto source = backend_.port(id);
+                if (source && source->name == member)
+                    return candidate.id;
+            }
+        }
+        return 0;
+    };
+    const auto id_of = [this](const QString& member) -> vss::endpoint_id
+    {
+        for (const port_view& candidate : backend_.ports())
+        {
+            if (candidate.name == member)
+                return candidate.id;
+        }
+        return 0;
+    };
+    undo_.push(
+        {tr("Take off bus"),
+         [this, name, anchor_name, bus_of, id_of]
+         {
+             return batch(
+                 [&]
+                 {
+                     const vss::link_id found = bus_of(anchor_name);
+                     return found != 0 &&
+                            backend_.add_member(found, id_of(name)).has_value();
+                 });
+         },
+         [this, name, anchor_name, bus_of, id_of]
+         {
+             return batch(
+                 [&]
+                 {
+                     const vss::link_id found = bus_of(anchor_name);
+                     return found != 0 &&
+                            backend_.remove_member(found, id_of(name))
+                                .has_value();
+                 });
+         }});
+    Q_EMIT message(tr("Took %1 off the bus.").arg(name));
     return true;
 }
 
@@ -508,6 +789,10 @@ bool CanvasController::remove(const QVector<vss::endpoint_id>& ports,
                             : removed_names.size() > 3
                                 ? tr("%1 ports").arg(removed_names.size())
                                 : removed_names.join(QStringLiteral(", "));
+    // No instance is taken back along with a deleted port.  A person who
+    // deletes a port by hand may have made its instance in Plugins, with
+    // settings of their own, and Studio does not silently take that away:
+    // Plugins is where such an instance is taken back.
     undo_.push(
         {tr("Delete %1").arg(subject),
          [this, what]
@@ -555,7 +840,10 @@ bool CanvasController::link_selected(const QVector<vss::endpoint_id>& ports,
         const auto view = backend_.port(id);
         if (!view)
             return false;
-        request.slots.append({slot_kind::existing, view->name});
+        bundle_slot slot;
+        slot.kind = slot_kind::existing;
+        slot.name = view->name;
+        request.slots.append(slot);
     }
     const auto made = batch([&] { return build_bundle(backend_, request); });
     if (!made || made->links.isEmpty())

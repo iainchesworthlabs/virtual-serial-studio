@@ -86,6 +86,42 @@ struct late_report
 /// How seldom a set says that actions were late.
 constexpr clock_type::duration late_line_interval = std::chrono::seconds(1);
 
+/// The stage of a `station` set: the set stands as the device at the end of
+/// the port's links, so it is shown what the hub writes into the port, which
+/// is what those links deliver to it.  What the fixture itself says passes
+/// by: the bytes the set replies with come back that way, and a set does not
+/// answer itself.
+class station_stage final : public read_stage
+{
+public:
+    explicit station_stage(std::shared_ptr<rules::scheduler> set)
+        : set_(std::move(set))
+    {
+    }
+
+    void on_read(endpoint_id, bytes_view, time_point) noexcept override {}
+
+    void on_written(endpoint_id from, bytes_view data,
+                    time_point when) noexcept override
+    {
+        set_->on_read(from, data, when);
+    }
+
+private:
+    const std::shared_ptr<rules::scheduler> set_;
+};
+
+/// Puts a set where it is shown the chunks of its port: the set itself for a
+/// `peer` set, which watches what the program on the port wrote, and a stage
+/// that watches what is written into the port for a `station` set.
+std::shared_ptr<read_stage> stage_for(
+    rules::role as, const std::shared_ptr<rules::scheduler>& set)
+{
+    if (as == rules::role::station)
+        return std::make_shared<station_stage>(set);
+    return set;
+}
+
 /// Gives a scheduler's hooks what makes a suspension and a late action
 /// visible: a line in the Log on the port.  Both hooks run on the scheduler's
 /// strand and only publish.  They hold the hub as `hooks.now` does: a
@@ -148,12 +184,15 @@ result<studio::rules_plan> studio::plan_rules(
     if (set == nullptr)
         return make_error_code(errc::invalid_argument);
     // The role is looked at before the port: the port may be there or not.
-    if (set->attach.as != rules::role::peer)
+    // A `station` set has a port, and whether that port can be the device it
+    // stands for is known only once the port is found.
+    if (set->attach.as == rules::role::in_line)
     {
         check_rules_for_build(*set, found);
         return make_error_code(errc::unsupported);
     }
     rules_plan plan;
+    plan.as = set->attach.as;
     plan.place = hub_->find_endpoint(set->attach.port);
     if (!plan.place)
     {
@@ -165,21 +204,52 @@ result<studio::rules_plan> studio::plan_rules(
     const endpoint_id id = plan.place->id();
 
     bool takes_faults = false;
+    bool echoes = false;
     {
         std::lock_guard lock(record_mutex_);
         if (const auto it = records_.find(id); it != records_.end())
+        {
             takes_faults = !it->second.fixture.expired() ||
                            !it->second.driver.expired();
+            echoes = it->second.echo != 0;
+        }
     }
-    check_rules_for_build(*set, found, takes_faults);
+    if (plan.as == rules::role::station && !fixture_for(id))
+    {
+        found.push_back(rules::problem{
+            "attach.role", "a \"station\" set stands as the device, so its "
+                           "port has to be a fixture: \"" + set->attach.port +
+                           "\" is a \"" + to_string(plan.place->kind()) +
+                           "\" port"});
+        return make_error_code(errc::unsupported);
+    }
+    if (plan.as == rules::role::station && echoes)
+    {
+        found.push_back(rules::problem{
+            "attach.role", "the fixture \"" + set->attach.port +
+                               "\" echoes what its links deliver: the echo "
+                               "and a \"station\" set would both answer as "
+                               "the device"});
+        return make_error_code(errc::unsupported);
+    }
+    // Whether the port drives a line at all is a fact of the port, like a
+    // line error.  The two refusals above are what keep a physical port from
+    // standing as the device: a `station` set stands at a fixture only.  A
+    // fixture of this build is a mock port, and a mock port holds its own DTR
+    // and RTS, so the answer is true for every fixture the studio makes today.
+    // The port is asked rather than assumed, so a fixture that stood on a
+    // transport with no line of its own is refused by the same words.
+    const bool drives_lines = plan.place->info().supports_control_lines;
+    check_rules_for_build(*set, found, takes_faults, drives_lines);
     if (!found.empty())
         return make_error_code(errc::unsupported);
 
     plan.hooks.now = [hub = hub_.get()] { return hub->now(); };
     plan.hooks.poll_clock = static_cast<bool>(options_.hub.clock);
-    plan.hooks.act = [this, id, target = std::weak_ptr<endpoint>(plan.place)](
+    plan.hooks.act = [this, id, as = plan.as,
+                      target = std::weak_ptr<endpoint>(plan.place)](
                          const rules::planned_action& action)
-    { carry_out_rule_action(id, target.lock(), action); };
+    { carry_out_rule_action(id, target.lock(), as, action); };
     return plan;
 }
 
@@ -246,11 +316,12 @@ result<rules_installation> studio::install_rules(
         rules_.emplace(id, rules_record{made, installed.generation, {}});
 
         // The set's run starts now.  It sees the chunks from the next one
-        // the port reads: the stage is put on the endpoint's strand, between
-        // two.  Still under the lock, so that a removal cannot come between
-        // the record and the stage; neither call waits for anything.
+        // the port reads, or the next one its links deliver to it: the stage
+        // is put on the endpoint's strand, between two.  Still under the
+        // lock, so that a removal cannot come between the record and the
+        // stage; neither call waits for anything.
         made->start(hub_->now());
-        place->set_read_stage(made);
+        place->set_read_stage(stage_for(plan->as, made));
     }
     say(*hub_, id, place->name(),
         label + " installed: generation " +
@@ -279,6 +350,7 @@ result<rules_installation> studio::replace_rules(
     if (!plan)
         return refuse(plan.error());
     const endpoint_id id = plan->place->id();
+    const rules::role as = plan->as;
     observe_set(plan->hooks, hub_.get(), id, plan->place, set->name,
                 options.limits.firings_per_second);
     const std::string label = label_of(set->name);
@@ -319,7 +391,7 @@ result<rules_installation> studio::replace_rules(
         // before its stage is changed, at its next turn.
         made->start_in_place_of(*record.scheduler, hub_->now(),
                                 options.keep_actions, options.carry_state);
-        plan->place->set_read_stage(made);
+        plan->place->set_read_stage(stage_for(as, made));
 
         std::erase_if(record.replaced,
                       [&](std::shared_ptr<rules::scheduler>& each)
@@ -493,6 +565,7 @@ void studio::close_all_rules()
 
 void studio::carry_out_rule_action(endpoint_id id,
                                    const std::shared_ptr<endpoint>& port,
+                                   rules::role as,
                                    const rules::planned_action& action)
 {
     if (!port)
@@ -501,12 +574,33 @@ void studio::carry_out_rule_action(endpoint_id id,
     {
     case rules::action_kind::reply:
         // A reply is one write, so it is never mixed with another's bytes.
+        // A station set is the device at the end of the port's links: what
+        // it says arrives on the fixture, as what a device says does, and the
+        // hub carries it along the links from there.
         for (unsigned copy = 0; copy < action.copies; ++copy)
-            port->write(bytes_view(action.bytes));
+        {
+            if (as == rules::role::station)
+                static_cast<void>(inject_data(id, bytes_view(action.bytes)));
+            else
+                port->write(bytes_view(action.bytes));
+        }
         break;
     case rules::action_kind::set_lines:
-        if (action.source != nullptr)
+        if (action.source == nullptr)
+            break;
+        if (as == rules::role::station)
         {
+            // The set stands as the device, so what it gives are the two
+            // outputs of a device, DTR and RTS.  They are driven at the port
+            // itself, and the hub carries them across the link, where the
+            // program on the far side sees DSR, DCD and CTS move.
+            for (const rules::line_value& line : action.source->lines)
+                static_cast<void>(port->set_line(line.which, line.high));
+        }
+        else
+        {
+            // A peer set speaks for the peer: what it gives are the inputs
+            // the port reads, and those do not travel the link.
             control_lines lines = port->lines();
             for (const rules::line_value& line : action.source->lines)
                 lines.set(line.which, line.high);
