@@ -287,11 +287,11 @@ struct rig
         owner.may_act = [](std::uint64_t, std::string_view place)
         { return place == port_name; };
         owner.write = [this](std::string_view place,
-                             vss::byte_buffer data) -> vss::error_code
+                             vss::byte_buffer bytes) -> vss::error_code
         {
             if (place != port_name)
                 return make_error_code(vss::errc::not_found);
-            const std::string text(data.begin(), data.end());
+            const std::string text(bytes.begin(), bytes.end());
             {
                 std::lock_guard lock(fixture_mutex);
                 fixture_writes += text;

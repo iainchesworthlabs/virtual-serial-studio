@@ -242,7 +242,7 @@ struct plugin_addition
     /// The id of the panel that manages this point (`panel` in the manifest),
     /// or empty. A point with a panel is not offered in "Add..." of the
     /// Plugins page: the panel makes its instances.
-    QString panel_id;
+    QString panel_id{};
 };
 
 /// What the plugin's instances are doing, in the words of the page.
