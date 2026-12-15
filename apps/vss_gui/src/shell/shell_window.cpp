@@ -4124,12 +4124,12 @@ void ShellWindow::open_plugins(const QString& plugin_id, const QString& folder,
     // A panel's button closes this page first: the tab belongs to the window
     // behind it.
     connect(&dialog, &PluginsDialog::panel_requested, this,
-            [this](const QString& plugin_id, const QString& panel_id)
+            [this](const QString& owner, const QString& panel_id)
             {
                 QTimer::singleShot(
                     0, this,
-                    [this, plugin_id, panel_id]
-                    { open_plugin_panel(plugin_id, panel_id); });
+                    [this, owner, panel_id]
+                    { open_plugin_panel(owner, panel_id); });
             });
     connect(&dialog, &PluginsDialog::status_message, this,
             [this](const QString& text) { status_->showMessage(text, 4000); });
