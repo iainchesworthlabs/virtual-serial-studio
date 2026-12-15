@@ -3299,6 +3299,31 @@ Networks: %5</source>
             <source>It came over a link from %1.</source>
             <translation>עס איז געקומען איבער אַ פֿאַרבינדונג פֿון %1.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>דעקאדירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>דער טראפיק פון דעם פארט ווערט נישט דעקאדירט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>אָפּשטעלן דעקאדירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>ענדערן דעם דעקאדירער</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>דעקאדירן ווי</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -14622,6 +14647,31 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="1" />
             <source>It came over a link from %1.</source>
             <translation>עס איז געקומען איבער אַ פֿאַרבינדונג פֿון %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>דעקאדירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>דער טראפיק פון דעם פארט ווערט נישט דעקאדירט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>אָפּשטעלן דעקאדירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>ענדערן דעם דעקאדירער</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>דעקאדירן ווי</translation>
         </message>
     </context>
     <context>

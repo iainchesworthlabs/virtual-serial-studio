@@ -63,6 +63,10 @@ and not the bytes, because the hub does not publish them.
   port and by RX, TX or Dropped, search the payload (`Ctrl+F`), and **Export**
   the visible rows as text. **Export capture** saves the same rows as a capture
   file (see [Capture files](#capture-files)).
+- While a plugin decoder runs, the Monitor has a **Decoded** view next to **ASCII**
+  and **Hex**. To see which decoder reads a port, or to change or stop it, look at
+  the **Decoding** section in the Inspector of that port. See [Decoding
+  traffic](plugins.md#decoding-traffic).
 - The monitor keeps the latest 100,000 rows, and no more than 32 MiB of their
   bytes. You can change both limits in **Settings**. It drops the oldest first.
   The **Preview** column stops at 256 bytes, but the rows keep every byte for

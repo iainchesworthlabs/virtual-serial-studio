@@ -17,6 +17,9 @@
 
 #include <QCoreApplication>
 #include <QDate>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <algorithm>
 #include <cmath>
@@ -612,6 +615,9 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
                 }
                 made.settings_pending = each.params_pending;
                 made.decoder = each.spec.kind == plug::extension_kind::decoder;
+                for (const std::string& place :
+                     place_names_of(each.spec.params))
+                    made.places << from_std(place);
                 if (!alive)
                 {
                     made.state = plugin_instance_state::not_running;
@@ -1024,6 +1030,37 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
                     window.triggers->next_sequence + out->dropped +
                     out->refused + out->over_budget;
     return out;
+}
+
+
+/// The places an instance's settings name, from its `places`, `place` and
+/// `port` settings, trimmed and without repeats, in that order.
+std::vector<std::string> place_names_of(const std::string& params)
+{
+    const QJsonObject settings =
+        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
+    std::vector<std::string> places;
+    const auto add = [&places](const QString& name)
+    {
+        const std::string text = name.trimmed().toStdString();
+        if (!text.empty() &&
+            std::find(places.begin(), places.end(), text) == places.end())
+            places.push_back(text);
+    };
+    const QStringList keys{QStringLiteral("places"), QStringLiteral("place"),
+                           QStringLiteral("port")};
+    for (const QString& key : keys)
+    {
+        const QJsonValue value = settings.value(key);
+        if (value.isString())
+            add(value.toString());
+        else if (value.isArray())
+        {
+            for (const QJsonValue item : value.toArray())
+                add(item.toString());
+        }
+    }
+    return places;
 }
 
 } // namespace vss::gui

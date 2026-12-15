@@ -360,8 +360,16 @@ void FakePluginBackend::add_instance(const QString& plugin_id,
         for (const plugin_addition& point : plugin.adds)
         {
             if (point.type_id == point_id)
+            {
                 made.point_name = point.type_name;
+                made.decoder = point.decoder;
+            }
         }
+        // What the instance reads is what it was asked to: every value names
+        // a place or is a setting that no port has the name of.
+        for (auto value = values.constBegin(); value != values.constEnd();
+             ++value)
+            made.places << value.value();
         made.state = plugin.state == plugin_state::available
                          ? plugin_instance_state::running
                          : plugin_instance_state::not_running;

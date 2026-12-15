@@ -28,6 +28,7 @@ class CopyButton;
 class FixtureBehaviours;
 class FixturePanel;
 class NoteBanner;
+class PluginBackend;
 class StatusChip;
 class Switch;
 
@@ -57,6 +58,14 @@ public:
         return monitor_direction_;
     }
     QPushButton* plugin_show_button() const noexcept { return plugin_show_; }
+    /// Where the decoders are, for the "Decoding" block. The block follows
+    /// the host's snapshot: a decoder that is added or taken away shows or
+    /// goes without the port being selected again. Null for none.
+    void set_plugin_backend(PluginBackend* plugins);
+    /// The "Decoding" block: the decoders that read the selected port and
+    /// the buttons to change or stop them, or "Decode as..." when none does.
+    /// Hidden when there is nothing to say.
+    QWidget* decoding_block() const noexcept { return decoding_block_; }
     void refresh();
     /// Adds the fixture behaviour section (echo, generator) for a mock
     /// fixture in Advanced mode.
@@ -78,6 +87,12 @@ Q_SIGNALS:
     void pause_requested(vss::endpoint_id id, bool pause);
     /// "Open <port> in the Monitor", for a port that is a monitor.
     void monitor_requested(vss::endpoint_id id);
+    /// "Decode as..." or "Change..." in the "Decoding" block: choose a
+    /// decoder for this port. For "Change...", `instance` is the number of
+    /// the decoder it has now, of the plugin `plugin_id`, which the answer
+    /// replaces; for "Decode as..." both are empty.
+    void decode_requested(vss::endpoint_id id, const QString& plugin_id,
+                          quint64 instance);
     void error_message(const QString& message);
     /// "Show in Plugins" or the action of the note: `action` is a
     /// `vss::gui::part_action`.
@@ -92,6 +107,7 @@ private:
     void update_lines();
     void update_plugin_part();
     void update_monitor_block();
+    void update_decoding();
     void set_line(vss::control_line line, bool state);
     QString serial_description() const;
 
@@ -163,6 +179,11 @@ private:
     NoteBanner* plugin_note_ = nullptr;
     QLabel* plugin_kept_ = nullptr;
     QString plugin_id_;
+    PluginBackend* plugins_ = nullptr;
+    QWidget* decoding_block_ = nullptr;
+    QVBoxLayout* decoding_rows_ = nullptr;
+    /// What the rows show now, to leave them alone while it is the same.
+    QString decoding_signature_;
     vss::gui::part_action plugin_note_action_ = vss::gui::part_action::none;
 };
 
