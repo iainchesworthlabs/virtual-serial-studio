@@ -7,11 +7,13 @@
 #include "panes/inspector_panel.hpp"
 
 #include "backend/connection_text.hpp"
+#include "backend/plugin_backend.hpp"
 #include "language/bidi.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/fixture_panel.hpp"
 #include "panes/format.hpp"
 #include "panes/port_model.hpp"
+#include "support/plugin_parts.hpp"
 #include "theme/theme.hpp"
 #include "widgets/chips.hpp"
 #include "widgets/controls.hpp"
@@ -21,6 +23,7 @@
 #include <vss/core/serial_settings.hpp>
 
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -45,6 +48,27 @@ QFont semibold(QFont font)
 {
     font.setWeight(QFont::DemiBold);
     return font;
+}
+
+/// What the Plugins page calls the state of an instance, in its words.
+QString decoder_state_text(plugin_instance_state state)
+{
+    switch (state)
+    {
+    case plugin_instance_state::not_running:
+        return QCoreApplication::translate("PluginsDialog", "Not running");
+    case plugin_instance_state::waiting:
+        return QCoreApplication::translate("PluginsDialog", "Waiting");
+    case plugin_instance_state::starting:
+        return QCoreApplication::translate("PluginsDialog", "Starting");
+    case plugin_instance_state::running:
+        return QCoreApplication::translate("PluginsDialog", "Running");
+    case plugin_instance_state::stopping:
+        return QCoreApplication::translate("PluginsDialog", "Stopping");
+    case plugin_instance_state::refused:
+        return QCoreApplication::translate("PluginsDialog", "Refused");
+    }
+    return {};
 }
 
 QLabel* caption(const QString& text, QWidget* parent)
@@ -484,6 +508,21 @@ void InspectorPanel::build()
     help_layout->addWidget(help_link_);
     layout->addWidget(help);
 
+    // "Decoding": which decoder of which plugin reads this port, how to change
+    // it and how to stop it. The rows are made in update_decoding.
+    decoding_block_ = new QWidget(content_);
+    decoding_block_->setObjectName(QStringLiteral("inspectorDecoding"));
+    auto* decoding_layout = new QVBoxLayout(decoding_block_);
+    decoding_layout->setContentsMargins(0, 0, 0, 0);
+    decoding_layout->setSpacing(6);
+    decoding_layout->addWidget(caption(tr("Decoding"), decoding_block_));
+    decoding_rows_ = new QVBoxLayout();
+    decoding_rows_->setContentsMargins(0, 0, 0, 0);
+    decoding_rows_->setSpacing(6);
+    decoding_layout->addLayout(decoding_rows_);
+    decoding_block_->hide();
+    layout->addWidget(decoding_block_);
+
     // Releasing is not done here: the request is emitted for whoever
     // handles release_port_requested to carry out.
     release_ = new QPushButton(tr("Release port..."), content_);
@@ -627,6 +666,169 @@ void InspectorPanel::refresh()
     }
     port_ = backend_.port(selected_);
     update_content();
+}
+
+void InspectorPanel::set_plugin_backend(PluginBackend* plugins)
+{
+    if (plugins_ == plugins)
+        return;
+    if (plugins_ != nullptr)
+        disconnect(plugins_, nullptr, this, nullptr);
+    plugins_ = plugins;
+    if (plugins_ != nullptr)
+    {
+        connect(plugins_, &PluginBackend::snapshot_changed, this,
+                [this] { update_decoding(); });
+        connect(plugins_, &QObject::destroyed, this,
+                [this]
+                {
+                    plugins_ = nullptr;
+                    update_decoding();
+                });
+    }
+    update_decoding();
+}
+
+void InspectorPanel::update_decoding()
+{
+    std::vector<support::decoder_in_use> in_use;
+    support::decode_availability available;
+    if (plugins_ != nullptr && port_.has_value())
+    {
+        if (const plugin_snapshot_ptr snapshot = plugins_->snapshot())
+        {
+            in_use = support::decoders_reading(*snapshot, port_->name);
+            available = support::decode_availability_of(*snapshot);
+        }
+    }
+    // "Decode as..." is an Advanced control, as it is in the port's menu; what
+    // a port is decoded with is shown in either mode.
+    const bool offer = in_use.empty() && advanced_ && available.shown;
+    decoding_block_->setVisible(!in_use.empty() || offer);
+
+    QString signature = QString::number(selected_) + QLatin1Char('\x1e') +
+                        QString::number(offer) +
+                        QString::number(available.enabled) +
+                        QLatin1Char('\x1e') + available.reason;
+    for (const support::decoder_in_use& each : in_use)
+        signature += QLatin1Char('\x1e') + each.plugin_id + QLatin1Char('\x1f') +
+                     each.plugin_name + QLatin1Char('\x1f') + each.type_name +
+                     QLatin1Char('\x1f') + QString::number(each.instance) +
+                     QLatin1Char('\x1f') +
+                     QString::number(static_cast<int>(each.state));
+    if (signature == decoding_signature_)
+        return;
+    decoding_signature_ = signature;
+
+    while (QLayoutItem* item = decoding_rows_->takeAt(0))
+    {
+        if (QWidget* gone = item->widget())
+        {
+            gone->hide();
+            gone->setParent(nullptr);
+            gone->deleteLater();
+        }
+        delete item;
+    }
+    if (in_use.empty() && !offer)
+        return;
+
+    const auto make_button = [this](const QString& text,
+                                    const QString& accessible_name,
+                                    const QString& object_name)
+    {
+        auto* button = new QPushButton(text, decoding_block_);
+        button->setObjectName(object_name);
+        button->setAccessibleName(accessible_name);
+        set_role(button, "quiet");
+        button->setProperty("size", QStringLiteral("small"));
+        button->setCursor(Qt::PointingHandCursor);
+        polish(button);
+        return button;
+    };
+    const auto make_text = [this](const QString& text, bool muted,
+                                  const QString& object_name)
+    {
+        auto* label = new QLabel(text, decoding_block_);
+        label->setObjectName(object_name);
+        label->setTextFormat(Qt::PlainText);
+        label->setWordWrap(true);
+        label->setFont(Theme::instance().font(muted ? text_style::caption
+                                                    : text_style::body));
+        if (muted)
+            label->setProperty("muted", true);
+        return label;
+    };
+
+    for (const support::decoder_in_use& each : in_use)
+    {
+        auto* row = new QWidget(decoding_block_);
+        auto* row_layout = new QVBoxLayout(row);
+        row_layout->setContentsMargins(0, 0, 0, 0);
+        row_layout->setSpacing(4);
+        row_layout->addWidget(make_text(
+            QCoreApplication::translate("PluginPart",
+                                        "%1, from the plugin %2")
+                .arg(each.type_name, each.plugin_name),
+            false, QStringLiteral("inspectorDecodingText")));
+        if (each.state != plugin_instance_state::running)
+        {
+            row_layout->addWidget(make_text(
+                decoder_state_text(each.state), true,
+                QStringLiteral("inspectorDecodingState")));
+        }
+        auto* buttons = new QHBoxLayout();
+        buttons->setSpacing(8);
+        QPushButton* change =
+            make_button(tr("Change..."), tr("Change decoder"),
+                        QStringLiteral("inspectorDecodingChange"));
+        connect(change, &QPushButton::clicked, this,
+                [this, plugin_id = each.plugin_id, number = each.instance]
+                {
+                    if (selected_ != 0)
+                        Q_EMIT decode_requested(selected_, plugin_id, number);
+                });
+        buttons->addWidget(change);
+        QPushButton* stop =
+            make_button(tr("Stop decoding"), tr("Stop decoding"),
+                        QStringLiteral("inspectorDecodingStop"));
+        connect(stop, &QPushButton::clicked, this,
+                [this, plugin_id = each.plugin_id, number = each.instance]
+                {
+                    if (plugins_ != nullptr)
+                        plugins_->remove_instance(plugin_id, number);
+                });
+        buttons->addWidget(stop);
+        buttons->addStretch(1);
+        row_layout->addLayout(buttons);
+        decoding_rows_->addWidget(row);
+    }
+    if (in_use.empty() && offer)
+    {
+        decoding_rows_->addWidget(
+            make_text(tr("This port's traffic is not decoded."), false,
+                      QStringLiteral("inspectorDecodingText")));
+        const QString label =
+            QCoreApplication::translate("PortMenu", "Decode as...");
+        QPushButton* start =
+            make_button(label, tr("Decode as"),
+                        QStringLiteral("inspectorDecodingStart"));
+        start->setEnabled(available.enabled);
+        start->setToolTip(available.enabled ? QString() : available.reason);
+        connect(start, &QPushButton::clicked, this,
+                [this]
+                {
+                    if (selected_ != 0)
+                        Q_EMIT decode_requested(selected_, QString(), 0);
+                });
+        auto* row = new QWidget(decoding_block_);
+        auto* buttons = new QHBoxLayout(row);
+        buttons->setContentsMargins(0, 0, 0, 0);
+        start->setParent(row);
+        buttons->addWidget(start);
+        buttons->addStretch(1);
+        decoding_rows_->addWidget(row);
+    }
 }
 
 void InspectorPanel::set_plugin_parts(
@@ -799,6 +1001,7 @@ void InspectorPanel::update_content()
     name_->setText(port.name);
     update_plugin_part();
     update_monitor_block();
+    update_decoding();
     state_->set_kind(chip_kind(PortModel::state_kind(port)));
     state_->set_text(PortModel::state_text(port));
     state_->setToolTip(port.state == vss::endpoint_state::failed
