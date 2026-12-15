@@ -1,0 +1,1 @@
+**A monitor can watch a bus.** The menu of a bus, and the menu of a port on a bus, have **Add a monitor to the bus...**. **Watch traffic** and the **Monitor** tile on the canvas list each bus as **Bus of <ports>**. The monitor copies all of the traffic on the bus to a new Studio-only port. The bus does not change.

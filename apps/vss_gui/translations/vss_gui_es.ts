@@ -12340,6 +12340,11 @@ Redes: %5</translation>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio no pudo crear el enlace de monitor de solo lectura. No se cambió nada.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>Observar nunca cambia lo que oyen los puertos del bus. El observador es una copia de solo lectura de todo el tráfico del bus y nunca controla las líneas del módem.</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -18758,6 +18763,11 @@ Redes: %5</translation>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio no pudo crear el enlace de monitor de solo lectura. No se cambió nada.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>Observar nunca cambia lo que oyen los puertos del bus. El observador es una copia de solo lectura de todo el tráfico del bus y nunca controla las líneas del módem.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::WiringDialog</name>
@@ -20595,6 +20605,11 @@ Redes: %5</translation>
             <source>Zoom in</source>
             <translation>Acercar</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>Añadir un observador al bus...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21484,6 +21499,11 @@ Redes: %5</translation>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>Crear un bus con...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>Añadir un observador al bus...</translation>
         </message>
     </context>
     <context>
@@ -26012,6 +26032,14 @@ Programa: %4</translation>
         <message>
             <source>Let them read the bytes of traffic for ten minutes</source>
             <translation>Permitirles leer los bytes del tráfico durante diez minutos</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>Bus de %1</translation>
         </message>
     </context>
 </TS>

@@ -12370,6 +12370,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>تعذر على Studio إنشاء ارتباط المراقبة للقراءة فقط. لم يتغير شيء.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>الرصد لا يغيّر أبداً ما تسمعه المنافذ على الناقل. الراصد نسخة للقراءة فقط من كل البيانات المارّة على الناقل، ولا يتحكم أبداً في خطوط المودم.</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -18804,6 +18809,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>تعذر على Studio إنشاء ارتباط المراقبة للقراءة فقط. لم يتغير شيء.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>الرصد لا يغيّر أبداً ما تسمعه المنافذ على الناقل. الراصد نسخة للقراءة فقط من كل البيانات المارّة على الناقل، ولا يتحكم أبداً في خطوط المودم.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::WiringDialog</name>
@@ -20669,6 +20679,11 @@ Networks: %5</source>
             <source>Zoom in</source>
             <translation>تكبير</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>إضافة راصد إلى الناقل...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21582,6 +21597,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>إنشاء ناقل مع...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>إضافة راصد إلى الناقل...</translation>
         </message>
     </context>
     <context>
@@ -26182,6 +26202,14 @@ Program: %4</source>
         <message>
             <source>Let them read the bytes of traffic for ten minutes</source>
             <translation>السماح لها بقراءة بايتات حركة البيانات لمدة عشر دقائق</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>ناقل يضم %1</translation>
         </message>
     </context>
 </TS>

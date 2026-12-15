@@ -128,6 +128,8 @@ Q_SIGNALS:
     void network_requested(vss::endpoint_id port, bool server);
     /// The window opens the Connect dialog on Shared bus with `port` ticked.
     void bus_with_requested(vss::endpoint_id port);
+    /// The window opens Watch traffic with `bus` chosen.
+    void bus_watch_requested(vss::link_id bus);
 
 private:
     template <typename Function> auto batch(Function&& function)

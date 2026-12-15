@@ -160,6 +160,11 @@ menu of a bus says the same the other way: **Add <port> to the bus** for every
 port on no bus. Or drag a wire to a port on the bus. The chooser then offers
 **Add <port> to the bus with <port>**.
 
+To see the traffic on a bus, right-click the bus, or a port on it, and choose
+**Add a monitor to the bus...**. Studio opens **Watch traffic** with the bus
+chosen. See [Watching traffic](monitor-and-capture.md#watching-traffic). The
+monitor is not a member of the bus, so it does not use one of the 64 places.
+
 Either way the bus keeps its id, its delay, its jitter and its counters. The
 ports already on it are not disturbed, and **Undo** takes the new member off
 again. One bus holds at most 64 ports. A full bus keeps the item in the menu and

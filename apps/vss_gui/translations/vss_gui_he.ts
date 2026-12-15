@@ -12340,6 +12340,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio לא הצליח ליצור את קישור המוניטור לקריאה בלבד. דבר לא השתנה.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>מעקב לעולם אינו משנה את מה שהיציאות באפיק שומעות. הצופה הוא עותק לקריאה בלבד של כל התעבורה באפיק, ולעולם אינו מניע קווי מודם.</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -18758,6 +18763,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio לא הצליח ליצור את קישור המוניטור לקריאה בלבד. דבר לא השתנה.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>מעקב לעולם אינו משנה את מה שהיציאות באפיק שומעות. הצופה הוא עותק לקריאה בלבד של כל התעבורה באפיק, ולעולם אינו מניע קווי מודם.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::WiringDialog</name>
@@ -20595,6 +20605,11 @@ Networks: %5</source>
             <source>Zoom in</source>
             <translation>הגדלה</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>הוספת צופה לאפיק...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21484,6 +21499,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>יצירת אפיק עם...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>הוספת צופה לאפיק...</translation>
         </message>
     </context>
     <context>
@@ -26012,6 +26032,14 @@ Program: %4</source>
         <message>
             <source>Let them read the bytes of traffic for ten minutes</source>
             <translation>לאפשר להם לקרוא את בתי התעבורה למשך עשר דקות</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>אפיק של %1</translation>
         </message>
     </context>
 </TS>

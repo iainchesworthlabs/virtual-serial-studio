@@ -39,6 +39,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QKeyEvent>
+#include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -46,6 +47,8 @@
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTimer>
+
+#include <memory>
 
 namespace topo = vss::gui::topology;
 using vss::gui::canvas_item;
@@ -437,6 +440,173 @@ TEST_CASE("canvas: a tile dropped on the canvas asks to add it there")
                             Qt::NoModifier);
     QApplication::sendEvent(view.viewport(), &refused);
     REQUIRE(!refused.isAccepted());
+}
+
+namespace
+{
+
+topo::plugin_tile plugin_tile_for(const QString& label, bool enabled)
+{
+    topo::plugin_tile tile;
+    tile.plugin_id = QStringLiteral("com.example.recorder");
+    tile.type_id = label.toLower();
+    tile.label = label;
+    tile.accessible_name = label;
+    tile.accessible_description = label;
+    tile.tooltip = enabled ? QStringLiteral("Ready")
+                           : QStringLiteral("Switched off");
+    tile.enabled = enabled;
+    return tile;
+}
+
+QListWidgetItem* tile_named(topo::Toolbox& toolbox, const QString& label)
+{
+    for (int row = 0; row < toolbox.count(); ++row)
+    {
+        if (toolbox.item(row)->text() == label)
+            return toolbox.item(row);
+    }
+    return nullptr;
+}
+
+} // namespace
+
+TEST_CASE("canvas: an enabled plugin tile can be dragged and carries its ids")
+{
+    topo::Toolbox toolbox;
+    toolbox.set_plugin_tiles({plugin_tile_for(QStringLiteral("Recorded"), true),
+                              plugin_tile_for(QStringLiteral("Off"), false)});
+    QListWidgetItem* ready = tile_named(toolbox, QStringLiteral("Recorded"));
+    QListWidgetItem* off = tile_named(toolbox, QStringLiteral("Off"));
+    REQUIRE(ready != nullptr);
+    REQUIRE(off != nullptr);
+
+    // Only the enabled tile can be dragged.  The disabled one still takes
+    // focus, and keeps the reason in its tooltip.
+    REQUIRE((ready->flags() & Qt::ItemIsDragEnabled) != 0);
+    REQUIRE((off->flags() & Qt::ItemIsDragEnabled) == 0);
+    REQUIRE((off->flags() & Qt::ItemIsSelectable) != 0);
+    REQUIRE_EQ(off->toolTip(), QStringLiteral("Switched off"));
+    // A built-in tile is still draggable.
+    REQUIRE((tile_named(toolbox, QStringLiteral("Pair"))->flags() &
+             Qt::ItemIsDragEnabled) != 0);
+
+    const QModelIndex index = toolbox.model()->index(toolbox.row(ready), 0);
+    std::unique_ptr<QMimeData> data(toolbox.model()->mimeData({index}));
+    REQUIRE(data != nullptr);
+    const auto carried = topo::plugin_tile_from_mime(data.get());
+    REQUIRE(carried.has_value());
+    REQUIRE_EQ(carried->plugin_id, QStringLiteral("com.example.recorder"));
+    REQUIRE_EQ(carried->type_id, QStringLiteral("recorded"));
+    // It is not a built-in tile, and a built-in tile is not a plugin tile.
+    REQUIRE(!topo::item_from_mime(data.get()).has_value());
+    QMimeData built_in;
+    built_in.setData(topo::toolbox_mime_type(),
+                     QByteArray::number(static_cast<int>(canvas_item::pair)));
+    REQUIRE(!topo::plugin_tile_from_mime(&built_in).has_value());
+
+    // A tile that is not enabled carries nothing, even if it is asked.
+    const QModelIndex off_index = toolbox.model()->index(toolbox.row(off), 0);
+    std::unique_ptr<QMimeData> none(toolbox.model()->mimeData({off_index}));
+    REQUIRE(none == nullptr);
+
+    // A payload that is not a plugin tile is not taken.
+    QMimeData broken;
+    broken.setData(topo::plugin_tile_mime_type(), QByteArray("not json"));
+    REQUIRE(!topo::plugin_tile_from_mime(&broken).has_value());
+    QMimeData empty_id;
+    empty_id.setData(
+        topo::plugin_tile_mime_type(),
+        topo::plugin_tile_payload({QStringLiteral("a"), QString()}));
+    REQUIRE(!topo::plugin_tile_from_mime(&empty_id).has_value());
+}
+
+TEST_CASE("canvas: a plugin tile dropped on the canvas asks to add it there")
+{
+    topo::TopologyView view;
+    view.resize(800, 600);
+    view.show();
+    view.set_editing(true);
+    QApplication::processEvents();
+
+    int asked = 0;
+    QString plugin;
+    QString type;
+    QPointF where_scene;
+    int built_in = 0;
+    QObject::connect(&view, &topo::TopologyView::plugin_fixture_requested,
+                     [&](const QString& plugin_id, const QString& type_id,
+                         const QPointF& point)
+                     {
+                         ++asked;
+                         plugin = plugin_id;
+                         type = type_id;
+                         where_scene = point;
+                     });
+    QObject::connect(&view, &topo::TopologyView::add_requested,
+                     [&](canvas_item, const QPointF&, bool) { ++built_in; });
+    QMimeData data;
+    data.setData(topo::plugin_tile_mime_type(),
+                 topo::plugin_tile_payload({QStringLiteral("com.example.a"),
+                                            QStringLiteral("recorded")}));
+    const QPointF where(200.0, 150.0);
+    QDragEnterEvent enter(where, Qt::CopyAction, &data, Qt::LeftButton,
+                          Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &enter);
+    REQUIRE(enter.isAccepted());
+    QDropEvent drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                    Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &drop);
+    REQUIRE_EQ(asked, 1);
+    REQUIRE_EQ(plugin, QStringLiteral("com.example.a"));
+    REQUIRE_EQ(type, QStringLiteral("recorded"));
+    REQUIRE_EQ(built_in, 0);
+    REQUIRE(where_scene == view.mapToScene(where.toPoint()));
+
+    // Not editing: the canvas takes no drops, and nothing is asked.
+    view.set_editing(false);
+    QDragEnterEvent refused(where, Qt::CopyAction, &data, Qt::LeftButton,
+                            Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &refused);
+    REQUIRE(!refused.isAccepted());
+    QDropEvent refused_drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                            Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &refused_drop);
+    REQUIRE_EQ(asked, 1);
+}
+
+TEST_CASE("canvas: a plugin tile of a type that cannot be placed says so and "
+          "adds nothing")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    topo::TopologyView view;
+    view.resize(800, 600);
+    view.show();
+    view.set_editing(true);
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, &view, nullptr, nullptr);
+    QStringList said;
+    QObject::connect(&canvas, &vss::gui::CanvasController::message,
+                     [&said](const QString& text) { said << text; });
+
+    QMimeData data;
+    data.setData(topo::plugin_tile_mime_type(),
+                 topo::plugin_tile_payload({QStringLiteral("com.example.gone"),
+                                            QStringLiteral("recorded")}));
+    const QPointF where(200.0, 150.0);
+    QDragEnterEvent enter(where, Qt::CopyAction, &data, Qt::LeftButton,
+                          Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &enter);
+    QDropEvent drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                    Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &drop);
+    QApplication::processEvents();
+
+    REQUIRE_EQ(said.size(), 1);
+    REQUIRE(said.front().contains(QStringLiteral("com.example.gone")));
+    REQUIRE(backend.ports().empty());
+    REQUIRE(!undo.undo());
 }
 
 TEST_CASE("canvas: new nodes go where the tile was dropped")
@@ -1593,6 +1763,179 @@ TEST_CASE("canvas: a monitor of an existing port shows that port's settings "
     // Choosing a new port again gives the settings back.
     sheet.set_slot_kind(0, slot_kind::new_port);
     REQUIRE(sheet.settings_editable());
+}
+
+TEST_CASE("canvas: a monitor can watch a bus, and no other tile offers one")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto c = *backend.create_mock_port(QStringLiteral("c"), {},
+                                             QStringLiteral("scripted"));
+    const auto three = backend.bus({a, b, c}, {});
+    REQUIRE(three.has_value());
+
+    // The buses of the setup, each at its first member and named by the first
+    // few of them.
+    const auto buses = vss::gui::watchable_buses(backend);
+    REQUIRE_EQ(buses.size(), std::size_t{1});
+    REQUIRE_EQ(buses.front().bus, *three);
+    REQUIRE_EQ(buses.front().port, a);
+    REQUIRE_EQ(buses.front().label, QStringLiteral("Bus of a, b, c"));
+    REQUIRE(!vss::gui::bus_watch_of(backend, 9999).has_value());
+
+    topo::AddSheet sheet(canvas_item::monitor, backend.ports());
+    sheet.set_bus_choices(buses);
+    // Only the watched end can be a bus; the copy is a port of its own.
+    REQUIRE(
+        sheet.slot_kind_entries(0).contains(QStringLiteral("Bus of a, b, c")));
+    REQUIRE(
+        !sheet.slot_kind_entries(1).contains(QStringLiteral("Bus of a, b, c")));
+    topo::AddSheet pair(canvas_item::pair, backend.ports());
+    pair.set_bus_choices(buses);
+    REQUIRE(
+        !pair.slot_kind_entries(0).contains(QStringLiteral("Bus of a, b, c")));
+
+    // The bus names its first member, and the monitor runs at that port's
+    // speed like the monitor of any existing port.
+    sheet.set_slot_bus(0, *three);
+    const auto request = sheet.request();
+    REQUIRE_EQ(request.slots.size(), 2);
+    REQUIRE(request.slots[0].kind == slot_kind::existing);
+    REQUIRE_EQ(request.slots[0].name, QStringLiteral("a"));
+    REQUIRE(request.slots[1].kind == slot_kind::new_port);
+    REQUIRE(!sheet.settings_editable());
+    REQUIRE(sheet.add_button()->isEnabled());
+
+    // Adding makes the copy port and a monitor from the first member.
+    const auto made = vss::gui::build_bundle(backend, request);
+    REQUIRE(made.has_value());
+    REQUIRE_EQ(made->created.size(), 1);
+    const auto links = backend.links();
+    const auto monitor = std::find_if(
+        links.begin(), links.end(), [](const vss::gui::link_view& link)
+        { return link.shape == vss::gui::link_shape::monitor; });
+    REQUIRE(monitor != links.end());
+    REQUIRE_EQ(monitor->sources.size(), 1);
+    REQUIRE_EQ(monitor->sources.front(), a);
+    // The bus itself is as it was.
+    REQUIRE_EQ(vss_test::require_value(backend.link(*three)).sources.size(), 3);
+}
+
+TEST_CASE("canvas: a bus with many members is named by its first three")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    std::vector<vss::endpoint_id> members;
+    for (const char* name : {"m1", "m2", "m3", "m4", "m5"})
+        members.push_back(*backend.create_mock_port(
+            QString::fromLatin1(name), {}, QStringLiteral("scripted")));
+    const auto bus = backend.bus(members, {});
+    REQUIRE(bus.has_value());
+    const auto watch = vss::gui::bus_watch_of(backend, *bus);
+    REQUIRE(watch.has_value());
+    REQUIRE_EQ(watch->label, QStringLiteral("Bus of m1, m2, m3, ..."));
+    REQUIRE_EQ(watch->port, members.front());
+}
+
+TEST_CASE("canvas: the bus menu and a member's menu offer a monitor")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto b = *backend.create_mock_port(QStringLiteral("b"), {},
+                                             QStringLiteral("scripted"));
+    const auto lone = *backend.create_mock_port(QStringLiteral("lone"), {},
+                                                QStringLiteral("scripted"));
+    const auto bus = backend.bus({a, b}, {});
+    REQUIRE(bus.has_value());
+
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+    view.set_capabilities(caps);
+    view.set_editing(true);
+    view.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+
+    // A bus of two is offered it too: it has no member to spare, but it can be
+    // watched.  A port on no bus has no bus to watch.
+    const QString label = QStringLiteral("Add a monitor to the bus...");
+    REQUIRE(view.link_menu_labels(*bus).contains(label));
+    REQUIRE(view.node_menu_labels(b).contains(label));
+    REQUIRE(!view.node_menu_labels(lone).contains(label));
+
+    // The member's menu asks for the bus it is on.
+    vss::link_id asked = 0;
+    QObject::connect(&view, &topo::TopologyView::bus_watch_requested,
+                     [&](vss::link_id watched) { asked = watched; });
+    const QPoint at = view.mapFromScene(view.node_rect(b).center());
+    QContextMenuEvent context(QContextMenuEvent::Mouse, at,
+                              view.viewport()->mapToGlobal(at));
+    QApplication::sendEvent(view.viewport(), &context);
+    QApplication::processEvents();
+    QMenu* menu = view.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() == label)
+        {
+            REQUIRE(action->isEnabled());
+            action->trigger();
+        }
+    }
+    menu->close();
+    QApplication::processEvents();
+    REQUIRE_EQ(asked, *bus);
+
+    // The canvas controller passes the request on to the window, which opens
+    // Watch traffic with the bus chosen.
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, &view, nullptr, nullptr);
+    vss::link_id passed = 0;
+    QObject::connect(&canvas, &vss::gui::CanvasController::bus_watch_requested,
+                     [&](vss::link_id watched) { passed = watched; });
+    Q_EMIT view.bus_watch_requested(*bus);
+    REQUIRE_EQ(passed, *bus);
+
+    // A build that cannot link ports keeps the row, off, and says why.
+    caps.links = false;
+    topo::TopologyView plain;
+    plain.resize(1000, 700);
+    plain.show();
+    plain.set_capabilities(caps);
+    plain.set_editing(true);
+    plain.set_topology(backend.ports(), backend.links());
+    QApplication::processEvents();
+    const QPoint plain_at = plain.mapFromScene(plain.node_rect(b).center());
+    QContextMenuEvent plain_context(QContextMenuEvent::Mouse, plain_at,
+                                    plain.viewport()->mapToGlobal(plain_at));
+    QApplication::sendEvent(plain.viewport(), &plain_context);
+    QApplication::processEvents();
+    menu = plain.findChild<QMenu*>();
+    REQUIRE(menu != nullptr);
+    bool seen = false;
+    for (QAction* action : menu->actions())
+    {
+        if (action->text() != label)
+            continue;
+        seen = true;
+        REQUIRE(!action->isEnabled());
+        REQUIRE(!action->toolTip().isEmpty());
+    }
+    REQUIRE(seen);
+    menu->close();
 }
 
 TEST_CASE("canvas: renders a review screenshot in both themes")

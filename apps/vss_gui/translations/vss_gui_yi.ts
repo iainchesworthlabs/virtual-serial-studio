@@ -12340,6 +12340,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio האָט נישט געקענט באַשאַפֿן די נאָר־לייענען־מאָניטאָר־פֿאַרבינדונג. גאָרנישט איז געענדערט געוואָרן.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>באַטראַכטן ענדערט קיינמאָל נישט וואָס די פּאָרטן אויפֿן באַס הערן. דער באַטראַכטער איז אַ נאָר־לייענען־קאָפּיע פֿון דעם גאַנצן פֿאַרקער אויפֿן באַס, און ער טרײַבט קיינמאָל נישט קיין מאָדעם־ליניעס.</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -18758,6 +18763,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio האָט נישט געקענט באַשאַפֿן די נאָר־לייענען־מאָניטאָר־פֿאַרבינדונג. גאָרנישט איז געענדערט געוואָרן.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>באַטראַכטן ענדערט קיינמאָל נישט וואָס די פּאָרטן אויפֿן באַס הערן. דער באַטראַכטער איז אַ נאָר־לייענען־קאָפּיע פֿון דעם גאַנצן פֿאַרקער אויפֿן באַס, און ער טרײַבט קיינמאָל נישט קיין מאָדעם־ליניעס.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::WiringDialog</name>
@@ -20595,6 +20605,11 @@ Networks: %5</source>
             <source>Zoom in</source>
             <translation>פארגרעסערן</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>צולייגן אַ באַטראַכטער צום באַס...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21484,6 +21499,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>מאַכן אַ באַס מיט...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>צולייגן אַ באַטראַכטער צום באַס...</translation>
         </message>
     </context>
     <context>
@@ -26012,6 +26032,14 @@ Program: %4</source>
         <message>
             <source>Let them read the bytes of traffic for ten minutes</source>
             <translation>לאזן זיי לייענען די בייטס פון טראפיק צען מינוט</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>באַס פֿון %1</translation>
         </message>
     </context>
 </TS>
