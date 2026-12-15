@@ -172,7 +172,13 @@ StatusBar::StatusBar(StudioBackend& backend, QWidget* parent)
     plugin_chip_ = new ChipButton(this);
     plugin_chip_->setObjectName(QStringLiteral("pluginTrafficChip"));
     connect(plugin_chip_, &QAbstractButton::clicked, this,
-            &StatusBar::plugins_requested);
+            [this]
+            {
+                if (!chip_panel_id_.isEmpty())
+                    Q_EMIT panel_requested(chip_plugin_id_, chip_panel_id_);
+                else
+                    Q_EMIT plugins_requested();
+            });
     addPermanentWidget(plugin_chip_, 0);
     plugin_chip_->hide();
     // "Update available", left of the edition. It stays hidden until a
@@ -361,12 +367,15 @@ void StatusBar::update_plugin_chip()
     const plugin_snapshot_ptr snapshot =
         plugins_ != nullptr ? plugins_->snapshot() : nullptr;
     const support::traffic_chip_text look =
-        snapshot ? support::traffic_chip(snapshot->readers)
+        snapshot ? support::traffic_chip(support::plugin_readers(*snapshot))
                  : support::traffic_chip_text{};
+    chip_plugin_id_ = look.panel_plugin_id;
+    chip_panel_id_ = look.panel_id;
     plugin_chip_->setVisible(look.shown);
     if (!look.shown)
         return;
-    // Recording is a warning with a filled dot; reading is a plain fact.
+    // Recording is a warning with a filled dot; reading and playing are plain
+    // facts.
     plugin_chip_->set_content(look.recording ? StatusChip::kind::waiting
                                              : StatusChip::kind::neutral,
                               look.text, look.accessible_name);

@@ -6,6 +6,7 @@
 
 #include "test_framework.hpp"
 
+#include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "shell/dock_panes.hpp"
 #include "shell/dock_zones.hpp"
@@ -763,5 +764,188 @@ TEST_CASE("dock panes: no pane is squeezed below what its controls need")
                                                QStringLiteral("sendDock")));
         REQUIRE(!inspector.intersects(send));
         REQUIRE(!send.intersects(rect_in(window, panes.monitor)));
+    }
+}
+
+// -- the tabs of plugin panels ------------------------------------------------
+
+namespace
+{
+
+const QString kRecorder = QStringLiteral("com.virtualserialstudio.recorder");
+const QString kRecorderPanel = QStringLiteral("recorder");
+
+void allow_plugins(vss::gui::FakeStudioBackend& backend)
+{
+    vss::gui::capabilities caps = backend.caps();
+    caps.plugins = true;
+    backend.set_capabilities(caps);
+}
+
+QMenu* panes_menu(vss::gui::ShellWindow& window)
+{
+    return window.findChild<QMenu*>(QStringLiteral("panesMenu"));
+}
+
+} // namespace
+
+TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
+          "has a tab and a View entry")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    allow_plugins(backend);
+    auto& host = backend.fake_plugins();
+    vss::gui::plugin_view plain = vss::gui::fake_plugin_samples().front();
+    plain.state = vss::gui::plugin_state::available;
+    host.set_plugins({plain, vss::gui::fake_recorder_plugin()});
+    host.flush();
+    vss::gui::ShellWindow window(backend);
+    const Panes panes = find_panes(window);
+    show_advanced(window, panes);
+
+    QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+    REQUIRE(dock != nullptr);
+    // A tab beside the Monitor, moved like any pane, closed at the start.
+    REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
+    REQUIRE(window.dock_panes()->docks().contains(dock));
+    REQUIRE_EQ(dock->windowTitle(), QStringLiteral("Recorder"));
+    REQUIRE(!dock->isVisible());
+    QAction* action = window.plugin_panel_action(kRecorder, kRecorderPanel);
+    REQUIRE(action != nullptr);
+    REQUIRE(action->isCheckable());
+    REQUIRE(!action->isChecked());
+    REQUIRE_EQ(action->text(), QStringLiteral("Recorder"));
+    REQUIRE(panes_menu(window)->actions().contains(action));
+    // The plugin with no panel has no tab.
+    REQUIRE(window.plugin_panel_dock(plain.id, kRecorderPanel) == nullptr);
+    REQUIRE(window.plugin_panel_page(kRecorder, kRecorderPanel) != nullptr);
+
+    // Opening it sends panel.open once, and the tab comes to the front.
+    action->trigger();
+    QApplication::processEvents();
+    REQUIRE(dock->isVisible());
+    REQUIRE(host.panel_open(kRecorder, kRecorderPanel));
+    REQUIRE_EQ(host.panel_requests().size(), std::size_t{1});
+
+    // Closing it from its title bar sends panel.close.
+    auto* bar = qobject_cast<vss::gui::DockTitleBar*>(dock->titleBarWidget());
+    REQUIRE(bar != nullptr);
+    bar->close_button()->click();
+    QApplication::processEvents();
+    REQUIRE(!dock->isVisible());
+    REQUIRE(!action->isChecked());
+    REQUIRE(!host.panel_open(kRecorder, kRecorderPanel));
+
+    // The plugin stops: the tab and the entry go. It returns with it.
+    host.change(kRecorder, [](vss::gui::plugin_view& plugin)
+                { plugin.state = vss::gui::plugin_state::stopped; });
+    host.flush();
+    QApplication::processEvents();
+    REQUIRE(window.plugin_panel_dock(kRecorder, kRecorderPanel) == nullptr);
+    REQUIRE(!panes_menu(window)->actions().contains(action));
+    host.change(kRecorder, [](vss::gui::plugin_view& plugin)
+                { plugin.state = vss::gui::plugin_state::available; });
+    host.flush();
+    QApplication::processEvents();
+    REQUIRE(window.plugin_panel_dock(kRecorder, kRecorderPanel) != nullptr);
+    REQUIRE(panes_menu(window)->actions().contains(action));
+    window.close();
+}
+
+TEST_CASE("plugin panel docks: opening a panel from Simple mode goes to "
+          "Advanced and the tab is hidden again in Simple")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    allow_plugins(backend);
+    backend.fake_plugins().set_plugins({vss::gui::fake_recorder_plugin()});
+    backend.fake_plugins().flush();
+    vss::gui::ShellWindow window(backend);
+    const Panes panes = find_panes(window);
+    window.resize(1280, 800);
+    window.show();
+    QApplication::processEvents();
+    REQUIRE(!panes.advanced->isChecked());
+
+    window.open_plugin_panel(kRecorder, kRecorderPanel);
+    QApplication::processEvents();
+    QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+    REQUIRE(dock != nullptr);
+    REQUIRE(panes.advanced->isChecked());
+    REQUIRE(dock->isVisible());
+    REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
+
+    // Back in Simple the tab is hidden, but the panel was not closed: the
+    // plugin is not told, and the tab returns in Advanced.
+    panes.advanced->trigger();
+    QApplication::processEvents();
+    REQUIRE(!panes.advanced->isChecked());
+    REQUIRE(!dock->isVisible());
+    REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
+    panes.advanced->trigger();
+    QApplication::processEvents();
+    REQUIRE(dock->isVisible());
+
+    // A panel that does not exist says so and changes nothing.
+    window.open_plugin_panel(kRecorder, QStringLiteral("nothing"));
+    REQUIRE_EQ(backend.fake_plugins().panel_requests().size(), std::size_t{1});
+    window.close();
+}
+
+TEST_CASE("plugin panel docks: the open panels are saved with the layout and "
+          "Reset layout closes them")
+{
+    clear_settings();
+    {
+        vss::gui::FakeStudioBackend backend;
+        allow_plugins(backend);
+        backend.fake_plugins().set_plugins({vss::gui::fake_recorder_plugin()});
+        backend.fake_plugins().flush();
+        vss::gui::ShellWindow window(backend);
+        const Panes panes = find_panes(window);
+        show_advanced(window, panes);
+        window.open_plugin_panel(kRecorder, kRecorderPanel);
+        QApplication::processEvents();
+        window.dock_panes()->split_beside(
+            window.plugin_panel_dock(kRecorder, kRecorderPanel), panes.monitor,
+            drop_zone::right);
+        window.close();
+        QApplication::processEvents();
+    }
+    {
+        // The next run: the plugin is seen after the window, as it is in
+        // life, and the panel that was open is open again.
+        vss::gui::FakeStudioBackend backend;
+        allow_plugins(backend);
+        vss::gui::ShellWindow window(backend);
+        const Panes panes = find_panes(window);
+        show_advanced(window, panes);
+        REQUIRE(window.plugin_panel_dock(kRecorder, kRecorderPanel) == nullptr);
+        backend.fake_plugins().set_plugins({vss::gui::fake_recorder_plugin()});
+        backend.fake_plugins().flush();
+        QApplication::processEvents();
+        QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+        REQUIRE(dock != nullptr);
+        REQUIRE(dock->isVisible());
+        REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
+
+        QAction* reset =
+            window.findChild<QAction*>(QStringLiteral("view.resetLayout"));
+        reset->trigger();
+        QApplication::processEvents();
+        REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
+        REQUIRE(!dock->isVisible());
+        REQUIRE(!backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
+        window.close();
+    }
+    // A layout that names a panel whose plugin is gone is applied without it.
+    {
+        vss::gui::FakeStudioBackend backend;
+        vss::gui::ShellWindow window(backend);
+        const Panes panes = find_panes(window);
+        show_advanced(window, panes);
+        REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(panes.log));
+        window.close();
     }
 }

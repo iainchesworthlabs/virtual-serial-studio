@@ -906,12 +906,17 @@ QString PluginsDialog::detail_signature(const plugin_view& plugin,
     for (const plugin_addition& each : plugin.adds)
         parts << QString::number(static_cast<int>(each.kind)) << each.type_name
               << each.type_id << QString::number(each.max_instances)
-              << QString::number(each.needs_settings);
+              << QString::number(each.needs_settings) << each.panel_id;
+    // The panels' names and menu entries, but never a view: a view changes
+    // all the time and is the panel's, not the page's.
+    for (const plugin_panel_decl& each : plugin.panels)
+        parts << each.id << each.title << each.description;
     for (const plugin_instance_view& each : plugin.instances)
     {
         parts << QString::number(each.number) << each.point_id
               << QString::number(static_cast<int>(each.state)) << each.refusal
-              << each.reason << QString::number(each.settings_pending);
+              << each.reason << QString::number(each.settings_pending)
+              << QString::number(each.transient);
     }
     for (const plugin_permission_view& each : plugin.permissions)
     {
@@ -1586,10 +1591,28 @@ void PluginsDialog::refresh_detail()
         layout->addWidget(runs_heading);
         if (view.instances.empty())
         {
-            auto* none =
-                make_muted_label(QCoreApplication::translate(
-                                     "PluginsDialog", "Nothing is set up yet."),
-                                 root);
+            // "Nothing is set up yet" is true only when the person can set
+            // something up from here. A plugin whose panel makes what it runs
+            // says where to go.
+            const plugin_panel_decl* managing = nullptr;
+            for (const plugin_addition& point : view.adds)
+            {
+                if (point.panel_id.isEmpty() || managing != nullptr)
+                    continue;
+                for (const plugin_panel_decl& panel : view.panels)
+                {
+                    if (panel.id == point.panel_id)
+                        managing = &panel;
+                }
+            }
+            auto* none = make_muted_label(
+                managing != nullptr
+                    ? QCoreApplication::translate("PluginsDialog",
+                                                  "Open %1 to set it up.")
+                          .arg(plain_text(managing->title))
+                    : QCoreApplication::translate("PluginsDialog",
+                                                  "Nothing is set up yet."),
+                root);
             none->setObjectName(QStringLiteral("pluginDetailNoInstances"));
             layout->addWidget(none);
         }
@@ -1608,10 +1631,15 @@ void PluginsDialog::refresh_detail()
             state_label->setObjectName(QStringLiteral("pluginInstanceState"));
             row_line->addWidget(state_label, 0, Qt::AlignTop);
             QPushButton* take_away = make_button(
-                QCoreApplication::translate("PluginsDialog", "Remove"), "quiet",
-                root, QStringLiteral("pluginInstanceRemove"));
+                instance.transient
+                    ? QCoreApplication::translate("PluginsDialog", "Stop")
+                    : QCoreApplication::translate("PluginsDialog", "Remove"),
+                "quiet", root, QStringLiteral("pluginInstanceRemove"));
             take_away->setAccessibleName(
-                QCoreApplication::translate("PluginsDialog", "Remove %1")
+                (instance.transient
+                     ? QCoreApplication::translate("PluginsDialog", "Stop %1")
+                     : QCoreApplication::translate("PluginsDialog",
+                                                   "Remove %1"))
                     .arg(plain_text(instance.point_name)));
             const QString plugin_id = view.id;
             const quint64 number = instance.number;
@@ -1620,6 +1648,35 @@ void PluginsDialog::refresh_detail()
                     { backend_.remove_instance(plugin_id, number); });
             row_line->addWidget(take_away, 0, Qt::AlignTop);
             row_box->addLayout(row_line);
+            if (instance.transient)
+            {
+                // Which panel made it: the one of the point it is of.
+                QString panel_title;
+                for (const plugin_addition& point : view.adds)
+                {
+                    if (point.type_id != instance.point_id)
+                        continue;
+                    for (const plugin_panel_decl& panel : view.panels)
+                    {
+                        if (panel.id == point.panel_id)
+                            panel_title = plain_text(panel.title);
+                    }
+                }
+                auto* started = make_muted_label(
+                    panel_title.isEmpty()
+                        ? QCoreApplication::translate(
+                              "PluginsDialog",
+                              "Started from a panel. It is not saved with "
+                              "the setup.")
+                        : QCoreApplication::translate(
+                              "PluginsDialog",
+                              "Started from the panel %1. It is not saved "
+                              "with the setup.")
+                              .arg(panel_title),
+                    root, text_style::caption);
+                started->setObjectName(QStringLiteral("pluginInstanceFromPanel"));
+                row_box->addWidget(started);
+            }
             if (instance.state == plugin_instance_state::refused)
             {
                 row_box->addWidget(make_muted_label(instance.refusal, root,
@@ -1700,8 +1757,14 @@ void PluginsDialog::refresh_detail()
                         "quiet", root, QStringLiteral("pluginInstanceAdd"));
         auto* menu = new QMenu(add_instance);
         int offered = 0;
+        int by_hand = 0;
         for (const plugin_addition& point : view.adds)
         {
+            // A point that a panel manages is not offered here: the panel
+            // makes its instances.
+            if (!point.panel_id.isEmpty())
+                continue;
+            ++by_hand;
             int have = 0;
             for (const plugin_instance_view& each : view.instances)
             {
@@ -1730,9 +1793,11 @@ void PluginsDialog::refresh_detail()
                             view.state != plugin_state::blocked &&
                             view.state != plugin_state::not_used;
         add_instance->setEnabled(usable && offered > 0);
+        // With nothing here to add, the button would only be a dead end.
+        add_instance->setVisible(by_hand > 0);
         layout->addWidget(add_instance, 0, Qt::AlignLeft);
         // A button that cannot be pressed says why, in words beside it.
-        if (usable && offered == 0)
+        if (usable && by_hand > 0 && offered == 0)
         {
             const bool settings_block = std::any_of(
                 view.adds.begin(), view.adds.end(),
@@ -1742,8 +1807,8 @@ void PluginsDialog::refresh_detail()
                     ? QCoreApplication::translate(
                           "PluginsDialog",
                           "Nothing can be added from here yet. Everything this "
-                          "plugin adds needs a file or a secret, and Studio "
-                          "cannot ask for those yet.")
+                          "plugin adds needs a secret, and Studio cannot ask "
+                          "for that yet.")
                     : QCoreApplication::translate(
                           "PluginsDialog",
                           "The plugin allows no more of what it adds."),
@@ -1751,6 +1816,50 @@ void PluginsDialog::refresh_detail()
             why->setObjectName(QStringLiteral("pluginInstanceAddWhy"));
             layout->addWidget(why);
         }
+    }
+
+    // -- its panels
+    if (!view.panels.empty())
+    {
+        auto* panels_heading = make_plain_label(
+            QCoreApplication::translate("PluginsDialog", "Panels"), root,
+            text_style::heading);
+        layout->addWidget(panels_heading);
+        const bool can_open = view.state == plugin_state::available;
+        auto* buttons = new QWidget(root);
+        auto* flow = new FlowLayout(buttons, 8, 6);
+        for (const plugin_panel_decl& panel : view.panels)
+        {
+            QPushButton* open = make_button(
+                QCoreApplication::translate("PluginsDialog", "Open %1")
+                    .arg(plain_text(panel.title)),
+                "secondary", root, QStringLiteral("pluginPanelOpen"));
+            open->setProperty("panelId", panel.id);
+            open->setEnabled(can_open);
+            const QString description = plain_text(panel.description);
+            if (!can_open)
+            {
+                const QString why = QCoreApplication::translate(
+                    "PluginsDialog", "Switch the plugin on to open its panel.");
+                open->setToolTip(why);
+                open->setAccessibleDescription(why);
+            }
+            else if (!description.isEmpty())
+            {
+                open->setToolTip(description);
+                open->setAccessibleDescription(description);
+            }
+            const QString plugin_id = view.id;
+            const QString panel_id = panel.id;
+            connect(open, &QPushButton::clicked, this,
+                    [this, plugin_id, panel_id]
+                    {
+                        Q_EMIT panel_requested(plugin_id, panel_id);
+                        accept();
+                    });
+            flow->addWidget(open);
+        }
+        layout->addWidget(buttons);
     }
 
     // -- where it is used

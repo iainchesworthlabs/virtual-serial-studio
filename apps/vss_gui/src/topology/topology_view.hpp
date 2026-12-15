@@ -141,6 +141,14 @@ public:
         menu_state_ = std::move(provider);
     }
 
+    /// The entries that the panels of plugins add to the menu of a link. Asked
+    /// each time a link's menu is made. Without one the menu has none.
+    void set_link_panel_provider(
+        std::function<std::vector<panel_menu_entry>()> provider)
+    {
+        link_panel_entries_ = std::move(provider);
+    }
+
     /// Mirrors the shared selection without emitting the selection signals.
     void set_selection(vss::endpoint_id port, vss::link_id link);
     vss::endpoint_id selected_port() const noexcept { return selected_port_; }
@@ -251,6 +259,9 @@ Q_SIGNALS:
     /// Send bytes, repeat, Open in monitor, and a fixture's generator and
     /// echo, chosen from a node's menu.
     void port_action_requested(vss::endpoint_id id, port_menu_action action);
+    /// An entry that a plugin's panel added to a link's menu was chosen.
+    void link_panel_requested(const vss::gui::panel_menu_entry& entry,
+                              vss::link_id id);
     void status_message(const QString& text);
 
     // -- Advanced canvas -------------------------------------------------
@@ -366,6 +377,8 @@ private:
     void populate_node_menu(QMenu* menu, vss::endpoint_id id);
     void populate_selection_menu(QMenu* menu, vss::endpoint_id id);
     void populate_link_menu(QMenu* menu, vss::link_id id);
+    /// Adds the entries that the panels of plugins have for a link.
+    void add_link_panel_entries(QMenu* menu, vss::link_id id);
     void populate_canvas_menu(QMenu* menu, const QPointF& scene_point,
                               bool at_point);
     void add_link_selected_menu(QMenu* menu, vss::endpoint_id hub);
@@ -416,6 +429,7 @@ private:
     QHash<vss::endpoint_id, vss::gui::part_description> plugin_parts_;
 
     std::function<port_menu_state(vss::endpoint_id)> menu_state_;
+    std::function<std::vector<panel_menu_entry>()> link_panel_entries_;
     QLabel* empty_ = nullptr;
     QTimer* spin_timer_ = nullptr;
     QLabel* hint_ = nullptr;

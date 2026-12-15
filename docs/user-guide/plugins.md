@@ -132,14 +132,22 @@ The detail then shows these parts, from the top:
 - **What it runs** lists what Studio runs of the plugin, such as one generator or
   one decoder. Each entry has a state and **Remove**. The state reads Not running,
   Waiting, Starting, Running, Stopping or Refused. If nothing is set up, it says
-  **Nothing is set up yet.** A refused entry says why and shows the words of the
-  plugin as plain text. **Add...** has a menu with an entry for each thing the
-  plugin adds. An entry is disabled in two cases. The plugin allows no more of that
-  kind, or the plugin needs settings that Studio cannot ask for yet. The tool tip
-  of the entry gives the reason. If an entry needs a port or a name, Studio asks
-  for it first. The question is called **Add** and the name of the entry. **Add**
-  stays disabled until every field has a value. Studio keeps the list for the next
-  start.
+  **Nothing is set up yet.** If a panel of the plugin makes what it runs, it says
+  **Open** and the title of the panel **to set it up.** An entry that a panel made
+  has **Stop** and the line **Started from the panel**. A refused entry says why
+  and shows the words of the plugin as plain text. **Add...** has a menu with an
+  entry for each thing the plugin adds, except what a panel makes. An entry is
+  disabled in two cases. The plugin allows no more of that kind, or the plugin
+  needs a secret, which Studio cannot ask for yet. The tool tip of the entry gives
+  the reason. If an entry needs a port, a name or a file, Studio asks for it
+  first. The question is called **Add** and the name of the entry. A file or a
+  folder has the button **Browse...**. A setting for several ports is a list with
+  a check box on each port. **Add** stays disabled until every field has a value.
+  Studio keeps the list for the next start. The instances that a panel made are
+  not kept.
+- **Panels** has the button **Open** and the title of the panel, for each panel of
+  the plugin. The button is disabled when the plugin is off or it stopped. Pressing it
+  closes the page and opens the panel.
 - **What it found** appears under a decoder. It is a table of the newest frames
   and problems with **Time**, **Place**, **Direction**, **What** and **Kind**. The
   words in it come from the plugin.
@@ -256,7 +264,7 @@ after you tick **I understand that Studio is not keeping this plugin apart**.
 ## Plugins in the rest of the window
 
 - **Toolbox (Advanced).** A **Plugins** group under Ports and Bundles has a tile for each fixture type of a plugin that is switched on. A plugin that is in the state Starting, that needs a licence or that stopped keeps its tile. The tile is disabled and says why. A plugin that is switched off, is blocked, is not isolated or is not used has no tile. A plugin that needs your decision, is not compatible or cannot be used also has no tile. The tile of a plugin that is on is disabled while Studio cannot play a recording as a device. This is the same as for a Recorded device tile. The tool tip gives the reason. A tile's top right corner has the plugin mark, and its menu has **Show in Plugins**.
-- **A fixture type on the canvas.** The tile of a type whose only setting is the port's name opens the Add sheet for that type. Studio makes a mock port named for the type, and asks the plugin for one instance there. The port then says whose type stands at it, on the canvas and in the Inspector. A type that needs settings you must type, or that has no room for one more instance, opens Plugins instead. That is where such an instance is added. Undoing the placement takes the port, the part and the plugin's instance back. Redo makes the port again and asks for one instance again. Deleting the port from the canvas leaves the instance. Plugins is where you take it back.
+- **A fixture type on the canvas.** The tile of a type opens the Add sheet for that type. Studio makes a mock port named for the type, and asks the plugin for one instance there. The port then says whose type stands at it, on the canvas and in the Inspector. If the type has more settings than the port, the sheet asks for them under **Settings**. An example is a recording to play. A setting that has no value yet must get one before **Add** works. A path has the button **Browse...**. Studio keeps the settings with the setup. When you open the setup, Studio asks the plugin for the same instance. If the file that the type needs is not there, the port stays. The canvas marks the port **File missing**, and the Inspector says which file. A type that has no room for one more instance opens Plugins instead. That is where such an instance is added. Undoing the placement takes the port, the part and the plugin's instance back. Redo makes the port again and asks for one instance again. Deleting the port from the canvas leaves the instance. Plugins is where you take it back.
 - **Ports.** A port that a plugin provides says so in the Inspector (**Provided by**). While its plugin is not available, the port stays open and sends nothing. The canvas marks the port **Plugin not available**. The Inspector says why. It also offers the action that helps: **Switch on**, **Review and decide**, **Licence**, **Start again** or **Show in Plugins**. Studio keeps the settings of the port.
 - **Notices.** One notice at a time appears at the top of the window. A notice appears when:
     - A new plugin is found (**Review and decide**).
@@ -265,7 +273,8 @@ after you tick **I understand that Studio is not keeping this plugin apart**.
     - A plugin was withdrawn (**Plugins**).
 
     A notice never takes the focus. **Dismiss** hides the notice.
-- **Status bar.** While a plugin reads the data of ports or links, a chip shows **Reading data**. The chip is to the left of the edition chip. When a plugin records, the chip reads **Recording**. The chip opens Plugins. Studio also puts a short message in the status bar when you switch a plugin on or off or start it again. An example is "*name* is on." A message in the status bar takes the place of the counts on the left until the message goes. The counts are ports, links, receive and transmit rates, and the engine. Then the counts come back. The chips on the right stay.
+- **Panels.** A plugin can have a panel. A panel is a tab beside the Monitor. The plugin fills the tab, and Studio draws it. For example, Diagnostics and replay has the panel **Recorder**. To open a panel, choose it in **View → Panes**. You can also press **Open** on the page of the plugin in Plugins. A panel can add an entry to the menu of a port or a link, and that entry opens the panel too. A panel is an Advanced tab. If you are in Simple mode, Studio goes to Advanced mode when you open one. A panel is there only while its plugin is on and running. Studio shows the name of the plugin beside the title of the panel. Everything in a panel comes from the plugin. Studio shows it as plain text. When you change a control, Studio tells the plugin, and the plugin sends the new content. A panel can make instances of its own, such as a recording. They are not in the setup file, and they end when the plugin ends. Plugins lists them, and **Stop** ends one. An instance that a panel manages is not in the **Add...** menu.
+- **Status bar.** While a plugin reads the data of ports or links, a chip shows **Reading data**. The chip is to the left of the edition chip. When a plugin records, the chip reads **Recording**. When a plugin plays a recording, the chip reads **Playing**. If the chip comes from a panel, it opens the panel. Otherwise it opens Plugins. Studio also puts a short message in the status bar when you switch a plugin on or off or start it again. An example is "*name* is on." A message in the status bar takes the place of the counts on the left until the message goes. The counts are ports, links, receive and transmit rates, and the engine. Then the counts come back. The chips on the right stay.
 - **Licence.** The row of the official plugins on the Licence page has a **Plugins** link.
 
 ## Decoding traffic
