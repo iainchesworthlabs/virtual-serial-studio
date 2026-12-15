@@ -92,7 +92,15 @@ QStringList decode_places(const QString& text)
             return out;
         }
     }
-    return trimmed.isEmpty() ? QStringList() : QStringList{trimmed};
+    // Otherwise the names are joined by commas, and one name is just itself.
+    QStringList out;
+    for (const QString& each : trimmed.split(QLatin1Char(','), Qt::SkipEmptyParts))
+    {
+        const QString name = each.trimmed();
+        if (!name.isEmpty())
+            out << name;
+    }
+    return out;
 }
 
 QString BundleSettingsForm::pick(const QString& title, plugin_path_kind kind,

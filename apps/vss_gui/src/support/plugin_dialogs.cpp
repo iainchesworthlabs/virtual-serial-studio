@@ -1073,11 +1073,12 @@ QMap<QString, QString> PluginInstanceDialog::values() const
             QString text;
             if (value.isArray())
             {
-                // Several places, as the array of their names.
+                // Several places, as their names joined by commas: what a
+                // plugin splits itself, and one name stays that name.
                 QStringList names;
                 for (const QJsonValue name : value.toArray())
                     names << name.toString();
-                text = names.isEmpty() ? QString() : encode_places(names);
+                text = names.join(QLatin1Char(','));
             }
             else if (value.isBool())
                 text = value.toBool() ? QStringLiteral("true")

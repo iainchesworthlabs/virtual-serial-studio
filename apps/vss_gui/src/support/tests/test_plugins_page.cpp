@@ -3473,7 +3473,7 @@ TEST_CASE("plugins page: an Add that asks for a file offers Browse and keeps "
     REQUIRE_EQ(values.value(QStringLiteral("recording")),
                QStringLiteral("C:/rec/one.vssrec"));
     REQUIRE_EQ(values.value(QStringLiteral("places")),
-               QStringLiteral("[\"COM20\",\"COM21\"]"));
+               QStringLiteral("COM20,COM21"));
     REQUIRE_EQ(decode_places(values.value(QStringLiteral("places"))),
                (QStringList{QStringLiteral("COM20"), QStringLiteral("COM21")}));
     REQUIRE_EQ(decode_places(QStringLiteral("COM9")),

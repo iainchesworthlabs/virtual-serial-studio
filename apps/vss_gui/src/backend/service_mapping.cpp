@@ -239,8 +239,8 @@ setting_view_of(const plug::parameter& setting)
     case plug::parameter_type::port:
     case plug::parameter_type::link:
         // A setting called `places` names several ports or links, and is
-        // drawn as a list to tick. Its value leaves the form as an array of
-        // names (`encode_places`).
+        // drawn as a list to tick. Its value leaves the form as the names
+        // joined by commas.
         view.type = setting.id == "places" ? plugin_setting_type::places
                                            : plugin_setting_type::place;
         view.place_kind = setting.type == plug::parameter_type::port
@@ -537,10 +537,21 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             ask.help = from_std(std::string(setting.help.best("")));
             ask.place_name = setting.id == "port" || setting.id == "place" ||
                              setting.id == "places";
-            if (typed)
+            // A text setting called `places` is a list of names that the
+            // plugin splits itself. It is drawn as a list to tick, and its
+            // value leaves the form as the names joined by commas.
+            const bool names_list =
+                setting.type == plug::parameter_type::string &&
+                setting.id == "places";
+            if (typed || names_list)
             {
                 if (auto drawn = setting_view_of(setting))
                 {
+                    if (names_list)
+                    {
+                        drawn->type = plugin_setting_type::places;
+                        drawn->place_kind = plugin_place_kind::port;
+                    }
                     ask.typed = std::move(*drawn);
                     ask.has_typed = true;
                 }

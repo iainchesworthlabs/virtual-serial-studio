@@ -525,6 +525,31 @@ TEST_CASE("service mapping: a setting with no default is asked for by its type, 
     REQUIRE(one(plugin).adds[0].needs_settings);
 }
 
+TEST_CASE("service mapping: a text setting called places is a list to tick")
+{
+    host::service_plugin plugin = make_entry("org.example.places");
+    plug::manifest declared;
+    declared.id = "org.example.places";
+    plug::extension_point point;
+    point.kind = plug::extension_kind::adapter;
+    point.id = "recording";
+    point.name.entries.push_back({"", "Recording"});
+    plug::parameter names;
+    names.id = "places";
+    names.type = plug::parameter_type::string;
+    names.label.entries.push_back({"", "Ports and links"});
+    point.parameters.push_back(names);
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{1});
+    REQUIRE(!view.adds[0].needs_settings);
+    REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
+    REQUIRE(view.adds[0].asks[0].has_typed);
+    REQUIRE(view.adds[0].asks[0].typed.type == plugin_setting_type::places);
+}
+
 TEST_CASE("service mapping: a shadowed copy names the copy that is used, and a "
           "changed one says its decision changed")
 {
