@@ -7,6 +7,19 @@ and a name for the watcher (the dialog suggests `<port>-monitor`) and press
 **Start watching**. The watcher is a Studio-only port. The ports list shows it,
 so you can remove it when you finish. It never drives modem lines.
 
+To watch a [shared bus](connecting-ports.md), choose **Bus of <ports>** in
+**Port to watch**. The bus has one entry after the ports. The watcher is named
+`bus-monitor-1` and so on. You can also right-click the bus, or a port on the
+bus, and choose **Add a monitor to the bus...**. On the canvas, the **Monitor**
+tile has the same entry in its **Watched** list.
+
+Studio makes the monitor from the first port on the bus. That port sees what its
+own program sends, and what every other port on the bus sends to it. The watcher
+therefore gets all of the traffic on the bus, once. The bus does not change, and
+the watcher is not a member of it. If you take the first port off the bus, the
+monitor stays with that port and shows only that port. Remove the watcher and
+watch the bus again to follow what remains.
+
 With **Open the monitor when it is ready** ticked, Studio selects the watched
 port and brings the monitor to the front. The monitor does not filter to that
 port. You can set the port filter yourself. At the Simple level,

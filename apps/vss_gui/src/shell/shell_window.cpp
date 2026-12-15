@@ -24,11 +24,11 @@
 #include "flows/attach_dialog.hpp"
 #include "flows/com_number_dialog.hpp"
 #include "flows/common.hpp"
+#include "flows/decode_dialog.hpp"
 #include "flows/pair_dialog.hpp"
 #include "flows/port_ready_dialog.hpp"
 #include "flows/release_port_dialog.hpp"
 #include "flows/rename_dialog.hpp"
-#include "flows/decode_dialog.hpp"
 #include "flows/watch_dialog.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/inspector_panel.hpp"
@@ -54,10 +54,12 @@
 #include "simple/simple_page.hpp"
 #include "support/about_dialog.hpp"
 #include "support/build_info.hpp"
+#include "support/debug_access.hpp"
+#include "support/debug_access_panel.hpp"
+#include "support/decoded_dialog.hpp"
 #include "support/driver_setup_dialog.hpp"
 #include "support/help_contents_dialog.hpp"
 #include "support/licence_dialog.hpp"
-#include "support/decoded_dialog.hpp"
 #include "support/plugin_parts.hpp"
 #include "support/plugin_prompts.hpp"
 #include "support/plugins_dialog.hpp"
@@ -1135,6 +1137,8 @@ void ShellWindow::build_central()
             { open_network_endpoint_for(port, server); });
     connect(canvas_, &CanvasController::bus_with_requested, this,
             [this](vss::endpoint_id port) { open_bus_with(port); });
+    connect(canvas_, &CanvasController::bus_watch_requested, this,
+            [this](vss::link_id bus) { show_watch(bus); });
     connect(canvas_, &CanvasController::batch_finished, this,
             [this]
             {
@@ -1429,10 +1433,31 @@ void ShellWindow::build_docks()
     json_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
 
+    // The Debug access tab is the fourth of them, there only while debug
+    // access is on.  It has no pane header: the tab names it.
+    debug_panel_ = new support::DebugAccessPanel(this);
+    PaneHeader* debug_header = nullptr;
+    debug_dock_ =
+        make_pane_dock(QStringLiteral("debugAccessDock"), tr("Debug access"),
+                       debug_panel_, &debug_header);
+    debug_header->hide();
+    debug_dock_->setMinimumHeight(
+        Theme::instance().metric(QStringLiteral("layout.monitor.min")));
+    connect(debug_panel_, &support::DebugAccessPanel::settings_requested, this,
+            [this] { open_settings(3); });
+    auto& debug_access = support::DebugAccess::instance();
+    connect(&debug_access, &support::DebugAccess::changed, this,
+            [this] { sync_debug_dock(); });
+    connect(&debug_access, &support::DebugAccess::tab_requested, this,
+            [this] { show_debug_tab(); });
+
     addDockWidget(Qt::BottomDockWidgetArea, log_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, json_dock_);
+    addDockWidget(Qt::BottomDockWidgetArea, debug_dock_);
     tabifyDockWidget(monitor_dock_, log_dock_);
     tabifyDockWidget(log_dock_, json_dock_);
+    tabifyDockWidget(json_dock_, debug_dock_);
+    debug_dock_->hide();
     monitor_dock_->raise();
 
     const auto wire_tab = [this](QAction* action, QDockWidget* dock)
@@ -1492,11 +1517,17 @@ void ShellWindow::build_docks()
     dock_panes_->manage(links_dock_);
     dock_panes_->manage(log_dock_);
     dock_panes_->manage(json_dock_);
+    dock_panes_->manage(debug_dock_);
     // Closing a pane is the user's choice, so the View entry unchecks. Hiding
     // for Simple mode or a tab change does not come through here.
     connect(dock_panes_, &DockPanes::pane_closed, this,
             [this](QDockWidget* dock)
             {
+                if (dock == debug_dock_)
+                {
+                    debug_tab_closed_ = true;
+                    return;
+                }
                 if (QAction* action = pane_action(dock))
                     action->setChecked(false);
             });
@@ -1914,9 +1945,9 @@ void ShellWindow::hide_all_docks()
     // The shell hides the panes for Simple mode and the launcher; that is not
     // the user closing them, so the View menu keeps its check marks.
     shell_hiding_docks_ = true;
-    for (QDockWidget* dock : {ports_dock_, inspector_dock_, send_dock_,
-                              monitor_dock_, links_dock_, log_dock_,
-                              json_dock_})
+    for (QDockWidget* dock :
+         {ports_dock_, inspector_dock_, send_dock_, monitor_dock_, links_dock_,
+          log_dock_, json_dock_, debug_dock_})
     {
         if (dock != nullptr)
             dock->hide();
@@ -2826,10 +2857,12 @@ void ShellWindow::show_attach_device()
     show_port_ready(dialog.logical_port(), QStringLiteral("auto"));
 }
 
-void ShellWindow::show_watch()
+void ShellWindow::show_watch(vss::link_id bus)
 {
     WatchDialog dialog(backend_, selection_.port(), vss::gui::host_platform(),
                        this);
+    if (bus != 0)
+        dialog.select_bus(bus);
     const int result = dialog.exec();
     // The empty list offers "Create a port": open that flow now the Watch
     // window has closed.
@@ -2840,7 +2873,6 @@ void ShellWindow::show_watch()
     }
     if (result != QDialog::Accepted || dialog.link_id() == 0)
         return;
-    const auto source = backend_.port(dialog.source_id());
     const auto watcher = backend_.port(dialog.watcher_id());
     if (dialog.open_monitor_requested())
         focus_monitor(dialog.source_id());
@@ -2856,10 +2888,10 @@ void ShellWindow::show_watch()
             monitor_action_->setChecked(false);
         }
     }
-    status_->showMessage(tr("Watching %1. The watcher is %2.")
-                             .arg(source ? source->path : QString(),
-                                  watcher ? watcher->name : QString()),
-                         6000);
+    status_->showMessage(
+        tr("Watching %1. The watcher is %2.")
+            .arg(dialog.watched_label(), watcher ? watcher->name : QString()),
+        6000);
 }
 
 void ShellWindow::show_port_ready(vss::endpoint_id port,
@@ -3540,6 +3572,46 @@ void ShellWindow::sync_advanced_docks()
         json_dock_->setVisible(level_.advanced() && json_action_ != nullptr &&
                                json_action_->isChecked());
     }
+    sync_debug_dock();
+}
+
+void ShellWindow::sync_debug_dock()
+{
+    if (debug_dock_ == nullptr)
+        return;
+    const bool on = support::DebugAccess::instance().enabled();
+    // A tab the person closed stays closed until debug access is turned off
+    // and on again.
+    if (on && !debug_was_on_)
+        debug_tab_closed_ = false;
+    if (!on)
+        debug_tab_closed_ = false;
+    debug_was_on_ = on;
+    // Simple mode and the launcher hide every pane.
+    const bool shown = on && !debug_tab_closed_ && level_.advanced() &&
+                       central_ != nullptr &&
+                       central_->currentWidget() == workspace_;
+    if (debug_dock_->isHidden() == shown)
+        debug_dock_->setVisible(shown);
+}
+
+void ShellWindow::show_debug_tab()
+{
+    if (!support::DebugAccess::instance().enabled())
+        return;
+    if (!level_.advanced() ||
+        (central_ != nullptr && central_->currentWidget() != workspace_))
+    {
+        // The tab belongs to Advanced mode.  Settings, which says the same
+        // and has the switch, is what Simple mode opens.  Settings does not
+        // open again from inside itself.
+        if (!settings_open_)
+            open_settings(3);
+        return;
+    }
+    debug_tab_closed_ = false;
+    sync_debug_dock();
+    debug_dock_->raise();
 }
 
 void ShellWindow::log_local(const QString& text)
@@ -3667,9 +3739,11 @@ void ShellWindow::show_update_dialog()
     dialog.exec();
 }
 
-void ShellWindow::open_settings()
+void ShellWindow::open_settings(int page)
 {
     SettingsDialog dialog(backend_, load_ui_settings(), update_service_, this);
+    if (page >= 0)
+        dialog.show_page(page);
     connect(&dialog, &SettingsDialog::advanced_changed, this,
             [this](bool advanced) { level_.set_advanced(advanced); });
     connect(&dialog, &SettingsDialog::settings_changed, this,
@@ -3680,7 +3754,9 @@ void ShellWindow::open_settings()
                 monitor_panel_->set_history_bytes(
                     qint64{changed.monitor_payload_mb} * 1024 * 1024);
             });
+    settings_open_ = true;
     dialog.exec();
+    settings_open_ = false;
     update_actions();
     status_->refresh();
     launcher_->refresh();
@@ -3994,7 +4070,7 @@ namespace
 
 /// Bumped whenever the set of panes or their object names change, so an old
 /// saved state is dropped instead of half applied.
-constexpr int kLayoutVersion = 2;
+constexpr int kLayoutVersion = 3;
 
 } // namespace
 
@@ -4084,8 +4160,8 @@ void ShellWindow::reset_layout()
     // front, and the panes that start open are open.
     if (dock_panes_ != nullptr)
     {
-        const QVector<QDockWidget*> bottom = {monitor_dock_, links_dock_,
-                                              log_dock_, json_dock_};
+        const QVector<QDockWidget*> bottom = {
+            monitor_dock_, links_dock_, log_dock_, json_dock_, debug_dock_};
         for (QDockWidget* dock : bottom)
         {
             if (dock == nullptr)

@@ -103,6 +103,7 @@ private:
     QLabel* debug_status_ = nullptr;
     QLabel* debug_clients_ = nullptr;
     QPushButton* debug_disconnect_ = nullptr;
+    QPushButton* debug_tab_ = nullptr;
     updates::UpdateService* updates_ = nullptr;
     QCheckBox* update_automatic_ = nullptr;
     QCheckBox* update_prerelease_ = nullptr;

@@ -7614,6 +7614,14 @@ Redes: %5</translation>
             <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
             <translation>El monitor guarda esta cantidad de filas. También guarda los bytes de cada fila para Exportar captura, hasta esta cantidad de megabytes. Cuando se alcanza uno de los límites, las filas más antiguas salen primero. Un límite más alto usa más memoria.</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>Mostrar la pestaña Acceso de depuración</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>La pestaña está en el modo avanzado. Actívelo en General.</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10602,6 +10610,10 @@ Redes: %5</translation>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>remoto control observar emparejar puesto otro equipo complemento</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>Acceso de depuración</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10842,8 +10854,8 @@ Redes: %5</translation>
             <translation>Abra Herramientas, Comprobación de configuración para ver los detalles.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>Pulse para desactivarlo.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>Pulse para ver qué programas lo usan.</translation>
         </message>
     </context>
     <context>
@@ -12367,6 +12379,11 @@ Redes: %5</translation>
             <location filename="../src/flows/watch_dialog.cpp" line="289" />
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio no pudo crear el enlace de monitor de solo lectura. No se cambió nada.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>Observar nunca cambia lo que oyen los puertos del bus. El observador es una copia de solo lectura de todo el tráfico del bus y nunca controla las líneas del módem.</translation>
         </message>
     </context>
     <context>
@@ -18201,6 +18218,10 @@ Redes: %5</translation>
             <source>Support bundle</source>
             <translation>Paquete de soporte</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>Acceso de depuración</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18294,6 +18315,10 @@ Redes: %5</translation>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>Abra Herramientas, Comprobación de configuración para ver los detalles.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>Pulse para ver qué programas lo usan.</translation>
         </message>
     </context>
     <context>
@@ -18792,6 +18817,11 @@ Redes: %5</translation>
             <location filename="../src/flows/watch_dialog.cpp" line="289" />
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio no pudo crear el enlace de monitor de solo lectura. No se cambió nada.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>Observar nunca cambia lo que oyen los puertos del bus. El observador es una copia de solo lectura de todo el tráfico del bus y nunca controla las líneas del módem.</translation>
         </message>
     </context>
     <context>
@@ -20630,6 +20660,11 @@ Redes: %5</translation>
             <source>Zoom in</source>
             <translation>Acercar</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>Añadir un observador al bus...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21519,6 +21554,11 @@ Redes: %5</translation>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>Crear un bus con...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>Añadir un observador al bus...</translation>
         </message>
     </context>
     <context>
@@ -25888,6 +25928,173 @@ Programa: %4</translation>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>sesiones: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>ahora mismo</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>hace %1 s</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>hace %1 min</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>hace %1 h</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>Acceso de depuración</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>Desactivar el acceso de depuración</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>Desconectar todos los programas</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>Abrir Ajustes</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>Abre la sección Acceso de depuración de Ajustes.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>Programas</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>Ningún programa está conectado ni permitido. Un programa que quiere usar el acceso de depuración le pregunta primero. Aparece aquí mientras espera su respuesta y mientras está conectado.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>Desconectar cierra la conexión y olvida que permitió el programa, así que vuelve a preguntarle. Desactive el acceso de depuración para quitar la canalización de todos los programas. Cada uso se anota en un registro en la carpeta de datos de Studio.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>Un programa</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>Esperando su respuesta</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Conectado</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>Permitido, sin conexión</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>Desconexión</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>Desconectar %1 (proceso %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>Cierra la conexión y olvida que permitió este programa, así que vuelve a preguntarle.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>Retirar el permiso</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>Retirar el permiso de %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>Olvida que permitió este programa, así que vuelve a preguntarle.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>No se conoce el programa.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>Proceso %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>Puede: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio le pregunta si permite este programa. No se le da nada hasta que responda.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>Permitido hasta que Studio se cierre. Ahora no está conectado y no se le vuelve a preguntar cuando se conecte.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>Conectado desde las %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>Solicitudes: %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>Última solicitud: %1, %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>Última solicitud: %1, rechazada, %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>No puede leer los bytes del tráfico.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>Ahora puede leer los bytes del tráfico.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>Puede leer los bytes del tráfico, pero el interruptor del tráfico está desactivado.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>Activado. Se desactiva solo dentro de %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>Desactivado. Ningún programa puede leer los bytes que transportan sus puertos.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>El acceso de depuración está desactivado, así que ningún programa puede conectarse.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>Permitirles leer los bytes del tráfico durante diez minutos</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>Bus de %1</translation>
         </message>
     </context>
 </TS>

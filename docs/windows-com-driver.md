@@ -252,6 +252,13 @@ on the hub handle replace per-byte requests. A read on the application end
 consumes what is queued and waits when the queue is empty, under the rules of
 `SetCommTimeouts`. A write on either end copies what fits and waits for space.
 
+While no program has the port open, the hub's writes still fill the receive
+queue, and a write that does not fit waits for a program that may never come.
+Studio does not rely on that: while the driver says no program has the port
+open, the engine drops what is written to the port and counts it as dropped (see
+[The write queue](architecture.md#the-write-queue)). The driver itself is
+unchanged.
+
 A shared section holding two single-producer, single-consumer rings, as a data
 path without a system call per transfer, was the original idea. It is not built.
 It is a later step, if the queues turn out to be too slow.

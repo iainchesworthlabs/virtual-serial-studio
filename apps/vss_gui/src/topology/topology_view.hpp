@@ -258,6 +258,10 @@ Q_SIGNALS:
     /// menu.  `at_point` is false when the tile should go to a free spot.
     void add_requested(vss::gui::canvas_item item, const QPointF& scene_point,
                        bool at_point);
+    /// A plugin's fixture tile dropped on the canvas, at the drop point.
+    void plugin_fixture_requested(const QString& plugin_id,
+                                  const QString& type_id,
+                                  const QPointF& scene_point);
     void wire_requested(vss::endpoint_id from, vss::endpoint_id to,
                         vss::gui::wire_kind kind);
     void wire_new_requested(vss::endpoint_id from, vss::gui::slot_kind kind,
@@ -286,6 +290,9 @@ Q_SIGNALS:
     /// link; a bus of two members offers nothing, because it has no member to
     /// spare.
     void bus_remove_requested(vss::endpoint_id port, vss::link_id bus);
+    /// A monitor is added to a bus, from the menu of the bus or of one of its
+    /// members.  The window opens Watch traffic with the bus chosen.
+    void bus_watch_requested(vss::link_id bus);
     /// "Make a bus with...": the Connect dialog on Shared bus, this port
     /// ticked.
     void bus_with_requested(vss::endpoint_id port);
@@ -376,6 +383,8 @@ private:
     /// the nodes are listed.  A port can be on one bus only, so a member of a
     /// bus is never a candidate and a bus is never offered its own members.
     QVector<vss::endpoint_id> ports_on_no_bus() const;
+    /// "Add a monitor to the bus...", on the menu of the bus or of a member.
+    void add_bus_watch_action(QMenu* menu, vss::link_id bus);
     /// The buses `port` could join: every bus it is not already a member of, in
     /// the order the links are drawn.  A bus with no room left is in the list
     /// too, because the menu says why it refuses rather than hiding the row.

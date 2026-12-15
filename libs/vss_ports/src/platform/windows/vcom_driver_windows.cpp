@@ -646,6 +646,18 @@ public:
     /// end, in order with the bytes written before it.
     bool can_deliver_break() const noexcept override { return true; }
 
+    /// The driver keeps what the hub writes while no program has the port
+    /// open, up to the size of its receive ring, and holds every write after
+    /// that until a program reads.  Nobody may ever read, and the bus goes on
+    /// writing, so the engine drops the bytes instead and counts them, as a
+    /// port with its receiver off does.  Until the driver has said whether a
+    /// program has the port, writes are taken as before.
+    bool discards_writes() const noexcept override
+    {
+        std::lock_guard lock(mutex_);
+        return peer_known_ && !peer_.open;
+    }
+
     void async_write_break(const line_break& item, io_handler handler) override
     {
         boost::system::error_code ec;
