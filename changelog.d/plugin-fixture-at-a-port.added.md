@@ -18,7 +18,9 @@ plugin that is missing or is not running keeps its part on the port and says so,
 for it. A response rule set with `"role": "station"` can stand as the device too: it is shown what its
 links deliver rather than what the port reads, what it replies is spoken by the fixture at the time
 the rule asked for, and a line error it raises is raised on the fixture as the device's own. Such a
-set is refused on a port that is not a fixture and on a fixture that echoes what its links deliver,
-and an action that sets a control line is refused there too, because a fixture drives no control line
-in this build. Rule sets cannot be installed from the window or a setup file yet, so no running setup
-was affected.
+set can now drive the two lines a device drives: a `"lines"` action of DTR or RTS sets them at the
+fixture, and the program on the port at the other end of the link sees DSR, DCD and CTS move. A
+`station` set that reaches for CTS, DSR, DCD or BREAK is refused there, as is RI in any set, and a
+`"lines"` action is refused at a port that drives no control line. Such a set is refused on a port
+that is not a fixture and on a fixture that echoes what its links deliver. Rule sets cannot be
+installed from the window or a setup file yet, so no running setup was affected.

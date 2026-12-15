@@ -29,19 +29,26 @@ namespace vss
 /// Refused: the `in_line` role (a `station` set is accepted here, and the
 /// port it names is checked when the set is installed); a rule on `lines` or
 /// `port`; an `ask`; a `lines` action on a line a device does not drive (DTR,
-/// RTS, BREAK); a `lines` action of a `station` set, whose fixture drives no
-/// control line in this build; a `lines` action that sets RI, which does not
-/// reach a program in this build; an action of `"precision": "tight"`, for
-/// which this build has no timing thread.
+/// RTS, BREAK); in a `station` set a `lines` action of any line other than
+/// DTR and RTS, the two a device drives; a `lines` action that sets RI, which
+/// does not reach a program in this build; an action of `"precision":
+/// "tight"`, for which this build has no timing thread.
 ///
 /// `line_errors_allowed` is whether the port the set will go on takes line
 /// errors (a fixture and a port of the Windows driver do).  When false a
 /// `line_error` action is a problem too.  A caller that does not know the
 /// port leaves it true, and the check of the port is made when the set is
 /// installed.
+///
+/// `lines_allowed` is whether that port drives any control line at all (a
+/// mock port and a real serial port do; a byte pipe does not).  When false,
+/// the `lines` action of a `station` set is a problem too: such a set drives
+/// the port's own DTR and RTS, and at a port that drives no line there is
+/// nothing for them to reach.
 void check_rules_for_build(const rules::compiled_rule_set& set,
                            std::vector<rules::problem>& problems,
-                           bool line_errors_allowed = true);
+                           bool line_errors_allowed = true,
+                           bool lines_allowed = true);
 
 /// The same, for a set that a setup file names: also what no entry point of
 /// this build can drive.  A set that declares `signals` is a problem, because

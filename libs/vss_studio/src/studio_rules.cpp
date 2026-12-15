@@ -232,7 +232,15 @@ result<studio::rules_plan> studio::plan_rules(
                                "the device"});
         return make_error_code(errc::unsupported);
     }
-    check_rules_for_build(*set, found, takes_faults);
+    // Whether the port drives a line at all is a fact of the port, like a
+    // line error.  The two refusals above are what keep a physical port from
+    // standing as the device: a `station` set stands at a fixture only.  A
+    // fixture of this build is a mock port, and a mock port holds its own DTR
+    // and RTS, so the answer is true for every fixture the studio makes today.
+    // The port is asked rather than assumed, so a fixture that stood on a
+    // transport with no line of its own is refused by the same words.
+    const bool drives_lines = plan.place->info().supports_control_lines;
+    check_rules_for_build(*set, found, takes_faults, drives_lines);
     if (!found.empty())
         return make_error_code(errc::unsupported);
 
@@ -578,11 +586,21 @@ void studio::carry_out_rule_action(endpoint_id id,
         }
         break;
     case rules::action_kind::set_lines:
-        // A station set with a `lines` action is refused before it is
-        // installed: in this build a fixture drives no control line, so what
-        // such an action set would reach no program.
-        if (action.source != nullptr)
+        if (action.source == nullptr)
+            break;
+        if (as == rules::role::station)
         {
+            // The set stands as the device, so what it gives are the two
+            // outputs of a device, DTR and RTS.  They are driven at the port
+            // itself, and the hub carries them across the link, where the
+            // program on the far side sees DSR, DCD and CTS move.
+            for (const rules::line_value& line : action.source->lines)
+                static_cast<void>(port->set_line(line.which, line.high));
+        }
+        else
+        {
+            // A peer set speaks for the peer: what it gives are the inputs
+            // the port reads, and those do not travel the link.
             control_lines lines = port->lines();
             for (const rules::line_value& line : action.source->lines)
                 lines.set(line.which, line.high);
