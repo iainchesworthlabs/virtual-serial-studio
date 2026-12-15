@@ -943,6 +943,14 @@ void plugin_service::set_instances(std::string plugin_id,
                 { self.set_instances(plugin_id, std::move(wanted)); });
 }
 
+void plugin_service::remove_transient_instance(std::string plugin_id,
+                                               std::uint64_t instance)
+{
+    impl_->post([plugin_id = std::move(plugin_id),
+                 instance](impl& self) mutable
+                { self.remove_transient(plugin_id, instance); });
+}
+
 void plugin_service::approve_key(approved_key key)
 {
     impl_->post([key = std::move(key)](impl& self) mutable

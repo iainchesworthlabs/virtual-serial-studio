@@ -32,6 +32,7 @@
 #include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/licence_point.hpp>
+#include <vss/plugin/host/panel_point.hpp>
 #include <vss/plugin/host/remote_point.hpp>
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
@@ -172,6 +173,12 @@ public:
     void remove_instance(const QString& plugin_id, quint64 number) override;
     void drop_instance(const QString& plugin_id, const QString& type_id,
                        const QString& place) override;
+    void open_panel(const QString& plugin_id, const QString& panel_id) override;
+    void close_panel(const QString& plugin_id,
+                     const QString& panel_id) override;
+    void panel_event(const QString& plugin_id, const QString& panel_id,
+                     plugin_panel_event_kind kind, const QString& id,
+                     const QJsonValue& value, const QString& row) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
     bool remote_supported() const override { return true; }
@@ -350,6 +357,14 @@ private:
     mutable plugin_snapshot_ptr cached_;
     mutable std::uint64_t cached_revision_ = 0;
     mutable quint64 cached_extras_ = ~quint64{0};
+    /// The panels' hub: the host's half of `panel.*`. Any thread may call it.
+    std::shared_ptr<vss::plugin::host::panel_hub> panels_;
+    /// The latest view of each panel, as the page draws it, by plugin id and
+    /// panel id. Guarded by `mutex_`. A change of it is `panel_version_`.
+    std::map<std::string, std::map<std::string, plugin_panel_view>>
+        panel_views_;
+    quint64 panel_version_ = 0;
+    mutable quint64 cached_panels_ = ~quint64{0};
 };
 
 } // namespace vss::gui

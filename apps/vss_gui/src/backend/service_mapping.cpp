@@ -175,8 +175,8 @@ std::optional<double> number_of(const plug::parameter_value& value)
     return std::nullopt;
 }
 
-/// A bundle section's setting as the form draws it, or nothing for a kind the
-/// form cannot draw (a duration, a path or a secret).
+/// A setting as the form draws it, or nothing for a kind the form cannot draw
+/// (a duration or a secret).
 std::optional<plugin_setting_view>
 setting_view_of(const plug::parameter& setting)
 {
@@ -238,18 +238,247 @@ setting_view_of(const plug::parameter& setting)
         break;
     case plug::parameter_type::port:
     case plug::parameter_type::link:
-        view.type = plugin_setting_type::place;
+        // A setting called `places` names several ports or links, and is
+        // drawn as a list to tick. Its value leaves the form as an array of
+        // names (`encode_places`).
+        view.type = setting.id == "places" ? plugin_setting_type::places
+                                           : plugin_setting_type::place;
+        view.place_kind = setting.type == plug::parameter_type::port
+                              ? plugin_place_kind::port
+                              : plugin_place_kind::link;
+        break;
+    case plug::parameter_type::path:
+        view.type = plugin_setting_type::path;
+        view.path_kind = setting.kind == plug::path_kind::directory
+                             ? plugin_path_kind::directory
+                             : plugin_path_kind::file;
+        view.path_access = setting.access == plug::path_access::write
+                               ? plugin_path_access::write
+                               : plugin_path_access::read;
         break;
     case plug::parameter_type::duration:
-    case plug::parameter_type::path:
     case plug::parameter_type::secret:
         return std::nullopt;
     }
     return view;
 }
 
+namespace
+{
+
+plugin_place_kind place_kind_of(plug::panel_place_kind kind)
+{
+    switch (kind)
+    {
+    case plug::panel_place_kind::port:
+        return plugin_place_kind::port;
+    case plug::panel_place_kind::link:
+        return plugin_place_kind::link;
+    case plug::panel_place_kind::any:
+        break;
+    }
+    return plugin_place_kind::any;
+}
+
+plugin_path_kind path_kind_of(plug::path_kind kind)
+{
+    return kind == plug::path_kind::directory ? plugin_path_kind::directory
+                                              : plugin_path_kind::file;
+}
+
+plugin_path_access path_access_of(plug::path_access access)
+{
+    return access == plug::path_access::write ? plugin_path_access::write
+                                              : plugin_path_access::read;
+}
+
+QStringList list_of(const std::vector<std::string>& values)
+{
+    QStringList out;
+    for (const std::string& each : values)
+        out << from_std(each);
+    return out;
+}
+
+} // namespace
+
+plugin_panel_view panel_view_of(const plug::panel_view& view)
+{
+    plugin_panel_view out;
+    out.status = from_std(view.status);
+    switch (view.activity)
+    {
+    case plug::panel_activity::idle:
+        out.activity = plugin_panel_activity::idle;
+        break;
+    case plug::panel_activity::recording:
+        out.activity = plugin_panel_activity::recording;
+        break;
+    case plug::panel_activity::playing:
+        out.activity = plugin_panel_activity::playing;
+        break;
+    }
+    if (view.progress.has_value())
+    {
+        out.has_progress = true;
+        out.progress = *view.progress;
+    }
+    for (const plug::panel_control& each : view.controls)
+    {
+        plugin_panel_control made;
+        made.id = from_std(each.id);
+        made.label = from_std(each.label);
+        made.group = from_std(each.group);
+        made.help = from_std(each.help);
+        made.unit = from_std(each.unit);
+        made.enabled = each.enabled;
+        switch (each.type)
+        {
+        case plug::panel_control_type::boolean:
+            made.type = plugin_setting_type::boolean;
+            if (const auto* value = std::get_if<bool>(&each.value))
+                made.on = *value;
+            break;
+        case plug::panel_control_type::integer:
+            made.type = plugin_setting_type::integer;
+            if (const auto* value = std::get_if<std::int64_t>(&each.value))
+                made.number = static_cast<double>(*value);
+            break;
+        case plug::panel_control_type::number:
+            made.type = plugin_setting_type::number;
+            if (const auto* value = std::get_if<double>(&each.value))
+                made.number = *value;
+            break;
+        case plug::panel_control_type::text:
+            made.type = plugin_setting_type::text;
+            break;
+        case plug::panel_control_type::choice:
+            made.type = plugin_setting_type::choice;
+            break;
+        case plug::panel_control_type::place:
+            made.type = plugin_setting_type::place;
+            break;
+        case plug::panel_control_type::places:
+            made.type = plugin_setting_type::places;
+            if (const auto* value =
+                    std::get_if<std::vector<std::string>>(&each.value))
+                made.list = list_of(*value);
+            break;
+        case plug::panel_control_type::path:
+            made.type = plugin_setting_type::path;
+            break;
+        }
+        if (const auto* value = std::get_if<std::string>(&each.value))
+            made.text = from_std(*value);
+        if (each.min.has_value())
+        {
+            made.has_minimum = true;
+            made.minimum = *each.min;
+        }
+        if (each.max.has_value())
+        {
+            made.has_maximum = true;
+            made.maximum = *each.max;
+        }
+        if (each.step.has_value() && *each.step > 0)
+            made.step = *each.step;
+        if (each.max_length.has_value())
+            made.max_length = static_cast<int>(
+                std::min<std::uint32_t>(*each.max_length, 1u << 20));
+        for (const plug::panel_option& option : each.options)
+            made.options.push_back(
+                {from_std(option.value), from_std(option.label)});
+        made.place_kind = place_kind_of(each.kinds);
+        made.path_kind = path_kind_of(each.kind);
+        made.path_access = path_access_of(each.access);
+        out.controls.push_back(std::move(made));
+    }
+    for (const plug::panel_list& each : view.lists)
+    {
+        plugin_panel_list made;
+        made.id = from_std(each.id);
+        made.label = from_std(each.label);
+        made.group = from_std(each.group);
+        made.selected = from_std(each.selected);
+        made.empty_text = from_std(each.empty);
+        for (const plug::panel_column& column : each.columns)
+            made.columns.push_back(
+                {from_std(column.id), from_std(column.label)});
+        for (const plug::panel_row& row : each.rows)
+            made.rows.push_back({from_std(row.id), list_of(row.cells)});
+        out.lists.push_back(std::move(made));
+    }
+    for (const plug::panel_note& each : view.notes)
+    {
+        plugin_panel_note made;
+        made.id = from_std(each.id);
+        made.label = from_std(each.label);
+        made.group = from_std(each.group);
+        made.text = from_std(each.text);
+        made.mono = each.mono;
+        out.notes.push_back(std::move(made));
+    }
+    for (const plug::panel_action& each : view.actions)
+    {
+        plugin_panel_action made;
+        made.id = from_std(each.id);
+        made.label = from_std(each.label);
+        made.group = from_std(each.group);
+        made.enabled = each.enabled;
+        made.row_list = from_std(each.row_list);
+        made.confirm = from_std(each.confirm);
+        switch (each.role)
+        {
+        case plug::panel_action_role::standard:
+            made.role = plugin_action_role::normal;
+            break;
+        case plug::panel_action_role::primary:
+            made.role = plugin_action_role::primary;
+            break;
+        case plug::panel_action_role::quiet:
+            made.role = plugin_action_role::quiet;
+            break;
+        case plug::panel_action_role::danger:
+            made.role = plugin_action_role::danger;
+            break;
+        }
+        if (each.ask.has_value())
+        {
+            made.has_ask = true;
+            made.ask.type = each.ask->type == plug::panel_ask_type::path
+                                ? plugin_setting_type::path
+                                : plugin_setting_type::text;
+            made.ask.label = from_std(each.ask->label);
+            made.ask.value = from_std(each.ask->value);
+            made.ask.path_kind = path_kind_of(each.ask->kind);
+            made.ask.path_access = path_access_of(each.ask->access);
+        }
+        out.actions.push_back(std::move(made));
+    }
+    return out;
+}
+
 void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
 {
+    for (const plug::panel_spec& each : declared.panels)
+    {
+        plugin_panel_decl panel;
+        panel.id = from_std(each.id);
+        const std::string_view title = each.title.best("");
+        panel.title = from_std(title.empty() ? each.id : std::string(title));
+        panel.description = from_std(std::string(each.description.best("")));
+        for (const plug::panel_place_action& entry : each.place_actions)
+        {
+            plugin_place_action action;
+            action.id = from_std(entry.id);
+            const std::string_view words = entry.label.best("");
+            action.label =
+                from_std(words.empty() ? entry.id : std::string(words));
+            action.kinds = place_kind_of(entry.kinds);
+            panel.place_actions.push_back(std::move(action));
+        }
+        view.panels.push_back(std::move(panel));
+    }
     view.description = from_std(declared.description);
     if (declared.not_after.has_value())
         view.expires = date_of(*declared.not_after);
@@ -265,15 +494,22 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         addition.type_id = from_std(point.id);
         addition.max_instances = static_cast<int>(point.max_instances);
         addition.decoder = point.kind == plug::extension_kind::decoder;
+        addition.panel_id = from_std(point.panel);
         // A setting with no default must be given. Studio asks for it in a
         // small dialog: a line of text for text, a port, a link, a duration
-        // or bytes, and a check box, a number or a choice for those types. A
-        // path or a secret cannot be asked for yet, so a point with one
-        // cannot be started from the page.
+        // or bytes, a check box, a number or a choice for those types, and a
+        // file or folder picker for a path. A secret cannot be asked for yet,
+        // so a point with one cannot be started from the page.
         for (const plug::parameter& setting : point.parameters)
         {
             if (!std::holds_alternative<std::monostate>(setting.default_value))
+            {
+                // A setting with a default is not asked for, but the sheet
+                // of a fixture type lets the person change it.
+                if (auto shown = setting_view_of(setting))
+                    addition.options.push_back(std::move(*shown));
                 continue;
+            }
             // A setting that may be left out is neither asked for nor a
             // reason the point cannot be started.
             if (!setting.required)
@@ -286,7 +522,8 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             const bool typed = setting.type == plug::parameter_type::boolean ||
                                setting.type == plug::parameter_type::integer ||
                                setting.type == plug::parameter_type::number ||
-                               setting.type == plug::parameter_type::choice;
+                               setting.type == plug::parameter_type::choice ||
+                               setting.type == plug::parameter_type::path;
             if (!text && !typed)
             {
                 addition.needs_settings = true;
@@ -374,6 +611,11 @@ QString limit_from(const std::string& detail)
 }
 
 } // namespace
+
+plugin_panel_view map_panel_view(const plug::panel_view& view)
+{
+    return panel_view_of(view);
+}
 
 void fill_view_from_manifest(plugin_view& view, const plug::manifest& declared)
 {
@@ -612,6 +854,7 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
                 }
                 made.settings_pending = each.params_pending;
                 made.decoder = each.spec.kind == plug::extension_kind::decoder;
+                made.transient = each.spec.transient;
                 if (!alive)
                 {
                     made.state = plugin_instance_state::not_running;

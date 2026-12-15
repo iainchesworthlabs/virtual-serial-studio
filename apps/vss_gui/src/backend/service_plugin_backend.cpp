@@ -1043,6 +1043,34 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
         service.plan.capabilities.push_back(
             std::string(plug::events_break_capability));
     }
+    // Panels: what a plugin sends is kept as the page draws it, and the page
+    // is told. The sink runs on the service's strand and takes no long.
+    {
+        host::panel_sink sink;
+        sink.view = [this](const std::string& plugin_id,
+                           const std::string& panel_id,
+                           const plug::panel_view& view)
+        {
+            plugin_panel_view mapped = map_panel_view(view);
+            {
+                const std::scoped_lock lock(mutex_);
+                panel_views_[plugin_id][panel_id] = std::move(mapped);
+                ++panel_version_;
+            }
+            notify_snapshot_changed();
+        };
+        sink.gone = [this](const std::string& plugin_id)
+        {
+            {
+                const std::scoped_lock lock(mutex_);
+                if (panel_views_.erase(plugin_id) == 0)
+                    return;
+                ++panel_version_;
+            }
+            notify_snapshot_changed();
+        };
+        panels_ = host::panel_hub::create(std::move(sink));
+    }
     // The host takes `remote.call` and `remote.event` for the Remote plugin.
     service.plan.capabilities.push_back(std::string(host::remote_capability));
     // The engine operations that this program can do for a plugin.
@@ -1097,6 +1125,10 @@ void ServicePluginBackend::shut_down()
 {
     if (down_.exchange(true))
         return;
+    // The hub outlives this object in a handler that is still running, so it
+    // is told to say nothing more.
+    if (panels_)
+        panels_->set_sink({});
     // A dialog nobody has answered is answered no: nothing waits on one.
     answer_all_prompts_no();
     // Every plugin is asked to stop and then ended. The service bounds this
@@ -1422,6 +1454,13 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
 void ServicePluginBackend::remove_instance(const QString& plugin_id,
                                            quint64 number)
 {
+    // An instance that a panel made is the service's own, never in the list
+    // that is saved: it is stopped there.
+    if (number >= host::transient_instance_base)
+    {
+        service_->remove_transient_instance(plugin_id.toStdString(), number);
+        return;
+    }
     boost::asio::post(slow_,
                       [this, plugin_id, number]
                       {
@@ -1591,6 +1630,9 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         handlers.push_back(
             host::make_generator_point(context, std::move(owner)));
     }
+    // The panels of the plugin: `panel.state` in, `panel.event` out, and the
+    // instances a panel makes.
+    handlers.push_back(panels_->make_point(context));
     // A section of the support bundle: the support bundle dialog asks for one
     // through `prepare_bundle_section`, which finds this handler by plugin id.
     handlers.push_back(std::make_unique<tracked_bundle_point>(
@@ -2231,19 +2273,109 @@ plugin_snapshot_ptr ServicePluginBackend::snapshot() const
         service_->snapshot();
     const std::scoped_lock lock(mutex_);
     if (cached_ && found && cached_revision_ == found->revision &&
-        cached_extras_ == extras_version_)
+        cached_extras_ == extras_version_ && cached_panels_ == panel_version_)
         return cached_;
     service_mapping_inputs fallback;
     const service_mapping_inputs& inputs = extras_ ? *extras_ : fallback;
     plugin_snapshot mapped =
         found ? map_service_snapshot(*found, inputs) : plugin_snapshot{};
+    // The latest view of each panel a plugin declares.
+    for (plugin_view& plugin : mapped.plugins)
+    {
+        const auto views = panel_views_.find(plugin.id.toStdString());
+        if (views == panel_views_.end())
+            continue;
+        for (plugin_panel_decl& panel : plugin.panels)
+        {
+            const auto view = views->second.find(panel.id.toStdString());
+            if (view == views->second.end())
+                continue;
+            panel.view = view->second;
+            panel.has_view = true;
+        }
+    }
     cached_ = std::make_shared<const plugin_snapshot>(std::move(mapped));
     cached_revision_ = found ? found->revision : 0;
     cached_extras_ = extras_version_;
+    cached_panels_ = panel_version_;
     return cached_;
 }
 
 // -- requests -----------------------------------------------------------------
+
+void ServicePluginBackend::open_panel(const QString& plugin_id,
+                                      const QString& panel_id)
+{
+    if (panels_)
+        panels_->open(plugin_id.toStdString(), panel_id.toStdString());
+}
+
+void ServicePluginBackend::close_panel(const QString& plugin_id,
+                                       const QString& panel_id)
+{
+    if (panels_)
+        panels_->close(plugin_id.toStdString(), panel_id.toStdString());
+}
+
+namespace
+{
+
+/// One JSON value as the compact text that `panel.event` carries: a boolean,
+/// a number, a text or a list of text.
+std::string event_value_text(const QJsonValue& value)
+{
+    if (value.isUndefined() || value.isNull())
+        return {};
+    if (value.isArray())
+        return QJsonDocument(value.toArray())
+            .toJson(QJsonDocument::Compact)
+            .toStdString();
+    if (value.isBool())
+        return value.toBool() ? "true" : "false";
+    if (value.isDouble())
+        return QString::number(value.toDouble(), 'g', 17).toStdString();
+    // A text: the array of one is `["..."]`, so what is inside is the text
+    // quoted and escaped.
+    const std::string wrapped =
+        QJsonDocument(QJsonArray{value.toString()})
+            .toJson(QJsonDocument::Compact)
+            .toStdString();
+    return wrapped.substr(1, wrapped.size() - 2);
+}
+
+} // namespace
+
+void ServicePluginBackend::panel_event(const QString& plugin_id,
+                                       const QString& panel_id,
+                                       plugin_panel_event_kind kind,
+                                       const QString& id,
+                                       const QJsonValue& value,
+                                       const QString& row)
+{
+    if (!panels_)
+        return;
+    plug::panel_event_message event;
+    event.panel = panel_id.toStdString();
+    switch (kind)
+    {
+    case plugin_panel_event_kind::change:
+        event.kind = plug::panel_event_kind::change;
+        break;
+    case plugin_panel_event_kind::action:
+        event.kind = plug::panel_event_kind::action;
+        break;
+    case plugin_panel_event_kind::select:
+        event.kind = plug::panel_event_kind::select;
+        break;
+    case plugin_panel_event_kind::place:
+        event.kind = plug::panel_event_kind::place;
+        break;
+    }
+    event.item = id.toStdString();
+    event.value = event_value_text(value);
+    event.row = row.toStdString();
+    panels_->send_event(plugin_id.toStdString(), std::move(event));
+}
 
 void ServicePluginBackend::decide(const plugin_decision_request& request)
 {
