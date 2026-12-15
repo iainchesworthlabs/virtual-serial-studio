@@ -7,6 +7,7 @@
 #include "backend/service_plugin_backend.hpp"
 
 #include "backend/plugin_mapping.hpp"
+#include "backend/service_mapping.hpp"
 
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/api_capture.hpp>
@@ -374,34 +375,6 @@ service_plugin_options default_service_plugin_options()
 
 namespace
 {
-
-std::vector<std::string> place_names_of(const std::string& params)
-{
-    const QJsonObject settings =
-        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
-    std::vector<std::string> places;
-    const auto add = [&places](const QString& name)
-    {
-        const std::string text = name.trimmed().toStdString();
-        if (!text.empty() &&
-            std::find(places.begin(), places.end(), text) == places.end())
-            places.push_back(text);
-    };
-    const QStringList keys{QStringLiteral("places"), QStringLiteral("place"),
-                           QStringLiteral("port")};
-    for (const QString& key : keys)
-    {
-        const QJsonValue value = settings.value(key);
-        if (value.isString())
-            add(value.toString());
-        else if (value.isArray())
-        {
-            for (const QJsonValue item : value.toArray())
-                add(item.toString());
-        }
-    }
-    return places;
-}
 
 /// An engine error as the plain code the handler turns into an answer.
 template <class T> error_code error_of(const result<T>& outcome)

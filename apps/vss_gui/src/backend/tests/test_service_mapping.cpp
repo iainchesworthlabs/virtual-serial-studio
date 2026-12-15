@@ -876,3 +876,16 @@ TEST_CASE("service mapping: the sections a plugin adds to a bundle, their "
     REQUIRE_EQ(bundle_section_id("com.example.served", false, "traffic"),
                std::string("com.example.served.traffic"));
 }
+
+TEST_CASE("service mapping: the places an instance's settings name")
+{
+    // The settings a decoder is given by "Decode as...".
+    REQUIRE(place_names_of(R"({"place":"bus"})") ==
+            std::vector<std::string>{"bus"});
+    // A port setting, a list of places, trimmed and without repeats.
+    REQUIRE(place_names_of(R"({"port":" COM3 ","places":["a","COM3","b"]})") ==
+            (std::vector<std::string>{"a", "COM3", "b"}));
+    // Other settings are not places, and no settings name none.
+    REQUIRE(place_names_of(R"({"baud":9600,"name":"bus"})").empty());
+    REQUIRE(place_names_of("").empty());
+}

@@ -527,6 +527,45 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
     return out;
 }
 
+decode_availability decode_availability_of(const plugin_snapshot& snapshot)
+{
+    decode_availability out;
+    const std::vector<decoder_choice> choices = decoder_choices(snapshot);
+    out.shown = !choices.empty();
+    for (const decoder_choice& each : choices)
+    {
+        if (each.usable)
+            out.enabled = true;
+    }
+    if (out.shown && !out.enabled)
+        out.reason = choices.front().reason;
+    return out;
+}
+
+std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
+                                             const QString& place)
+{
+    std::vector<decoder_in_use> out;
+    if (place.isEmpty())
+        return out;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        for (const plugin_instance_view& instance : plugin.instances)
+        {
+            if (!instance.decoder || !instance.places.contains(place))
+                continue;
+            decoder_in_use use;
+            use.plugin_id = plugin.id;
+            use.plugin_name = plain_text(plugin.name);
+            use.type_name = plain_text(instance.point_name);
+            use.instance = instance.number;
+            use.state = instance.state;
+            out.push_back(std::move(use));
+        }
+    }
+    return out;
+}
+
 // -- placing a plugin's fixture type ------------------------------------------
 
 std::vector<plugin_fixture_choice>
