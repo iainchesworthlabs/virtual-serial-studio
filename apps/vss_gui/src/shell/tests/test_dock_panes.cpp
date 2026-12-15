@@ -772,7 +772,9 @@ TEST_CASE("dock panes: no pane is squeezed below what its controls need")
 namespace
 {
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
 const QString kRecorder = QStringLiteral("com.virtualserialstudio.recorder");
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
 const QString kRecorderPanel = QStringLiteral("recorder");
 
 void allow_plugins(vss::gui::FakeStudioBackend& backend)

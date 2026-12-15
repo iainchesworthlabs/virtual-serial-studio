@@ -48,7 +48,6 @@ using vss::plugin::error_message;
 using vss::plugin::extension_kind;
 using vss::plugin::extension_point;
 using vss::plugin::ok_message;
-using vss::plugin::panel_close_message;
 using vss::plugin::panel_event_kind;
 using vss::plugin::panel_event_message;
 using vss::plugin::panel_instance_action;
@@ -132,7 +131,7 @@ struct world
         context.granted = granted;
         context.instances = instances;
         context.executor = io.get_executor();
-        context.declared_points = declared;
+        context.declared_points = std::move(declared);
         context.declared_panels = {panel_named("recorder"),
                                    panel_named("other")};
         context.link.answer = [this](std::uint64_t re, api_message message)

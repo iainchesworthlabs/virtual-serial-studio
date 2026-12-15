@@ -262,9 +262,8 @@ BundleSettingsForm::BundleSettingsForm(
                     });
             row->addWidget(browse);
             fields_.push_back({setting.id, setting.type, edit, browse});
-            // The line is the control the person types in, the row is what
-            // the form lays out.
-            control = edit;
+            // The row is what the form lays out; the line is what the person
+            // types in, so it is the control the form reads.
             edit->setAccessibleName(name);
             edit->setMinimumHeight(kControlHeight);
             edit->setObjectName(QStringLiteral("bundleSetting_") + setting.id);

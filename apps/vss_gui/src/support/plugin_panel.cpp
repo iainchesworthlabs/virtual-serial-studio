@@ -475,7 +475,8 @@ void PluginPanel::draw()
         if (!each.actions.empty())
         {
             auto* row = new QWidget(holder);
-            auto* flow = new FlowLayout(row, 8, 6);
+            auto* flow = new FlowLayout(nullptr, 8, 6);
+            row->setLayout(flow);
             for (const plugin_panel_action* action : each.actions)
             {
                 item made;

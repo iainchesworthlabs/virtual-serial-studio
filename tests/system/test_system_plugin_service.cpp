@@ -2198,9 +2198,10 @@ TEST_CASE("plugin service: an instance that a panel made is not the owner's, "
     REQUIRE_EQ(entry_of(*both, official_id).instances.size(), std::size_t{2});
     REQUIRE_EQ(made_by_panels(entry_of(*both, official_id)).front().spec.instance,
                first_number);
-    REQUIRE(hub->counts(std::string(official_id)).has_value());
-    REQUIRE_EQ(hub->counts(std::string(official_id))->instances_created,
-               std::uint64_t{1});
+    const auto counts = hub->counts(std::string(official_id));
+    REQUIRE(counts.has_value());
+    if (counts)
+        REQUIRE_EQ(counts->instances_created, std::uint64_t{1});
 
     // The plugin ends: what its panel made is gone, and the owner's stays.
     service.set_enabled(std::string(official_id), false);

@@ -1827,7 +1827,8 @@ void PluginsDialog::refresh_detail()
         layout->addWidget(panels_heading);
         const bool can_open = view.state == plugin_state::available;
         auto* buttons = new QWidget(root);
-        auto* flow = new FlowLayout(buttons, 8, 6);
+        auto* flow = new FlowLayout(nullptr, 8, 6);
+        buttons->setLayout(flow);
         for (const plugin_panel_decl& panel : view.panels)
         {
             QPushButton* open = make_button(

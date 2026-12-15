@@ -179,10 +179,11 @@ TEST_CASE("panel view: a whole view is read and written")
     REQUIRE_EQ(view.actions[2].confirm, std::string("Delete this recording?"));
     REQUIRE(view.actions[3].ask.has_value());
     REQUIRE(view.actions[4].ask.has_value());
-    if (view.actions[4].ask)
+    const auto& path_ask = view.actions[4].ask;
+    if (path_ask.has_value())
     {
-        REQUIRE(view.actions[4].ask->type == panel_ask_type::path);
-        REQUIRE(view.actions[4].ask->access == path_access::write);
+        REQUIRE(path_ask->type == panel_ask_type::path);
+        REQUIRE(path_ask->access == path_access::write);
     }
 }
 
@@ -228,7 +229,10 @@ TEST_CASE("panel view: status, activity and progress")
             "status: is longer than 200");
     refused(R"({"status":7})", "status: must be a string");
     refused("{\"status\":\"a\\nb\"}", "status: must be plain text");
-    refused("{\"status\":\"a\xe2\x80\xae" "b\"}", "status: must be plain text");
+    // U+202E, the right-to-left override, built from its bytes.
+    const std::string override_mark{'\xe2', '\x80', '\xae'};
+    refused("{\"status\":\"a" + override_mark + "b\"}",
+            "status: must be plain text");
     for (const char* name : {"idle", "recording", "playing"})
         (void)accepted(std::string(R"({"activity":")") + name + R"("})");
     refused(R"({"activity":"busy"})", "activity: must be idle");

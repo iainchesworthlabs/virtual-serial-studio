@@ -33,7 +33,9 @@ using namespace vss::gui::support;
 namespace
 {
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
 const QString kPlugin = QStringLiteral("com.virtualserialstudio.recorder");
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
 const QString kPanel = QStringLiteral("recorder");
 
 struct Rig

@@ -744,7 +744,7 @@ TEST_CASE("plugin api: timeline.load names the place of the recording")
 
     body.source_place = std::string(max_api_name, 'a');
     (void)round_trip(body, 1);
-    body.source_place += "a";
+    body.source_place += 'a';
     require_not_written(body, 1);
 
     using message_type = timeline_load_message;
