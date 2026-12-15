@@ -214,14 +214,85 @@ void endpoint::write_break(const line_break& item, write_handler handler)
 {
     VSS_PROFILE_ZONE("endpoint.enqueue_break");
     {
-        std::lock_guard lock(write_mutex_);
+        std::unique_lock lock(write_mutex_);
+        if (write_queue_bytes_ + (write_queue_breaks_ + 1) *
+                                     endpoint_options::break_queue_cost >
+            options_.max_write_queue_bytes)
+        {
+            const bool log = !std::exchange(queue_full_logged_, true);
+            lock.unlock();
+            // A break that ends is the one that is counted, as for a break
+            // that the transport cannot show.
+            reject_write(item.ends_break() ? 1 : 0, std::move(handler), log);
+            return;
+        }
         auto pending = std::make_shared<pending_write>();
         pending->data = std::make_shared<byte_buffer>();
         pending->handler = std::move(handler);
         pending->item = item;
         write_queue_.push_back(std::move(pending));
+        write_queue_breaks_ += 1;
     }
     request_write();
+}
+
+void endpoint::reject_write(std::size_t dropped, write_handler handler,
+                            bool log)
+{
+    if (dropped != 0)
+    {
+        std::lock_guard stats_lock(stats_mutex_);
+        stats_.dropped += dropped;
+    }
+    VSS_PROFILE_MESSAGE("endpoint.write_queue_full");
+    if (handler)
+    {
+        boost::asio::post(strand_, [rejected = std::move(handler)] {
+            rejected(make_error_code(errc::queue_full), 0);
+        });
+    }
+    // Once for each time the queue fills, not for each write it refuses: a
+    // source that does not stop would make an event for each of its chunks.
+    if (log)
+        emit(make_error_code(errc::queue_full),
+             "write queue full: what the port cannot take is dropped and "
+             "counted");
+}
+
+void endpoint::discard_writes(std::uint64_t generation)
+{
+    std::vector<write_handler> handlers;
+    std::size_t dropped = 0;
+    {
+        std::lock_guard lock(write_mutex_);
+        if (generation != generation_.load())
+            return;
+        while (!write_queue_.empty() && !write_queue_.front()->item)
+        {
+            const auto& head = write_queue_.front();
+            const std::size_t size = head->data->size();
+            dropped += size - std::min(size, head->offset);
+            write_queue_bytes_ -= std::min(write_queue_bytes_, size);
+            if (head->handler)
+                handlers.push_back(std::exchange(head->handler, nullptr));
+            write_queue_.pop_front();
+        }
+        queue_full_logged_ = false;
+        VSS_PROFILE_PLOT("endpoint.write_queue", write_queue_bytes_);
+    }
+    {
+        std::lock_guard lock(stats_mutex_);
+        stats_.dropped += dropped;
+    }
+    if (dropped != 0 && !discard_logged_)
+    {
+        discard_logged_ = true;
+        emit({}, "no program has the port open: what is written to it is "
+                 "dropped and counted",
+             event_kind::log_message);
+    }
+    post_write_handlers(std::move(handlers),
+                        make_error_code(errc::not_open));
 }
 
 void endpoint::start_break_write(const std::shared_ptr<pending_write>& write,
@@ -303,7 +374,11 @@ void endpoint::on_break_written(const std::shared_ptr<pending_write>& write,
             return;
         finished = std::exchange(write->handler, nullptr);
         if (!write_queue_.empty() && write_queue_.front() == write)
+        {
             write_queue_.pop_front();
+            if (write_queue_breaks_ != 0)
+                --write_queue_breaks_;
+        }
     }
     if (!ec && options_.capture_traffic)
         emit_break(data_direction::tx, item);
@@ -632,6 +707,8 @@ std::vector<write_handler> endpoint::take_write_queue_locked()
     }
     write_queue_.clear();
     write_queue_bytes_ = 0;
+    write_queue_breaks_ = 0;
+    queue_full_logged_ = false;
     writing_ = false;
     return handlers;
 }
@@ -725,6 +802,18 @@ void endpoint::start_next_write(std::uint64_t generation)
         return;
     }
 
+    // With no program on the far side the driver keeps what it is given until
+    // its buffer is full, and then holds the write for ever.  Dropping the
+    // bytes and counting them is what a port with its receiver off does.  The
+    // queue is then empty or starts with a break, which is written as usual.
+    if (current->discards_writes())
+    {
+        discard_writes(generation);
+        start_next_write(generation);
+        return;
+    }
+    discard_logged_ = false;
+
     auto self = shared_from_this();
     // As in do_read: the std::function loses an executor binding, so the
     // completion enters the strand explicitly.
@@ -796,6 +885,8 @@ void endpoint::on_write(const std::shared_ptr<pending_write>& write,
             if (!write_queue_.empty() && write_queue_.front() == write)
                 write_queue_.pop_front();
             write_queue_bytes_ -= std::min(write_queue_bytes_, write->data->size());
+            if (write_queue_.empty())
+                queue_full_logged_ = false;
             VSS_PROFILE_PLOT("endpoint.write_queue", write_queue_bytes_);
         }
         // The write's one time: for a stage that stands as the device at this
@@ -844,25 +935,17 @@ void endpoint::write(byte_buffer data, write_handler handler)
     const std::size_t size = chunk->size();
 
     {
-        std::lock_guard lock(write_mutex_);
-        if (write_queue_bytes_ + size > options_.max_write_queue_bytes)
+        std::unique_lock lock(write_mutex_);
+        const std::size_t held =
+            write_queue_bytes_ +
+            write_queue_breaks_ * endpoint_options::break_queue_cost;
+        if (held + size > options_.max_write_queue_bytes)
         {
-            {
-                std::lock_guard stats_lock(stats_mutex_);
-                stats_.dropped += size;
-            }
-            VSS_PROFILE_MESSAGE("endpoint.write_queue_full");
-            if (handler)
-            {
-                auto rejected = std::move(handler);
-                boost::asio::post(strand_, [rejected] {
-                    rejected(make_error_code(errc::queue_full), 0);
-                });
-            }
-            emit(make_error_code(errc::queue_full), "write queue full");
+            const bool log = !std::exchange(queue_full_logged_, true);
+            lock.unlock();
+            reject_write(size, std::move(handler), log);
             return;
         }
-
         auto pending = std::make_shared<pending_write>();
         pending->data = std::move(chunk);
         pending->handler = std::move(handler);
@@ -1014,6 +1097,7 @@ endpoint::write_queue_state endpoint::write_queue() const
     write_queue_state out;
     out.pending = write_queue_.size();
     out.bytes = write_queue_bytes_;
+    out.breaks = write_queue_breaks_;
     out.writing = writing_;
     return out;
 }

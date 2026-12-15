@@ -33,12 +33,16 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMimeData>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -1279,6 +1283,104 @@ TEST_CASE("plugin fixtures: undoing the placement takes the port, the part "
     REQUIRE_EQ(taken->plugin_id, host.id);
     REQUIRE_EQ(taken->number, asked->number);
     REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
+}
+
+TEST_CASE("plugin fixtures: a tile dragged onto the canvas adds the port and "
+          "the instance at the drop point, with one undo step")
+{
+    // The canvas is on show only at the Advanced level.
+    QSettings settings;
+    settings.clear();
+    settings.setValue(QStringLiteral("ui/advanced"), true);
+    FakeStudioBackend backend;
+    capabilities caps = canvas_caps();
+    caps.undo = true;
+    backend.set_capabilities(caps);
+    // A port already stands there, so the canvas keeps its view while the new
+    // node is placed.
+    REQUIRE(backend.create_mock_port(QStringLiteral("first"), {},
+                                     QStringLiteral("scripted")));
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+
+    auto* canvas = window.findChild<CanvasController*>();
+    auto* view = window.findChild<topology::TopologyView*>();
+    auto* toolbox =
+        window.findChild<topology::Toolbox*>(QStringLiteral("canvasToolbox"));
+    REQUIRE(canvas != nullptr);
+    REQUIRE(view != nullptr);
+    REQUIRE(toolbox != nullptr);
+    const auto choice =
+        canvas->placeable_fixture_type(host.id, QStringLiteral("meter"));
+    REQUIRE(choice.has_value());
+    REQUIRE(toolbox->plugin_tile_enabled(host.id, QStringLiteral("meter")));
+    canvas->set_sheet(
+        [&](canvas_item item, const CanvasController::attempt_function& attempt)
+        {
+            bundle_request request;
+            request.item = item;
+            bundle_slot slot;
+            slot.kind = slot_kind::plugin_fixture;
+            slot.name = QStringLiteral("meter-1");
+            slot.plugin_id = choice->plugin_id;
+            slot.plugin_name = choice->plugin_name;
+            slot.type_id = choice->type_id;
+            request.slots = {slot};
+            return attempt(request).isEmpty();
+        });
+
+    // What the drag of the tile carries, dropped on the canvas.
+    view->set_editing(true);
+    QMimeData data;
+    data.setData(topology::plugin_tile_mime_type(),
+                 topology::plugin_tile_payload(
+                     {choice->plugin_id, choice->type_id}));
+    const QPointF where(300.0, 200.0);
+    const QPointF dropped = view->mapToScene(where.toPoint());
+    QDragEnterEvent enter(where, Qt::CopyAction, &data, Qt::LeftButton,
+                          Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &enter);
+    REQUIRE(enter.isAccepted());
+    QDropEvent drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                    Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &drop);
+    settle();
+
+    REQUIRE_EQ(backend.ports().size(), std::size_t{2});
+    REQUIRE_EQ(provided_at(backend, QStringLiteral("meter-1")).size(),
+               std::size_t{1});
+    const auto asked = instance_ask(backend);
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->plugin_id, host.id);
+    REQUIRE_EQ(asked->values.value(QStringLiteral("places")),
+               QStringLiteral("meter-1"));
+    // The node stands near the drop point.
+    std::optional<vss::endpoint_id> made;
+    for (const auto& port : backend.ports())
+    {
+        if (port.name == QStringLiteral("meter-1"))
+            made = port.id;
+    }
+    REQUIRE(made.has_value());
+    const QRectF rect = view->node_rect(*made);
+    REQUIRE(std::abs(rect.left() - dropped.x()) < 80.0);
+    REQUIRE(std::abs(rect.top() - dropped.y()) < 120.0);
+
+    // One undo step takes the port, the part and the instance back.
+    QAction* undo = window.findChild<QAction*>(QStringLiteral("edit.undo"));
+    REQUIRE(undo != nullptr);
+    REQUIRE(undo->isEnabled());
+    undo->trigger();
+    settle();
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE(instance_removal(backend).has_value());
+    REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
+    REQUIRE(!undo->isEnabled());
+    settings.clear();
 }
 
 TEST_CASE("plugin fixtures: redo of the placement asks the plugin for one "

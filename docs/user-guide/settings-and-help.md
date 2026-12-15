@@ -176,15 +176,25 @@ settings from builds that used an earlier name.
   a running Studio what its ports and its engine do and what Windows does.
   Use it to find why a port does not open, why Windows refuses a COM number, or
   why a network client does not connect. It is off every time Studio starts.
-  While it is on, the status bar shows **Debug access on**. If you press that, it
-  turns off. A program that wants to use it asks first. You choose **Don't
+  While it is on, the status bar shows **Debug access on**, and Advanced mode
+  has a **Debug access** tab beside Monitor, Log and Topology JSON. Press the
+  status bar chip to go to the tab. The chip never turns debug access off. A
+  program that wants to use it asks first. You choose **Don't
   allow**, **Allow once** or **Allow until Studio quits**. Each use is written to
   a log in Studio's data folder. It uses a pipe that only you can open. Nothing
   is sent anywhere. The first switch reads "Let programs on this computer read
   what Studio is doing". The second switch reads "Let them read the bytes of
   traffic for ten minutes". It lets a program read the bytes that your ports
   carry, for ten minutes at most. **Disconnect all programs** ends every
-  connection. `vss_cli debug` is the command line client. Its commands include:
+  connection. **Show the Debug access tab** goes to the tab. The tab lists each
+  program that waits for your answer, is connected, or you allowed until Studio
+  quits. For each one it shows the name and the path. It also shows what you
+  allowed it to do and when it connected. It shows how many requests it made and
+  the last request. It says whether the program can read the bytes of traffic.
+  **Disconnect** ends one connection and forgets that you allowed that program,
+  so it asks you again. **Withdraw approval** does the same for a program that is
+  not connected now. The tab also has **Turn off debug access**, **Disconnect all
+  programs** and the second switch with the time that is left. `vss_cli debug` is the command line client. Its commands include:
     - `vss_cli debug snapshot` shows every port with its state, counters and last
       error.
     - `vss_cli debug trace --follow` shows the calls that Studio makes to Windows

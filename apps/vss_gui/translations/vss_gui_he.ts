@@ -7614,6 +7614,14 @@ Networks: %5</source>
             <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
             <translation>המוניטור שומר מספר זה של שורות. הוא שומר גם את הבייטים של כל שורה עבור ייצוא לכידה, עד מספר זה של מגה־בייט. כשמגיעים לאחד הגבולות, השורות הישנות ביותר יוצאות ראשונות. גבול גבוה יותר משתמש ביותר זיכרון.</translation>
         </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>הצגת לשונית גישת ניפוי שגיאות</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>הלשונית נמצאת במצב מתקדם. הפעילו אותו בכללי.</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10602,6 +10610,10 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>מרחוק שליטה צפייה זיווג מושב מחשב שני תוסף</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>גישת ניפוי שגיאות</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10842,8 +10854,8 @@ Networks: %5</source>
             <translation>לפרטים, פתחו כלים, בדיקת הגדרות.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>לחצו כדי לכבות.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>לחצו כדי לראות אילו תוכנות משתמשות בו.</translation>
         </message>
     </context>
     <context>
@@ -12367,6 +12379,11 @@ Networks: %5</source>
             <location filename="../src/flows/watch_dialog.cpp" line="289" />
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio לא הצליח ליצור את קישור המוניטור לקריאה בלבד. דבר לא השתנה.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>מעקב לעולם אינו משנה את מה שהיציאות באפיק שומעות. הצופה הוא עותק לקריאה בלבד של כל התעבורה באפיק, ולעולם אינו מניע קווי מודם.</translation>
         </message>
     </context>
     <context>
@@ -18201,6 +18218,10 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>חבילת תמיכה</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>גישת ניפוי שגיאות</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18294,6 +18315,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>לפרטים, פתחו כלים, בדיקת הגדרות.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>לחצו כדי לראות אילו תוכנות משתמשות בו.</translation>
         </message>
     </context>
     <context>
@@ -18792,6 +18817,11 @@ Networks: %5</source>
             <location filename="../src/flows/watch_dialog.cpp" line="289" />
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio לא הצליח ליצור את קישור המוניטור לקריאה בלבד. דבר לא השתנה.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>מעקב לעולם אינו משנה את מה שהיציאות באפיק שומעות. הצופה הוא עותק לקריאה בלבד של כל התעבורה באפיק, ולעולם אינו מניע קווי מודם.</translation>
         </message>
     </context>
     <context>
@@ -20630,6 +20660,11 @@ Networks: %5</source>
             <source>Zoom in</source>
             <translation>הגדלה</translation>
         </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>הוספת צופה לאפיק...</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -21519,6 +21554,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>יצירת אפיק עם...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>הוספת צופה לאפיק...</translation>
         </message>
     </context>
     <context>
@@ -25888,6 +25928,173 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>הפעלות: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>הרגע</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>לפני %1 שנ׳</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>לפני %1 דק׳</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>לפני %1 שע׳</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>גישת ניפוי שגיאות</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>כיבוי גישת ניפוי השגיאות</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>לנתק את כל התוכנות</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>פתיחת ההגדרות</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>פותח את הקטע גישת ניפוי שגיאות בהגדרות.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>תוכניות</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>אין תוכנה מחוברת או מורשית. תוכנה שרוצה להשתמש בגישת ניפוי שגיאות שואלת אתכם קודם. היא מופיעה כאן בזמן שהיא ממתינה לתשובתכם ובכל זמן שהיא מחוברת.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>ניתוק סוגר את החיבור ושוכח שהרשיתם את התוכנה, ולכן היא שואלת אתכם שוב. כבו את גישת ניפוי השגיאות כדי להסיר את הצינור עבור כל התוכנות. כל שימוש נרשם ביומן בתיקיית הנתונים של Studio.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>תוכנה</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>ממתין לכם</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>מחובר</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>מורשה, לא מחובר</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>התנתקות</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>ניתוק %1 (תהליך %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>סוגר את החיבור ושוכח שהרשיתם את התוכנה הזו, ולכן היא שואלת אתכם שוב.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>ביטול ההרשאה</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>ביטול ההרשאה של %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>שוכח שהרשיתם את התוכנה הזו, ולכן היא שואלת אתכם שוב.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>התוכנה אינה ידועה.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>תהליך %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>מורשה ל: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio שואל אתכם אם להרשות לתוכנה הזו. דבר לא יימסר עד שתשיבו.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>מורשה עד ש-Studio ייסגר. הוא אינו מחובר כעת, ולא תישאלו שוב כשהוא יתחבר.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>מחובר מאז %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>בקשות: %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>הבקשה האחרונה: %1, %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>הבקשה האחרונה: %1, נדחתה, %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>אינו יכול לקרוא את בתי התעבורה.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>יכול לקרוא כעת את בתי התעבורה.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>מורשה לקרוא את בתי התעבורה, אבל מתג התעבורה כבוי.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>פועל. הוא יכבה מעצמו בעוד %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>כבוי. תוכנה אינה יכולה לקרוא את הבתים שהיציאות שלכם נושאות.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>גישת ניפוי השגיאות כבויה, ולכן אף תוכנה לא יכולה להתחבר.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>לאפשר להם לקרוא את בתי התעבורה למשך עשר דקות</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>אפיק של %1</translation>
         </message>
     </context>
 </TS>
