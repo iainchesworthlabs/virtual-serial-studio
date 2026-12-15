@@ -44,6 +44,8 @@ add_library(vss_gui_support STATIC
   decoded_dialog.hpp
   plugin_dialogs.cpp
   plugin_dialogs.hpp
+  plugin_panel.cpp
+  plugin_panel.hpp
   plugin_prompts.cpp
   plugin_prompts.hpp
   plugin_text.cpp

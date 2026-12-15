@@ -6,6 +6,8 @@
 
 #include "backend/plugin_places.hpp"
 
+#include "backend/place_name.hpp"
+
 #include <vss/core/serial_settings.hpp>
 
 #include <QStringList>
@@ -18,19 +20,6 @@ namespace
 {
 
 namespace host = vss::plugin::host;
-
-QString names_of(const QVector<vss::endpoint_id>& ends,
-                 const std::unordered_map<vss::endpoint_id, QString>& names)
-{
-    QStringList parts;
-    for (const vss::endpoint_id id : ends)
-    {
-        const auto found = names.find(id);
-        if (found != names.end())
-            parts << found->second;
-    }
-    return parts.join(QLatin1Char('+'));
-}
 
 } // namespace
 
@@ -52,12 +41,17 @@ make_plugin_place_table(const StudioBackend& backend)
     }
     for (const link_view& link : backend.links())
     {
-        const QString left = names_of(link.sources, names);
-        const QString right = names_of(link.targets, names);
-        if (left.isEmpty() || right.isEmpty())
+        const QString name = link_place_name(
+            link,
+            [&names](vss::endpoint_id id)
+            {
+                const auto found = names.find(id);
+                return found != names.end() ? found->second : QString();
+            });
+        if (name.isEmpty())
             continue;
         host::capture_place place;
-        place.tap.name = (left + QStringLiteral(" - ") + right).toStdString();
+        place.tap.name = name.toStdString();
         for (const vss::endpoint_id id : link.sources)
             place.tap.endpoints.push_back(id);
         for (const vss::endpoint_id id : link.targets)

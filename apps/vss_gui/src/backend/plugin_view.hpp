@@ -17,6 +17,7 @@
 #include <QByteArray>
 #include <QDate>
 #include <QDateTime>
+#include <QJsonValue>
 #include <QMetaType>
 #include <QString>
 #include <QStringList>
@@ -130,7 +131,32 @@ enum class plugin_setting_type
     text,
     bytes,
     /// A port or a link of the setup, by name.
-    place
+    place,
+    /// Several ports or links of the setup, by name.
+    places,
+    /// A file or a folder of this computer.
+    path
+};
+
+/// What a `place` or `places` setting may name.
+enum class plugin_place_kind
+{
+    any,
+    port,
+    link
+};
+
+/// What a `path` setting names, and what is done with it.
+enum class plugin_path_kind
+{
+    file,
+    directory
+};
+
+enum class plugin_path_access
+{
+    read,
+    write
 };
 
 struct plugin_setting_choice
@@ -138,6 +164,8 @@ struct plugin_setting_choice
     QString value;
     /// The plugin's own label. Untrusted.
     QString label;
+
+    bool operator==(const plugin_setting_choice&) const = default;
 };
 
 /// One setting that a plugin declares, for a bundle section
@@ -160,6 +188,11 @@ struct plugin_setting_view
     /// limit stated.
     int max_length = 0;
     plugin_setting_type type = plugin_setting_type::text;
+    /// For `place` and `places`: what the setting may name.
+    plugin_place_kind place_kind = plugin_place_kind::any;
+    /// For `path`.
+    plugin_path_kind path_kind = plugin_path_kind::file;
+    plugin_path_access path_access = plugin_path_access::read;
     bool default_bool = false;
     bool has_minimum = false;
     bool has_maximum = false;
@@ -195,6 +228,10 @@ struct plugin_addition
     int max_instances = 1;
     /// Settings with no default that Studio asks for in a small dialog.
     std::vector<plugin_parameter_ask> asks{};
+    /// Settings that have a default and that the person may change: what
+    /// the sheet of a fixture type asks beside the ones in `asks`. Only the
+    /// kinds a form can draw.
+    std::vector<plugin_setting_view> options{};
     /// It has another setting with no default, which Studio cannot ask for
     /// yet, so Studio cannot make an instance of it.
     bool needs_settings = false;
@@ -202,6 +239,10 @@ struct plugin_addition
     /// reports what it found. It is a link behaviour in `kind`, as the
     /// plugin's manifest has no separate word for it in the page.
     bool decoder = false;
+    /// The id of the panel that manages this point (`panel` in the manifest),
+    /// or empty. A point with a panel is not offered in "Add..." of the
+    /// Plugins page: the panel makes its instances.
+    QString panel_id;
 };
 
 /// What the plugin's instances are doing, in the words of the page.
@@ -233,6 +274,9 @@ struct plugin_instance_view
     bool settings_pending = false;
     /// An instance of a decoder: what it found can be shown.
     bool decoder = false;
+    /// A panel made it (`panel.instance`). It is not saved in the setup and
+    /// ends with the plugin.
+    bool transient = false;
 };
 
 /// What a decoder found, as one row of the page's table.
@@ -330,6 +374,192 @@ struct plugin_bundle_section_view
     std::vector<plugin_setting_view> settings;
 };
 
+// -- panels (docs/plugin-api-reference.md, "Panels") ---------------------------
+//
+// A panel is a tab that Studio draws and the plugin fills. The plugin sends its
+// whole view; Studio draws it and sends each change of the user back as an
+// event. Nothing here is a widget: every text is the plugin's and untrusted,
+// and a screen shows it as plain text.
+
+/// What the plugin is doing for the user, in the view's `activity`.
+enum class plugin_panel_activity
+{
+    idle,
+    recording,
+    playing
+};
+
+/// One control of a view. Which members hold the value depends on `type`:
+/// `on` for a check box, `number` for an integer or a number, `text` for a
+/// text, a choice, a place and a path, and `list` for places.
+struct plugin_panel_control
+{
+    QString id;
+    QString label;
+    QString group;
+    QString help;
+    QString unit;
+    QString text;
+    QStringList list;
+    std::vector<plugin_setting_choice> options;
+    double number = 0;
+    double minimum = 0;
+    double maximum = 0;
+    double step = 1;
+    int max_length = 0;
+    plugin_setting_type type = plugin_setting_type::text;
+    plugin_place_kind place_kind = plugin_place_kind::any;
+    plugin_path_kind path_kind = plugin_path_kind::file;
+    plugin_path_access path_access = plugin_path_access::read;
+    bool on = false;
+    bool has_minimum = false;
+    bool has_maximum = false;
+    bool enabled = true;
+
+    bool operator==(const plugin_panel_control&) const = default;
+};
+
+struct plugin_panel_column
+{
+    QString id;
+    QString label;
+
+    bool operator==(const plugin_panel_column&) const = default;
+};
+
+struct plugin_panel_row
+{
+    QString id;
+    /// One text for each column.
+    QStringList cells;
+
+    bool operator==(const plugin_panel_row&) const = default;
+};
+
+struct plugin_panel_list
+{
+    QString id;
+    QString label;
+    QString group;
+    std::vector<plugin_panel_column> columns;
+    std::vector<plugin_panel_row> rows;
+    /// The id of the selected row, or empty.
+    QString selected;
+    /// What Studio shows when there is no row.
+    QString empty_text;
+
+    bool operator==(const plugin_panel_list&) const = default;
+};
+
+struct plugin_panel_note
+{
+    QString id;
+    QString label;
+    QString group;
+    QString text;
+    /// Drawn in the fixed-width font.
+    bool mono = false;
+
+    bool operator==(const plugin_panel_note&) const = default;
+};
+
+enum class plugin_action_role
+{
+    normal,
+    primary,
+    quiet,
+    danger
+};
+
+/// The one question an action asks before it sends its event.
+struct plugin_panel_ask
+{
+    /// `text` or `path`.
+    plugin_setting_type type = plugin_setting_type::text;
+    QString label;
+    /// The start of the answer.
+    QString value;
+    plugin_path_kind path_kind = plugin_path_kind::file;
+    plugin_path_access path_access = plugin_path_access::read;
+
+    bool operator==(const plugin_panel_ask&) const = default;
+};
+
+struct plugin_panel_action
+{
+    QString id;
+    QString label;
+    QString group;
+    /// The id of a list: the action works on its selected row, and is off
+    /// when none is selected. Empty for an action that works on no row.
+    QString row_list;
+    /// Studio asks the user to confirm with this text before it sends the
+    /// event. Empty for no question.
+    QString confirm;
+    plugin_panel_ask ask;
+    plugin_action_role role = plugin_action_role::normal;
+    bool has_ask = false;
+    bool enabled = true;
+
+    bool operator==(const plugin_panel_action&) const = default;
+};
+
+/// The whole of what a panel shows. Each view replaces the one before.
+struct plugin_panel_view
+{
+    /// One line under the controls.
+    QString status;
+    std::vector<plugin_panel_control> controls;
+    std::vector<plugin_panel_list> lists;
+    std::vector<plugin_panel_note> notes;
+    std::vector<plugin_panel_action> actions;
+    /// 0 to 1 when `has_progress`.
+    double progress = 0;
+    plugin_panel_activity activity = plugin_panel_activity::idle;
+    bool has_progress = false;
+
+    bool operator==(const plugin_panel_view&) const = default;
+};
+
+/// An entry a panel adds to the menu of a port or a link
+/// (`place_actions` in the manifest).
+struct plugin_place_action
+{
+    QString id;
+    QString label;
+    /// A port, a link, or either.
+    plugin_place_kind kinds = plugin_place_kind::any;
+
+    bool operator==(const plugin_place_action&) const = default;
+};
+
+/// A panel that a plugin declares, with the latest view it sent.
+struct plugin_panel_decl
+{
+    QString id;
+    QString title;
+    QString description;
+    std::vector<plugin_place_action> place_actions;
+    /// The latest `panel.state`. Empty until the plugin has sent one.
+    plugin_panel_view view;
+    /// The plugin has sent a view since the panel was opened.
+    bool has_view = false;
+};
+
+/// What the user did in a panel (`panel.event`, `kind`).
+enum class plugin_panel_event_kind
+{
+    /// The control `id` was changed to `value`.
+    change,
+    /// The action `id` was pressed. `value` holds the answer to its question.
+    action,
+    /// The row `row` of the list `id` was chosen.
+    select,
+    /// The entry `id` of a port's or a link's menu was chosen. `value` is a
+    /// list that holds the name of the place.
+    place
+};
+
 struct plugin_view
 {
     // The text, dates and lists come first and the numbers, enumerators and
@@ -388,6 +618,8 @@ struct plugin_view
     std::vector<plugin_use> used_in;
     /// What Studio runs of this plugin.
     std::vector<plugin_instance_view> instances;
+    /// The panels it declares, with the latest view of each.
+    std::vector<plugin_panel_decl> panels;
     std::vector<plugin_log_line> log;
 
     // -- enumerators and numbers
@@ -448,8 +680,14 @@ enum class plugin_banner
 struct plugin_reader
 {
     QString plugin_name;
+    /// The plugin and the panel that says it reads or plays, or empty when
+    /// the host says it without a panel.
+    QString plugin_id;
+    QString panel_id;
     /// It records the data, not only shows it.
     bool recording = false;
+    /// It plays a recording back into ports (a panel's `activity`).
+    bool playing = false;
     int port_count = 0;
 };
 

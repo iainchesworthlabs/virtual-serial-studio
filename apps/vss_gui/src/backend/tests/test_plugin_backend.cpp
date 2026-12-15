@@ -22,6 +22,7 @@
 
 #include "test_framework.hpp"
 
+#include <QJsonArray>
 #include <QMap>
 #include <QTemporaryDir>
 
@@ -406,4 +407,86 @@ TEST_CASE("plugin backend: taking back a port no instance names asks for "
     REQUIRE(backend.requests().empty());
     REQUIRE_EQ(held_of(backend, QStringLiteral("meter")).size(),
                std::size_t{1});
+}
+
+// -- panels -------------------------------------------------------------------
+
+TEST_CASE("plugin backend: a panel is declared in the snapshot, opened and "
+          "closed once, and events are recorded")
+{
+    FakePluginBackend backend;
+    backend.set_plugins({fake_recorder_plugin()});
+    backend.flush();
+    const QString id = QStringLiteral("com.virtualserialstudio.recorder");
+    const QString panel = QStringLiteral("recorder");
+
+    const plugin_snapshot_ptr snapshot = backend.snapshot();
+    REQUIRE_EQ(snapshot->plugins.size(), std::size_t{1});
+    REQUIRE_EQ(snapshot->plugins[0].panels.size(), std::size_t{1});
+    REQUIRE_EQ(snapshot->plugins[0].panels[0].place_actions.size(),
+               std::size_t{2});
+    // The two points of the recorder are managed by its panel.
+    for (const plugin_addition& each : snapshot->plugins[0].adds)
+        REQUIRE_EQ(each.panel_id, panel);
+
+    REQUIRE(!backend.panel_open(id, panel));
+    backend.open_panel(id, panel);
+    backend.open_panel(id, panel);
+    REQUIRE(backend.panel_open(id, panel));
+    // Opening an open panel sends nothing more.
+    REQUIRE_EQ(backend.panel_requests().size(), std::size_t{1});
+
+    backend.panel_event(id, panel, plugin_panel_event_kind::place,
+                        QStringLiteral("record-place"),
+                        QJsonArray{QStringLiteral("COM3")}, {});
+    backend.panel_event(id, panel, plugin_panel_event_kind::select,
+                        QStringLiteral("recordings"),
+                        QJsonValue(QJsonValue::Undefined),
+                        QStringLiteral("r1"));
+    const auto events = backend.panel_events();
+    REQUIRE_EQ(events.size(), std::size_t{2});
+    REQUIRE(events[0].event == plugin_panel_event_kind::place);
+    REQUIRE_EQ(events[0].value.toArray().at(0).toString(),
+               QStringLiteral("COM3"));
+    REQUIRE_EQ(events[1].row, QStringLiteral("r1"));
+
+    backend.close_panel(id, panel);
+    backend.close_panel(id, panel);
+    REQUIRE(!backend.panel_open(id, panel));
+    REQUIRE_EQ(backend.panel_requests().size(), std::size_t{4});
+}
+
+TEST_CASE("plugin backend: a new view arrives as a changed snapshot, and a "
+          "panel's instance is transient")
+{
+    FakePluginBackend backend;
+    backend.set_plugins({fake_recorder_plugin()});
+    backend.flush();
+    const QString id = QStringLiteral("com.virtualserialstudio.recorder");
+    int changed = 0;
+    QObject::connect(&backend, &PluginBackend::snapshot_changed, &backend,
+                     [&changed] { ++changed; });
+
+    plugin_panel_view view;
+    view.status = QStringLiteral("Ready");
+    view.activity = plugin_panel_activity::recording;
+    REQUIRE(backend.set_panel_view(id, QStringLiteral("recorder"), view));
+    REQUIRE(!backend.set_panel_view(id, QStringLiteral("nothing"), view));
+    backend.flush();
+    REQUIRE_EQ(changed, 1);
+    const auto& declared = backend.snapshot()->plugins[0].panels[0];
+    REQUIRE(declared.has_view);
+    REQUIRE_EQ(declared.view.status, QStringLiteral("Ready"));
+
+    const quint64 number =
+        backend.add_panel_instance(id, QStringLiteral("recording"));
+    REQUIRE(number != 0);
+    backend.flush();
+    const auto& instances = backend.snapshot()->plugins[0].instances;
+    REQUIRE_EQ(instances.size(), std::size_t{1});
+    REQUIRE(instances[0].transient);
+    REQUIRE_EQ(instances[0].point_name, QStringLiteral("Recording"));
+    // Taking it back is the page's own request.
+    backend.remove_instance(id, number);
+    REQUIRE(backend.snapshot()->plugins[0].instances.empty());
 }
