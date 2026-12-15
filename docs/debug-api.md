@@ -154,7 +154,9 @@ the GUI thread:
   engine state (opening, open, stopped, paused, lost, failed), the address or path (redacted), the serial
   settings the studio holds against the ones the transport last applied, the last error with the raw code and the
   recorder entry it came from, counters (bytes in and out, write errors, drops), the number of reads and writes that
-  are pending, and the depth of the endpoint's strand queue.
+  are pending, and the depth of the endpoint's strand queue. `write_queue` gives `pending_writes`, `pending_bytes`,
+  `pending_breaks` (breaks are among the pending writes and add no bytes) and `writing`. The queue is bounded, and what
+  it refuses counts in `dropped`.
 - **OS handle state** where the transport can tell: open or closed, whether a close is in progress, the number of
   outstanding overlapped operations, and for a Windows driver port whether a program has the port open (`peer_open`)
   and what the driver says about it.
