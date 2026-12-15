@@ -921,6 +921,35 @@ void Session::require_counts_after_wait(std::size_t ports,
     settle();
 }
 
+void Session::require_port_names_after_wait(const QStringList& names,
+                                            const char* what)
+{
+    const auto running = [this]
+    {
+        QStringList seen;
+        for (const auto& port : backend_->ports())
+            seen << port.name;
+        seen.sort();
+        return seen;
+    };
+    const auto written = [](const QStringList& values)
+    {
+        return values.isEmpty() ? QStringLiteral("none")
+                                : values.join(QStringLiteral(", "));
+    };
+    const bool arrived =
+        vss_test::wait_until([&] { return running() == names; },
+                             kWaitMilliseconds);
+    if (!arrived)
+    {
+        throw vss_test::failure(std::string("timed out waiting for ") + what +
+                                ": the ports that run are " +
+                                written(running()).toStdString() +
+                                ", expected " + written(names).toStdString());
+    }
+    settle();
+}
+
 bool Session::is_advanced()
 {
     return action("view.advanced")->isChecked();
