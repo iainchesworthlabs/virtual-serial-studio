@@ -53,7 +53,7 @@ Where it differs from the first design:
   switch with the time that is left; **Turn off debug access**; and **Open Settings**. The tab is there only while debug
   access is on. In Simple mode, which has no bottom tabs, the chip opens Settings on the Performance page. The server
   gained read-only views of each client (state, request count, last operation), `disconnect` for one client, `withdraw`
-  for a program, `approved` and `traffic_remaining`; the rules of section 2 are the same.
+  for a program, a list of the programs the person allowed, and `traffic_remaining`; the rules of section 2 are the same.
 - **Serial opens are recorded as one call, `serial.open`, with the raw code the library returned.** The calls inside
   Boost.VirtualSerial (`CreateFile`, `SetCommState` and so on) are not named until that library reports them: slice 5.
 
