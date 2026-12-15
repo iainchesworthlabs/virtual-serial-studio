@@ -333,6 +333,7 @@ list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_decoder.cpp
   system/test_system_plugin_instances.cpp
   system/test_system_plugin_licence_point.cpp
+  system/test_system_plugin_panel_point.cpp
   system/test_system_plugin_process.cpp
   system/test_system_plugin_recording.cpp
   system/test_system_plugin_remote.cpp

@@ -27,6 +27,7 @@
 #include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/extension.hpp>
 #include <vss/plugin/host/licence_point.hpp>
+#include <vss/plugin/host/panel_point.hpp>
 #include <vss/plugin/host/runner.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/secret_point.hpp>
@@ -264,6 +265,9 @@ struct plugin_spec
     /// object.  The manifest declares the generator `pulse` when there are
     /// none.
     std::vector<std::string> points{};
+    /// The panels of the manifest (`contributes.panels`), each as the text of
+    /// a JSON object.  The manifest has none when there are none.
+    std::vector<std::string> panels{};
 };
 
 plugin_spec official_plugin(std::string_view id)
@@ -359,6 +363,16 @@ std::string manifest_text(const plugin_spec& spec)
         out.append(spec.points[index]);
     }
     out.append("\n  ],\n");
+    if (!spec.panels.empty())
+    {
+        out.append("  \"contributes\": { \"panels\": [ ");
+        for (std::size_t index = 0; index < spec.panels.size(); ++index)
+        {
+            out.append(index == 0 ? "" : ", ");
+            out.append(spec.panels[index]);
+        }
+        out.append(" ] },\n");
+    }
     out.append("  \"files\": [ ");
     bool first = true;
     for (const program_facts& file : test_plugin_facts())
@@ -2068,4 +2082,204 @@ TEST_CASE("plugin service: with no extension point a secret is not known")
     static_cast<void>(
         wait_for_line(service, official_id, "answer-value unknown_op"));
     REQUIRE(!snapshot_holds_secret(*answered));
+}
+
+// -- panels -------------------------------------------------------------------
+
+namespace
+{
+
+constexpr std::string_view panel_create_header =
+    R"(--send-header={"op":"panel.instance","panel":"recorder",)"
+    R"("action":"create","type":"recorder"})";
+constexpr std::string_view panel_stop_header =
+    R"(--send-header={"op":"panel.instance","panel":"recorder",)"
+    R"("action":"stop","type":"recorder"})";
+
+/// A plugin with a panel `recorder` that manages its adapter `recorder`, and
+/// whose program does what `arguments` say.
+plugin_spec panel_plugin(std::vector<std::string> arguments)
+{
+    plugin_spec spec = official_plugin(official_id);
+    spec.points = {R"({ "kind": "adapter", "id": "recorder", )"
+                   R"("name": "Recorder", "panel": "recorder" })"};
+    spec.panels = {R"({ "id": "recorder", "title": "Recorder" })"};
+    spec.arguments = std::move(arguments);
+    return spec;
+}
+
+/// The handlers of the panels, with the panel `recorder` open from the start,
+/// as a person who has the tab open when the plugin starts.
+vss::plugin::host::extension_factory
+with_open_panel(std::shared_ptr<vss::plugin::host::panel_hub> hub)
+{
+    return [hub = std::move(hub)](
+               const vss::plugin::host::extension_context& context)
+    {
+        std::vector<std::unique_ptr<vss::plugin::host::extension_handler>>
+            handlers;
+        handlers.push_back(hub->make_point(context));
+        hub->open(context.plugin_id, "recorder");
+        return handlers;
+    };
+}
+
+/// The instances of the plugin that a panel made.
+std::vector<instance_view> made_by_panels(const service_plugin& plugin)
+{
+    std::vector<instance_view> out;
+    for (const instance_view& item : plugin.instances)
+    {
+        if (item.spec.transient)
+            out.push_back(item);
+    }
+    return out;
+}
+
+/// The plugin has an instance that a panel made, and it runs.
+auto panel_instance_runs(std::string_view id)
+{
+    return [name = std::string(id)](const service_snapshot& snapshot)
+    {
+        const service_plugin* const entry = find(snapshot, name);
+        if (entry == nullptr)
+            return false;
+        const auto made = made_by_panels(*entry);
+        return made.size() == 1 && made.front().state == instance_state::running;
+    };
+}
+
+} // namespace
+
+TEST_CASE("plugin service: an instance that a panel made is not the owner's, "
+          "and goes with the plugin")
+{
+    service_fixture fixture;
+    static_cast<void>(make_plugin(
+        fixture.plugins_directory(),
+        panel_plugin({"--echo-op=instance.create", "--echo-op=instance.stop",
+                      std::string(panel_create_header)})));
+    const auto hub = vss::plugin::host::panel_hub::create();
+    service_options options = fixture.options();
+    options.extensions = with_open_panel(hub);
+    plugin_service& service = fixture.start(std::move(options));
+    service.rescan();
+
+    // The panel was open, so the plugin's request was taken: the instance is
+    // made, the plugin was asked to create it, and it is the panel's.
+    const snapshot_ptr running =
+        wait_for(service, "the panel's instance to run",
+                 panel_instance_runs(official_id));
+    static_cast<void>(wait_for_line(service, official_id, "answer ok"));
+    static_cast<void>(
+        wait_for_line(service, official_id, "got instance.create"));
+    const auto first = made_by_panels(entry_of(*running, official_id));
+    REQUIRE_EQ(first.size(), std::size_t{1});
+    const std::uint64_t first_number = first.front().spec.instance;
+    REQUIRE(first_number >= vss::plugin::host::transient_instance_base);
+    REQUIRE(first.front().spec.kind == extension_kind::adapter);
+    REQUIRE_EQ(first.front().spec.type, "recorder");
+
+    // The owner gives its own list, which has nothing of the panel in it: the
+    // panel's instance goes on next to it.
+    service.set_instances(std::string(official_id), {recorder_instance(1)});
+    const snapshot_ptr both = wait_for(
+        service, "both instances to run",
+        [](const service_snapshot& latest)
+        {
+            const service_plugin* const plugin = find(latest, official_id);
+            if (plugin == nullptr)
+                return false;
+            const instance_view* const mine = instance_in(*plugin, 1);
+            return mine != nullptr && mine->state == instance_state::running &&
+                   !mine->spec.transient &&
+                   made_by_panels(*plugin).size() == 1;
+        });
+    REQUIRE_EQ(entry_of(*both, official_id).instances.size(), std::size_t{2});
+    REQUIRE_EQ(made_by_panels(entry_of(*both, official_id)).front().spec.instance,
+               first_number);
+    REQUIRE(hub->counts(std::string(official_id)).has_value());
+    REQUIRE_EQ(hub->counts(std::string(official_id))->instances_created,
+               std::uint64_t{1});
+
+    // The plugin ends: what its panel made is gone, and the owner's stays.
+    service.set_enabled(std::string(official_id), false);
+    static_cast<void>(
+        wait_for(service, "the plugin to be off", is_off(official_id)));
+    service.set_enabled(std::string(official_id), true);
+    // It starts again, and its program asks again: one instance of the panel,
+    // with a number of its own.
+    const snapshot_ptr again = wait_for(
+        service, "the panel to make its instance again",
+        [first_number](const service_snapshot& latest)
+        {
+            const service_plugin* const plugin = find(latest, official_id);
+            if (plugin == nullptr || plugin->run == nullptr ||
+                plugin->run->state != run_state::ready)
+                return false;
+            const auto made = made_by_panels(*plugin);
+            return made.size() == 1 &&
+                   made.front().state == instance_state::running &&
+                   made.front().spec.instance != first_number;
+        });
+    const service_plugin& entry = entry_of(*again, official_id);
+    REQUIRE_EQ(entry.instances.size(), std::size_t{2});
+    REQUIRE(instance_in(entry, 1) != nullptr);
+}
+
+TEST_CASE("plugin service: a panel stops the instance that it made")
+{
+    service_fixture fixture;
+    static_cast<void>(make_plugin(
+        fixture.plugins_directory(),
+        panel_plugin({"--echo-op=instance.create", "--echo-op=instance.stop",
+                      std::string(panel_create_header),
+                      std::string(panel_stop_header)})));
+    const auto hub = vss::plugin::host::panel_hub::create();
+    service_options options = fixture.options();
+    options.extensions = with_open_panel(hub);
+    plugin_service& service = fixture.start(std::move(options));
+    service.rescan();
+
+    // Made and stopped, in the order the plugin asked.
+    static_cast<void>(wait_for(
+        service, "the instance to be made and stopped",
+        [](const service_snapshot& latest)
+        {
+            const service_plugin* const plugin = find(latest, official_id);
+            return plugin != nullptr && made_by_panels(*plugin).empty() &&
+                   log_has(*plugin, "got instance.create") &&
+                   log_has(*plugin, "got instance.stop");
+        }));
+    const auto counts = hub->counts(std::string(official_id));
+    REQUIRE(counts.has_value());
+    REQUIRE_EQ(counts->instances_created, std::uint64_t{1});
+    REQUIRE_EQ(counts->instances_stopped, std::uint64_t{1});
+}
+
+TEST_CASE("plugin service: a panel that is closed makes no instance")
+{
+    service_fixture fixture;
+    static_cast<void>(make_plugin(
+        fixture.plugins_directory(),
+        panel_plugin({"--echo-op=instance.create",
+                      std::string(panel_create_header)})));
+    const auto hub = vss::plugin::host::panel_hub::create();
+    service_options options = fixture.options();
+    // The handlers are made, and nobody opens the panel.
+    options.extensions =
+        [hub](const vss::plugin::host::extension_context& context)
+    {
+        std::vector<std::unique_ptr<vss::plugin::host::extension_handler>>
+            handlers;
+        handlers.push_back(hub->make_point(context));
+        return handlers;
+    };
+    plugin_service& service = fixture.start(std::move(options));
+    service.rescan();
+
+    static_cast<void>(
+        wait_for_line(service, official_id, "answer-value refused"));
+    const snapshot_ptr latest = service.snapshot();
+    REQUIRE(made_by_panels(entry_of(*latest, official_id)).empty());
 }
