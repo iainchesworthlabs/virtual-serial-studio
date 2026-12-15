@@ -874,6 +874,7 @@ TEST_CASE("debug server: a program waiting for the person is listed as waiting")
     world.person_answers = false;
     std::atomic<bool> connected{false};
     std::atomic<bool> finished{false};
+    std::atomic<bool> release{false};
     std::thread worker(
         [&]
         {
@@ -883,6 +884,9 @@ TEST_CASE("debug server: a program waiting for the person is listed as waiting")
             auto made = dbg::client::connect(options);
             connected = made.has_value();
             finished = true;
+            // The client stays connected while the test looks at the list.
+            while (!release.load())
+                std::this_thread::sleep_for(10ms);
         });
     REQUIRE(vss::testkit::wait_until(
         [&] { return !world.server->clients().empty(); }, 5s));
@@ -900,9 +904,10 @@ TEST_CASE("debug server: a program waiting for the person is listed as waiting")
         world.held(reply);
     }
     REQUIRE(vss::testkit::wait_until([&] { return finished.load(); }, 5s));
-    worker.join();
     REQUIRE(connected.load());
     listed = world.server->clients();
+    release = true;
+    worker.join();
     REQUIRE_EQ(listed.size(), std::size_t{1});
     REQUIRE(!listed[0].waiting);
     REQUIRE_EQ(listed[0].granted, dbg::bit(dbg::scope::read));
