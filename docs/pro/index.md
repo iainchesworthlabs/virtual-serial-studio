@@ -4,7 +4,7 @@ title: What Pro adds
 title_tag: "What Pro adds: official plugins for Virtual Serial Studio"
 description: "Four official plugins for Studio: find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench. $49.99 USD per seat per year."
 ---
-<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests at the Pro commit c44c40f (2026-12-16). Three plugins are in the Pro release 1.0.0-beta.8. Advanced fixture was merged to the Pro repository on 2026-12-16 (#53) and is in no release yet, so each page marks it "Next Pro beta". When a Pro release holds it, change the chip and the sentences that say it is not in a release. The price is the one on the Pricing page ($49.99 USD per seat per year, decided by the owner on 2026-12-12). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. -->
+<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All four plugins are in the Pro release 1.0.0-beta.9. The price is the one on the Pricing page ($49.99 USD per seat per year, decided by the owner on 2026-12-12). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pro</p>
 <h1>What Pro adds</h1>
@@ -29,8 +29,8 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <li>Write your own protocol down in a JSON file, and Studio decodes that too.</li>
 <li>Each problem becomes a trigger. A rule can keep the traffic around it.</li>
 </ul>
-<p>Four of the decoders are not checked against real equipment yet. Studio does not start the two Modbus decoders yet, and a description file decodes Modbus RTU instead. The plugin page says more.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.8</span></p>
+<p>Four of the decoders are not checked against real equipment yet. The plugin page says more.</p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="protocol-decoding/">Protocol decoding and triggers</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row is a reply with a wrong CRC.</figcaption></figure>
@@ -45,9 +45,9 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <li>Seven presets give you a start, from an AT modem to a Modbus RTU slave.</li>
 <li>The same scenario, seed and input give the same output on every system.</li>
 <li>Write the behaviour in a JSON scenario file. The plugin reads it again when it changes.</li>
-<li>Choosing a preset or a scenario file in the Studio window is <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>Choose the preset or the scenario file in the Studio window, when you add the fixture.</li>
 </ul>
-<p><span class="vss-chip vss-chip--next">Next Pro beta</span></p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="advanced-fixture/">Advanced fixture</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>Advanced fixture as an AT modem. This is a pre-release build of the plugin, so the status bar reads Community.</figcaption></figure>
@@ -57,13 +57,13 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <div>
 <h3>Keep the problem, and share only what you choose</h3>
 <p>Diagnostics and replay records the ports and links that you choose. Blank out what you must not share, and add the recording to a support bundle.</p>
-<p>The plugin also has a player that sends a recording back at its original timing or at a scaled one. Studio cannot start it from the window yet. <span class="vss-chip vss-chip--plan">Planned</span></p>
+<p>The plugin also has a player that sends a recording back at its original timing or at a scaled one. You start it from the Recorder tab. A fixture, <strong>Recorded device</strong>, plays a recording as a device on a port.</p>
 <ul class="vss-ticks">
 <li>Times are in nanoseconds, from one clock.</li>
 <li>Leave out a port, blank a time range or blank a byte pattern. A blank keeps its length and its times.</li>
 <li>The recording format is open, and each file has a SHA-256.</li>
 </ul>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.8</span></p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="diagnostics-and-replay/">Diagnostics and replay</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-support-bundle-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-support-bundle-light.png" width="458" height="826" alt="Part of the Create a support bundle window. Three sections that plugins add are ticked. Recorded traffic is added by Diagnostics and replay. Its fields are Ports and links to include, Time ranges to blank, Byte patterns to blank, Filler for blanked bytes and Recording. Your notes holds the text Meter reply had a wrong CRC. Decoded triggers is added by Protocol decoding and triggers."></picture><figcaption>Part of the support bundle window, with the sections that two plugins add.</figcaption></figure>
@@ -79,7 +79,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <li>One seat is two computers, so one licence covers both ends.</li>
 <li>Recording on the other computer is <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.8</span></p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="remote-control/">Remote control and monitoring</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code is a long line of letters and digits in large type. Under it, the dialog says Good for 4 min 58 s, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing code of a test computer. A code works once. This one expired.</figcaption></figure>

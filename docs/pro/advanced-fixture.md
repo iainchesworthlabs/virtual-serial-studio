@@ -4,12 +4,12 @@ title: Advanced fixture
 title_tag: "Advanced fixture, a Pro plugin: Virtual Serial Studio"
 description: "A scripted device for your bench. It answers by rule, keeps a state, damages a reply on purpose, raises line faults, and checks what your program sends. A Pro plugin."
 ---
-<!-- OWNER DECISION: the facts on this page come from plugins/advanced-fixture/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.advanced-fixture 1.0.0, merged on 2026-12-16 in #53), and from a run of the plugin in Studio v1.0.0-beta.8 by the session that wrote it. The plugin is in no Pro release yet, so the page says "Next Pro beta". It needs a Studio that offers the capability fixture in the window, which is v1.0.0-beta.8 or later. The command line does not offer it. Change the chip and those sentences when a Pro release holds it. THREE THINGS TO KNOW. (1) Studio v1.0.0-beta.8 asks only for the port when you add the fixture. The window has no field for the preset, the scenario file, the start or the reload, so the page says that choosing them in the window is Planned. (2) The pictures show a pre-release build of the plugin, run without isolation in a Linux test setup. Studio shows it as Unsigned and shows the Community edition. Replace them with pictures of the signed release when it exists. (3) The scenario and the JUnit result on the page are the files of that run, accepted by the plugin's own scenario loader. The README of the plugin has an example check, never ERROR*, that does not match ERROR 7. The wildcard inside a pattern is {*}. The page uses ERROR{*}. The comparison with Community is checked against docs/user-guide/command-line.md ("vss_cli respond") and docs/user-guide/adding-ports.md ("Mock fixture"). -->
+<!-- OWNER DECISION: the facts on this page come from plugins/advanced-fixture/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.advanced-fixture 1.0.0, in the Pro release 1.0.0-beta.9), and from runs of the plugin in Studio v1.0.0-beta.9 by the session that wrote it and by the release acceptance run. It needs a Studio that offers the capability fixture in the window, which is v1.0.0-beta.9 or later. The command line does not offer it. The Add sheet of Studio asks for the preset, the scenario file, the seed, when the scenario starts, the reload and what to keep. The scenario and the JUnit result on the page are the files of a run, accepted by the plugin's own scenario loader. The README of the plugin had an example check, never ERROR*, that did not match ERROR 7. The wildcard inside a pattern is {*}. The page uses ERROR{*}. The comparison with Community is checked against docs/user-guide/command-line.md ("vss_cli respond") and docs/user-guide/adding-ports.md ("Mock fixture"). -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-crumb"><a href="../">Pro</a> / Advanced fixture</p>
 <h1>Advanced fixture</h1>
 <p class="icl-lead">A scripted device for your bench. It answers like your device, sends output on a schedule, fails on purpose, and checks what your program sends.</p>
-<p><span class="vss-chip vss-chip--next">Next Pro beta</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 
@@ -18,8 +18,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <div>
 <h2>A device that behaves</h2>
 <p>Your program needs a device, and the device is not here. In Community you can echo bytes, send a line at a set rate, or answer from a short rule file. That is enough for a first test. It is not enough for a program that must cope with a device that changes state, answers late or loses a reply.</p>
-<p>Advanced fixture is a mock device that you describe once. Add the tile <strong>Advanced fixture</strong> from the Advanced toolbox. Studio makes a mock port and puts the fixture at it. It starts at once, with the preset <strong>Echo with a delay</strong>.</p>
-<p>The Studio window cannot choose another preset or a scenario file yet. <span class="vss-chip vss-chip--plan">Planned</span> Until then, the choice is kept in the settings of the plugin instance, in a settings file of Studio. Ask us for the steps.</p>
+<p>Advanced fixture is a mock device that you describe once. Add the tile <strong>Advanced fixture</strong> from the Advanced toolbox. Studio makes a mock port and puts the fixture at it. The sheet that opens asks for a preset, and for a scenario file if you have one. It asks for the random seed, for when the scenario starts, and for what to keep of each run. The fixture starts at once, with the preset <strong>Echo with a delay</strong>, unless you choose another.</p>
 <ul class="vss-ticks">
 <li>It answers by rule, with states, variables and timing.</li>
 <li>It sends a heartbeat, a telemetry frame or a timeline on a schedule.</li>
@@ -156,9 +155,9 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <section class="icl-section"><div class="icl-wrap">
 <h2>What it does not do yet</h2>
 <ul class="vss-ticks">
-<li>It is not in a Pro release yet. It will be in the next Pro beta. It needs Studio v1.0.0-beta.8 or later, and a Pro licence.</li>
+<li>It needs Studio v1.0.0-beta.9 or later, and a Pro licence.</li>
 <li>Studio offers it in the window. The command line does not offer fixtures yet.</li>
-<li>The window cannot choose a preset or a scenario file yet. <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>A port has one Advanced fixture.</li>
 <li>On a Linux or macOS virtual port, a break and the modem lines do not reach your program. The log says so. <a href="../../guide/virtual-ports-on-linux-and-macos/">Virtual ports on Linux and macOS</a></li>
 <li>A periodic send faster than about 90 a second cannot be done in this version.</li>
 <li>The fixture is silent when the plugin stops. Studio does not keep its rules.</li>

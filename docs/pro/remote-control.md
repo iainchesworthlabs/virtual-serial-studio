@@ -4,12 +4,12 @@ title: Remote control and monitoring
 title_tag: "Remote control and monitoring, a Pro plugin: Virtual Serial Studio"
 description: "Pair one other computer with this one over TLS 1.3 and watch or control its ports from Studio. The owner of the ports approves each session. A Pro plugin."
 ---
-<!-- OWNER DECISION: the facts on this page come from plugins/remote/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.remote 1.0.0, in the Pro release 1.0.0-beta.8) and from docs/user-guide/plugins.md ("Controlling another computer"). That README says that two real computers on a real network, the firewall behaviour of Windows, and a long run are not tested yet, so this page says so under "Where it stands". Recording on the other computer is Planned, as the Pricing page says. -->
+<!-- OWNER DECISION: the facts on this page come from plugins/remote/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.remote 1.0.0, in the Pro release 1.0.0-beta.9) and from docs/user-guide/plugins.md ("Controlling another computer"). That README says that two real computers on a real network, the firewall behaviour of Windows, and a long run are not tested yet, so this page says so under "Where it stands". Recording on the other computer is Planned, as the Pricing page says. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-crumb"><a href="../">Pro</a> / Remote control and monitoring</p>
 <h1>Remote control and monitoring</h1>
 <p class="icl-lead">Pair one other computer with this one, and watch or control its ports from Studio. The connection is TLS 1.3, each computer checks the key of the other, and the owner of the ports approves each session.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.8</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 

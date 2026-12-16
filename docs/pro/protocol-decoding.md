@@ -4,12 +4,12 @@ title: Protocol decoding and triggers
 title_tag: "Protocol decoding and triggers, a Pro plugin: Virtual Serial Studio"
 description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, DMX512 and your own protocol, and find the frame that does not fit. A Pro plugin for Virtual Serial Studio."
 ---
-<!-- OWNER DECISION: the facts on this page come from plugins/protocol-decoding/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.protocol 1.0.0, in the Pro release 1.0.0-beta.8). The limits in "What it does not do yet" are the ones that README states. The AquaLink, MIDI, LIN and DMX512 decoders are not checked against equipment, and the page says so. -->
+<!-- OWNER DECISION: the facts on this page come from plugins/protocol-decoding/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.protocol 1.0.0, in the Pro release 1.0.0-beta.9). The limits in "What it does not do yet" are the ones that README states. The AquaLink, MIDI, LIN and DMX512 decoders are not checked against equipment, and the page says so. The Modbus RTU and Modbus ASCII decoders start in Studio v1.0.0-beta.9: the release acceptance run started both with their default settings. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-crumb"><a href="../">Pro</a> / Protocol decoding and triggers</p>
 <h1>Protocol decoding and triggers</h1>
 <p class="icl-lead">Read a serial bus as frames, not as bytes. The plugin finds the frame that does not fit the protocol, and says why. It only reads, so it never changes or delays your data.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.8</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 
@@ -48,7 +48,6 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 <tr><th scope="row">LIN</th><td>A break, the sync byte, the protected ID, the data and the checksum</td><td>The sync byte, the parity of the ID, the classic or enhanced checksum, a header with no response, and a frame cut short.</td></tr>
 <tr><th scope="row">DMX512</th><td>A break, the start code and up to 512 slots</td><td>The length of the break, packets that are too close together, more than 512 slots, and an unknown start code.</td></tr>
 </tbody></table></div>
-<p><strong>Known problem.</strong> Studio refuses the Modbus RTU and Modbus ASCII decoders of plugin 1.0.0. Studio sends the time settings as text, and the plugin reads whole numbers. The other decoders are not affected, and a description file for Modbus RTU decodes the same frames. We tested this with the development version of Studio and the plugin of Pro release 1.0.0-beta.8. A fix is not released yet.</p>
 <p>Not checked against equipment yet: AquaLink against a controller, and MIDI, LIN and DMX512 against a device. The AquaLink decoder follows public descriptions of the bus.</p>
 </div></section>
 

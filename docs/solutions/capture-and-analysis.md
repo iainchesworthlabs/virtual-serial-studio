@@ -35,14 +35,14 @@ vss_cli play bus.cap --uri=serial://COM6 --speed=2</code></pre>
 <p>One clock stamps every port in a capture. This includes a port whose other end is on another computer. The times then agree across ports.</p>
 
 <h2>With Pro: read the frames, and share the recording</h2>
-<p>The Monitor shows bytes. The Pro plugin <a href="../../pro/protocol-decoding/">Protocol decoding and triggers</a> shows frames, and marks the ones that do not fit the protocol. The Pro plugin <a href="../../pro/diagnostics-and-replay/">Diagnostics and replay</a> records the ports that you choose. It blanks out what you must not share, and adds the recording to a support bundle. Both are in the Pro release 1.0.0-beta.8.</p>
+<p>The Monitor shows bytes. The Pro plugin <a href="../../pro/protocol-decoding/">Protocol decoding and triggers</a> shows frames, and marks the ones that do not fit the protocol. The Pro plugin <a href="../../pro/diagnostics-and-replay/">Diagnostics and replay</a> records the ports that you choose. It blanks out what you must not share, and adds the recording to a support bundle. Both are in the Pro release 1.0.0-beta.9.</p>
 
 <h2>Things to know</h2>
 <ul>
 <li>The Monitor keeps the latest 10,000 rows, and its preview stops at 256 bytes. For a record that is never cut short, use <code>vss_cli capture</code> or <strong>Export capture</strong>.</li>
 <li>Times are whole milliseconds. The order of the rows is the order in which Studio saw the bytes.</li>
 <li>A <code>.cap</code> file holds one port, so use <code>--port</code> to pick it. A <code>.jsonl</code> file keeps the port names. The command <code>vss_cli play</code> reads both. It does not read <code>.csv</code>.</li>
-<li>Studio decodes a protocol only through a plugin that has a decoder. The official plugin Protocol decoding and triggers has decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512. It is in the Pro release 1.0.0-beta.8, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
+<li>Studio decodes a protocol only through a plugin that has a decoder. The official plugin Protocol decoding and triggers has decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512. It is in the Pro release 1.0.0-beta.9, which is a pre-release. <a href="../../products/plugins/#official-plugins">Official plugins</a></li>
 </ul>
 
 <h2>More</h2>

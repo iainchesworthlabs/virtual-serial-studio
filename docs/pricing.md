@@ -4,7 +4,7 @@ title: Pricing
 title_tag: "Pricing and editions: Virtual Serial Studio"
 description: "Community is free under the GPL and is the whole application. Pro is $49.99 USD per seat per year. Enterprise is quoted on request. What each edition gives you, and what is planned."
 ---
-<!-- OWNER DECISION: the Pro plugins are described on the pages under /pro/. Advanced fixture was merged to the Pro repository on 2026-12-16 and is in no release yet, so this page marks it Next Pro beta. Move its row up to the beta group when a Pro release holds it. The editions follow docs/editions.md and docs/licensing.md, corrected against the code. Nothing below is decided in the repository except that Community is free under GPL-3.0-or-later. The owner set the Pro price at $49.99 USD per seat per year on 2026-12-12 (docs/editions.md says an annual licence). A seat is two computers, as docs/editions.md and Studio's Licence page say. Undecided and shown here as "Price on request" or "details on request": the Enterprise price; the terms and length of a trial; the support channel, the hours and the response times; the supported versions; the update policy; the warranty and liability wording; the sales channel; which Pro features ship first; and the terms of an Enterprise agreement. Settle all of it before this page is relied on. -->
+<!-- OWNER DECISION: the Pro plugins are described on the pages under /pro/. All four are in the Pro release 1.0.0-beta.9, which is a pre-release. The editions follow docs/editions.md and docs/licensing.md, corrected against the code. Nothing below is decided in the repository except that Community is free under GPL-3.0-or-later. The owner set the Pro price at $49.99 USD per seat per year on 2026-12-12 (docs/editions.md says an annual licence). A seat is two computers, as docs/editions.md and Studio's Licence page say. Undecided and shown here as "Price on request" or "details on request": the Enterprise price; the terms and length of a trial; the support channel, the hours and the response times; the supported versions; the update policy; the warranty and liability wording; the sales channel; which Pro features ship first; and the terms of an Enterprise agreement. Settle all of it before this page is relied on. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pricing</p>
 <h1>Three editions</h1>
@@ -39,7 +39,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <li>Everything in Community</li>
 <li>A licence file that you import into Studio. It is checked on your computer, with no server and no activation</li>
 <li>Support, details on request</li>
-<li>Official plugins: Protocol decoding and triggers, Diagnostics and replay, and Remote control and monitoring, in the beta Pro release 1.0.0-beta.8. Advanced fixture follows in the next Pro beta. <a href="../pro/">What they do</a></li>
+<li>Official plugins: Protocol decoding and triggers, Diagnostics and replay, Remote control and monitoring, and Advanced fixture, in the beta Pro release 1.0.0-beta.9. <a href="../pro/">What they do</a></li>
 <li>A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>Control or a view of Studio on another computer, with TLS. In Studio, Tools, Remote computer... uses the plugin. Recording on the other computer is <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
@@ -78,8 +78,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr><th scope="row"><a href="../pro/protocol-decoding/">Protocol decoding and triggers</a>: decoders for Modbus, NMEA 0183, MIDI, LIN, DMX512 and your own protocol</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row"><a href="../pro/diagnostics-and-replay/">Diagnostics and replay</a>: record, and blank out what is private in a support bundle</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row"><a href="../pro/remote-control/">Remote control and monitoring</a>: control or a view of another computer from Studio, with TLS (Tools, Remote computer...)</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
-<tr class="vss-group"><th scope="colgroup" colspan="4">Next Pro beta</th></tr>
-<tr><th scope="row"><a href="../pro/advanced-fixture/">Advanced fixture</a>: a scripted device and a test bench <span class="vss-chip vss-chip--next">Next Pro beta</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
+<tr><th scope="row"><a href="../pro/advanced-fixture/">Advanced fixture</a>: a scripted device and a test bench</th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr class="vss-group"><th scope="colgroup" colspan="4">Planned</th></tr>
 <tr><th scope="row">A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Recording on the other computer, from Studio <span class="vss-chip vss-chip--plan">Planned</span></th><td><span class="vss-no"><span class="icl-sr">Not included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
@@ -91,7 +90,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr><th scope="row">Support</th><td>Help on GitHub, with no promised response time</td><td>Details on request</td><td>Details on request</td></tr>
 <tr><th scope="row">Fixes for</th><td>The newest release only</td><td>Details on request</td><td>Details on request</td></tr>
 </tbody></table></div>
-<p>The rows in the beta are in a pre-release. The row for the next Pro beta is built and is not in a release yet. The Planned rows are not available. Nothing on this site describes them as if they were.</p>
+<p>The rows in the beta are in a pre-release. The Planned rows are not available. Nothing on this site describes them as if they were.</p>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
