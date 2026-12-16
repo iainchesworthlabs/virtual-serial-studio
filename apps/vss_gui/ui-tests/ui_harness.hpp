@@ -22,6 +22,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
 #include <QDockWidget>
 #include <QLineEdit>
 #include <QListWidget>
@@ -375,6 +376,13 @@ QPushButton* button(QWidget* root, const QString& text);
 QPushButton* button_starting(QWidget* root, const QStringList& prefixes);
 /// True when such a button exists.
 bool has_button(QWidget* root, const QString& text);
+
+/// Answers a Qt file dialog that is on screen: chooses `path` and accepts the
+/// dialog through its interface, once the button `confirm` is seen to be
+/// there. The dialog is Qt's own, and what a journey tests is the window's use
+/// of the file. Throws when the dialog does not hand back exactly that file.
+void answer_file_dialog(QWidget* dialog, const QString& path,
+                        const QString& confirm);
 /// The texts of the visible push buttons, for failure messages.
 QStringList button_texts(QWidget* root);
 /// The first visible widget with this accessible name.

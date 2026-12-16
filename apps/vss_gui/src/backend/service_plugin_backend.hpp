@@ -240,6 +240,9 @@ private:
     /// is told.
     void finish_bundle(quint64 request, vss::plugin::host::bundle_outcome done);
     void load_instances();
+    /// Writes the list of a setting that names several places where an older
+    /// Studio kept one text. Runs on the slow thread.
+    void upgrade_saved_instances();
     std::optional<vss::plugin::host::capture_place>
     find_place(std::string_view name) const;
     /// What this program can do for a plugin that decided something (a

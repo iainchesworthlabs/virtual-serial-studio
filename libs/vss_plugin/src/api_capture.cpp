@@ -9,6 +9,7 @@
 #include "api_codec.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <initializer_list>
@@ -291,6 +292,30 @@ bool write_timeline(json::object& header, const timeline_load_message& body)
     return true;
 }
 
+constexpr std::array outcome_names{
+    std::pair{"finished"sv, timeline_outcome::finished},
+    std::pair{"failed"sv, timeline_outcome::failed}};
+
+void read_timeline_done(reading& state, const json::object& object,
+                        timeline_done_message& out)
+{
+    constexpr auto where = timeline_done_message::op();
+    out.instance =
+        number_of(state, object, where, "instance", 1, max_api_number, true)
+            .value_or(0);
+    out.outcome = choice_of(state, object, where, "outcome", outcome_names,
+                            "finished or failed", true)
+                      .value_or(timeline_outcome::finished);
+}
+
+bool write_timeline_done(json::object& header,
+                         const timeline_done_message& body)
+{
+    header.emplace("instance", body.instance);
+    header.emplace("outcome", text_value(name_of(outcome_names, body.outcome)));
+    return true;
+}
+
 void read_prepare(reading& state, const json::object& object,
                   bundle_prepare_message& out)
 {
@@ -403,6 +428,11 @@ bool write_files(json::object& header, const bundle_result_message& body)
 
 } // namespace
 
+std::string_view to_string(timeline_outcome value) noexcept
+{
+    return name_of(outcome_names, value);
+}
+
 template <>
 result<capture_start_message>
 decode_as<capture_start_message>(const api_message& message,
@@ -482,6 +512,23 @@ encode_as<timeline_load_message>(const timeline_load_message& body,
                                  std::uint64_t number)
 {
     return encode_with(body, number, write_timeline);
+}
+
+template <>
+result<timeline_done_message>
+decode_as<timeline_done_message>(const api_message& message,
+                                 std::string* explain)
+{
+    return decode_with<timeline_done_message>(message, explain,
+                                              read_timeline_done);
+}
+
+template <>
+result<api_message>
+encode_as<timeline_done_message>(const timeline_done_message& body,
+                                 std::uint64_t number)
+{
+    return encode_with(body, number, write_timeline_done);
 }
 
 template <>

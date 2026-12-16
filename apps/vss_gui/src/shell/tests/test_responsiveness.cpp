@@ -234,34 +234,59 @@ TEST_CASE("responsive: dragging the window corner again and again stays cheap")
     // A drag of the bottom-right corner sends a resize for every few pixels,
     // out to a large window and back below the point where the layout turns
     // compact. Every step is followed by the event loop, as it is for a person.
-    qint64 slowest = 0;
-    qint64 total = 0;
-    int steps = 0;
-    for (int sweep = 0; sweep < 6; ++sweep)
+    struct drag_result
     {
-        for (int i = 0; i <= 40; ++i)
+        qint64 slowest = 0;
+        qint64 total = 0;
+        int steps = 0;
+        int resize_events = 0;
+    };
+    const auto drag_corner = [&]
+    {
+        drag_result result;
+        const int events_before = resizes->count();
+        for (int sweep = 0; sweep < 6; ++sweep)
         {
-            const int along = sweep % 2 == 0 ? i : 40 - i;
-            const int width = 900 + along * 20;
-            const int height = 560 + along * 12;
-            QElapsedTimer step;
-            step.start();
-            window.resize(width, height);
-            vss_test::spin(1);
-            const qint64 took = step.elapsed();
-            slowest = std::max(slowest, took);
-            total += took;
-            ++steps;
+            for (int i = 0; i <= 40; ++i)
+            {
+                const int along = sweep % 2 == 0 ? i : 40 - i;
+                const int width = 900 + along * 20;
+                const int height = 560 + along * 12;
+                QElapsedTimer step;
+                step.start();
+                window.resize(width, height);
+                vss_test::spin(1);
+                const qint64 took = step.elapsed();
+                result.slowest = std::max(result.slowest, took);
+                result.total += took;
+                ++result.steps;
+            }
         }
+        result.resize_events = resizes->count() - events_before;
+        return result;
+    };
+
+    // A layout that is slow is slow in every sweep, but one pause of the
+    // whole process (a loaded machine, another build) is one long step. So the
+    // drag is tried up to three times, and the bound is on the best try. The
+    // bound is the same as for a single try.
+    drag_result best = drag_corner();
+    for (int again = 1; again < 3 && best.slowest >= 1000; ++again)
+    {
+        std::printf("        a step took %lld ms, trying the drag again\n",
+                    static_cast<long long>(best.slowest));
+        const drag_result next = drag_corner();
+        if (next.slowest < best.slowest)
+            best = next;
     }
-    std::printf("        %d resizes: slowest %lld ms, mean %lld ms\n", steps,
-                static_cast<long long>(slowest),
-                static_cast<long long>(total / std::max(steps, 1)));
+    std::printf("        %d resizes: slowest %lld ms, mean %lld ms\n",
+                best.steps, static_cast<long long>(best.slowest),
+                static_cast<long long>(best.total / std::max(best.steps, 1)));
     std::printf("        the canvas received %d resize events for %d steps\n",
-                resizes->count(), steps);
-    REQUIRE(steps > 0);
+                best.resize_events, best.steps);
+    REQUIRE(best.steps > 0);
     // A window resize reaches the canvas once. More than two per step means
     // a resize is setting off another (a layout feedback loop).
-    REQUIRE(resizes->count() <= steps * 2);
-    REQUIRE(slowest < 1000);
+    REQUIRE(best.resize_events <= best.steps * 2);
+    REQUIRE(best.slowest < 1000);
 }

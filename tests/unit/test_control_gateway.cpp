@@ -1555,7 +1555,12 @@ control::token_created_reply make_token(fixture& env, control::scope_set scopes,
     // When it fails, say why: the requirement below names only the variable,
     // and a CI log then has no reason to go on.
     if (!made)
-        REQUIRE_EQ(made.error(), boost::system::error_code{});
+    {
+        const boost::system::error_code why = made.error();
+        throw vss_test::failure("create_token failed: " + why.message() + " (" +
+                                why.category().name() + " " +
+                                std::to_string(why.value()) + ")");
+    }
     REQUIRE(made);
     return std::move(*made);
 }

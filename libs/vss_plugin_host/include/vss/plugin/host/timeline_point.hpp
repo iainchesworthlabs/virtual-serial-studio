@@ -41,8 +41,13 @@
 //   counted.
 // - An instance plays one recording at a time.  A second `timeline.load`
 //   for it while one plays is answered `busy`.
-// - A replay ends by itself after its last chunk, when the instance stops or
-//   the plugin goes away.
+// - A replay ends after its last chunk, when the instance stops or the plugin
+//   goes away.  At its last chunk the host sends the plugin the notification
+//   `timeline.done` (API 1.3) with the instance and an outcome: `finished`, or
+//   `failed` when a read of the recording failed part way and the replay ended
+//   early.  It is sent once for a replay.  It is not sent when the instance
+//   stopped or was removed or the plugin went away: the plugin knows.  A host
+//   from before it sends none.
 // - Played: the bytes the recorded place received (`R` lines) and, where the
 //   port follows control lines, the lines the device drove (CTS, DSR, DCD, RI)
 //   after each recorded change.  Not played, and counted: faults, line

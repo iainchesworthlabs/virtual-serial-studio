@@ -3447,6 +3447,7 @@ TEST_CASE("plugins page: an Add that asks for a file offers Browse and keeps "
     many.id = QStringLiteral("places");
     many.label = QStringLiteral("Play into");
     many.place_name = true;
+    many.multiple = true;
     point.asks = {file, many};
     // Nothing that Studio cannot ask for is left.
     point.needs_settings = false;
@@ -3472,10 +3473,55 @@ TEST_CASE("plugins page: an Add that asks for a file offers Browse and keeps "
     const QMap<QString, QString> values = ask.values();
     REQUIRE_EQ(values.value(QStringLiteral("recording")),
                QStringLiteral("C:/rec/one.vssrec"));
+    // The names leave as the text of a JSON array.
     REQUIRE_EQ(values.value(QStringLiteral("places")),
-               QStringLiteral("COM20,COM21"));
+               QStringLiteral("[\"COM20\",\"COM21\"]"));
     REQUIRE_EQ(decode_places(values.value(QStringLiteral("places"))),
                (QStringList{QStringLiteral("COM20"), QStringLiteral("COM21")}));
     REQUIRE_EQ(decode_places(QStringLiteral("COM9")),
                QStringList{QStringLiteral("COM9")});
+    // A name with a comma in it stays whole.
+    REQUIRE_EQ(decode_places(QStringLiteral("Wire, A to B")),
+               QStringList{QStringLiteral("Wire, A to B")});
+    REQUIRE_EQ(decode_places(encode_places(
+                   {QStringLiteral("Wire, A"), QStringLiteral("COM9")})),
+               (QStringList{QStringLiteral("Wire, A"), QStringLiteral("COM9")}));
+}
+
+TEST_CASE("plugins page: an Add that asks for a list takes no more names than "
+          "max_items, and a name with a comma leaves whole")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin_addition& point = plugin.adds.front();
+    plugin_parameter_ask many;
+    // Whatever its id: it is the flag that makes it a list.
+    many.id = QStringLiteral("wires");
+    many.label = QStringLiteral("Wires");
+    many.place_name = true;
+    many.multiple = true;
+    many.has_typed = true;
+    many.typed.id = many.id;
+    many.typed.label = many.label;
+    many.typed.type = plugin_setting_type::places;
+    many.typed.max_items = 2;
+    point.asks = {many};
+    point.needs_settings = false;
+    PluginInstanceDialog ask(plugin, point,
+                             {QStringLiteral("Wire, A"), QStringLiteral("COM2"),
+                              QStringLiteral("COM3")});
+    ask.show();
+    settle();
+    auto* wires = qobject_cast<QListWidget*>(ask.field(QStringLiteral("wires")));
+    REQUIRE(wires != nullptr);
+    REQUIRE_EQ(wires->count(), 3);
+    REQUIRE(!ask.add_button()->isEnabled());
+    wires->item(0)->setCheckState(Qt::Checked);
+    wires->item(1)->setCheckState(Qt::Checked);
+    // The third is not kept.
+    wires->item(2)->setCheckState(Qt::Checked);
+    settle();
+    REQUIRE(wires->item(2)->checkState() == Qt::Unchecked);
+    REQUIRE(ask.add_button()->isEnabled());
+    REQUIRE_EQ(ask.values().value(QStringLiteral("wires")),
+               QStringLiteral("[\"Wire, A\",\"COM2\"]"));
 }

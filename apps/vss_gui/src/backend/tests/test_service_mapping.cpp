@@ -564,6 +564,7 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
             {"marker", plug::parameter_type::bytes},
             {"peer", plug::parameter_type::port},
             {"line", plug::parameter_type::link},
+            {"spot", plug::parameter_type::place},
             {"flag", plug::parameter_type::boolean},
             {"count", plug::parameter_type::integer},
             {"ratio", plug::parameter_type::number},
@@ -599,10 +600,10 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
         REQUIRE(!each.needs_settings);
     }
     // A fixture type draws what a form leaves out when it is empty: a path,
-    // text, bytes, a port and a link. A check box, a number and a choice
-    // always send a value, and a duration and a secret are not drawn.
+    // text, bytes, a port, a link and a place. A check box, a number and a
+    // choice always send a value, and a duration and a secret are not drawn.
     const plugin_addition& fixture = view.adds[0];
-    REQUIRE_EQ(fixture.options.size(), std::size_t{5});
+    REQUIRE_EQ(fixture.options.size(), std::size_t{6});
     REQUIRE(fixture.options[0].type == plugin_setting_type::path);
     REQUIRE(fixture.options[1].type == plugin_setting_type::text);
     REQUIRE(fixture.options[2].type == plugin_setting_type::bytes);
@@ -610,6 +611,8 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
     REQUIRE(fixture.options[3].place_kind == plugin_place_kind::port);
     REQUIRE(fixture.options[4].type == plugin_setting_type::place);
     REQUIRE(fixture.options[4].place_kind == plugin_place_kind::link);
+    REQUIRE(fixture.options[5].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[5].place_kind == plugin_place_kind::any);
     for (const plugin_setting_view& each : fixture.options)
         REQUIRE(each.optional);
     // The other kinds of point have no sheet that draws them.
@@ -689,7 +692,11 @@ TEST_CASE("service mapping: a setting with no default is asked for by its type, 
     REQUIRE(one(plugin).adds[0].needs_settings);
 }
 
-TEST_CASE("service mapping: a text setting called places is a list to tick")
+namespace
+{
+
+/// A plugin with one extension point that has one setting with no default.
+plugin_view one_with_setting(const plug::parameter& setting)
 {
     host::service_plugin plugin = make_entry("org.example.places");
     plug::manifest declared;
@@ -698,20 +705,104 @@ TEST_CASE("service mapping: a text setting called places is a list to tick")
     point.kind = plug::extension_kind::adapter;
     point.id = "recording";
     point.name.entries.push_back({"", "Recording"});
-    plug::parameter names;
-    names.id = "places";
-    names.type = plug::parameter_type::string;
-    names.label.entries.push_back({"", "Ports and links"});
-    point.parameters.push_back(names);
+    point.parameters.push_back(setting);
     declared.extension_points.push_back(point);
     plugin.declared = declared;
+    return one(plugin);
+}
 
-    const plugin_view view = one(plugin);
-    REQUIRE_EQ(view.adds.size(), std::size_t{1});
-    REQUIRE(!view.adds[0].needs_settings);
-    REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
-    REQUIRE(view.adds[0].asks[0].has_typed);
-    REQUIRE(view.adds[0].asks[0].typed.type == plugin_setting_type::places);
+plug::parameter names_setting(std::string id, plug::parameter_type type,
+                              bool multiple)
+{
+    plug::parameter names;
+    names.id = std::move(id);
+    names.type = type;
+    names.multiple = multiple;
+    names.label.entries.push_back({"", "Ports and links"});
+    return names;
+}
+
+} // namespace
+
+TEST_CASE("service mapping: a setting that is multiple is a list to tick, "
+          "whatever its id")
+{
+    for (const plug::parameter_type type :
+         {plug::parameter_type::port, plug::parameter_type::link,
+          plug::parameter_type::place})
+    {
+        for (const char* id : {"places", "ports", "wires"})
+        {
+            plug::parameter names = names_setting(id, type, true);
+            names.max_items = 12;
+            const plugin_view view = one_with_setting(names);
+            REQUIRE_EQ(view.adds.size(), std::size_t{1});
+            REQUIRE(!view.adds[0].needs_settings);
+            REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
+            const plugin_parameter_ask& ask = view.adds[0].asks[0];
+            REQUIRE(ask.multiple);
+            REQUIRE(ask.place_name);
+            REQUIRE(ask.has_typed);
+            REQUIRE(ask.typed.type == plugin_setting_type::places);
+            REQUIRE_EQ(ask.typed.max_items, 12);
+            REQUIRE(ask.typed.place_kind ==
+                    (type == plug::parameter_type::port
+                         ? plugin_place_kind::port
+                         : (type == plug::parameter_type::link
+                                ? plugin_place_kind::link
+                                : plugin_place_kind::any)));
+        }
+    }
+}
+
+TEST_CASE("service mapping: a port, a link or a place that is not multiple "
+          "names one place")
+{
+    for (const plug::parameter_type type :
+         {plug::parameter_type::port, plug::parameter_type::link,
+          plug::parameter_type::place})
+    {
+        // Not even when it is called places.
+        const plugin_view view =
+            one_with_setting(names_setting("places", type, false));
+        REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
+        const plugin_parameter_ask& ask = view.adds[0].asks[0];
+        REQUIRE(!ask.multiple);
+        REQUIRE(ask.place_name);
+        REQUIRE(!ask.has_typed);
+    }
+    // A place setting that has a default of its own is drawn as one place.
+    plug::parameter shown = names_setting("where", plug::parameter_type::place,
+                                          false);
+    shown.default_value = std::string("COM3");
+    const plugin_view view = one_with_setting(shown);
+    REQUIRE_EQ(view.adds[0].options.size(), std::size_t{1});
+    REQUIRE(view.adds[0].options[0].type == plugin_setting_type::place);
+    REQUIRE(view.adds[0].options[0].place_kind == plugin_place_kind::any);
+}
+
+TEST_CASE("service mapping: only the type says that a setting names places")
+{
+    // A text setting called places is text, as any other.
+    const plugin_view text = one_with_setting(
+        names_setting("places", plug::parameter_type::string, false));
+    REQUIRE_EQ(text.adds[0].asks.size(), std::size_t{1});
+    REQUIRE(!text.adds[0].asks[0].place_name);
+    REQUIRE(!text.adds[0].asks[0].multiple);
+    REQUIRE(!text.adds[0].asks[0].has_typed);
+    // A text setting called place or port still names one place, as it did
+    // for a plugin that was made before the type place.
+    for (const char* id : {"place", "port"})
+    {
+        const plugin_view legacy = one_with_setting(
+            names_setting(id, plug::parameter_type::string, false));
+        REQUIRE(legacy.adds[0].asks[0].place_name);
+        REQUIRE(!legacy.adds[0].asks[0].multiple);
+    }
+    // A setting of another type called port does not.
+    const plugin_view number = one_with_setting(
+        names_setting("port", plug::parameter_type::integer, false));
+    REQUIRE(!number.adds[0].asks[0].place_name);
 }
 
 TEST_CASE("service mapping: a shadowed copy names the copy that is used, and a "
@@ -1257,4 +1348,22 @@ TEST_CASE("service mapping: the places an instance's settings name")
     // Other settings are not places, and no settings name none.
     REQUIRE(place_names_of(R"({"baud":9600,"name":"bus"})").empty());
     REQUIRE(place_names_of("").empty());
+}
+
+TEST_CASE("service mapping: the places of a setting that the manifest "
+          "declares as a place, whatever its id")
+{
+    std::vector<plug::parameter> declared;
+    declared.push_back(names_setting("wires", plug::parameter_type::place, true));
+    declared.push_back(names_setting("one", plug::parameter_type::port, false));
+    declared.push_back(names_setting("text", plug::parameter_type::string, false));
+    REQUIRE(place_names_of(
+                R"({"wires":["a,b"," c "],"one":"d","text":"e","place":"f"})",
+                declared) ==
+            (std::vector<std::string>{"a,b", "c", "d", "f"}));
+    // A name with a comma in it stays whole.
+    REQUIRE(place_names_of(R"({"wires":["Wire, A to B"]})", declared) ==
+            std::vector<std::string>{"Wire, A to B"});
+    // Without the manifest only the keys places, place and port are read.
+    REQUIRE(place_names_of(R"({"wires":["a"]})").empty());
 }

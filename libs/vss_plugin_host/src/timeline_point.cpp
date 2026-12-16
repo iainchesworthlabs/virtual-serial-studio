@@ -305,6 +305,8 @@ private:
         std::deque<item> queue;
         std::uint64_t queued_bytes = 0;
         bool at_end = false;
+        /// A read failed part way, so the replay ends as `failed`.
+        bool read_failed = false;
         bool reading = false;
         bool follows_lines = false;
         bool waiting_for_data = false;
@@ -532,6 +534,7 @@ private:
             // The file changed or failed part way: what was queued is played,
             // and nothing more.
             ++counts_.read_errors;
+            current.read_failed = true;
             current.at_end = true;
             got = batch{};
             got.at_end = true;
@@ -562,10 +565,26 @@ private:
         }
     }
 
+    /// The replay played what it could and ends here.  This is the only end
+    /// that is not a stop, so it is the one place that tells the plugin: once
+    /// for a replay, and not for an instance that has stopped, which the
+    /// plugin knows.  A stop, a removal and the plugin going away erase the
+    /// run elsewhere and tell nothing.
     void finish(std::uint64_t instance)
     {
         ++counts_.finished;
+        const auto found = runs_.find(instance);
+        const bool failed = found != runs_.end() && found->second->read_failed;
         runs_.erase(instance);
+        if (!context_.instances || !context_.instances->running(instance))
+            return;
+        timeline_done_message done;
+        done.instance = instance;
+        done.outcome =
+            failed ? timeline_outcome::failed : timeline_outcome::finished;
+        auto encoded = encode_as(done);
+        if (encoded)
+            context_.link.notify(std::move(*encoded));
     }
 
     /// Plays every item that is due, then waits for the next.

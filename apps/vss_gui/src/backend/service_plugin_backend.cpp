@@ -259,6 +259,26 @@ plugin_bundle_result read_prepared(quint64 request,
     return result;
 }
 
+/// The names that the Add dialog gave for a setting that names several
+/// places: the text of a JSON array of names. Text that is not an array is
+/// one name, so a caller that has one name does not have to write an array,
+/// and a name with a comma in it stays whole.
+std::vector<std::string> names_of_value(const QString& text)
+{
+    std::vector<std::string> names;
+    const QJsonDocument parsed = QJsonDocument::fromJson(text.toUtf8());
+    if (parsed.isArray())
+    {
+        for (const QJsonValue item : parsed.array())
+            names.push_back(item.toString().toStdString());
+        return names;
+    }
+    const QString one = text.trimmed();
+    if (!one.isEmpty())
+        names.push_back(one.toStdString());
+    return names;
+}
+
 } // namespace
 
 /// The bundle handler of each running plugin, by plugin id. Touched on the
@@ -1171,6 +1191,42 @@ void ServicePluginBackend::load_instances()
     }
 }
 
+void ServicePluginBackend::upgrade_saved_instances()
+{
+    // A setting that names several places was kept as one text of the names
+    // joined by commas, before the manifest could say `multiple`. Once the
+    // manifest is known, the text is split into the list, which is what is
+    // written from then on.
+    const auto now = service_->snapshot();
+    if (!now)
+        return;
+    for (const host::service_plugin& plugin : now->plugins)
+    {
+        if (!plugin.declared.has_value())
+            continue;
+        const plug::manifest& declared = *plugin.declared;
+        const auto kept = instances_.find(plugin.id);
+        if (kept == instances_.end())
+            continue;
+        bool changed = false;
+        for (host::instance_spec& spec : kept->second.list)
+        {
+            std::string upgraded = plug::upgrade_parameters(
+                declared_parameters(declared.extension_points, spec.kind,
+                                    spec.type),
+                spec.params);
+            if (upgraded == spec.params)
+                continue;
+            spec.params = std::move(upgraded);
+            changed = true;
+        }
+        if (!changed)
+            continue;
+        save_instances();
+        service_->set_instances(plugin.id, kept->second.list);
+    }
+}
+
 void ServicePluginBackend::save_instances() const
 {
     if (options_.instances_file.empty())
@@ -1390,6 +1446,15 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
                             raw.value = real;
                         break;
                     }
+                    case plug::parameter_type::port:
+                    case plug::parameter_type::link:
+                    case plug::parameter_type::place:
+                        // A setting that names several places is a list: the
+                        // dialog gives the text of a JSON array of the names,
+                        // and a text that is not one is one name.
+                        if (declared.multiple)
+                            raw.value = names_of_value(each.value());
+                        break;
                     default:
                         break;
                     }
@@ -1425,14 +1490,15 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
             if (spec.kind == plug::extension_kind::fixture)
             {
                 const std::vector<std::string> wanted =
-                    place_names_of(spec.params);
+                    place_names_of(spec.params, point->parameters);
                 if (!wanted.empty() &&
                     std::any_of(kept.list.begin(), kept.list.end(),
                                 [&](const host::instance_spec& each)
                                 {
                                     return each.kind == spec.kind &&
                                            each.type == spec.type &&
-                                           place_names_of(each.params) ==
+                                           place_names_of(each.params,
+                                                          point->parameters) ==
                                                wanted;
                                 }))
                 {
@@ -1567,7 +1633,8 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         handlers.push_back(host::make_decoder_point(
             context, *options_.hub,
             [this](std::string_view name) { return find_place(name); },
-            [this, id = context.plugin_id, instances = context.instances](
+            [this, id = context.plugin_id, instances = context.instances,
+             points = context.declared_points](
                 std::uint64_t number) -> std::optional<host::decoder_target>
             {
                 if (!instances)
@@ -1576,7 +1643,10 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 if (!view.has_value())
                     return std::nullopt;
                 host::decoder_target target;
-                target.places = place_names_of(view->spec.params);
+                target.places = place_names_of(
+                    view->spec.params,
+                    declared_parameters(points, view->spec.kind,
+                                        view->spec.type));
                 if (target.places.empty() || target.places.size() > 64)
                     return std::nullopt;
                 target.store = store_for(id, number, true);
@@ -2171,6 +2241,7 @@ void ServicePluginBackend::after_change()
         [this]
         {
             refresh_extras();
+            upgrade_saved_instances();
             process_removals();
             process_replacements();
             delete_data_of_gone_plugins();

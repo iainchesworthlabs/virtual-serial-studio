@@ -4658,6 +4658,11 @@ Networks: %5</source>
             <source>Break, %1</source>
             <translation>Break，%1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>串口未接受写入</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -15468,6 +15473,11 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_model.cpp" line="481" />
             <source>not carried by the bus</source>
             <translation>未经总线传送</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>串口未接受写入</translation>
         </message>
     </context>
     <context>

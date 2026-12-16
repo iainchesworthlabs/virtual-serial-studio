@@ -441,6 +441,7 @@ constexpr std::array parameter_type_names{
     std::pair{"duration"sv, parameter_type::duration},
     std::pair{"port"sv, parameter_type::port},
     std::pair{"link"sv, parameter_type::link},
+    std::pair{"place"sv, parameter_type::place},
     std::pair{"path"sv, parameter_type::path},
     std::pair{"secret"sv, parameter_type::secret}};
 
@@ -1133,6 +1134,24 @@ void read_path_parameter(context& ctx, object_reader& reader, parameter& out)
         out.must_exist = read_bool(ctx, *must_exist, reader.at("must_exist"));
 }
 
+/// `multiple` and `max_items` of a port, a link or a place.  A name given
+/// by an instance is one string, or with `multiple` a list of at most
+/// `max_items` strings.
+void read_names_parameter(context& ctx, object_reader& reader, parameter& out)
+{
+    if (const json::value* const multiple = reader.take("multiple"))
+        out.multiple = read_bool(ctx, *multiple, reader.at("multiple"));
+    if (const json::value* const items = reader.take("max_items"))
+    {
+        const std::string where = reader.at("max_items");
+        const std::uint64_t most =
+            read_unsigned(ctx, *items, where, 1, max_multiple_items);
+        if (!ctx.failed() && !out.multiple)
+            ctx.invalid(where, "has no meaning without \"multiple\": true");
+        out.max_items = static_cast<std::uint32_t>(most);
+    }
+}
+
 parameter read_parameter(context& ctx, const json::value& value,
                          const std::string& where)
 {
@@ -1200,6 +1219,8 @@ parameter read_parameter(context& ctx, const json::value& value,
         break;
     case parameter_type::port:
     case parameter_type::link:
+    case parameter_type::place:
+        read_names_parameter(ctx, reader, out);
         break;
     }
     if (out.type == parameter_type::integer ||

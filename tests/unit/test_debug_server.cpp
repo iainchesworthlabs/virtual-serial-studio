@@ -211,7 +211,13 @@ TEST_CASE("debug server: a refused client gets nothing and the audit says so")
     REQUIRE(!refused.has_value());
     REQUIRE_EQ(refused.error(),
                vss::make_error_code(vss::errc::permission_denied));
-    REQUIRE(world.server->clients().empty());
+    // The server writes the audit record, tells the client no, and only then
+    // closes the connection and drops it from its list, all on its own thread.
+    // The client can have the answer before the list has changed, so the list
+    // is waited for. The audit record is already written when the client has
+    // its answer, and is read at once.
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return world.server->clients().empty(); }, 5s));
 
     const std::string audit = read_directory(world.scratch.path() / "audit");
     REQUIRE(contains(audit, "debug.session.denied"));

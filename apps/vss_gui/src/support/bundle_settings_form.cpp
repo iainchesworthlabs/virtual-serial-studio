@@ -47,7 +47,7 @@ constexpr double kUnbounded = 1.0e12;
 /// out says so, in Studio's own words after the plugin's.
 QString shown_label(const plugin_setting_view& setting)
 {
-    const QString label = plain_text(setting.label);
+    QString label = plain_text(setting.label);
     if (!setting.optional)
         return label;
     return QCoreApplication::translate("BundleSettingsForm", "%1 (optional)")
@@ -81,8 +81,7 @@ QLabel* plain_label(const QString& text, QWidget* parent, bool muted)
 
 QString encode_places(const QStringList& names)
 {
-    return QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(names))
-                                 .toJson(QJsonDocument::Compact));
+    return plugin_list_value(names);
 }
 
 QStringList decode_places(const QString& text)
@@ -103,14 +102,10 @@ QStringList decode_places(const QString& text)
             return out;
         }
     }
-    // Otherwise the names are joined by commas, and one name is just itself.
+    // Otherwise it is one name, and a comma in it is part of the name.
     QStringList out;
-    for (const QString& each : trimmed.split(QLatin1Char(','), Qt::SkipEmptyParts))
-    {
-        const QString name = each.trimmed();
-        if (!name.isEmpty())
-            out << name;
-    }
+    if (!trimmed.isEmpty())
+        out << trimmed;
     return out;
 }
 
@@ -229,8 +224,26 @@ BundleSettingsForm::BundleSettingsForm(
                 entry->setFlags(entry->flags() | Qt::ItemIsUserCheckable);
                 entry->setCheckState(Qt::Unchecked);
             }
+            // A setting takes at most `max_items` names: a name ticked past
+            // that is not kept.
+            const int most = std::max(1, setting.max_items);
             connect(list, &QListWidget::itemChanged, this,
-                    [this] { Q_EMIT changed(); });
+                    [this, list, most](QListWidgetItem* changed_item)
+                    {
+                        int ticked = 0;
+                        for (int at = 0; at < list->count(); ++at)
+                        {
+                            if (list->item(at)->checkState() == Qt::Checked)
+                                ++ticked;
+                        }
+                        if (ticked > most &&
+                            changed_item->checkState() == Qt::Checked)
+                        {
+                            const QSignalBlocker blocker(list);
+                            changed_item->setCheckState(Qt::Unchecked);
+                        }
+                        Q_EMIT changed();
+                    });
             control = list;
             break;
         }

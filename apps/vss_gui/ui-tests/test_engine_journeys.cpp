@@ -94,26 +94,7 @@ void drive_file_dialog(Session& s, const QString& path, const char* confirm)
                    nullptr;
         },
         [path, confirm](QWidget* d)
-        {
-            // Qt's own dialog, driven through its interface: on macOS the
-            // typed name and the click on its button do not confirm it
-            // reliably, and what is under test is the window's use of the
-            // file, not the dialog.
-            auto* chooser = qobject_cast<QFileDialog*>(d);
-            REQUIRE(chooser != nullptr);
-            chooser->selectFile(path);
-            // A person would press `confirm`. The step confirms the dialog
-            // through its interface instead, so the button is only checked for
-            // being there: it stays disabled until Qt's folder model, which
-            // works on a thread of its own, has listed the folder. What the
-            // step needs is the answer the dialog gives the window, and a full
-            // path is settled as soon as it is chosen.
-            REQUIRE(button(d, QString::fromLatin1(confirm)) != nullptr);
-            const QStringList chosen = chooser->selectedFiles();
-            REQUIRE(chosen.size() == 1);
-            REQUIRE(QDir::cleanPath(chosen.first()) == QDir::cleanPath(path));
-            static_cast<QDialog*>(chooser)->accept();
-        });
+        { answer_file_dialog(d, path, QString::fromLatin1(confirm)); });
 }
 
 /// Waits for the window to finish giving the engine the setup it was asked to

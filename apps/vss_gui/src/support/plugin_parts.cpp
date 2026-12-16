@@ -654,7 +654,10 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
             for (const plugin_parameter_ask& ask : addition.asks)
             {
                 if (ask.place_name && choice.place_setting.isEmpty())
+                {
                     choice.place_setting = ask.id;
+                    choice.place_multiple = ask.multiple;
+                }
                 else
                     other_setting = true;
             }
@@ -761,7 +764,9 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
             {
                 if (ask.place_name)
                 {
-                    if (!place.isEmpty())
+                    // The port of a fixture is one place: a setting that
+                    // names several does not fit the slot.
+                    if (!place.isEmpty() || ask.multiple)
                     {
                         placeable = false;
                         break;
