@@ -25928,6 +25928,16 @@ Aus dem Plug-in %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>%1 braucht Einstellungen, die unter Plug-ins vorgenommen werden.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 darf keine Dateien schreiben und lehnt daher ab, was Sie hier wählen. Um das zu ändern, öffnen Sie „Plug-ins“ und wählen Sie %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 darf keine Dateien lesen und lehnt daher ab, was Sie hier wählen. Um das zu ändern, öffnen Sie „Plug-ins“ und wählen Sie %2.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -27469,6 +27479,11 @@ Programm: %4</translation>
             <location filename="../src/support/bundle_settings_form.cpp" line="241" />
             <source>Browse for %1</source>
             <translation>%1 durchsuchen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (optional)</translation>
         </message>
     </context>
     <context>

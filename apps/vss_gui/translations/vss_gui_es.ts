@@ -25928,6 +25928,16 @@ Del complemento %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>%1 necesita ajustes que se configuran en Complementos.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 no tiene permiso para escribir archivos, por lo que rechazará lo que elija aquí. Para cambiarlo, abra Complementos y elija %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 no tiene permiso para leer archivos, por lo que rechazará lo que elija aquí. Para cambiarlo, abra Complementos y elija %2.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -27469,6 +27479,11 @@ Programa: %4</translation>
             <location filename="../src/support/bundle_settings_form.cpp" line="241" />
             <source>Browse for %1</source>
             <translation>Examinar para %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (opcional)</translation>
         </message>
     </context>
     <context>

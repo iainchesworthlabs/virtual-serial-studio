@@ -25928,6 +25928,16 @@ Du module %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>%1 a besoin de paramètres qui se règlent dans Modules.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 n’est pas autorisé à écrire des fichiers, il refusera donc ce que vous choisissez ici. Pour changer cela, ouvrez Modules et choisissez %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 n’est pas autorisé à lire des fichiers, il refusera donc ce que vous choisissez ici. Pour changer cela, ouvrez Modules et choisissez %2.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -27469,6 +27479,11 @@ Programme : %4</translation>
             <location filename="../src/support/bundle_settings_form.cpp" line="241" />
             <source>Browse for %1</source>
             <translation>Parcourir pour %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (facultatif)</translation>
         </message>
     </context>
     <context>

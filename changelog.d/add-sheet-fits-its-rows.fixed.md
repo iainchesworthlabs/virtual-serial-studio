@@ -1,0 +1,1 @@
+**The Add sheet of a plugin's fixture type is as tall as its rows need.** A sheet with several settings and long help text, such as the one of the Advanced fixture, came out about 40 pixels shorter than its rows, so a line of help text ran into the next field. The sheet now takes the height its rows ask for, as far as the screen has room.

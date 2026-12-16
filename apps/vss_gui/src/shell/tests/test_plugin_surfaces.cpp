@@ -1544,6 +1544,109 @@ TEST_CASE("plugin fixtures: a type that needs its port and other settings is "
     REQUIRE(plugin_toolbox_tiles(managed).empty());
 }
 
+TEST_CASE("plugin fixtures: an optional setting is listed after the ones that "
+          "must be given, and is not required")
+{
+    plugin_view view = replay_sample();
+    plugin_setting_view scenario;
+    scenario.id = QStringLiteral("scenario");
+    scenario.label = QStringLiteral("Scenario file");
+    scenario.type = plugin_setting_type::path;
+    scenario.optional = true;
+    // The mapping puts it among the options in the manifest's order, here
+    // between the choice and the number.
+    view.adds[0].options.insert(view.adds[0].options.begin() + 1, scenario);
+    plugin_snapshot snapshot;
+    snapshot.plugins.push_back(view);
+    const auto choices = plugin_fixture_choices(snapshot);
+    REQUIRE_EQ(choices.size(), std::size_t{1});
+    REQUIRE_EQ(choices[0].settings.size(), std::size_t{4});
+    REQUIRE_EQ(choices[0].settings[0].setting.id, QStringLiteral("recording"));
+    REQUIRE(choices[0].settings[0].required);
+    REQUIRE_EQ(choices[0].settings[1].setting.id, QStringLiteral("timing"));
+    REQUIRE_EQ(choices[0].settings[2].setting.id, QStringLiteral("scenario"));
+    REQUIRE(!choices[0].settings[2].required);
+    REQUIRE(choices[0].settings[2].setting.optional);
+    REQUIRE(choices[0].settings[2].denied_note.isEmpty());
+    REQUIRE_EQ(choices[0].settings[3].setting.id, QStringLiteral("speed"));
+
+    // A type whose only other setting is an optional one still gets a sheet
+    // form, so the person can give it.
+    plugin_view only = replay_sample();
+    only.adds[0].asks.erase(only.adds[0].asks.begin() + 1);
+    only.adds[0].options = {scenario};
+    plugin_snapshot alone;
+    alone.plugins.push_back(only);
+    const auto one_choice = plugin_fixture_choices(alone);
+    REQUIRE_EQ(one_choice.size(), std::size_t{1});
+    REQUIRE_EQ(one_choice[0].settings.size(), std::size_t{1});
+    REQUIRE_EQ(one_choice[0].settings[0].setting.id,
+               QStringLiteral("scenario"));
+}
+
+TEST_CASE("plugin fixtures: a path setting says so when the person turned down "
+          "the permission that lets the plugin use it")
+{
+    plugin_view view = replay_sample();
+    plugin_setting_view reads;
+    reads.id = QStringLiteral("scenario");
+    reads.label = QStringLiteral("Scenario file");
+    reads.type = plugin_setting_type::path;
+    reads.optional = true;
+    plugin_setting_view writes;
+    writes.id = QStringLiteral("log");
+    writes.label = QStringLiteral("Log folder");
+    writes.type = plugin_setting_type::path;
+    writes.path_kind = plugin_path_kind::directory;
+    writes.path_access = plugin_path_access::write;
+    writes.optional = true;
+    view.adds[0].options = {reads, writes};
+    plugin_permission_view read_permission;
+    read_permission.id = QStringLiteral("fs.read");
+    read_permission.required = false;
+    plugin_permission_view write_permission;
+    write_permission.id = QStringLiteral("fs.write");
+    write_permission.required = false;
+    view.permissions = {read_permission, write_permission};
+
+    // Both allowed: nothing to say, for the required file as for the others.
+    plugin_snapshot allowed;
+    allowed.plugins.push_back(view);
+    for (const auto& each : plugin_fixture_choices(allowed).front().settings)
+        REQUIRE(each.denied_note.isEmpty());
+
+    // Reading turned down: the file settings say so, the folder it writes to
+    // does not, and the plugin's name and the way to change it are in the
+    // sentence.
+    view.permissions[0].turned_down = true;
+    plugin_snapshot no_reading;
+    no_reading.plugins.push_back(view);
+    const auto settings = plugin_fixture_choices(no_reading).front().settings;
+    REQUIRE_EQ(settings.size(), std::size_t{3});
+    REQUIRE_EQ(settings[0].setting.id, QStringLiteral("recording"));
+    REQUIRE(settings[0].denied_note.contains(
+        QStringLiteral("is not allowed to read files")));
+    REQUIRE(settings[0].denied_note.contains(view.name));
+    REQUIRE(settings[0].denied_note.contains(
+        QStringLiteral("Change what it may do...")));
+    REQUIRE_EQ(settings[1].setting.id, QStringLiteral("scenario"));
+    REQUIRE(settings[1].denied_note.contains(
+        QStringLiteral("is not allowed to read files")));
+    REQUIRE_EQ(settings[2].setting.id, QStringLiteral("log"));
+    REQUIRE(settings[2].denied_note.isEmpty());
+
+    // Writing turned down: only the setting that writes says so.
+    view.permissions[0].turned_down = false;
+    view.permissions[1].turned_down = true;
+    plugin_snapshot no_writing;
+    no_writing.plugins.push_back(view);
+    const auto others = plugin_fixture_choices(no_writing).front().settings;
+    REQUIRE(others[0].denied_note.isEmpty());
+    REQUIRE(others[1].denied_note.isEmpty());
+    REQUIRE(others[2].denied_note.contains(
+        QStringLiteral("is not allowed to write files")));
+}
+
 TEST_CASE("plugin fixtures: the settings chosen go to the binding and to the "
           "instance, and a saved setup asks for the same instance")
 {

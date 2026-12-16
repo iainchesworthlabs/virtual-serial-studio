@@ -83,8 +83,15 @@ struct bundle_slot
 struct plugin_fixture_setting
 {
     plugin_setting_view setting;
-    /// It has no default: the sheet will not add until it has a value.
+    /// It has no default and the plugin does not say it may be left out: the
+    /// sheet will not add until it has a value.
     bool required = false;
+    /// For a `path` setting that the plugin is not allowed to use, because
+    /// the person turned down its `fs.read` or `fs.write`: the sentence the
+    /// sheet says once a path is chosen. The plugin will turn the path down
+    /// when it makes its instance, and the sheet does not stop the add. Empty
+    /// for any other setting, and when the plugin may use paths.
+    QString denied_note{};
 };
 
 /// A fixture type of a plugin the canvas can place: what the Add sheet shows,
