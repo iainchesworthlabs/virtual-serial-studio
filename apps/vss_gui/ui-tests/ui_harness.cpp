@@ -20,6 +20,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMenuBar>
@@ -1440,6 +1441,46 @@ QPushButton* button(QWidget* root, const QString& text)
         "no button \"" + text.toStdString() + "\" under " +
         describe(root).toStdString() + "; the buttons are: " +
         button_texts(root).join(QStringLiteral(" | ")).toStdString());
+}
+
+void answer_file_dialog(QWidget* dialog, const QString& path,
+                        const QString& confirm)
+{
+    auto* chooser = qobject_cast<QFileDialog*>(dialog);
+    if (chooser == nullptr)
+        throw vss_test::failure("the dialog is not a file dialog: " +
+                                describe(dialog).toStdString());
+    // Qt's own dialog, driven through its interface: on macOS the typed name
+    // and the click on its button do not confirm it reliably, and what is
+    // under test is the window's use of the file, not the dialog.
+    //
+    // `selectFile` writes the name into the file name field only when that
+    // field does not have the focus (it assumes a person is typing there). The
+    // dialog gives the field the focus when its window is activated, and the
+    // pilot can get here before or after that, so the field is let go of
+    // first. Without this the name was sometimes not written, and the dialog
+    // handed back no file at all.
+    if (auto* name =
+            chooser->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")))
+        name->clearFocus();
+    chooser->selectFile(path);
+    // A person would press `confirm`. The step confirms the dialog through its
+    // interface instead, so the button is only checked for being there: it
+    // stays disabled until Qt's folder model, which works on a thread of its
+    // own, has listed the folder. What the step needs is the answer the dialog
+    // gives the window, and a full path is settled as soon as it is chosen.
+    (void)button(dialog, confirm);
+    const QStringList chosen = chooser->selectedFiles();
+    if (chosen.size() != 1)
+        throw vss_test::failure(
+            "the file dialog gave " + std::to_string(chosen.size()) +
+            " files for " + path.toStdString() +
+            ", not one: " + chosen.join(QStringLiteral(" | ")).toStdString());
+    if (QDir::cleanPath(chosen.first()) != QDir::cleanPath(path))
+        throw vss_test::failure("the file dialog gave " +
+                                chosen.first().toStdString() + ", not " +
+                                path.toStdString());
+    static_cast<QDialog*>(chooser)->accept();
 }
 
 QPushButton* button_starting(QWidget* root, const QStringList& prefixes)
