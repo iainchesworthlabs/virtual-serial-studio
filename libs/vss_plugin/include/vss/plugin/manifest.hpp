@@ -62,6 +62,10 @@ inline constexpr std::size_t max_permissions = 32;
 inline constexpr std::size_t max_scopes = 16;
 inline constexpr std::size_t max_extension_points = 32;
 inline constexpr std::size_t max_bundle_sections = 8;
+/// Panels a plugin declares (`contributes.panels`), and the menu entries of
+/// one panel for a port or a link (`place_actions`).
+inline constexpr std::size_t max_panels = 4;
+inline constexpr std::size_t max_place_actions = 4;
 inline constexpr std::size_t max_parameters = 64;
 inline constexpr std::size_t max_choices = 64;
 inline constexpr std::size_t max_files = 4096;
@@ -331,9 +335,45 @@ struct extension_point
     timing_spec timing;
     std::uint32_t max_instances = default_instances;
     std::vector<parameter> parameters;
+    /// The `id` of a panel of the same manifest that manages this type, or
+    /// empty.  A managed type is not offered in the Add menu: the panel makes
+    /// and stops its instances (`panel.instance`), and they are not saved in
+    /// the setup.  docs/plugins.md, section 7.10.
+    std::string panel;
 
     friend bool operator==(const extension_point&,
                            const extension_point&) = default;
+};
+
+/// What a menu entry of a panel acts on.
+enum class panel_place_kind { any, port, link };
+
+std::string_view to_string(panel_place_kind value) noexcept;
+
+/// An entry that a panel adds to the menu of a port or a link.  When the user
+/// chooses it, Studio opens the panel and sends `panel.event` of the kind
+/// `place` with this `id`.
+struct panel_place_action
+{
+    /// A local id (at most 64 bytes), so that it is also a token of the API.
+    std::string id;
+    localized_text label;
+    panel_place_kind kinds = panel_place_kind::any;
+
+    friend bool operator==(const panel_place_action&,
+                           const panel_place_action&) = default;
+};
+
+/// A panel the plugin declares: a tab that Studio draws and the plugin fills
+/// with `panel.state`.  docs/plugins.md, section 7.10.
+struct panel_spec
+{
+    std::string id;
+    localized_text title;
+    localized_text description;
+    std::vector<panel_place_action> place_actions;
+
+    friend bool operator==(const panel_spec&, const panel_spec&) = default;
 };
 
 /// A section the plugin can add to a support bundle.
@@ -378,6 +418,8 @@ struct manifest
     std::vector<permission_request> permissions;
     std::vector<extension_point> extension_points;
     std::vector<bundle_section> bundle_sections;
+    /// `contributes.panels`.
+    std::vector<panel_spec> panels;
     /// Empty for a plugin that does not list its files; such a plugin cannot
     /// be signed.
     std::vector<file_entry> files;

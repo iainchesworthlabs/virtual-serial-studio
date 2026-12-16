@@ -127,11 +127,39 @@ void require_inside_limits(const plugin::manifest& value)
     require(value.permissions.size() <= plugin::max_permissions);
     require(value.extension_points.size() <= plugin::max_extension_points);
     require(value.bundle_sections.size() <= plugin::max_bundle_sections);
+    require(value.panels.size() <= plugin::max_panels);
     require(!value.extension_points.empty() ||
-            !value.bundle_sections.empty());
+            !value.bundle_sections.empty() || !value.panels.empty());
     require(value.files.size() <= plugin::max_files);
+    for (const plugin::panel_spec& panel : value.panels)
+    {
+        require(!panel.id.empty());
+        require(panel.id.size() <= 64);
+        require(!panel.title.empty());
+        require(panel.place_actions.size() <= plugin::max_place_actions);
+        for (const plugin::panel_place_action& action : panel.place_actions)
+        {
+            require(!action.id.empty());
+            require(action.id.size() <= 64);
+            require(!action.label.empty());
+            require(action.kinds == plugin::panel_place_kind::any ||
+                    action.kinds == plugin::panel_place_kind::port ||
+                    action.kinds == plugin::panel_place_kind::link);
+            require(plugin::to_string(action.kinds).size() >= 3);
+        }
+    }
     for (const plugin::extension_point& point : value.extension_points)
     {
+        // A panel that manages a type is a panel of the same manifest.
+        if (!point.panel.empty())
+        {
+            bool declared = false;
+            for (const plugin::panel_spec& panel : value.panels)
+            {
+                declared = declared || panel.id == point.panel;
+            }
+            require(declared);
+        }
         require(point.max_instances >= 1);
         require(point.max_instances <= plugin::max_instances);
         require_parameters(point.parameters);

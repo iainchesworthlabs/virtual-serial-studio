@@ -2094,6 +2094,7 @@ void TopologyView::open_context_menu(const QPoint& viewport_position)
         const qsizetype index = focus_index_of_link(id);
         if (index >= 0)
             focus_at(index, true);
+        add_link_panel_entries(menu, id);
         menu->addAction(topology_text::remove_link_action(), this,
                         [this, id] { Q_EMIT remove_link_requested(id); });
     }
@@ -2191,7 +2192,23 @@ QStringList TopologyView::link_menu_labels(vss::link_id id) const
         }
         return labels;
     }
-    return {topology_text::remove_link_action()};
+    QStringList labels;
+    if (link_panel_entries_)
+    {
+        for (const panel_menu_entry& each : link_panel_entries_())
+            labels << each.label;
+    }
+    labels << topology_text::remove_link_action();
+    return labels;
+}
+
+void TopologyView::add_link_panel_entries(QMenu* menu, vss::link_id id)
+{
+    if (!link_panel_entries_)
+        return;
+    add_panel_menu_entries(menu, this, link_panel_entries_(),
+                           [this, id](const panel_menu_entry& entry)
+                           { Q_EMIT link_panel_requested(entry, id); });
 }
 
 QStringList TopologyView::canvas_menu_labels() const
@@ -3464,6 +3481,7 @@ void TopologyView::populate_link_menu(QMenu* menu, vss::link_id id)
                 tr("A bus takes at most %1 ports.").arg(vss::max_bus_members));
         }
     }
+    add_link_panel_entries(menu, id);
     menu->addSeparator();
     QAction* remove = menu->addAction(tr("Delete"), this, [this, id]
                                       { Q_EMIT delete_requested({}, {id}); });

@@ -54,6 +54,10 @@
 namespace vss::plugin::host
 {
 
+/// The first number that the service gives to an instance that a panel made.
+/// The numbers that an owner gives are below it.
+inline constexpr std::uint64_t transient_instance_base = std::uint64_t{1} << 40;
+
 /// One instance the owner wants.
 struct instance_spec
 {
@@ -66,6 +70,10 @@ struct instance_spec
     /// The parameters, as the text of a JSON object, already checked
     /// against the manifest.
     std::string params = "{}";
+    /// True for an instance that a panel made (`panel.instance`).  It is
+    /// not the owner's to save: it is not in the list that the owner gave,
+    /// and it is gone when the plugin ends.  The service sets it.
+    bool transient = false;
 
     friend bool operator==(const instance_spec&,
                            const instance_spec&) = default;

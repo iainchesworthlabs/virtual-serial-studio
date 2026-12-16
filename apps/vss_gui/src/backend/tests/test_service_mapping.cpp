@@ -446,12 +446,15 @@ TEST_CASE("service mapping: a setting that may be left out is not asked for "
     REQUIRE(view.adds[0].decoder);
     REQUIRE(!view.adds[0].needs_settings);
     REQUIRE(view.adds[0].asks.empty());
-    // A path that must be given still cannot be asked for here.
-    REQUIRE(view.adds[1].needs_settings);
+    // A path that must be given is asked for, with a file picker.
+    REQUIRE(!view.adds[1].needs_settings);
+    REQUIRE_EQ(view.adds[1].asks.size(), std::size_t{1});
+    REQUIRE(view.adds[1].asks[0].has_typed);
+    REQUIRE(view.adds[1].asks[0].typed.type == plugin_setting_type::path);
 }
 
 TEST_CASE("service mapping: a setting with no default is asked for by its type, "
-          "and only a path or a secret blocks the point")
+          "and only a secret blocks the point")
 {
     const auto parameter_of = [](const char* id, plug::parameter_type type)
     {
@@ -502,11 +505,49 @@ TEST_CASE("service mapping: a setting with no default is asked for by its type, 
     REQUIRE(!added.asks[4].has_typed);
     REQUIRE(!added.asks[5].has_typed);
 
-    // A path or a secret cannot be asked for yet.
+    // A path is asked for, with its kind and access; a secret cannot be asked
+    // for yet.
+    plug::parameter rules = parameter_of("rules", plug::parameter_type::path);
+    rules.kind = plug::path_kind::directory;
+    rules.access = plug::path_access::write;
+    declared.extension_points[0].parameters.push_back(rules);
+    plugin.declared = declared;
+    const plugin_view with_path = one(plugin);
+    REQUIRE(!with_path.adds[0].needs_settings);
+    REQUIRE_EQ(with_path.adds[0].asks.size(), std::size_t{7});
+    const plugin_setting_view& drawn = with_path.adds[0].asks[6].typed;
+    REQUIRE(drawn.type == plugin_setting_type::path);
+    REQUIRE(drawn.path_kind == plugin_path_kind::directory);
+    REQUIRE(drawn.path_access == plugin_path_access::write);
     declared.extension_points[0].parameters.push_back(
-        parameter_of("rules", plug::parameter_type::path));
+        parameter_of("key", plug::parameter_type::secret));
     plugin.declared = declared;
     REQUIRE(one(plugin).adds[0].needs_settings);
+}
+
+TEST_CASE("service mapping: a text setting called places is a list to tick")
+{
+    host::service_plugin plugin = make_entry("org.example.places");
+    plug::manifest declared;
+    declared.id = "org.example.places";
+    plug::extension_point point;
+    point.kind = plug::extension_kind::adapter;
+    point.id = "recording";
+    point.name.entries.push_back({"", "Recording"});
+    plug::parameter names;
+    names.id = "places";
+    names.type = plug::parameter_type::string;
+    names.label.entries.push_back({"", "Ports and links"});
+    point.parameters.push_back(names);
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{1});
+    REQUIRE(!view.adds[0].needs_settings);
+    REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
+    REQUIRE(view.adds[0].asks[0].has_typed);
+    REQUIRE(view.adds[0].asks[0].typed.type == plugin_setting_type::places);
 }
 
 TEST_CASE("service mapping: a shadowed copy names the copy that is used, and a "
@@ -875,6 +916,121 @@ TEST_CASE("service mapping: the sections a plugin adds to a bundle, their "
         std::string("triggers"));
     REQUIRE_EQ(bundle_section_id("com.example.served", false, "traffic"),
                std::string("com.example.served.traffic"));
+}
+
+TEST_CASE("service mapping: a manifest's panels, the points they manage and the "
+          "instances they made")
+{
+    host::service_plugin plugin = make_entry("org.example.recorder");
+    plug::manifest declared;
+    declared.id = "org.example.recorder";
+    plug::panel_spec panel;
+    panel.id = "recorder";
+    panel.title.entries.push_back({"", "Recorder"});
+    panel.description.entries.push_back({"", "Record and play."});
+    plug::panel_place_action place;
+    place.id = "record-place";
+    place.label.entries.push_back({"", "Record this"});
+    place.kinds = plug::panel_place_kind::link;
+    panel.place_actions.push_back(place);
+    declared.panels.push_back(panel);
+    plug::extension_point point;
+    point.kind = plug::extension_kind::decoder;
+    point.id = "recording";
+    point.name.entries.push_back({"", "Recording"});
+    point.panel = "recorder";
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+    host::instance_view made;
+    made.spec.instance = host::transient_instance_base;
+    made.spec.type = "recording";
+    made.spec.kind = plug::extension_kind::decoder;
+    made.spec.transient = true;
+    made.state = host::instance_state::running;
+    plugin.instances.push_back(made);
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.panels.size(), std::size_t{1});
+    REQUIRE_EQ(view.panels[0].id, QStringLiteral("recorder"));
+    REQUIRE_EQ(view.panels[0].title, QStringLiteral("Recorder"));
+    REQUIRE_EQ(view.panels[0].place_actions.size(), std::size_t{1});
+    REQUIRE_EQ(view.panels[0].place_actions[0].label,
+               QStringLiteral("Record this"));
+    REQUIRE(view.panels[0].place_actions[0].kinds == plugin_place_kind::link);
+    REQUIRE_EQ(view.adds[0].panel_id, QStringLiteral("recorder"));
+    REQUIRE_EQ(view.instances.size(), std::size_t{1});
+    REQUIRE(view.instances[0].transient);
+}
+
+TEST_CASE("service mapping: a panel's view keeps every item and its values")
+{
+    plug::panel_view view;
+    view.status = "Recording";
+    view.activity = plug::panel_activity::recording;
+    view.progress = 0.5;
+    plug::panel_control rate;
+    rate.id = "rate";
+    rate.label = "Rate";
+    rate.type = plug::panel_control_type::integer;
+    rate.value = std::int64_t{9600};
+    rate.min = 1;
+    rate.unit = "baud";
+    view.controls.push_back(rate);
+    plug::panel_control ports;
+    ports.id = "ports";
+    ports.label = "Ports";
+    ports.type = plug::panel_control_type::places;
+    ports.value = std::vector<std::string>{"COM3", "COM4"};
+    ports.kinds = plug::panel_place_kind::port;
+    view.controls.push_back(ports);
+    plug::panel_control folder;
+    folder.id = "folder";
+    folder.label = "Folder";
+    folder.type = plug::panel_control_type::path;
+    folder.value = std::string("C:/rec");
+    folder.kind = plug::path_kind::directory;
+    folder.access = plug::path_access::write;
+    view.controls.push_back(folder);
+    plug::panel_list list;
+    list.id = "files";
+    list.label = "Files";
+    list.columns.push_back({"name", "Name"});
+    list.rows.push_back({"a", {"first"}});
+    list.selected = "a";
+    view.lists.push_back(list);
+    plug::panel_action act;
+    act.id = "play";
+    act.label = "Play";
+    act.role = plug::panel_action_role::danger;
+    act.row_list = "files";
+    act.confirm = "Sure?";
+    plug::panel_ask ask;
+    ask.type = plug::panel_ask_type::path;
+    ask.label = "Where";
+    act.ask = ask;
+    view.actions.push_back(act);
+
+    const plugin_panel_view mapped = map_panel_view(view);
+    REQUIRE_EQ(mapped.status, QStringLiteral("Recording"));
+    REQUIRE(mapped.activity == plugin_panel_activity::recording);
+    REQUIRE(mapped.has_progress);
+    REQUIRE_EQ(mapped.controls.size(), std::size_t{3});
+    REQUIRE(mapped.controls[0].type == plugin_setting_type::integer);
+    REQUIRE_EQ(mapped.controls[0].number, 9600.0);
+    REQUIRE(mapped.controls[0].has_minimum);
+    REQUIRE(mapped.controls[1].type == plugin_setting_type::places);
+    REQUIRE_EQ(mapped.controls[1].list,
+               (QStringList{QStringLiteral("COM3"), QStringLiteral("COM4")}));
+    REQUIRE(mapped.controls[1].place_kind == plugin_place_kind::port);
+    REQUIRE_EQ(mapped.controls[2].text, QStringLiteral("C:/rec"));
+    REQUIRE(mapped.controls[2].path_kind == plugin_path_kind::directory);
+    REQUIRE(mapped.controls[2].path_access == plugin_path_access::write);
+    REQUIRE_EQ(mapped.lists[0].rows[0].cells.front(), QStringLiteral("first"));
+    REQUIRE_EQ(mapped.lists[0].selected, QStringLiteral("a"));
+    REQUIRE(mapped.actions[0].role == plugin_action_role::danger);
+    REQUIRE(mapped.actions[0].has_ask);
+    REQUIRE(mapped.actions[0].ask.type == plugin_setting_type::path);
+    REQUIRE_EQ(mapped.actions[0].row_list, QStringLiteral("files"));
 }
 
 TEST_CASE("service mapping: the places an instance's settings name")

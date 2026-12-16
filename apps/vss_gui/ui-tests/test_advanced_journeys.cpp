@@ -12,6 +12,7 @@
 
 #include "advanced/port_settings_dialog.hpp"
 #include "advanced/wiring_dialog.hpp"
+#include "backend/fake_plugin_backend.hpp"
 #include "dialogs/connect_ports.hpp"
 #include "dialogs/network_endpoint.hpp"
 #include "dialogs/share_wizard.hpp"
@@ -20,12 +21,19 @@
 #include "flows/rename_dialog.hpp"
 #include "qt_wait.hpp"
 #include "simple/setup_kinds.hpp"
+#include "shell/status_bar.hpp"
 #include "simple/simple_page.hpp"
+#include "support/plugin_panel.hpp"
 
+#include <QCheckBox>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QSpinBox>
+#include <QStyle>
 #include <QTableView>
 #include <QTemporaryDir>
 
@@ -769,5 +777,105 @@ TEST_CASE("advanced: undo and redo a delete and a link")
     s.settle();
     s.require_counts_after_wait(2, std::nullopt,
                                 "the undone ports to come back");
+    s.finish();
+}
+
+TEST_CASE("advanced: a plugin's panel opens from the View menu, takes the "
+          "changes of a person and shows the chip while it records")
+{
+    capabilities caps = full_capabilities();
+    caps.plugins = true;
+    Session s("advanced: a plugin's panel opens from the View menu",
+              Session::mode::advanced, caps);
+    const QString plugin_id = QStringLiteral("com.virtualserialstudio.recorder");
+    const QString panel_id = QStringLiteral("recorder");
+    FakePluginBackend& host = s.fake().fake_plugins();
+    host.set_plugins({fake_recorder_plugin()});
+    host.set_place_names({QStringLiteral("COM20"), QStringLiteral("COM21")});
+    host.set_panel_view(plugin_id, panel_id, fake_recorder_view());
+    host.flush();
+    s.settle();
+
+    s.step(QStringLiteral("the tab is not open to begin with"));
+    QDockWidget* dock = s.window().plugin_panel_dock(plugin_id, panel_id);
+    REQUIRE(dock != nullptr);
+    REQUIRE(!dock->isVisible());
+    s.step(QStringLiteral("open Recorder from View, Panes"));
+    // The page draws a dozen controls, a list and a note at once.
+    Probe::instance().allow_bulk(12);
+    choose_menu_path(s, {QStringLiteral("View"), QStringLiteral("Panes"),
+                         QStringLiteral("Recorder")});
+    s.settle();
+    REQUIRE(dock->isVisible());
+    REQUIRE(host.panel_open(plugin_id, panel_id));
+    support::PluginPanel* page = s.window().plugin_panel_page(plugin_id, panel_id);
+    REQUIRE(page != nullptr);
+    REQUIRE(page->plugin_label()->text().contains(
+        QStringLiteral("Diagnostics and replay")));
+
+    s.step(QStringLiteral("type a name for the recording"));
+    auto* name = qobject_cast<QLineEdit*>(page->control(QStringLiteral("name")));
+    REQUIRE(name != nullptr);
+    reveal(name);
+    type_into(name, QStringLiteral("Bench two"));
+    REQUIRE(vss_test::wait_until([&host]
+                                 { return !host.panel_events().empty(); }));
+    auto events = host.panel_events();
+    REQUIRE_EQ(events.back().id, QStringLiteral("name"));
+    REQUIRE_EQ(events.back().value.toString(), QStringLiteral("Bench two"));
+
+    s.step(QStringLiteral("tick the box to keep the file"));
+    auto* keep = qobject_cast<QCheckBox*>(page->control(QStringLiteral("keep")));
+    REQUIRE(keep != nullptr);
+    reveal(keep);
+    // A check box takes a press on its box or its words, not on the blank
+    // beside them.
+    click_at(keep, QPoint(keep->style()->pixelMetric(QStyle::PM_IndicatorWidth) /
+                              2 + 2,
+                          keep->height() / 2));
+    events = host.panel_events();
+    REQUIRE_EQ(events.back().id, QStringLiteral("keep"));
+    REQUIRE(events.back().value.toBool());
+
+    s.step(QStringLiteral("press Record"));
+    QPushButton* record = page->action_button(QStringLiteral("record"));
+    REQUIRE(record != nullptr);
+    reveal(record);
+    click(record);
+    events = host.panel_events();
+    REQUIRE(events.back().event == plugin_panel_event_kind::action);
+    REQUIRE_EQ(events.back().id, QStringLiteral("record"));
+
+    s.step(QStringLiteral("the plugin starts recording: the chip shows"));
+    auto* bar = s.window().findChild<StatusBar*>();
+    REQUIRE(bar != nullptr);
+    REQUIRE(!bar->plugin_chip()->isVisibleTo(&s.window()));
+    plugin_panel_view recording = fake_recorder_view();
+    recording.activity = plugin_panel_activity::recording;
+    recording.status = QStringLiteral("Recording 00:03");
+    host.set_panel_view(plugin_id, panel_id, recording);
+    host.flush();
+    s.settle();
+    REQUIRE(bar->plugin_chip()->isVisibleTo(&s.window()));
+    REQUIRE_EQ(bar->plugin_chip()->chip()->text(), QStringLiteral("Recording"));
+    REQUIRE_EQ(page->status_label()->text(), QStringLiteral("Recording 00:03"));
+
+    s.step(QStringLiteral("press the chip: the panel is in front"));
+    click(bar->plugin_chip());
+    s.settle();
+    REQUIRE(dock->isVisible());
+
+    s.step(QStringLiteral("the plugin goes idle: the chip goes"));
+    host.set_panel_view(plugin_id, panel_id, fake_recorder_view());
+    host.flush();
+    s.settle();
+    REQUIRE(!bar->plugin_chip()->isVisibleTo(&s.window()));
+
+    s.step(QStringLiteral("close the tab: the plugin is told"));
+    choose_menu_path(s, {QStringLiteral("View"), QStringLiteral("Panes"),
+                         QStringLiteral("Recorder")});
+    s.settle();
+    REQUIRE(!dock->isVisible());
+    REQUIRE(!host.panel_open(plugin_id, panel_id));
     s.finish();
 }

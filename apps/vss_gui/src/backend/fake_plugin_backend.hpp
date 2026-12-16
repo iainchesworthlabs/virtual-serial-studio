@@ -60,6 +60,26 @@ struct asked_instance
     QMap<QString, QString> values;
 };
 
+/// One panel request the fake took, for a test to look at.
+struct fake_panel_request
+{
+    enum class kind_of
+    {
+        open,
+        close,
+        event
+    };
+    kind_of kind = kind_of::open;
+    QString plugin_id;
+    QString panel_id;
+    plugin_panel_event_kind event = plugin_panel_event_kind::change;
+    /// The id of the control, the action, the list or the menu entry.
+    QString id;
+    /// Undefined when the event carried none.
+    QJsonValue value{QJsonValue::Undefined};
+    QString row;
+};
+
 class FakePluginBackend final : public PluginBackend
 {
     Q_OBJECT
@@ -123,6 +143,35 @@ public:
                        const QString& place) override;
     void answer_secret(quint64 id, bool seen) override;
     void answer_control(quint64 id, bool allowed) override;
+
+    // -- panels
+
+    void open_panel(const QString& plugin_id, const QString& panel_id) override;
+    void close_panel(const QString& plugin_id,
+                     const QString& panel_id) override;
+    void panel_event(const QString& plugin_id, const QString& panel_id,
+                     plugin_panel_event_kind kind, const QString& id,
+                     const QJsonValue& value, const QString& row) override;
+    /// Every panel request, in order.
+    const std::vector<fake_panel_request>& panel_requests() const noexcept
+    {
+        return panel_requests_;
+    }
+    void clear_panel_requests() { panel_requests_.clear(); }
+    /// The events among the requests.
+    std::vector<fake_panel_request> panel_events() const;
+    /// The panel is open: it was opened and not closed since.
+    bool panel_open(const QString& plugin_id, const QString& panel_id) const;
+    /// The plugin sends a new view of one of its panels. Announced like any
+    /// other change. Returns false when the plugin declares no such panel.
+    bool set_panel_view(const QString& plugin_id, const QString& panel_id,
+                        plugin_panel_view view);
+    /// The plugin makes an instance of an extension point that its panel
+    /// manages (`panel.instance`): it is in the plugin's instances, marked
+    /// transient, and is not asked for with `add_instance`. Returns its
+    /// number, or 0 when the plugin is unknown.
+    quint64 add_panel_instance(const QString& plugin_id,
+                               const QString& point_id);
     quint64
     prepare_bundle_section(const plugin_bundle_request& request) override;
     void cancel_bundle_section(quint64 request) override;
@@ -239,6 +288,7 @@ private:
     QHash<QString, std::vector<plugin_frame_row>> frames_;
     /// By plugin id, then by the number the fake gave the instance.
     QHash<QString, QHash<quint64, asked_instance>> asked_;
+    std::vector<fake_panel_request> panel_requests_;
     std::vector<std::pair<quint64, bool>> secret_answers_;
     std::vector<std::pair<quint64, bool>> control_answers_;
     QHash<QString, plugin_key_file_view> key_files_;
@@ -260,6 +310,18 @@ private:
 /// One plugin in each state of the spec's table, with every row of its detail
 /// filled in. For tests and for the pictures.
 std::vector<plugin_view> fake_plugin_samples();
+
+/// A plugin in the manner of Diagnostics and replay: it declares a panel
+/// "recorder" that makes its recording and replay instances, with one entry
+/// for the menu of a port and one for a link. For tests and the pictures.
+plugin_view fake_recorder_plugin();
+
+/// A view of the recorder's panel with a control of every kind, two groups, a
+/// list, a note and the actions of each role: a text, a check box, an integer,
+/// a choice, several places and a folder; a list of two recordings; actions
+/// that work on a row, that confirm and that ask. For tests and the
+/// accessibility walk.
+plugin_panel_view fake_recorder_view();
 
 /// A plugin whose every text is hostile: control characters, direction
 /// overrides, markup, a format placeholder and a very long name.

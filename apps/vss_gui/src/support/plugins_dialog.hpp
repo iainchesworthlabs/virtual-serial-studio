@@ -127,6 +127,9 @@ Q_SIGNALS:
     void show_on_canvas(const QString& target_id);
     /// A line for the status bar, such as "<plugin name> is on.".
     void status_message(const QString& text);
+    /// "Open <panel title>" was pressed. The dialog closes itself first, so
+    /// the panel's tab is in front of the main window and not of a modal page.
+    void panel_requested(const QString& plugin_id, const QString& panel_id);
 
 private:
     class Row;

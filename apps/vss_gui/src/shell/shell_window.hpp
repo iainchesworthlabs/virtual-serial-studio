@@ -14,10 +14,13 @@
 #include "shell/level_service.hpp"
 #include "shell/undo_service.hpp"
 #include "support/event_log.hpp"
+#include "backend/plugin_view.hpp"
 #include "widgets/port_menu.hpp"
 
+#include <QHash>
 #include <QMainWindow>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 
 #include <functional>
@@ -27,6 +30,7 @@ class QAction;
 class QDockWidget;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QStackedWidget;
 class QProgressBar;
 class QThread;
@@ -43,6 +47,7 @@ class LicenceNotice;
 class PluginNotice;
 namespace support
 {
+class PluginPanel;
 class PluginPromptQueue;
 class DebugAccessPanel;
 class DecodedDialog;
@@ -118,7 +123,30 @@ public:
     /// thread (opening a setup, a template, or starting the ports again).
     bool applying() const noexcept { return apply_work_.busy(); }
 
-    /// The movable bottom panes (Monitor, Links, Log, Topology JSON).
+    /// The dock of a plugin's panel, or null while the plugin is not
+    /// available or does not declare it. Docks exist only for plugins that
+    /// can run now.
+    QDockWidget* plugin_panel_dock(const QString& plugin_id,
+                                   const QString& panel_id) const;
+    /// The page inside that dock.
+    support::PluginPanel* plugin_panel_page(const QString& plugin_id,
+                                            const QString& panel_id) const;
+    /// The View menu action of that panel, or null.
+    QAction* plugin_panel_action(const QString& plugin_id,
+                                 const QString& panel_id) const;
+    /// Shows the panel's dock, in front, and opens the panel: Simple mode is
+    /// left for Advanced, as other flows do. A panel that is not available
+    /// says so in the status bar.
+    void open_plugin_panel(const QString& plugin_id, const QString& panel_id);
+    /// The entries that the panels of available plugins add to the menu of a
+    /// port or a link, in the order of the plugins. None in Simple mode.
+    std::vector<panel_menu_entry> panel_menu_entries(bool for_link) const;
+    /// An entry of a port's or a link's menu was chosen: opens the panel and
+    /// sends it the `place` event with the name of the place.
+    void run_panel_place(const panel_menu_entry& entry, const QString& place);
+
+    /// The movable bottom panes (Monitor, Links, Log, Topology JSON and the
+    /// panels of plugins).
     DockPanes* dock_panes() const noexcept { return dock_panes_; }
     /// The layout as saved: sizes, tabs, floating and open panes.
     QByteArray layout_state() const;
@@ -174,6 +202,15 @@ private:
     void build_menus();
     void build_toolbar();
     void build_docks();
+    QDockWidget* make_pane_dock(const QString& object_name,
+                                const QString& title, QWidget* page,
+                                PaneHeader** header);
+    /// Makes and takes away the docks of plugin panels as the plugins that
+    /// declare them become available or stop.
+    void sync_plugin_docks();
+    /// Tells the plugin that its panel is open or closed, as its View entry
+    /// is checked or not.
+    void sync_plugin_panel_open(const QString& key);
     void build_central();
     void build_status();
 
@@ -437,6 +474,27 @@ private:
     QAction* ports_action_ = nullptr;
     QAction* inspector_action_ = nullptr;
     QAction* send_action_ = nullptr;
+    /// One for each panel of each plugin that is available, by
+    /// "<plugin id>/<panel id>".
+    struct plugin_panel_entry
+    {
+        QString key;
+        QString plugin_id;
+        QString panel_id;
+        QDockWidget* dock = nullptr;
+        support::PluginPanel* page = nullptr;
+    };
+    std::vector<plugin_panel_entry> plugin_panels_;
+    /// The View entries, kept for as long as the window lives: the registry
+    /// has no way to take one away.
+    QHash<QString, QAction*> plugin_panel_actions_;
+    /// The panels that the saved layout had open, for those whose plugin has
+    /// not been seen yet.
+    QStringList saved_open_panels_;
+    /// The panels that were told they are open.
+    QSet<QString> plugin_panels_told_open_;
+    QMenu* panes_menu_ = nullptr;
+    QAction* panes_end_ = nullptr;
     /// True once the user has moved a pane; the compact window then leaves
     /// the arrangement alone.
     bool layout_customised_ = false;
