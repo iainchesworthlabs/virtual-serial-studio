@@ -325,6 +325,18 @@ public:
         wait_for_stops();
     }
 
+    /// The ports of the setup changed: every ready plugin is told as when
+    /// its instances change, so that what waited for a port is asked again.
+    void places_changed()
+    {
+        std::vector<std::string> ids;
+        ids.reserve(running_.size());
+        for (const auto& entry : running_)
+            ids.push_back(entry.first);
+        for (const std::string& id : ids)
+            instances_changed(id);
+    }
+
 private:
     struct running_plugin
     {
@@ -906,6 +918,11 @@ void plugin_service::on_change(change_handler handler)
 void plugin_service::rescan()
 {
     impl_->post([](impl& self) { self.scan(store_change{}); });
+}
+
+void plugin_service::places_changed()
+{
+    impl_->post([](impl& self) { self.places_changed(); });
 }
 
 void plugin_service::set_enabled(std::string plugin_id, bool enabled)

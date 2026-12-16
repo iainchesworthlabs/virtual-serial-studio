@@ -1418,6 +1418,28 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
                     QJsonDocument(settings).toJson(QJsonDocument::Compact)
                         .toStdString();
             }
+            // A fixture stands in for the device at one port. A setup that
+            // names a fixture asks for it each time it opens, and the
+            // instance the last run kept is that fixture: asking again must
+            // not make a second one that answers at the same port.
+            if (spec.kind == plug::extension_kind::fixture)
+            {
+                const std::vector<std::string> wanted =
+                    place_names_of(spec.params);
+                if (!wanted.empty() &&
+                    std::any_of(kept.list.begin(), kept.list.end(),
+                                [&](const host::instance_spec& each)
+                                {
+                                    return each.kind == spec.kind &&
+                                           each.type == spec.type &&
+                                           place_names_of(each.params) ==
+                                               wanted;
+                                }))
+                {
+                    --kept.next;
+                    return;
+                }
+            }
             kept.list.push_back(std::move(spec));
             save_instances();
             service_->set_instances(id, kept.list);
@@ -1514,8 +1536,14 @@ void ServicePluginBackend::drop_instance(const QString& plugin_id,
 void ServicePluginBackend::set_writable_ports(
     std::shared_ptr<const plugin_endpoint_table> ports)
 {
-    const std::scoped_lock lock(mutex_);
-    writable_ = std::move(ports);
+    {
+        const std::scoped_lock lock(mutex_);
+        writable_ = std::move(ports);
+    }
+    // A fixture that was made before its port was (a setup is opening) asks
+    // for the port again now that it may be there.
+    if (service_)
+        service_->places_changed();
 }
 
 void ServicePluginBackend::set_places(

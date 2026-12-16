@@ -158,6 +158,9 @@ What the host does with the messages of a fixture is the capability `fixture`, l
 
 - A fixture is an endpoint of the program's, not of the plugin's. When a fixture of a plugin is put on a port, the host
   sends `fixture.create`. Its `place` is the name the hub gives that port. When the instance stops, the fixture is let go.
+  A setup can make the plugin ready before it makes the port. The host asks again each time the ports change, and sends
+  `fixture.create` when the port is there. A setup that names a fixture at a port with an instance of that type makes
+  no second instance.
 - Studio can put such a type on the canvas. It makes a mock port for the type, and asks for the instance with the port's
   name in the setting that names the port. This needs a type with one place to name and nothing else to type. A type with
   more to set is added in Plugins, where Studio asks for the settings.

@@ -818,6 +818,52 @@ TEST_CASE(
     REQUIRE(kept.find("Alpha") != std::string::npos);
 }
 
+TEST_CASE("service backend: a fixture asked for again at the same port is not "
+          "made twice, and one at another port is")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {}, {},
+                R"(, "max_instances": 4, "parameters": [ )"
+                R"({ "id": "port", "type": "port", "label": "Port" } ])",
+                "1.2.0", {}, "fixture");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(backend, id);
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+    // A setup names the fixture each time it opens: the second ask finds the
+    // instance of the first and makes nothing.
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("port"), QStringLiteral("Alpha")}});
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("port"), QStringLiteral("Alpha")}});
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("port"), QStringLiteral("Beta")}});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            return now != nullptr && now->instances.size() == 2;
+        },
+        60000));
+    const plugin_view* now = find_view(backend.snapshot(), id);
+    REQUIRE(now != nullptr);
+    REQUIRE_EQ(now->instances.size(), std::size_t{2});
+    REQUIRE_EQ(now->instances[0].number, quint64{1});
+    REQUIRE_EQ(now->instances[1].number, quint64{2});
+    backend.shut_down();
+}
+
 TEST_CASE("service backend: the same plugin installed for everyone and for the "
           "user shows both copies, names what an add refuses, and removing "
           "the user's copy leaves the other one")

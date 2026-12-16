@@ -168,9 +168,9 @@ struct rig
                                       std::chrono::milliseconds)
         { sent.push_back({std::move(message), std::move(on_answer)}); };
         fixture_owner owner;
-        owner.place_of = [](std::uint64_t instance)
+        owner.place_of = [this](std::uint64_t instance)
         {
-            return instance == instance_number
+            return instance == instance_number && port_exists
                        ? std::optional<std::string>(std::string(port))
                        : std::nullopt;
         };
@@ -337,6 +337,8 @@ struct rig
     std::shared_ptr<plugin_instances> instances;
     std::vector<answered> answers{};
     program world{};
+    /// False while the port of the fixture is not made yet.
+    bool port_exists = true;
     std::chrono::steady_clock::time_point now{std::chrono::steady_clock::now()};
     std::unique_ptr<vss::plugin::host::fixture_point> handler{};
 };
@@ -363,6 +365,36 @@ TEST_CASE(
     REQUIRE_EQ(rig.world.calls, expected);
     REQUIRE_EQ(rig.handler->installed_sets(), std::size_t{1});
     REQUIRE_EQ(rig.handler->counts().rule_sets, std::uint64_t{1});
+}
+
+TEST_CASE("fixture point: an instance whose port is not made yet is asked "
+          "about again, and counted once")
+{
+    rig rig({permission::ports_write, permission::ports_read});
+    // The plugin is ready before the setup has made the port.
+    rig.port_exists = false;
+    rig.run_instance();
+    REQUIRE_EQ(rig.sent.size(), std::size_t{0});
+    REQUIRE_EQ(rig.handler->counts().created, std::uint64_t{0});
+    REQUIRE_EQ(rig.handler->counts().create_failed, std::uint64_t{1});
+
+    // Another change with the port still missing asks again and counts
+    // nothing more.
+    rig.handler->instances_changed();
+    REQUIRE_EQ(rig.sent.size(), std::size_t{0});
+    REQUIRE_EQ(rig.handler->counts().create_failed, std::uint64_t{1});
+
+    // The port is made, and the next change makes the fixture.
+    rig.port_exists = true;
+    rig.handler->instances_changed();
+    rig.answer(rig.sent);
+    REQUIRE_EQ(rig.sent.size(), std::size_t{1});
+    REQUIRE_EQ(rig.handler->counts().created, std::uint64_t{1});
+    const auto asked =
+        decode_as<fixture_create_message>(rig.sent.front().message);
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->place, std::string(port));
+    REQUIRE_EQ(rig.handler->counts().create_failed, std::uint64_t{1});
 }
 
 TEST_CASE("fixture point: a reply is written at once, and what arrives is told")
