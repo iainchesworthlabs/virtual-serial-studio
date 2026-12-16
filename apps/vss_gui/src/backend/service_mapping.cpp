@@ -178,6 +178,26 @@ std::optional<double> number_of(const plug::parameter_value& value)
     return std::nullopt;
 }
 
+/// The bytes of a `bytes` default as the field shows them: two hexadecimal
+/// digits for each byte, with a space between bytes (`02 31 03`). The parsed
+/// default holds the bytes themselves, so showing them as text put a NUL
+/// character in the field for the default `00`.
+QString hex_of_bytes(std::string_view bytes)
+{
+    constexpr std::string_view digits = "0123456789abcdef";
+    QString text;
+    text.reserve(static_cast<qsizetype>(bytes.size()) * 3);
+    for (const char each : bytes)
+    {
+        const auto byte = static_cast<unsigned char>(each);
+        if (!text.isEmpty())
+            text += QLatin1Char(' ');
+        text += QLatin1Char(digits[byte >> 4]);
+        text += QLatin1Char(digits[byte & 0x0f]);
+    }
+    return text;
+}
+
 /// A setting as the form draws it, or nothing for a kind the form cannot draw
 /// (a duration or a secret).
 std::optional<plugin_setting_view>
@@ -232,12 +252,14 @@ setting_view_of(const plug::parameter& setting)
             view.default_text = from_std(*text);
         break;
     case plug::parameter_type::string:
-    case plug::parameter_type::bytes:
-        view.type = setting.type == plug::parameter_type::string
-                        ? plugin_setting_type::text
-                        : plugin_setting_type::bytes;
+        view.type = plugin_setting_type::text;
         if (const auto* text = std::get_if<std::string>(&setting.default_value))
             view.default_text = from_std(*text);
+        break;
+    case plug::parameter_type::bytes:
+        view.type = plugin_setting_type::bytes;
+        if (const auto* text = std::get_if<std::string>(&setting.default_value))
+            view.default_text = hex_of_bytes(*text);
         break;
     case plug::parameter_type::port:
     case plug::parameter_type::link:
