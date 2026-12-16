@@ -384,7 +384,9 @@ TEST_CASE("endpoint: a transport with nothing attached has its writes dropped an
     REQUIRE_EQ(outcome.get(), make_error_code(errc::not_open));
     REQUIRE_EQ(port.write_queue().pending, std::size_t{0});
     REQUIRE_EQ(port.write_queue().bytes, std::size_t{0});
-    REQUIRE(!port.write_queue().writing);
+    // The count is raised before the endpoint has gone back to idle, so the
+    // flag is waited for and not read at once.
+    REQUIRE(wait_until([&] { return !port.write_queue().writing; }, 2000ms));
     REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{0});
     REQUIRE_EQ(transport->written().size(), std::size_t{0});
 
@@ -398,6 +400,8 @@ TEST_CASE("endpoint: a transport with nothing attached has its writes dropped an
     transport->release();
     port.write(as_bytes("hi"));
     REQUIRE(wait_until([&] { return transport->written() == "hi"; }, 2000ms));
+    // The transport has the bytes before the endpoint has counted them.
+    REQUIRE(wait_until([&] { return port.stats().bytes_tx == 2; }, 2000ms));
     REQUIRE_EQ(port.stats().dropped, std::uint64_t{1005});
     REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{2});
 }
