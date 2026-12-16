@@ -829,7 +829,7 @@ struct drop_fixture
         REQUIRE(second.has_value());
         device = *first;
         other = *second;
-        const auto joined = backend.join({device}, {other}, {});
+        const auto joined = backend.join({device}, other, {});
         REQUIRE(joined.has_value());
         link = *joined;
         panel.set_commit_interval(0);
