@@ -260,6 +260,7 @@ void read_timeline(reading& state, const json::object& object,
     out.recording = relative_path_of(state, object, where, "recording",
                                      max_recording_path, true);
     out.place = place_of(state, object, where, "place", true);
+    out.source_place = place_of(state, object, where, "source_place", false);
     out.time_scale = real_of(state, object, where, "time_scale", min_time_scale,
                              max_time_scale, false)
                          .value_or(1.0);
@@ -281,6 +282,7 @@ bool write_timeline(json::object& header, const timeline_load_message& body)
     header.emplace("instance", body.instance);
     header.emplace("recording", text_value(body.recording));
     header.emplace("place", text_value(body.place));
+    put_optional(header, "source_place", body.source_place);
     header.emplace("time_scale", body.time_scale);
     if (body.seed)
         header.emplace("seed", *body.seed);

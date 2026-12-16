@@ -14,6 +14,7 @@
 #include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/api_modifier.hpp>
+#include <vss/plugin/api_panel.hpp>
 
 #include <algorithm>
 #include <array>
@@ -65,7 +66,10 @@ constexpr std::array ops{
     entry<capture_status_message>(),    entry<capture_result_message>(),
     entry<timeline_load_message>(),     entry<bundle_prepare_message>(),
     entry<bundle_result_message>(),     entry<bundle_progress_message>(),
-    entry<bundle_cancel_message>(),     entry<decoder_create_message>(),
+    entry<bundle_cancel_message>(),     entry<panel_open_message>(),
+    entry<panel_close_message>(),       entry<panel_state_message>(),
+    entry<panel_event_message>(),       entry<panel_instance_message>(),
+    entry<decoder_create_message>(),
     entry<decoder_data_message>(),      entry<decoder_ack_message>(),
     entry<decoder_frame_message>(),     entry<trigger_publish_message>(),
     entry<decoder_stop_message>(),      entry<licence_get_message>(),

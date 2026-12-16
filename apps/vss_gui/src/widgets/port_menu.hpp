@@ -10,6 +10,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <vector>
 
 class QMenu;
 class QObject;
@@ -26,6 +27,20 @@ enum class port_menu_action
     decode_as,
     toggle_generator,
     toggle_echo
+};
+
+/// An entry that a plugin's panel adds to the menu of a port or a link
+/// (`place_actions` of its manifest). The label is the plugin's, as plain
+/// text.
+struct panel_menu_entry
+{
+    QString plugin_id;
+    QString panel_id;
+    /// The id of the entry in the manifest, which the panel is sent.
+    QString action_id;
+    QString label;
+    /// The plugin's name, for a tooltip.
+    QString plugin_name;
 };
 
 /// What decides which of those actions a port's menu shows and how they read.
@@ -51,11 +66,22 @@ struct port_menu_state
     /// tooltip.
     bool decode_enabled = false;
     QString decode_reason;
+    /// The entries of the panels of plugins that may be used on a port, in
+    /// the order they are shown. Only in Advanced, as the panels are.
+    std::vector<panel_menu_entry> panel_entries;
+    /// Called with the entry that was chosen. Without it the entries are
+    /// still drawn.
+    std::function<void(const panel_menu_entry&)> panel_chosen;
 };
 
 /// The labels `add_port_menu_actions` adds, in order.  One place for the
 /// strings; the translation context is "PortMenu".
 QStringList port_menu_labels(const port_menu_state& state);
+
+/// Adds `entries` to `menu` and calls `chosen` with the one that is picked.
+void add_panel_menu_entries(
+    QMenu* menu, QObject* context, const std::vector<panel_menu_entry>& entries,
+    const std::function<void(const panel_menu_entry&)>& chosen);
 
 /// Adds Send bytes, Start or Stop repeat (Advanced), Open in monitor, and for a
 /// fixture Start or Stop generator and Echo.  `trigger` receives the action

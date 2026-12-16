@@ -23,6 +23,7 @@ add_library(vss_plugin_host
   src/generator_point.cpp
   src/instances.cpp
   src/licence_point.cpp
+  src/panel_point.cpp
   src/process.cpp
   src/recording.cpp
   src/remote_point.cpp

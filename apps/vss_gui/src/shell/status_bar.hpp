@@ -108,6 +108,9 @@ public:
     ChipButton* update_chip() const noexcept { return update_; }
 
 Q_SIGNALS:
+    /// The chip that says a plugin records or plays for a panel was pressed:
+    /// the panel's tab is wanted, not the Plugins page.
+    void panel_requested(const QString& plugin_id, const QString& panel_id);
     void level_requested(bool advanced);
     /// The edition chip was pressed.
     void licence_requested();
@@ -143,6 +146,9 @@ private:
     ChipButton* plugin_chip_ = nullptr;
     ChipButton* debug_chip_ = nullptr;
     PluginBackend* plugins_ = nullptr;
+    /// The panel the chip opens, or empty for the Plugins page.
+    QString chip_plugin_id_;
+    QString chip_panel_id_;
     updates::UpdateService* updates_ = nullptr;
     ChipButton* update_ = nullptr;
     SegmentedControl* level_ = nullptr;

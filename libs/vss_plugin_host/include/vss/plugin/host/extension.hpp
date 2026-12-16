@@ -122,6 +122,26 @@ struct extension_context
     /// service's snapshot.  Called on the service's strand; may be empty.
     std::function<void(adapter_report)> adapter_reported;
 
+    /// What the plugin's manifest declares: its extension points and its
+    /// panels (`contributes.panels`).  Empty when the manifest could not be
+    /// read.
+    std::vector<extension_point> declared_points;
+    std::vector<panel_spec> declared_panels;
+
+    /// Makes an instance that a panel asked for, in the list of the plugin's
+    /// instances next to the ones the owner wants.  `spec.instance` is
+    /// ignored: the service gives the instance a number of its own, from a
+    /// range that the owner's numbers never reach, and returns it.  The
+    /// instance is made like any other, so the manifest's `max_instances`
+    /// holds for it, but it is not the owner's to save: it is gone when the
+    /// plugin ends (stops, fails or starts again), and `instance_spec::
+    /// transient` is true in the snapshot.  The caller has already checked the
+    /// parameters against the manifest.  Called on the service's strand.
+    std::function<std::uint64_t(instance_spec spec)> add_transient_instance;
+    /// Stops an instance that `add_transient_instance` made.  Nothing when
+    /// it is not one.  Called on the service's strand.
+    std::function<void(std::uint64_t instance)> remove_transient_instance;
+
     /// The engine capabilities the plugin's manifest needs (`requires`).  A
     /// plugin only starts on a host that offers all of them.
     std::vector<std::string> needs_capabilities;

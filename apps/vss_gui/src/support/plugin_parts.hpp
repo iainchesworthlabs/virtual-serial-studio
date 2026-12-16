@@ -122,6 +122,10 @@ std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
 
 // -- the canvas: placing a plugin's fixture type ------------------------------
 
+// A fixture type that needs one place and other settings (a file to play, a
+// choice, a number) is placed too: the port is the slot's port, and the Add
+// sheet asks for the rest.
+
 /// The fixture types of the plugins that a port can be made for, in the order
 /// the toolbox tiles are: by plugin name, then type name.  A type is here only
 /// when Studio can make its instance by naming the port and nothing else: its
@@ -134,8 +138,8 @@ std::vector<plugin_fixture_choice>
 plugin_fixture_choices(const plugin_snapshot& snapshot);
 
 /// Asks the plugin for one instance of every fixture part on these ports,
-/// with the setting that names the port and the plugin's own defaults for
-/// the rest.  Only the types Studio can place by naming the port, and only
+/// with the setting that names the port and the settings the setup recorded
+/// in the part's `params`; the plugin's own defaults are the rest.  Only the types Studio can place by naming the port, and only
 /// where the plugin has room for one more: a part whose plugin is missing,
 /// switched off, not running or full keeps what the port says about it, and
 /// nothing here says otherwise.
@@ -181,6 +185,13 @@ using vss::gui::part_action;
 using vss::gui::part_description;
 using vss::gui::part_tone;
 
+/// Turns `out` (the description of a part whose plugin runs) into a note that
+/// a file or folder its settings name is missing or cannot be read, when one
+/// is. The port keeps its place on the canvas: nothing is thrown away.
+void note_missing_file(part_description& out,
+                       const vss::config::plugin_binding& binding,
+                       const plugin_part& part, const plugin_view& plugin);
+
 /// `plugin` is the plugin the part names, or null when none with that id is
 /// installed.
 part_description describe_part(const plugin_part& part,
@@ -201,13 +212,24 @@ describe_port_parts(const std::vector<port_view>& ports,
 struct traffic_chip_text
 {
     bool shown = false;
-    /// "Recording" or "Reading data".
+    /// "Recording", "Playing" or "Reading data".
     QString text;
     bool recording = false;
+    bool playing = false;
     QString accessible_name;
+    /// The one panel the chip comes from, when the chip says one plugin is
+    /// recording or playing for a panel. Pressing the chip then opens that
+    /// panel instead of the Plugins page. Both empty otherwise.
+    QString panel_plugin_id;
+    QString panel_id;
 };
 
 traffic_chip_text traffic_chip(const std::vector<plugin_reader>& readers);
+
+/// What reads or plays now: the readers the host reports, and one for each
+/// panel of a plugin that can run whose latest view says it records or plays.
+/// A plugin cannot read traffic without a sign on the screen.
+std::vector<plugin_reader> plugin_readers(const plugin_snapshot& snapshot);
 
 // -- notices in the main window -----------------------------------------------
 

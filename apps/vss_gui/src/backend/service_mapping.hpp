@@ -19,6 +19,7 @@
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/service.hpp>
 #include <vss/plugin/manifest.hpp>
+#include <vss/plugin/panel_view.hpp>
 #include <vss/plugin/policy.hpp>
 #include <vss/plugin/trust_store.hpp>
 #include <vss/plugin/verify.hpp>
@@ -59,6 +60,10 @@ map_service_snapshot(const vss::plugin::host::service_snapshot& snapshot,
 /// is timed, what it asks for and its expiry.
 void fill_view_from_manifest(plugin_view& view,
                              const vss::plugin::manifest& declared);
+
+/// A panel's view as the page draws it. The plugin's words are kept as they
+/// were given; the page cleans them.
+plugin_panel_view map_panel_view(const vss::plugin::panel_view& view);
 
 /// The rows of the page's table of what a decoder found, newest first, from a
 /// window of its store. The plugin's words are kept as they were given.

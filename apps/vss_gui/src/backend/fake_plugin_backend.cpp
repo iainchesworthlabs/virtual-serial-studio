@@ -435,6 +435,121 @@ void FakePluginBackend::drop_instance(const QString& plugin_id,
     remove_instance(plugin_id, mine);
 }
 
+void FakePluginBackend::open_panel(const QString& plugin_id,
+                                   const QString& panel_id)
+{
+    // Opening an open panel sends nothing more.
+    if (panel_open(plugin_id, panel_id))
+        return;
+    fake_panel_request seen;
+    seen.kind = fake_panel_request::kind_of::open;
+    seen.plugin_id = plugin_id;
+    seen.panel_id = panel_id;
+    panel_requests_.push_back(seen);
+}
+
+void FakePluginBackend::close_panel(const QString& plugin_id,
+                                    const QString& panel_id)
+{
+    if (!panel_open(plugin_id, panel_id))
+        return;
+    fake_panel_request seen;
+    seen.kind = fake_panel_request::kind_of::close;
+    seen.plugin_id = plugin_id;
+    seen.panel_id = panel_id;
+    panel_requests_.push_back(seen);
+}
+
+void FakePluginBackend::panel_event(const QString& plugin_id,
+                                    const QString& panel_id,
+                                    plugin_panel_event_kind kind,
+                                    const QString& id, const QJsonValue& value,
+                                    const QString& row)
+{
+    fake_panel_request seen;
+    seen.kind = fake_panel_request::kind_of::event;
+    seen.plugin_id = plugin_id;
+    seen.panel_id = panel_id;
+    seen.event = kind;
+    seen.id = id;
+    seen.value = value;
+    seen.row = row;
+    panel_requests_.push_back(seen);
+}
+
+std::vector<fake_panel_request> FakePluginBackend::panel_events() const
+{
+    std::vector<fake_panel_request> out;
+    for (const fake_panel_request& each : panel_requests_)
+    {
+        if (each.kind == fake_panel_request::kind_of::event)
+            out.push_back(each);
+    }
+    return out;
+}
+
+bool FakePluginBackend::panel_open(const QString& plugin_id,
+                                   const QString& panel_id) const
+{
+    bool open = false;
+    for (const fake_panel_request& each : panel_requests_)
+    {
+        if (each.plugin_id != plugin_id || each.panel_id != panel_id)
+            continue;
+        if (each.kind == fake_panel_request::kind_of::open)
+            open = true;
+        else if (each.kind == fake_panel_request::kind_of::close)
+            open = false;
+    }
+    return open;
+}
+
+bool FakePluginBackend::set_panel_view(const QString& plugin_id,
+                                       const QString& panel_id,
+                                       plugin_panel_view view)
+{
+    bool found = false;
+    change(plugin_id,
+           [&](plugin_view& plugin)
+           {
+               const auto it = std::find_if(
+                   plugin.panels.begin(), plugin.panels.end(),
+                   [&](const plugin_panel_decl& each)
+                   { return each.id == panel_id; });
+               if (it == plugin.panels.end())
+                   return;
+               it->view = std::move(view);
+               it->has_view = true;
+               found = true;
+           });
+    return found;
+}
+
+quint64 FakePluginBackend::add_panel_instance(const QString& plugin_id,
+                                              const QString& point_id)
+{
+    quint64 number = 0;
+    change(plugin_id,
+           [&](plugin_view& plugin)
+           {
+               number = 1;
+               for (const plugin_instance_view& each : plugin.instances)
+                   number = std::max(number, each.number + 1);
+               plugin_instance_view made;
+               made.number = number;
+               made.point_id = point_id;
+               for (const plugin_addition& point : plugin.adds)
+               {
+                   if (point.type_id == point_id)
+                       made.point_name = point.type_name;
+               }
+               made.state = plugin_instance_state::running;
+               made.transient = true;
+               plugin.instances.push_back(made);
+           });
+    return number;
+}
+
 void FakePluginBackend::answer_secret(quint64 id, bool seen)
 {
     secret_answers_.emplace_back(id, seen);
@@ -902,6 +1017,177 @@ plugin_view fake_hostile_plugin()
         {QDateTime(QDate(2026, 11, 15), QTime(9, 0, 0)),
          QStringLiteral("\u001b[2J<script>alert(1)</script>") + bidi});
     view.detail = QStringLiteral("<b>detail</b>\u202e");
+    return view;
+}
+
+plugin_view fake_recorder_plugin()
+{
+    plugin_view view =
+        base(QStringLiteral("com.virtualserialstudio.recorder"),
+             QStringLiteral("Diagnostics and replay"), plugin_state::available,
+             plugin_trust::official);
+    view.wished_on = true;
+    view.isolation = plugin_isolation::full;
+    view.description =
+        QStringLiteral("Records the traffic of ports and plays it back.");
+    view.adds.clear();
+    plugin_addition recording;
+    recording.kind = plugin_addition_kind::link_behaviour;
+    recording.type_name = QStringLiteral("Recording");
+    recording.type_id = QStringLiteral("recording");
+    recording.max_instances = 8;
+    recording.panel_id = QStringLiteral("recorder");
+    view.adds.push_back(recording);
+    plugin_addition replay;
+    replay.kind = plugin_addition_kind::fixture;
+    replay.type_name = QStringLiteral("Replay");
+    replay.type_id = QStringLiteral("replay");
+    replay.max_instances = 4;
+    replay.panel_id = QStringLiteral("recorder");
+    view.adds.push_back(replay);
+
+    plugin_panel_decl panel;
+    panel.id = QStringLiteral("recorder");
+    panel.title = QStringLiteral("Recorder");
+    panel.description =
+        QStringLiteral("Record the traffic of ports and links, and play it "
+                       "back.");
+    panel.place_actions.push_back({QStringLiteral("record-place"),
+                                   QStringLiteral("Record this"),
+                                   plugin_place_kind::any});
+    panel.place_actions.push_back({QStringLiteral("replay-port"),
+                                   QStringLiteral("Play a recording here"),
+                                   plugin_place_kind::port});
+    view.panels.push_back(std::move(panel));
+    return view;
+}
+
+namespace
+{
+
+plugin_panel_control sample_control(const QString& id, const QString& label,
+                             plugin_setting_type type,
+                             const QString& group = {})
+{
+    plugin_panel_control made;
+    made.id = id;
+    made.label = label;
+    made.type = type;
+    made.group = group;
+    return made;
+}
+
+} // namespace
+
+plugin_panel_view fake_recorder_view()
+{
+    plugin_panel_view view;
+    view.status = QStringLiteral("Ready to record.");
+
+    plugin_panel_control name = sample_control(
+        QStringLiteral("name"), QStringLiteral("Name"),
+        plugin_setting_type::text, QStringLiteral("Record"));
+    name.text = QStringLiteral("Bench");
+    view.controls.push_back(name);
+
+    plugin_panel_control keep =
+        sample_control(QStringLiteral("keep"), QStringLiteral("Keep the file"),
+                plugin_setting_type::boolean, QStringLiteral("Record"));
+    view.controls.push_back(keep);
+
+    plugin_panel_control rate = sample_control(
+        QStringLiteral("limit"), QStringLiteral("Minutes"),
+        plugin_setting_type::integer, QStringLiteral("Record"));
+    rate.number = 10;
+    rate.has_minimum = true;
+    rate.minimum = 1;
+    rate.has_maximum = true;
+    rate.maximum = 600;
+    view.controls.push_back(rate);
+
+    plugin_panel_control mode = sample_control(
+        QStringLiteral("mode"), QStringLiteral("Format"),
+        plugin_setting_type::choice, QStringLiteral("Record"));
+    mode.options = {{QStringLiteral("json"), QStringLiteral("JSON lines")},
+                    {QStringLiteral("bin"), QStringLiteral("Binary")}};
+    mode.text = QStringLiteral("json");
+    view.controls.push_back(mode);
+
+    plugin_panel_control ports = sample_control(
+        QStringLiteral("ports"), QStringLiteral("Record these"),
+        plugin_setting_type::places, QStringLiteral("Record"));
+    ports.list = {QStringLiteral("COM21")};
+    view.controls.push_back(ports);
+
+    plugin_panel_control folder =
+        sample_control(QStringLiteral("folder"), QStringLiteral("Folder"),
+                plugin_setting_type::path, QStringLiteral("Files"));
+    folder.path_kind = plugin_path_kind::directory;
+    folder.path_access = plugin_path_access::write;
+    folder.text = QStringLiteral("C:/Rec");
+    view.controls.push_back(folder);
+
+    plugin_panel_list list;
+    list.id = QStringLiteral("recordings");
+    list.label = QStringLiteral("Recordings");
+    list.group = QStringLiteral("Files");
+    list.columns = {{QStringLiteral("name"), QStringLiteral("Name")},
+                    {QStringLiteral("size"), QStringLiteral("Size")}};
+    list.rows = {{QStringLiteral("r1"), {QStringLiteral("first"), QStringLiteral("1 KB")}},
+                 {QStringLiteral("r2"), {QStringLiteral("second"), QStringLiteral("2 KB")}}};
+    list.empty_text = QStringLiteral("No recordings yet.");
+    view.lists.push_back(list);
+
+    plugin_panel_note note;
+    note.id = QStringLiteral("hint");
+    note.label = QStringLiteral("Hint");
+    note.text = QStringLiteral("line one\nline two");
+    note.mono = true;
+    view.notes.push_back(note);
+
+    plugin_panel_action record;
+    record.id = QStringLiteral("record");
+    record.label = QStringLiteral("Record");
+    record.role = plugin_action_role::primary;
+    record.group = QStringLiteral("Record");
+    view.actions.push_back(record);
+
+    plugin_panel_action play;
+    play.id = QStringLiteral("play");
+    play.label = QStringLiteral("Play");
+    play.row_list = QStringLiteral("recordings");
+    play.group = QStringLiteral("Files");
+    view.actions.push_back(play);
+
+    plugin_panel_action remove;
+    remove.id = QStringLiteral("delete");
+    remove.label = QStringLiteral("Delete");
+    remove.row_list = QStringLiteral("recordings");
+    remove.role = plugin_action_role::danger;
+    remove.confirm = QStringLiteral("Delete this recording for good?");
+    remove.group = QStringLiteral("Files");
+    view.actions.push_back(remove);
+
+    plugin_panel_action rename;
+    rename.id = QStringLiteral("rename");
+    rename.label = QStringLiteral("Rename");
+    rename.row_list = QStringLiteral("recordings");
+    rename.has_ask = true;
+    rename.ask.type = plugin_setting_type::text;
+    rename.ask.label = QStringLiteral("New name");
+    rename.ask.value = QStringLiteral("first");
+    rename.group = QStringLiteral("Files");
+    view.actions.push_back(rename);
+
+    plugin_panel_action save;
+    save.id = QStringLiteral("export");
+    save.label = QStringLiteral("Export");
+    save.has_ask = true;
+    save.ask.type = plugin_setting_type::path;
+    save.ask.label = QStringLiteral("Where to");
+    save.ask.path_access = plugin_path_access::write;
+    save.group = QStringLiteral("Files");
+    view.actions.push_back(save);
     return view;
 }
 

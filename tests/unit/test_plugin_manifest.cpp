@@ -3038,3 +3038,183 @@ TEST_CASE("plugin manifest: the manifest of the Remote plugin is read")
     REQUIRE_EQ(value.extension_points.size(), std::size_t{1});
     REQUIRE(value.extension_points[0].kind == extension_kind::adapter);
 }
+
+// -- panels -------------------------------------------------------------------
+
+namespace
+{
+
+/// A manifest with the panels `panels` (the text of the list) and the
+/// extension points `points` (the text of the list, or empty for none).
+std::string panel_manifest(std::string_view panels,
+                           std::string_view points = {})
+{
+    std::string extra;
+    if (!points.empty())
+        extra += ", \"extension_points\": " + std::string(points);
+    extra += ", \"contributes\": { \"panels\": " + std::string(panels) + " }";
+    return bare_text(extra);
+}
+
+constexpr std::string_view recorder_panel = R"j(
+  { "id": "recorder",
+    "title": { "en": "Recorder", "de": "Rekorder" },
+    "description": "Record the traffic.",
+    "place_actions": [
+      { "id": "record-place", "label": { "en": "Record this" } },
+      { "id": "play-here", "label": "Play here", "kinds": "port" },
+      { "id": "watch", "label": "Watch", "kinds": "link" }
+    ] })j";
+
+std::string recorder_point(std::string_view extra = {})
+{
+    return R"j([ { "kind": "adapter", "id": "recorder", "name": "Recorder",
+      "panel": "recorder")j" +
+           std::string(extra) + " } ]";
+}
+
+} // namespace
+
+TEST_CASE("plugin manifest: a panel is read")
+{
+    const manifest value = parse_ok(panel_manifest(
+        "[" + std::string(recorder_panel) + "]", recorder_point()));
+    REQUIRE_EQ(value.panels.size(), std::size_t{1});
+    const panel_spec& panel = value.panels[0];
+    REQUIRE_EQ(panel.id, "recorder");
+    REQUIRE_EQ(panel.title.best("de"), "Rekorder");
+    REQUIRE_EQ(panel.title.best("en"), "Recorder");
+    REQUIRE_EQ(panel.description.best("en"), "Record the traffic.");
+    REQUIRE_EQ(panel.place_actions.size(), std::size_t{3});
+    REQUIRE_EQ(panel.place_actions[0].id, "record-place");
+    REQUIRE_EQ(panel.place_actions[0].label.best("en"), "Record this");
+    REQUIRE(panel.place_actions[0].kinds == panel_place_kind::any);
+    REQUIRE(panel.place_actions[1].kinds == panel_place_kind::port);
+    REQUIRE(panel.place_actions[2].kinds == panel_place_kind::link);
+    REQUIRE_EQ(to_string(panel_place_kind::link), std::string_view("link"));
+    REQUIRE_EQ(value.extension_points.size(), std::size_t{1});
+    REQUIRE_EQ(value.extension_points[0].panel, "recorder");
+    REQUIRE(value.bundle_sections.empty());
+
+    // A plugin with only a panel adds something.
+    const manifest alone = parse_ok(panel_manifest(
+        R"j([ { "id": "p", "title": "P" } ])j"));
+    REQUIRE_EQ(alone.panels.size(), std::size_t{1});
+    REQUIRE(alone.panels[0].description.empty());
+    REQUIRE(alone.panels[0].place_actions.empty());
+    REQUIRE(alone.extension_points.empty());
+
+    // An extension point without `panel` is managed by none.
+    const manifest plain = parse_ok(bare_text(
+        R"j(, "extension_points": [ { "kind": "adapter", "id": "a",
+            "name": "A" } ])j"));
+    REQUIRE(plain.extension_points[0].panel.empty());
+    REQUIRE(plain.panels.empty());
+}
+
+TEST_CASE("plugin manifest: a panel and a bundle section go together")
+{
+    const std::string text = bare_text(
+        R"j(, "permissions": [ { "name": "bundle.section" } ],
+  "contributes": {
+    "bundle_sections": [ { "id": "state", "title": "State" } ],
+    "panels": [ { "id": "p", "title": "P" } ] })j");
+    const manifest value = parse_ok(text);
+    REQUIRE_EQ(value.bundle_sections.size(), std::size_t{1});
+    REQUIRE_EQ(value.panels.size(), std::size_t{1});
+}
+
+TEST_CASE("plugin manifest: a panel that is wrong is refused")
+{
+    const std::string at = "contributes.panels[0]";
+    expect_invalid(panel_manifest("[]"),
+                   "the plugin must add at least one thing");
+    expect_invalid(panel_manifest("5"), "contributes.panels: must be a list");
+    expect_invalid(panel_manifest(R"j([ { "title": "P" } ])j"),
+                   at + ".id: is required");
+    expect_invalid(panel_manifest(R"j([ { "id": "p" } ])j"),
+                   at + ".title: is required");
+    expect_invalid(panel_manifest(R"j([ { "id": "P", "title": "P" } ])j"),
+                   at + ".id: \"P\" is not an id");
+    expect_invalid(panel_manifest(R"j([ { "id": 3, "title": "P" } ])j"),
+                   at + ".id: must be a string");
+    expect_invalid(panel_manifest(R"j([ { "id": "p", "title": "" } ])j"),
+                   at + ".title: must not be empty");
+    expect_invalid(
+        panel_manifest(R"j([ { "id": "p", "title": "P", "colour": 1 } ])j"),
+        at + ": unknown key \"colour\"");
+    expect_invalid(panel_manifest(R"j([ { "id": "p", "title": "a\nb" } ])j"),
+                   at + ".title: has a control character");
+    expect_invalid(panel_manifest(
+                       R"j([ { "id": "p", "title": "P" },
+                             { "id": "p", "title": "Q" } ])j"),
+                   "contributes.panels[1].id: \"p\" is given twice");
+    expect_invalid(panel_manifest("[" + repeat(R"j({ "id": "p", "title": "P" }, )j", 4) +
+                                  R"j({ "id": "q", "title": "Q" }])j"),
+                   "contributes.panels: has more than 4 items");
+    expect_invalid(bare_text(R"j(, "contributes": { "panels": [ ] , "x": 1 })j"),
+                   "contributes: unknown key \"x\"");
+}
+
+TEST_CASE("plugin manifest: the menu entries of a panel are limited")
+{
+    const auto with_actions = [](std::string_view actions)
+    {
+        return panel_manifest(R"j([ { "id": "p", "title": "P",
+            "place_actions": )j" + std::string(actions) + " } ]");
+    };
+    const std::string at = "contributes.panels[0].place_actions";
+    (void)parse_ok(with_actions(
+        R"j([ { "id": "a", "label": "A" }, { "id": "b", "label": "B" },
+              { "id": "c", "label": "C" }, { "id": "d", "label": "D" } ])j"));
+    expect_invalid(with_actions(
+                       R"j([ { "id": "a", "label": "A" }, { "id": "b", "label": "B" },
+              { "id": "c", "label": "C" }, { "id": "d", "label": "D" },
+              { "id": "e", "label": "E" } ])j"),
+                   at + ": has more than 4 items");
+    expect_invalid(with_actions(R"j([ { "label": "A" } ])j"),
+                   at + "[0].id: is required");
+    expect_invalid(with_actions(R"j([ { "id": "a" } ])j"),
+                   at + "[0].label: is required");
+    expect_invalid(
+        with_actions(R"j([ { "id": "a", "label": "A", "kinds": "all" } ])j"),
+        at + "[0].kinds: must be \"port\", \"link\" or \"any\"");
+    expect_invalid(
+        with_actions(R"j([ { "id": "a", "label": "A", "kinds": 1 } ])j"),
+        at + "[0].kinds: must be a string");
+    expect_invalid(with_actions(R"j([ { "id": "a", "label": "A", "icon": "x" } ])j"),
+                   at + "[0]: unknown key \"icon\"");
+    expect_invalid(with_actions(R"j([ { "id": "a", "label": "A" },
+                                      { "id": "a", "label": "B" } ])j"),
+                   at + "[1].id: \"a\" is given twice");
+    expect_invalid(with_actions(R"j([ { "id": "A", "label": "A" } ])j"),
+                   at + "[0].id: \"A\" is not an id");
+}
+
+TEST_CASE("plugin manifest: an extension point names a panel of its manifest")
+{
+    // It names no panel at all.
+    expect_invalid(bare_text(", \"extension_points\": " + recorder_point()),
+                   "extension_points[0].panel: \"recorder\" is not a panel of "
+                   "contributes.panels");
+    // It names another panel.
+    expect_invalid(panel_manifest(R"j([ { "id": "other", "title": "O" } ])j",
+                                  recorder_point()),
+                   "extension_points[0].panel: \"recorder\" is not a panel");
+    // It names something that is not an id.
+    expect_invalid(panel_manifest("[" + std::string(recorder_panel) + "]",
+                                  R"j([ { "kind": "adapter", "id": "a",
+                                          "name": "A", "panel": "Recorder" } ])j"),
+                   "extension_points[0].panel: \"Recorder\" is not an id");
+    expect_invalid(panel_manifest("[" + std::string(recorder_panel) + "]",
+                                  R"j([ { "kind": "adapter", "id": "a",
+                                          "name": "A", "panel": 4 } ])j"),
+                   "extension_points[0].panel: must be a string");
+}
+
+TEST_CASE("plugin manifest: the format version does not change for panels")
+{
+    REQUIRE_EQ(manifest_format_version, std::uint32_t{1});
+    REQUIRE_EQ(max_panels, std::size_t{4});
+    REQUIRE_EQ(max_place_actions, std::size_t{4});
+}

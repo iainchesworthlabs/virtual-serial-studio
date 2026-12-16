@@ -59,6 +59,7 @@
 #include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/api_modifier.hpp>
+#include <vss/plugin/api_panel.hpp>
 #include <vss/plugin/discover.hpp>
 #include <vss/plugin/error.hpp>
 #include <vss/plugin/hash.hpp>
@@ -74,6 +75,7 @@
 #include <vss/plugin/host/generator_point.hpp>
 #include <vss/plugin/host/instances.hpp>
 #include <vss/plugin/host/licence_point.hpp>
+#include <vss/plugin/host/panel_point.hpp>
 #include <vss/plugin/host/process.hpp>
 #include <vss/plugin/host/recording.hpp>
 #include <vss/plugin/host/runner.hpp>
@@ -87,6 +89,7 @@
 #include <vss/plugin/locations.hpp>
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/measure.hpp>
+#include <vss/plugin/panel_view.hpp>
 #include <vss/plugin/parameters.hpp>
 #include <vss/plugin/policy.hpp>
 #include <vss/plugin/protocol.hpp>

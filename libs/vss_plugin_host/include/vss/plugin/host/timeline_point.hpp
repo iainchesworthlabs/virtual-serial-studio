@@ -20,9 +20,22 @@
 // - The recording is a path inside the data directory; the recording is
 //   checked whole, as `read_recording` checks it, before anything is played.
 //   A recording that fails the check, or is not there, is `refused`.
-// - The recorded place is the one named like the port; a recording of one
+// - The recorded place is the one `source_place` names (API 1.3), and the
+//   request is `refused` when the recording has no such place.  Without
+//   `source_place` it is the one named like the port, and a recording of one
 //   place is played onto any port.  A recording of several places that has
 //   none of that name is `refused`.
+// - An instance of kind fixture is the device at one of the program's own
+//   ports, and the port is a mock.  It plays at its own port only (`place`
+//   must be the port the owner made for it, and the owner's `may_act` must
+//   allow it), and what it plays goes through the fixture owner's functions:
+//   `write` for bytes, so that they arrive as if the device sent them, and
+//   `serial_break` for a break.  `endpoint::write` is not used, because on a
+//   mock it only records the bytes.  The control lines that the recorded
+//   device drove are the fixture's own outputs and are not played, and they
+//   are counted in `lines_skipped`.  `include_sent` is `refused` for a
+//   fixture.  Without the fixture owner's `write`, `place_of` and `may_act`
+//   a request for a fixture is answered `unsupported`.
 // - A recording is read as it plays, a block ahead, so its size is not
 //   limited by memory.  A read that fails part way ends the replay and is
 //   counted.
@@ -46,6 +59,7 @@
 #pragma once
 
 #include <vss/plugin/host/extension.hpp>
+#include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
 
 #include <boost/asio/any_io_executor.hpp>
@@ -102,10 +116,14 @@ public:
 
 /// The extension point for one plugin.  `find_port` finds the endpoint a
 /// replay writes to, as `generator_owner::find_port` does; `slow` is where a
-/// recording is read.
+/// recording is read.  `fixture` is the same owner that `make_fixture_point`
+/// is given: a replay for an instance of kind fixture plays through its
+/// `place_of`, `may_act`, `write` and `serial_break`.  With none, a fixture
+/// instance is answered `unsupported`.
 std::unique_ptr<timeline_point>
 make_timeline_point(const extension_context& context,
                     generator_port_finder find_port,
-                    boost::asio::any_io_executor slow);
+                    boost::asio::any_io_executor slow,
+                    fixture_owner fixture = {});
 
 } // namespace vss::plugin::host

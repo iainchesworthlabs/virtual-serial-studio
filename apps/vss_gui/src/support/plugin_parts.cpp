@@ -12,6 +12,11 @@
 #include <vss/core/profile.hpp>
 
 #include <QCoreApplication>
+#include <QDateTime>
+#include <QFileInfo>
+#include <QHash>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <algorithm>
 
@@ -276,6 +281,119 @@ part_description describe_part(const plugin_part& part,
     return out;
 }
 
+namespace
+{
+
+/// The path settings of a point, with how each is used: its id, and whether it
+/// is a folder and is read or written.
+std::vector<plugin_setting_view> path_settings_of(const plugin_addition& add)
+{
+    std::vector<plugin_setting_view> out;
+    for (const plugin_parameter_ask& ask : add.asks)
+    {
+        if (ask.has_typed && ask.typed.type == plugin_setting_type::path)
+            out.push_back(ask.typed);
+    }
+    for (const plugin_setting_view& option : add.options)
+    {
+        if (option.type == plugin_setting_type::path)
+            out.push_back(option);
+    }
+    return out;
+}
+
+/// Whether a path a setup names can be used now. It is looked at as often as
+/// the window is told of a change, so the answer is kept for a moment: a path
+/// on a share that has gone does not make the window wait each time.
+bool path_usable(const QString& path, const plugin_setting_view& setting)
+{
+    struct kept
+    {
+        bool usable = false;
+        qint64 at = 0;
+    };
+    static QHash<QString, kept> cache;
+    const QString key =
+        path + QLatin1Char('|') +
+        QString::number(static_cast<int>(setting.path_kind)) +
+        QString::number(static_cast<int>(setting.path_access));
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const auto found = cache.constFind(key);
+    if (found != cache.constEnd() && now - found->at < 2000)
+        return found->usable;
+    const QFileInfo info(path);
+    bool usable = false;
+    if (setting.path_kind == plugin_path_kind::directory)
+        usable = info.isDir();
+    else if (setting.path_access == plugin_path_access::write)
+        usable = info.isFile() || QFileInfo(info.absolutePath()).isDir();
+    else
+        usable = info.isFile() && info.isReadable();
+    if (cache.size() > 256)
+        cache.clear();
+    cache.insert(key, {usable, now});
+    return usable;
+}
+
+} // namespace
+
+void note_missing_file(part_description& out,
+                       const vss::config::plugin_binding& binding,
+                       const plugin_part& part, const plugin_view& plugin)
+{
+    if (binding.params.empty())
+        return;
+    const plugin_addition* point = nullptr;
+    for (const plugin_addition& each : plugin.adds)
+    {
+        if (each.type_id == QString::fromStdString(binding.type))
+            point = &each;
+    }
+    if (point == nullptr)
+        return;
+    const QJsonObject params =
+        QJsonDocument::fromJson(QByteArray::fromStdString(binding.params))
+            .object();
+    for (const plugin_setting_view& setting : path_settings_of(*point))
+    {
+        const QString path = params.value(setting.id).toString();
+        if (path.isEmpty() || path_usable(path, setting))
+            continue;
+        const QString type = plain_text(part.type_name);
+        // The same kind of banner as a plugin that is not there: the port
+        // stays, and says what it waits for.
+        out.running = false;
+        out.badge = QCoreApplication::translate("PluginPart", "File missing");
+        out.accessible_name =
+            QCoreApplication::translate("PluginPart",
+                                        "%1, %2, file missing")
+                .arg(plain_text(part.target_name), type);
+        out.state_text = QCoreApplication::translate("PluginPart",
+                                                     "File missing");
+        out.note_shown = true;
+        out.tone = part_tone::warn;
+        out.note =
+            setting.path_kind == plugin_path_kind::directory
+                ? QCoreApplication::translate(
+                      "PluginPart",
+                      "The folder %1 that this fixture needs is missing or "
+                      "cannot be read. The port stays open and sends nothing "
+                      "until it can. Remove the port and add the fixture "
+                      "again to choose another folder.")
+                      .arg(plain_text(path))
+                : QCoreApplication::translate(
+                      "PluginPart",
+                      "The file %1 that this fixture needs is missing or "
+                      "cannot be read. The port stays open and sends nothing "
+                      "until it can. Remove the port and add the fixture "
+                      "again to choose another file.")
+                      .arg(plain_text(path));
+        out.action = part_action::none;
+        out.action_text.clear();
+        return;
+    }
+}
+
 QHash<vss::endpoint_id, part_description>
 describe_port_parts(const std::vector<port_view>& ports,
                     const vss::config::document& setup,
@@ -319,7 +437,10 @@ describe_port_parts(const std::vector<port_view>& ports,
                         part.type_name = add.type_name;
                 }
             }
-            out.insert(port->id, describe_part(part, found));
+            part_description described = describe_part(part, found);
+            if (described.running && found != nullptr)
+                note_missing_file(described, binding, part, *found);
+            out.insert(port->id, std::move(described));
         }
     }
     return out;
@@ -380,7 +501,8 @@ plugin_toolbox_tiles(const plugin_snapshot& snapshot, bool fixtures_can_run)
         {
             // Only fixtures become toolbox tiles; other additions are placed
             // elsewhere.
-            if (addition.kind != plugin_addition_kind::fixture)
+            if (addition.kind != plugin_addition_kind::fixture ||
+                !addition.panel_id.isEmpty())
                 continue;
             plugin_tile_text tile;
             tile.plugin_id = plugin.id;
@@ -484,7 +606,7 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
         }
         for (const plugin_addition& addition : plugin.adds)
         {
-            if (!addition.decoder)
+            if (!addition.decoder || !addition.panel_id.isEmpty())
                 continue;
             decoder_choice choice;
             choice.plugin_id = plugin.id;
@@ -585,25 +707,56 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
         for (const plugin_addition& addition : plugin.adds)
         {
             if (addition.kind != plugin_addition_kind::fixture ||
-                addition.decoder || addition.needs_settings)
+                addition.decoder || addition.needs_settings ||
+                !addition.panel_id.isEmpty())
                 continue;
             // The port of a fixture is one of the instance's settings: the
             // host sends `fixture.create` with the name it finds there.  A
-            // type that asks for the port and nothing else is one Studio can
-            // place; one that asks for more is not, because the sheet here
-            // cannot ask for the rest.
+            // type that asks for one place and for settings the sheet can
+            // draw is one Studio can place: the port is the slot's port, and
+            // the sheet asks for the rest (a file to play, a choice, a
+            // number).  A type that asks for two places is not, because the
+            // slot has one port.
             QString place;
+            bool placeable = true;
+            std::vector<plugin_fixture_setting> others;
             for (const plugin_parameter_ask& ask : addition.asks)
             {
-                if (!ask.place_name || !place.isEmpty())
+                if (ask.place_name)
                 {
-                    place.clear();
-                    break;
+                    if (!place.isEmpty())
+                    {
+                        placeable = false;
+                        break;
+                    }
+                    place = ask.id;
+                    continue;
                 }
-                place = ask.id;
+                plugin_fixture_setting other;
+                other.required = true;
+                if (ask.has_typed)
+                {
+                    other.setting = ask.typed;
+                }
+                else
+                {
+                    other.setting.id = ask.id;
+                    other.setting.label = ask.label;
+                    other.setting.help = ask.help;
+                    other.setting.type = plugin_setting_type::text;
+                }
+                others.push_back(std::move(other));
             }
-            if (place.isEmpty())
+            if (!placeable || place.isEmpty())
                 continue;
+            for (const plugin_setting_view& option : addition.options)
+            {
+                if (option.id == place)
+                    continue;
+                plugin_fixture_setting other;
+                other.setting = option;
+                others.push_back(std::move(other));
+            }
             // No room for one more instance of the type: nothing would be
             // made, so the entry would promise what does not happen.
             const int held = static_cast<int>(
@@ -618,6 +771,7 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
             choice.type_id = addition.type_id;
             choice.type_name = plain_text(addition.type_name);
             choice.place_setting = place;
+            choice.settings = std::move(others);
             choice.provided_by =
                 QCoreApplication::translate("PluginToolbox",
                                             "Provided by the plugin %1 (%2).")
@@ -670,7 +824,10 @@ void ask_fixture_instances(
             // The same values the Plugins page gives an instance: the
             // setting that names the port, with the port's name; the rest
             // are the plugin's own defaults.
-            QMap<QString, QString> values;
+            // What the sheet asked, which the setup recorded, comes first: the
+            // setting that names the port is always the port's own name.
+            QMap<QString, QString> values = instance_values_from_params(
+                QString::fromStdString(binding.params));
             values.insert(choice->place_setting, port_name);
             host.add_instance(plugin_id, type_id, values);
         }
@@ -707,10 +864,17 @@ traffic_chip_text traffic_chip(const std::vector<plugin_reader>& readers)
     out.recording =
         std::any_of(readers.begin(), readers.end(),
                     [](const plugin_reader& each) { return each.recording; });
+    out.playing =
+        !out.recording &&
+        std::any_of(readers.begin(), readers.end(),
+                    [](const plugin_reader& each) { return each.playing; });
     out.text =
         out.recording
             ? QCoreApplication::translate("PluginTrafficChip", "Recording")
-            : QCoreApplication::translate("PluginTrafficChip", "Reading data");
+            : (out.playing ? QCoreApplication::translate("PluginTrafficChip",
+                                                         "Playing")
+                           : QCoreApplication::translate("PluginTrafficChip",
+                                                         "Reading data"));
     if (readers.size() > 1)
     {
         out.accessible_name = QCoreApplication::translate(
@@ -720,6 +884,23 @@ traffic_chip_text traffic_chip(const std::vector<plugin_reader>& readers)
     }
     const plugin_reader& one = readers.front();
     const QString name = plain_text(one.plugin_name);
+    if (!one.panel_id.isEmpty())
+    {
+        // It comes from a panel, which the chip opens.
+        out.panel_plugin_id = one.plugin_id;
+        out.panel_id = one.panel_id;
+        out.accessible_name =
+            one.recording
+                ? QCoreApplication::translate(
+                      "PluginTrafficChip",
+                      "%1 is recording. Open its panel.")
+                      .arg(name)
+                : QCoreApplication::translate(
+                      "PluginTrafficChip",
+                      "%1 is playing a recording. Open its panel.")
+                      .arg(name);
+        return out;
+    }
     if (one.recording)
     {
         out.accessible_name =
@@ -747,6 +928,34 @@ traffic_chip_text traffic_chip(const std::vector<plugin_reader>& readers)
                       "%1 is reading data on %n ports. Open Plugins.", nullptr,
                       one.port_count)
                       .arg(name);
+    }
+    return out;
+}
+
+std::vector<plugin_reader> plugin_readers(const plugin_snapshot& snapshot)
+{
+    std::vector<plugin_reader> out = snapshot.readers;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        // A panel that belongs to a plugin that is not running says nothing:
+        // its last view is old.
+        if (plugin.state != plugin_state::available)
+            continue;
+        for (const plugin_panel_decl& panel : plugin.panels)
+        {
+            if (!panel.has_view ||
+                panel.view.activity == plugin_panel_activity::idle)
+                continue;
+            plugin_reader each;
+            each.plugin_name = plugin.name;
+            each.plugin_id = plugin.id;
+            each.panel_id = panel.id;
+            each.recording =
+                panel.view.activity == plugin_panel_activity::recording;
+            each.playing =
+                panel.view.activity == plugin_panel_activity::playing;
+            out.push_back(std::move(each));
+        }
     }
     return out;
 }

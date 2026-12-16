@@ -61,9 +61,34 @@ QStringList port_menu_labels(const port_menu_state& state)
     labels << monitor_label();
     if (state.advanced && state.decode_shown)
         labels << decode_label();
+    if (state.advanced)
+    {
+        for (const panel_menu_entry& each : state.panel_entries)
+            labels << each.label;
+    }
     if (state.fixture)
         labels << generator_label(state.generating) << echo_label();
     return labels;
+}
+
+void add_panel_menu_entries(
+    QMenu* menu, QObject* context, const std::vector<panel_menu_entry>& entries,
+    const std::function<void(const panel_menu_entry&)>& chosen)
+{
+    for (const panel_menu_entry& entry : entries)
+    {
+        QAction* action = menu->addAction(
+            entry.label, context,
+            [chosen, entry]
+            {
+                if (chosen)
+                    chosen(entry);
+            });
+        if (!entry.plugin_name.isEmpty())
+            action->setToolTip(QCoreApplication::translate("PortMenu",
+                                                           "From the plugin %1")
+                                   .arg(entry.plugin_name));
+    }
 }
 
 void add_port_menu_actions(QMenu* menu, QObject* context,
@@ -87,6 +112,9 @@ void add_port_menu_actions(QMenu* menu, QObject* context,
         if (!state.decode_enabled)
             decode->setToolTip(state.decode_reason);
     }
+    if (state.advanced)
+        add_panel_menu_entries(menu, context, state.panel_entries,
+                               state.panel_chosen);
     if (!state.fixture)
         return;
 

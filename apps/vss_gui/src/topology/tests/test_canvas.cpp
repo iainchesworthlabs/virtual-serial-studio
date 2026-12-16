@@ -19,6 +19,7 @@
 #include "shell/canvas_controller.hpp"
 #include "shell/shell_window.hpp"
 #include "shell/undo_service.hpp"
+#include "support/bundle_settings_form.hpp"
 #include "support/driver_setup_dialog.hpp"
 #include "theme/theme.hpp"
 #include "topology/add_sheet.hpp"
@@ -1999,4 +2000,92 @@ TEST_CASE("canvas: renders a review screenshot in both themes")
     REQUIRE(sheet.grab().save(
         QDir(directory).filePath(QStringLiteral("canvas-add-sheet.png"))));
     clear_canvas_settings();
+}
+
+TEST_CASE("add sheet: a plugin fixture type with settings asks them, and Add "
+          "waits for the ones that have no default")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::plugin_fixture_choice choice = meter_choice();
+    choice.type_id = QStringLiteral("replay");
+    choice.type_name = QStringLiteral("Recorded device");
+    choice.place_setting = QStringLiteral("port");
+    vss::gui::plugin_fixture_setting file;
+    file.required = true;
+    file.setting.id = QStringLiteral("recording");
+    file.setting.label = QStringLiteral("Recording to play");
+    file.setting.type = vss::gui::plugin_setting_type::path;
+    vss::gui::plugin_fixture_setting timing;
+    timing.setting.id = QStringLiteral("timing");
+    timing.setting.label = QStringLiteral("Timing");
+    timing.setting.type = vss::gui::plugin_setting_type::choice;
+    timing.setting.choices = {{QStringLiteral("recorded"),
+                               QStringLiteral("As recorded")},
+                              {QStringLiteral("fast"), QStringLiteral("Fast")}};
+    timing.setting.default_text = QStringLiteral("recorded");
+    vss::gui::plugin_fixture_setting speed;
+    speed.setting.id = QStringLiteral("speed");
+    speed.setting.label = QStringLiteral("Speed");
+    speed.setting.type = vss::gui::plugin_setting_type::number;
+    speed.setting.default_number = 1;
+    choice.settings = {file, timing, speed};
+
+    topo::AddSheet sheet(canvas_item::fixture, backend.ports());
+    sheet.set_plugin_fixture_choices({choice});
+    sheet.set_plugin_fixture_placed(choice.plugin_id, choice.type_id);
+    sheet.show();
+    QApplication::processEvents();
+    auto* form = sheet.plugin_settings_form();
+    REQUIRE(form != nullptr);
+    REQUIRE(form->isVisible());
+    // The file has no default, so Add waits for it.
+    REQUIRE(!sheet.add_button()->isEnabled());
+
+    QString asked;
+    form->set_path_picker([&asked](const QString& title,
+                                   vss::gui::plugin_path_kind,
+                                   vss::gui::plugin_path_access, const QString&)
+                          {
+                              asked = title;
+                              return QStringLiteral("C:/rec/one.vssrec");
+                          });
+    REQUIRE(form->browse_button(QStringLiteral("recording")) != nullptr);
+    form->browse_button(QStringLiteral("recording"))->click();
+    QApplication::processEvents();
+    REQUIRE_EQ(asked, QStringLiteral("Recording to play"));
+    REQUIRE(sheet.add_button()->isEnabled());
+
+    // The request carries what was chosen with the slot, not the port.
+    const vss::gui::bundle_request request = sheet.request();
+    REQUIRE_EQ(request.slots.size(), qsizetype{1});
+    REQUIRE(request.slots[0].kind == slot_kind::plugin_fixture);
+    REQUIRE(request.slots[0].params_json.contains(
+        QStringLiteral("C:/rec/one.vssrec")));
+    REQUIRE(request.slots[0].params_json.contains(QStringLiteral("recorded")));
+    REQUIRE(!request.slots[0].params_json.contains(QStringLiteral("port")));
+    const auto values =
+        vss::gui::instance_values_from_params(request.slots[0].params_json);
+    REQUIRE_EQ(values.value(QStringLiteral("recording")),
+               QStringLiteral("C:/rec/one.vssrec"));
+    REQUIRE_EQ(values.value(QStringLiteral("speed")), QStringLiteral("1"));
+    // The setup's binding keeps them.
+    const auto binding = vss::gui::binding_for(request.slots[0]);
+    REQUIRE(binding.params.find("one.vssrec") != std::string::npos);
+}
+
+TEST_CASE("add sheet: a plugin type with no settings besides its port shows no "
+          "settings form")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    topo::AddSheet sheet(canvas_item::fixture, backend.ports());
+    sheet.set_plugin_fixture_choices({meter_choice()});
+    sheet.set_plugin_fixture_placed(meter_choice().plugin_id,
+                                    meter_choice().type_id);
+    sheet.show();
+    QApplication::processEvents();
+    REQUIRE(sheet.plugin_settings_form() == nullptr);
+    REQUIRE(sheet.add_button()->isEnabled());
+    REQUIRE(sheet.request().slots[0].params_json.isEmpty());
 }

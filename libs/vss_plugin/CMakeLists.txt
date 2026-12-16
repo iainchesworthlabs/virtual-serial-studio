@@ -20,6 +20,7 @@ add_library(vss_plugin
   src/api_licence.cpp
   src/api_modifier.cpp
   src/api_ops.cpp
+  src/api_panel.cpp
   src/discover.cpp
   src/error.cpp
   src/hash.cpp
@@ -30,6 +31,7 @@ add_library(vss_plugin
   src/manifest.cpp
   src/measure.cpp
   src/official_roots.cpp
+  src/panel_view.cpp
   src/parameters.cpp
   src/policy.cpp
   src/protocol.cpp

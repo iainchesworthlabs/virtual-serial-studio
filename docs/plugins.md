@@ -45,8 +45,9 @@ The ways in for a user:
 | `verify`: whether a plugin may run | `verify.cpp` | `inspect_plugin`, and so the plugin host, `vss_cli plugin list` and `verify` |
 | Looking at a plugin folder, installing and removing a plugin | `install.cpp` | `vss_cli plugin verify`, `install` and `remove`, and the Plugins page |
 | The licence question for an official plugin | `licence.cpp` | The plugin host, which asks it at every scan of the plugin folders |
+| The view of a panel: its limits, the strict reader and the writer | `panel_view.cpp` | The plugin host, Studio, the tests and a fuzz target |
 | The messages `hello`, `hello_ack`, `ping`, `pong`, `status`, `log`, `shutdown`, `bye`, `ok` and `error` | `protocol.cpp` | The plugin host, the tests and a fuzz target |
-| The messages of the extension points (instances and parameters, generators, fixtures and rules, modifiers, adapters, capture, bundle sections, decoders and triggers, and the licence file) | `api_*.cpp`, listed in [the API reference](plugin-api-reference.md) | The plugin host (see below), the tests and a fuzz target |
+| The messages of the extension points (instances and parameters, generators, fixtures and rules, modifiers, adapters, capture, panels, bundle sections, decoders and triggers, and the licence file) | `api_*.cpp`, listed in [the API reference](plugin-api-reference.md) | The plugin host (see below), the tests and a fuzz target |
 | The session with one plugin: who speaks first, the time limits, the size limits | `session.cpp` | The plugin host |
 | The restart and quarantine rules | `lifecycle.cpp` | The plugin host |
 
@@ -60,13 +61,15 @@ The ways in for a user:
 | Instances | `instances.cpp`, `extension.cpp` | Makes the instances wanted of a plugin, tells it when their parameters change and makes them again when the plugin starts again |
 | Generators | `generator_point.cpp`, `generator_feed.cpp` | Writes a plugin's bytes to a port within the credit it was given. Patterns are not made yet |
 | Decoders | `decoder_point.cpp`, `decode_store.cpp`, `traffic_tap.cpp` | Sends a decoder the traffic of the places the user chose and keeps the frames and triggers it finds, within limits |
-| Capture and replay | `capture_point.cpp`, `recording.cpp`, `timeline_point.cpp` | Records the traffic of the places a plugin names into its data folder, and plays a recording onto a port at its recorded time, never early |
+| Capture and replay | `capture_point.cpp`, `recording.cpp`, `timeline_point.cpp` | Records the traffic of the places a plugin names into its data folder, and plays a recording onto a port at its recorded time, never early. A recording of several places plays the one that `source_place` names. An instance of a fixture plays through the fixture's own write, so the bytes arrive at its port as the device sent them |
+| Fixtures | `fixture_point.cpp` | Stands a plugin in for a device at a mock port that Studio makes: sends it what arrives at the port, and does at the port what it answers, with the delay of a reply held by the engine |
+| Panels | `panel_point.cpp` | Keeps the views that a plugin sends for its panels (section 7.10), checks each one, and hands it to Studio, which draws it. Sends `panel.open`, `panel.close` and `panel.event`, and makes and stops the instances that a panel manages, as instances that are not saved |
 | Bundle sections | `bundle_point.cpp`, `bundle_sections.cpp` | Asks a plugin for its sections of a support bundle and checks each file. The support bundle dialog lists them |
 | The licence file | `licence_point.cpp` | Hands the licence file to a plugin that asks (`licence.get`), always to an official plugin and to any other only with `licence.read`, and keeps what the plugin reports of its check for the Plugins page |
 | Secrets and control | `secret_point.cpp`, `control_point.cpp`, `control_relay.cpp` | Shows a code a plugin has for the user once, and gives a plugin a session with the control gateway only after the user allows it, through a token the plugin never sees |
 
 Not built, as the design describes it: a separate launcher program (`apps/vss_plugin_launcher`; the host starts the
-process itself), the sandbox on Linux and macOS, fixtures that the engine runs as a device, behaviour modifiers on the
+process itself), the sandbox on Linux and macOS, behaviour modifiers on the
 route stage, automation adapters beyond the capture the host offers, the pattern generator, official plugin files for
 macOS, and the plugin host in the agent (it lives in Studio's own process today). Section 14 says which part of the code layout
 is built, and the sections below mark what is designed and not built.
@@ -934,6 +937,63 @@ person sends only the setup. The running setup that the agent keeps (`running-se
 Over a rate: the host stops reading the channel for the rest of the second (back-pressure), and a plugin that keeps
 doing it for 10 seconds is killed as `misbehaving` with the limit's name.
 
+### 7.10 Panels
+
+A plugin often needs a place of its own on the main screen: Diagnostics and replay needs a Record button, a list of
+recordings and a way to play one. Before panels, the only way to reach such a plugin was the Add menu of the Plugins
+page, which asks for every setting of an extension point in one dialog and shows what the plugin runs as a list of
+instances. That suits a decoder with one setting. It does not suit a tool that a person uses over and over.
+
+A **panel** is a tab that Studio draws and the plugin fills. It sits in the bottom area beside the Monitor. The plugin
+declares it in the manifest and sends its content as a *view*: a list of controls, lists, notes and actions, all plain
+data. Studio draws the view with its own widgets, so the look, the keyboard use and the screen reader names are
+Studio's, and a plugin cannot draw anything else or run code in Studio.
+
+**What the manifest says.**
+
+```json
+"contributes": {
+  "panels": [
+    {
+      "id": "recorder",
+      "title": { "en": "Recorder" },
+      "description": { "en": "Record the traffic of ports and links, and play it back." },
+      "place_actions": [
+        { "id": "record-place", "label": { "en": "Record this" }, "kinds": "any" }
+      ]
+    }
+  ]
+}
+```
+
+An extension point can name the panel that manages it with `"panel": "recorder"`. Studio then leaves it out of the Add
+menu, because the panel makes its instances (`panel.instance`). The key must name a panel of the same manifest. At most
+4 panels, and at most 4 `place_actions` for each. A plugin that uses panels writes `"min": "1.3"` under `requires.api`.
+
+**What happens.**
+
+1. The user opens the tab (View menu, the Recording chip, a `place_action`, or the **Open** button of the plugin's page).
+   Studio sends `panel.open`. The plugin answers with `panel.state`.
+2. The plugin sends a new `panel.state` whenever the view changes. Studio does not poll.
+3. The user edits a control, presses an action or chooses a row. Studio sends `panel.event`. The plugin changes its own
+   state and sends the new view. Studio never changes a value on its own, so the plugin is the single owner of the state.
+4. When the plugin has to make or stop an instance (a recording, a replay), it sends `panel.instance`. Studio checks the
+   parameters against the manifest, as it does for the Add menu, and makes an instance that is not saved with the setup.
+5. `activity` in the view puts a chip in the status bar while the plugin records or plays. The chip names the plugin,
+   and pressing it opens the panel. A plugin cannot read traffic without a sign on the screen.
+
+**Why a view and not a form of the manifest.** A panel changes while it is open: a list gets a row when a recording
+ends, a button turns off while a replay runs. A static form in the manifest cannot say that. A view that the plugin
+sends can, and it needs no more than the vocabulary of controls that the Add dialog and the bundle dialog already
+share, plus a list.
+
+**Limits.** A view is at most 64 KiB, 64 controls, 4 lists of 500 rows, 4 notes and 32 actions. The host takes at most
+5 views in one second for one panel. Text is plain text with control characters and direction marks removed, and a
+panel shows the plugin's name beside its title so a person knows who wrote the words.
+
+**Not in this release.** A panel cannot draw a chart, a picture or a custom widget. A plugin cannot open a panel on its
+own: only the user, or a menu entry the user chose, does.
+
 ## 8. Trust, signing and verification
 
 ### 8.1 Trust levels, with what is checked
@@ -1620,10 +1680,11 @@ parser), so a misspelling is found. Duplicate keys are errors. Strings have leng
 | `not_after` | A date. Optional for third party, required for official |
 | `released` | A date. Optional. Used by the licence's version window (`updates_until`, section 8.7) |
 | `contributes.bundle_sections` | Optional. Sections the plugin can add to a support bundle (section 19) |
+| `contributes.panels` | Optional. Tabs that Studio draws for the plugin (section 7.10). An extension point can name one with `panel` |
 | `requires.api`, `capabilities`, `edition`, `runtime` | Section 7.2, 6.6, 8.7, 8.3 |
 | `run` | One executable, a fixed argument list, the platforms it supports. No shell string. A missing platform means the plugin is not offered on this one |
 | `permissions` | Section 9.1; unknown names are errors |
-| `extension_points` | One or more. `kind` is one of `generator`, `fixture`, `modifier`, `adapter`, and `decoder` (section 20.6; `async` only). `timing` as in 6.4 (`modifier` requires `class` of `inline` or `async`; others default to `async`, `rules` allowed for `generator` and `fixture`) |
+| `extension_points` | One or more. `kind` is one of `generator`, `fixture`, `modifier`, `adapter`, and `decoder` (section 20.6; `async` only). `timing` as in 6.4 (`modifier` requires `class` of `inline` or `async`; others default to `async`, `rules` allowed for `generator` and `fixture`). `panel` (optional) is the `id` of a panel of the same manifest that manages the type, and the manifest is refused when it names none (section 7.10) |
 | `parameters` | Section 7.8. Ids unique within the extension point. Defaults must satisfy the constraints |
 | `files` | Required for signed plugins; ignored for unsigned (the verifier measures) |
 | `labels`, `description` | Plain text; per-language maps |
@@ -1653,7 +1714,7 @@ because which files make the plugin is a question for the hash. The numbers and 
 | Library | Content | Depends on |
 |---|---|---|
 | `libs/vss_plugin` (built, used by Studio and `vss_cli`) | The manifest reader and the parameter model, the hash and the measurer of a plugin folder, discovery, signatures and the official key list, revocation, the policy file, the trust store, the licence question, the access check, `verify`, the message codec (`protocol.cpp`), the session and the lifecycle state machine with the back-off logic. It does I/O: it reads plugin folders and the policy file, reads and writes the trust store, and asks the operating system who may write a file. It starts no process | `vss_core`, `vss_agent_proto` (the frame), `vss::signed_file` and the licence check from `libs/vss_license`, Boost.JSON. Not `vss_config` |
-| `libs/vss_plugin_host` (built, used by Studio and `vss_cli plugin run`) | The supervisor, the channel, process start, the sandbox on Windows, the handling of the API messages of generators, decoders, capture, replay, bundle sections, the licence file, secrets and the control relay, the engine operations (faults, lines, writes, slots and rule sets), what an adapter listens on (`adapter.state`), the messages of the other computer of a seat for the official Remote plugin (`remote.call`, `remote.result`, `remote.event`), and the instances. It starts the process itself: there is no separate launcher. Not built: fixtures run by the engine, modifiers, adapters other than capture. Uses `vss_agent_proto` framing | `vss_plugin`, `vss_agent_proto`, `vss_studio` |
+| `libs/vss_plugin_host` (built, used by Studio and `vss_cli plugin run`) | The supervisor, the channel, process start, the sandbox on Windows, the handling of the API messages of generators, fixtures, decoders, capture, replay, panels, bundle sections, the licence file, secrets and the control relay, the engine operations (faults, lines, writes, slots and rule sets), what an adapter listens on (`adapter.state`), the messages of the other computer of a seat for the official Remote plugin (`remote.call`, `remote.result`, `remote.event`), and the instances. It starts the process itself: there is no separate launcher. Not built: modifiers, adapters other than capture. Uses `vss_agent_proto` framing | `vss_plugin`, `vss_agent_proto`, `vss_studio` |
 | `apps/vss_plugin_launcher` (not built) | The sandbox application and the exec. Platform files chosen **in CMake**, no `#if`. The host applies the sandbox itself today (`libs/vss_plugin_host/src/sandbox.cpp`) | none |
 | `apps/vss_agent` (not built for plugins) | Starts the launcher first; owns the host. Studio's own process owns the host today | |
 | `apps/vss_gui` (built) | The Plugins page, the trust dialog, the settings form from parameters, the link/port indicators | |
@@ -1870,8 +1931,9 @@ only as far as the API needs.
 **What the plugin has today.** The plugin is in the Pro release 1.0.0-beta.8. It records the places the user chooses,
 and it plays a recording with the timing of the recording or a scaled timing. It has a bundle section for traffic and
 one for notes, and the support bundle dialog of Studio offers both.
-The plugin also has the `recorded-device` fixture, and Studio does not run fixtures yet. The rest of this section is
-the design.
+The plugin also has the `recorded-device` fixture. Studio runs a fixture of a plugin at a mock port (section 7.5), and a
+`timeline.load` of a fixture instance plays through the fixture's own write, so a program on that port reads the bytes
+as if the device sent them. The rest of this section is the design.
 
 ### 19.1 What it does
 

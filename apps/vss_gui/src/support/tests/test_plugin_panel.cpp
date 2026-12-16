@@ -1,0 +1,474 @@
+//
+// Copyright (c) 2026 Virtual Serial Studio contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The page of a plugin panel (docs/plugin-api-reference.md, "Panels"): what a
+// view draws, what the person's changes send, and that a new view changes the
+// widgets in place. The fake plugin backend records every event.
+//
+
+#include "qt_wait.hpp"
+#include "test_framework.hpp"
+
+#include "backend/fake_plugin_backend.hpp"
+#include "support/plugin_panel.hpp"
+#include "widgets/notes.hpp"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QJsonArray>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QTableWidget>
+
+using namespace vss::gui;
+using namespace vss::gui::support;
+
+namespace
+{
+
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
+const QString kPlugin = QStringLiteral("com.virtualserialstudio.recorder");
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization,cert-err58-cpp)
+const QString kPanel = QStringLiteral("recorder");
+
+struct Rig
+{
+    FakePluginBackend backend;
+    PluginPanel* panel = nullptr;
+
+    explicit Rig(plugin_panel_view view = fake_recorder_view())
+    {
+        backend.set_plugins({fake_recorder_plugin()});
+        backend.set_place_names({QStringLiteral("COM20"),
+                                 QStringLiteral("COM21"),
+                                 QStringLiteral("COM22")});
+        backend.set_panel_view(kPlugin, kPanel, std::move(view));
+        backend.flush();
+        panel = new PluginPanel(backend, kPlugin, kPanel);
+        panel->resize(520, 700);
+        panel->show();
+        QApplication::processEvents();
+    }
+    Rig(const Rig&) = delete;
+    Rig& operator=(const Rig&) = delete;
+    ~Rig() { delete panel; }
+
+    void next(plugin_panel_view view)
+    {
+        backend.set_panel_view(kPlugin, kPanel, std::move(view));
+        backend.flush();
+        QApplication::processEvents();
+    }
+    std::vector<fake_panel_request> events() const
+    {
+        return backend.panel_events();
+    }
+};
+
+} // namespace
+
+TEST_CASE("plugin panel: draws the view, groups in order, the plugin named")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    REQUIRE(panel.usable());
+    REQUIRE_EQ(panel.heading_label()->text(), QStringLiteral("Recorder"));
+    REQUIRE(panel.plugin_label()->text().contains(
+        QStringLiteral("Diagnostics and replay")));
+    // Items with no group come first; each group follows in the order of its
+    // first item.
+    REQUIRE_EQ(panel.group_headings(), (QStringList{QStringLiteral("Record"),
+                                                    QStringLiteral("Files")}));
+    REQUIRE(panel.control(QStringLiteral("name")) != nullptr);
+    REQUIRE(panel.list_table(QStringLiteral("recordings")) != nullptr);
+    REQUIRE_EQ(panel.list_table(QStringLiteral("recordings"))->rowCount(), 2);
+    REQUIRE_EQ(panel.note_label(QStringLiteral("hint"))->text(),
+               QStringLiteral("line one\nline two"));
+    REQUIRE(panel.status_label()->isVisible());
+    REQUIRE_EQ(panel.status_label()->text(),
+               QStringLiteral("Ready to record."));
+    REQUIRE(!panel.progress_bar()->isVisible());
+    // Nothing is sent by drawing.
+    REQUIRE(rig.events().empty());
+}
+
+TEST_CASE(
+    "plugin panel: every widget has an accessible name and a 24 px target")
+{
+    Rig rig;
+    for (const QString& id : {QStringLiteral("name"), QStringLiteral("keep"),
+                              QStringLiteral("limit"), QStringLiteral("mode"),
+                              QStringLiteral("ports"), QStringLiteral("folder"),
+                              QStringLiteral("recordings")})
+    {
+        QWidget* widget = rig.panel->control(id);
+        REQUIRE(widget != nullptr);
+        REQUIRE(!widget->accessibleName().isEmpty());
+        REQUIRE(widget->minimumHeight() >= 24);
+    }
+    for (const QString& id :
+         {QStringLiteral("record"), QStringLiteral("play"),
+          QStringLiteral("delete"), QStringLiteral("rename"),
+          QStringLiteral("export")})
+    {
+        QPushButton* button = rig.panel->action_button(id);
+        REQUIRE(button != nullptr);
+        REQUIRE(!button->accessibleName().isEmpty());
+        REQUIRE(button->minimumHeight() >= 24);
+    }
+    REQUIRE(!rig.panel->browse_button(QStringLiteral("folder"))
+                 ->accessibleName()
+                 .isEmpty());
+}
+
+TEST_CASE("plugin panel: a hostile text is shown as plain text")
+{
+    plugin_panel_view view = fake_recorder_view();
+    view.status = QStringLiteral("<b>bold</b>\u202e\u0007 done");
+    view.controls.front().label = QStringLiteral("<i>Name</i>\u202e");
+    Rig rig(view);
+    const QString status = rig.panel->status_label()->text();
+    REQUIRE(!status.contains(QChar(0x202e)));
+    REQUIRE(!status.contains(QChar(0x0007)));
+    REQUIRE(status.contains(QStringLiteral("<b>bold</b>")));
+    REQUIRE_EQ(rig.panel->status_label()->textFormat(), Qt::PlainText);
+}
+
+TEST_CASE("plugin panel: a changed control sends a change event")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+
+    auto* keep =
+        qobject_cast<QCheckBox*>(panel.control(QStringLiteral("keep")));
+    REQUIRE(keep != nullptr);
+    keep->click();
+    auto events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{1});
+    REQUIRE(events[0].event == plugin_panel_event_kind::change);
+    REQUIRE_EQ(events[0].id, QStringLiteral("keep"));
+    REQUIRE(events[0].value.isBool());
+    REQUIRE(events[0].value.toBool());
+
+    auto* mode =
+        qobject_cast<QComboBox*>(panel.control(QStringLiteral("mode")));
+    REQUIRE(mode != nullptr);
+    mode->setCurrentIndex(1);
+    Q_EMIT mode->activated(1);
+    events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{2});
+    REQUIRE_EQ(events[1].value.toString(), QStringLiteral("bin"));
+
+    // A text is sent after a pause, as one event, however many keys it took.
+    auto* name =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    REQUIRE(name != nullptr);
+    for (const QString& typed :
+         {QStringLiteral("B"), QStringLiteral("Be"), QStringLiteral("Ben"),
+          QStringLiteral("Bench 2")})
+    {
+        name->setText(typed);
+        Q_EMIT name->textEdited(typed);
+    }
+    REQUIRE_EQ(rig.events().size(), std::size_t{2});
+    panel.send_pending();
+    events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{3});
+    REQUIRE_EQ(events[2].id, QStringLiteral("name"));
+    REQUIRE_EQ(events[2].value.toString(), QStringLiteral("Bench 2"));
+
+    // A number is the same, and an integer goes as a whole number.
+    auto* limit =
+        qobject_cast<QDoubleSpinBox*>(panel.control(QStringLiteral("limit")));
+    REQUIRE(limit != nullptr);
+    limit->setValue(30);
+    panel.send_pending();
+    events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{4});
+    REQUIRE_EQ(events[3].id, QStringLiteral("limit"));
+    REQUIRE_EQ(events[3].value.toInteger(), qint64{30});
+}
+
+TEST_CASE("plugin panel: the pause ends by itself")
+{
+    Rig rig;
+    auto* name =
+        qobject_cast<QLineEdit*>(rig.panel->control(QStringLiteral("name")));
+    name->setText(QStringLiteral("Late"));
+    Q_EMIT name->textEdited(QStringLiteral("Late"));
+    REQUIRE(vss_test::wait_until([&rig] { return !rig.events().empty(); }));
+    REQUIRE_EQ(rig.events().size(), std::size_t{1});
+}
+
+TEST_CASE("plugin panel: places are a checkable list of the setup's names")
+{
+    Rig rig;
+    auto* ports =
+        qobject_cast<QListWidget*>(rig.panel->control(QStringLiteral("ports")));
+    REQUIRE(ports != nullptr);
+    REQUIRE_EQ(ports->count(), 3);
+    REQUIRE_EQ(ports->item(1)->checkState(), Qt::Checked);
+    ports->item(2)->setCheckState(Qt::Checked);
+    const auto events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{1});
+    REQUIRE(events[0].value.isArray());
+    const QJsonArray sent = events[0].value.toArray();
+    REQUIRE_EQ(sent.size(), 2);
+    REQUIRE_EQ(sent.at(0).toString(), QStringLiteral("COM21"));
+    REQUIRE_EQ(sent.at(1).toString(), QStringLiteral("COM22"));
+}
+
+TEST_CASE("plugin panel: a path is a line and a Browse button")
+{
+    Rig rig;
+    QString asked_title;
+    plugin_path_kind asked_kind = plugin_path_kind::file;
+    plugin_path_access asked_access = plugin_path_access::read;
+    rig.panel->set_path_picker(
+        [&](const QString& title, plugin_path_kind kind,
+            plugin_path_access access, const QString& start)
+        {
+            asked_title = title;
+            asked_kind = kind;
+            asked_access = access;
+            REQUIRE_EQ(start, QStringLiteral("C:/Rec"));
+            return QStringLiteral("D:/Elsewhere");
+        });
+    rig.panel->browse_button(QStringLiteral("folder"))->click();
+    REQUIRE_EQ(asked_title, QStringLiteral("Folder"));
+    REQUIRE(asked_kind == plugin_path_kind::directory);
+    REQUIRE(asked_access == plugin_path_access::write);
+    const auto events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{1});
+    REQUIRE_EQ(events[0].id, QStringLiteral("folder"));
+    REQUIRE_EQ(events[0].value.toString(), QStringLiteral("D:/Elsewhere"));
+
+    // A picker that chooses nothing sends nothing.
+    rig.backend.clear_panel_requests();
+    rig.panel->set_path_picker(
+        [](const QString&, plugin_path_kind, plugin_path_access, const QString&)
+        { return QString(); });
+    rig.panel->browse_button(QStringLiteral("folder"))->click();
+    REQUIRE(rig.events().empty());
+}
+
+TEST_CASE("plugin panel: a list sends the row chosen and row actions follow it")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    QPushButton* play = panel.action_button(QStringLiteral("play"));
+    QPushButton* record = panel.action_button(QStringLiteral("record"));
+    // An action that works on a row is off while no row is chosen.
+    REQUIRE(!play->isEnabled());
+    REQUIRE(record->isEnabled());
+
+    QTableWidget* table = panel.list_table(QStringLiteral("recordings"));
+    table->selectRow(1);
+    auto events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{1});
+    REQUIRE(events[0].event == plugin_panel_event_kind::select);
+    REQUIRE_EQ(events[0].id, QStringLiteral("recordings"));
+    REQUIRE_EQ(events[0].row, QStringLiteral("r2"));
+    REQUIRE(play->isEnabled());
+
+    play->click();
+    events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{2});
+    REQUIRE(events[1].event == plugin_panel_event_kind::action);
+    REQUIRE_EQ(events[1].id, QStringLiteral("play"));
+    REQUIRE_EQ(events[1].row, QStringLiteral("r2"));
+    REQUIRE(!events[1].value.isDouble());
+
+    record->click();
+    events = rig.events();
+    REQUIRE_EQ(events.size(), std::size_t{3});
+    REQUIRE(events[2].row.isEmpty());
+}
+
+TEST_CASE("plugin panel: a confirm that is refused sends nothing")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    panel.list_table(QStringLiteral("recordings"))->selectRow(0);
+    rig.backend.clear_panel_requests();
+
+    QString text;
+    bool danger = false;
+    bool answer = false;
+    panel.set_confirmer(
+        [&](const QString& words, const QString& action, bool is_danger)
+        {
+            text = words;
+            danger = is_danger;
+            REQUIRE_EQ(action, QStringLiteral("Delete"));
+            return answer;
+        });
+    panel.action_button(QStringLiteral("delete"))->click();
+    REQUIRE_EQ(text, QStringLiteral("Delete this recording for good?"));
+    REQUIRE(danger);
+    REQUIRE(rig.events().empty());
+
+    answer = true;
+    panel.action_button(QStringLiteral("delete"))->click();
+    REQUIRE_EQ(rig.events().size(), std::size_t{1});
+    REQUIRE_EQ(rig.events()[0].row, QStringLiteral("r1"));
+}
+
+TEST_CASE("plugin panel: an action that asks sends the answer as its value")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    panel.list_table(QStringLiteral("recordings"))->selectRow(0);
+    rig.backend.clear_panel_requests();
+
+    std::optional<QString> reply;
+    plugin_panel_ask seen;
+    panel.set_asker(
+        [&](const plugin_panel_ask& question, const QString&)
+        {
+            seen = question;
+            return reply;
+        });
+    // Cancelling the question sends nothing.
+    panel.action_button(QStringLiteral("rename"))->click();
+    REQUIRE_EQ(seen.label, QStringLiteral("New name"));
+    REQUIRE_EQ(seen.value, QStringLiteral("first"));
+    REQUIRE(rig.events().empty());
+
+    reply = QStringLiteral("renamed");
+    panel.action_button(QStringLiteral("rename"))->click();
+    REQUIRE_EQ(rig.events().size(), std::size_t{1});
+    REQUIRE_EQ(rig.events()[0].value.toString(), QStringLiteral("renamed"));
+    REQUIRE_EQ(rig.events()[0].row, QStringLiteral("r1"));
+
+    // A path question asks for a path.
+    panel.action_button(QStringLiteral("export"))->click();
+    REQUIRE(seen.type == plugin_setting_type::path);
+    REQUIRE(seen.path_access == plugin_path_access::write);
+}
+
+TEST_CASE("plugin panel: a new view of the same shape changes widgets in place")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    REQUIRE_EQ(panel.rebuilds(), 1);
+    QWidget* name = panel.control(QStringLiteral("name"));
+    QTableWidget* table = panel.list_table(QStringLiteral("recordings"));
+
+    plugin_panel_view next = fake_recorder_view();
+    next.status = QStringLiteral("Recording");
+    next.activity = plugin_panel_activity::recording;
+    next.has_progress = true;
+    next.progress = 0.5;
+    next.lists[0].rows.push_back(
+        {QStringLiteral("r3"),
+         {QStringLiteral("third"), QStringLiteral("3 KB")}});
+    next.lists[0].selected = QStringLiteral("r3");
+    next.actions[0].enabled = false;
+    next.controls[1].on = true;
+    rig.next(next);
+
+    // The same widgets, not new ones.
+    REQUIRE_EQ(panel.rebuilds(), 1);
+    REQUIRE(panel.control(QStringLiteral("name")) == name);
+    REQUIRE(panel.list_table(QStringLiteral("recordings")) == table);
+    REQUIRE_EQ(table->rowCount(), 3);
+    REQUIRE_EQ(panel.status_label()->text(), QStringLiteral("Recording"));
+    REQUIRE(panel.progress_bar()->isVisible());
+    REQUIRE_EQ(panel.progress_bar()->value(), 500);
+    REQUIRE(panel.activity() == plugin_panel_activity::recording);
+    REQUIRE(!panel.action_button(QStringLiteral("record"))->isEnabled());
+    REQUIRE(qobject_cast<QCheckBox*>(panel.control(QStringLiteral("keep")))
+                ->isChecked());
+    // The plugin chose the row; that is not the person's doing, so no event.
+    REQUIRE(panel.action_button(QStringLiteral("play"))->isEnabled());
+    REQUIRE(rig.events().empty());
+}
+
+TEST_CASE("plugin panel: a half-typed value survives a new view")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    auto* name =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    name->setFocus();
+    name->setText(QStringLiteral("Bench and mo"));
+    Q_EMIT name->textEdited(QStringLiteral("Bench and mo"));
+
+    plugin_panel_view next = fake_recorder_view();
+    next.status = QStringLiteral("Still ready");
+    rig.next(next);
+    REQUIRE_EQ(panel.rebuilds(), 1);
+    REQUIRE(panel.control(QStringLiteral("name")) == name);
+    REQUIRE_EQ(name->text(), QStringLiteral("Bench and mo"));
+
+    // Once it has been sent, the plugin's value is the one shown.
+    panel.send_pending();
+    next.controls[0].text = QStringLiteral("Bench and more");
+    rig.next(next);
+    REQUIRE_EQ(name->text(), QStringLiteral("Bench and more"));
+}
+
+TEST_CASE("plugin panel: a view of another shape is drawn again")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    auto* name =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    name->setFocus();
+    QApplication::processEvents();
+
+    plugin_panel_view next = fake_recorder_view();
+    next.controls.erase(next.controls.begin() + 1);
+    next.controls[0].text = QStringLiteral("Other");
+    rig.next(next);
+    REQUIRE_EQ(panel.rebuilds(), 2);
+    REQUIRE(panel.control(QStringLiteral("keep")) == nullptr);
+    auto* again =
+        qobject_cast<QLineEdit*>(panel.control(QStringLiteral("name")));
+    REQUIRE(again != nullptr);
+    REQUIRE_EQ(again->text(), QStringLiteral("Other"));
+}
+
+TEST_CASE("plugin panel: a plugin that is not running turns the panel off")
+{
+    Rig rig;
+    rig.backend.change(kPlugin, [](plugin_view& plugin)
+                       { plugin.state = plugin_state::stopped; });
+    rig.backend.flush();
+    QApplication::processEvents();
+    REQUIRE(!rig.panel->usable());
+    REQUIRE(rig.panel->notice()->isVisibleTo(rig.panel));
+    REQUIRE(rig.panel->notice()->text().contains(
+        QStringLiteral("Diagnostics and replay")));
+    // The note has the way to the Plugins page.
+    QString asked;
+    QObject::connect(rig.panel, &PluginPanel::plugins_requested, rig.panel,
+                     [&asked](const QString& id) { asked = id; });
+    REQUIRE(rig.panel->notice()->action_button() != nullptr);
+    rig.panel->notice()->action_button()->click();
+    REQUIRE_EQ(asked, kPlugin);
+    REQUIRE(!rig.panel->action_button(QStringLiteral("record"))->isEnabled() ||
+            !rig.panel->action_button(QStringLiteral("record"))
+                 ->isEnabledTo(rig.panel));
+}
+
+TEST_CASE("plugin panel: no view yet says it is waiting")
+{
+    FakePluginBackend backend;
+    backend.set_plugins({fake_recorder_plugin()});
+    backend.flush();
+    PluginPanel panel(backend, kPlugin, kPanel);
+    panel.show();
+    REQUIRE(panel.usable());
+    REQUIRE(panel.notice()->isVisibleTo(&panel));
+    REQUIRE(panel.notice()->text().contains(
+        QStringLiteral("Diagnostics and replay")));
+}
