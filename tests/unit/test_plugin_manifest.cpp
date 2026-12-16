@@ -2033,6 +2033,68 @@ TEST_CASE("plugin manifest: parameter type, id and label")
                    "extension_points[0].parameters: has more than 64 items");
 }
 
+TEST_CASE("plugin manifest: a port, a link or a place can be a list")
+{
+    for (const char* type : {"port", "link", "place"})
+    {
+        const std::string head =
+            std::string("\"type\": \"") + type + "\"";
+        const manifest plain = parse_ok(param_text(head));
+        const parameter& single = plain.extension_points[0].parameters[0];
+        REQUIRE(!single.multiple);
+        REQUIRE_EQ(single.max_items, max_multiple_items);
+        REQUIRE_EQ(max_multiple_items, std::uint32_t{128});
+
+        const manifest list = parse_ok(param_text(head + ", \"multiple\": true"));
+        const parameter& many = list.extension_points[0].parameters[0];
+        REQUIRE(many.multiple);
+        REQUIRE_EQ(many.max_items, std::uint32_t{128});
+
+        const manifest least =
+            parse_ok(param_text(head + ", \"multiple\": true, \"max_items\": 1"));
+        REQUIRE_EQ(least.extension_points[0].parameters[0].max_items,
+                   std::uint32_t{1});
+        const manifest most = parse_ok(
+            param_text(head + ", \"multiple\": true, \"max_items\": 128, "
+                              "\"required\": false"));
+        REQUIRE_EQ(most.extension_points[0].parameters[0].max_items,
+                   std::uint32_t{128});
+        REQUIRE(!most.extension_points[0].parameters[0].required);
+
+        expect_invalid(param_text(head + ", \"multiple\": true, \"max_items\": 0"),
+                       at_param(".max_items: must be from 1 to 128"));
+        expect_invalid(param_text(head + ", \"multiple\": true, \"max_items\": 129"),
+                       at_param(".max_items: must be from 1 to 128"));
+        expect_invalid(param_text(head + ", \"multiple\": true, \"max_items\": -1"),
+                       at_param(".max_items: must be a whole number"));
+        expect_invalid(param_text(head + ", \"multiple\": true, \"max_items\": \"3\""),
+                       at_param(".max_items: must be a whole number"));
+        expect_invalid(param_text(head + ", \"max_items\": 3"),
+                       at_param(".max_items: has no meaning without"));
+        expect_invalid(param_text(head + ", \"multiple\": false, \"max_items\": 3"),
+                       at_param(".max_items: has no meaning without"));
+        expect_invalid(param_text(head + ", \"multiple\": 1"),
+                       at_param(".multiple: must be true or false"));
+        expect_invalid(param_text(head + ", \"multiple\": true, \"default\": \"a\""),
+                       "unknown key \"default\"");
+    }
+}
+
+TEST_CASE("plugin manifest: multiple belongs to a port, a link or a place only")
+{
+    for (const char* type : {"bool", "int", "number", "enum", "string",
+                             "bytes", "duration", "path", "secret"})
+    {
+        std::string body = std::string("\"type\": \"") + type + "\"";
+        if (std::string_view(type) == "enum")
+            body += R"j(, "options": [ { "value": "a", "label": "A" } ])j";
+        expect_invalid(param_text(body + ", \"multiple\": true"),
+                       "unknown key \"multiple\"");
+        expect_invalid(param_text(body + ", \"max_items\": 3"),
+                       "unknown key \"max_items\"");
+    }
+}
+
 TEST_CASE("plugin manifest: labels and help in several languages")
 {
     const std::vector<std::string> good = {"en",      "de",     "en-AU",
@@ -2915,6 +2977,7 @@ TEST_CASE("plugin manifest: names of kinds, classes and types")
     REQUIRE_EQ(to_string(parameter_type::duration), "duration");
     REQUIRE_EQ(to_string(parameter_type::port), "port");
     REQUIRE_EQ(to_string(parameter_type::link), "link");
+    REQUIRE_EQ(to_string(parameter_type::place), "place");
     REQUIRE_EQ(to_string(parameter_type::path), "path");
     REQUIRE_EQ(to_string(parameter_type::secret), "secret");
 }

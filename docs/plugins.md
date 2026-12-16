@@ -850,9 +850,20 @@ Parameters are the only way a user's settings reach a plugin. Types, all with li
 | `string` | `max_length`. A `pattern` (a restricted grammar, not a general regex, to avoid catastrophic matching) is part of the design and is **not built**: the manifest reader has no such key and refuses a manifest that has one as an unknown key | A line edit |
 | `bytes` | `max_length`, format `hex` | A hex field |
 | `duration` | `min`, `max`, unit | A spin box with a unit |
-| `port`, `link` | Which kinds | A choice among the existing ones |
+| `port`, `link`, `place` | `port` names a port, `link` a link and `place` either. `multiple` and `max_items` (below) | A choice among the existing ones, or with `multiple` a list to tick |
 | `path` | `file` or `directory`, `must_exist`, read or write | A browse button; the chosen path is checked against the grant |
 | `secret` | `max_length` | A hidden field. The value is stored by the agent in the plugin's private data only, never in the topology, a log or a support bundle |
+
+**A setting that names several places.** A `port`, `link` or `place` setting can say `"multiple": true`. Its value is then a list of names and not one name. `max_items` is from 1 to 128 and is 128 when the manifest does not say. The manifest refuses `multiple` and `max_items` for any other type, and `max_items` without `multiple`. The setting has no `default`.
+
+```json
+{ "id": "places", "type": "place", "multiple": true, "max_items": 16, "label": "Record these" }
+```
+
+- The plugin receives the names as a JSON array of text in `params` of `instance.create` and `params.changed`, such as `{"places":["COM3","Wire A to B"]}`. A name is plain text of 1 to 100 bytes, as for a single port or link. A name can have a comma in it, and it stays whole. No name is given twice.
+- The list has at least one name, unless the setting says `"required": false`. Then the list can be empty, or the plugin is sent no value for it.
+- Studio draws the setting as a list of the ports and links of the setup, with a check box on each. The Add sheet gives the names that the user ticked, and no more than `max_items`.
+- A setup or a list of instances that a Studio from before `multiple` wrote can hold the names as one text, joined by commas. When the manifest declares the setting `multiple`, Studio splits that text at the commas, trims each part, drops the empty and repeated parts, and keeps the list from then on.
 
 A setting with no default must be given before an instance can be made. A setting can say `"required": false`: then
 the user may leave it out, and the plugin is sent no value for it, so the plugin must work without it. It is for a

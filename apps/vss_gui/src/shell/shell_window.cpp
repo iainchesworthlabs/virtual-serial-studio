@@ -2779,7 +2779,10 @@ void ShellWindow::show_decode(vss::endpoint_id id,
     const support::decoder_choice choice = *dialog.chosen();
     QMap<QString, QString> values;
     if (!choice.place_setting.isEmpty())
-        values.insert(choice.place_setting, port->name);
+        values.insert(choice.place_setting,
+                      choice.place_multiple
+                          ? plugin_list_value(QStringList{port->name})
+                          : port->name);
     // "Change...": the decoder the port had goes, so that it has one.
     if (replace_instance != 0)
         host->remove_instance(replace_plugin, replace_instance);

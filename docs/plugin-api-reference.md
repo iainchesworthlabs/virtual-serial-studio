@@ -106,6 +106,12 @@ in its data directory.
 | `instance.stop` | host | request | `ok` | `instance` | 7.3 |
 | `params.changed` | host | request | `ok`, or `error` with a reason | `instance`. `params` (JSON object of the parameters that changed, already checked against the manifest). | 7.3, 7.8 |
 
+A setting of an extension point can be a `port`, `link` or `place` with `"multiple": true` (section 7.8 of the design).
+Its value in `params` of `instance.create` and `params.changed` is then a JSON array of text, such as
+`{"places":["COM3","COM4"]}`. The array has 1 to `max_items` names (at most 128), and no name is given twice. Each name is
+plain text of 1 to 100 bytes. A setting that says `"required": false` can have an empty array, or no value at all. A
+name that has a comma in it stays whole.
+
 ## Generators
 
 Design: 7.4. The host makes an instance in two steps, for every kind and not only for a generator. First the host sends
