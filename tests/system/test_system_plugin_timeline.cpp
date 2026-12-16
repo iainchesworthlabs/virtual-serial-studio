@@ -40,11 +40,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -57,7 +59,9 @@ using vss::plugin::extension_kind;
 using vss::plugin::extension_point;
 using vss::plugin::ok_message;
 using vss::plugin::permission;
+using vss::plugin::timeline_done_message;
 using vss::plugin::timeline_load_message;
+using vss::plugin::timeline_outcome;
 using vss::plugin::host::extension_context;
 using vss::plugin::host::instance_spec;
 using vss::plugin::host::make_timeline_point;
@@ -254,7 +258,8 @@ struct rig
         context.executor = io.get_executor();
         context.link.answer = [this](std::uint64_t re, api_message message)
         { answers.push_back(answered{re, std::move(message)}); };
-        context.link.notify = [](const api_message&) {};
+        context.link.notify = [this](const api_message& message)
+        { notified.push_back(message); };
         context.link.request =
             [](const api_message&,
                const vss::plugin::host::plugin_link::answer_handler&,
@@ -385,6 +390,33 @@ struct rig
         return body != nullptr && body->value == to_string(code);
     }
 
+    /// The `timeline.done` notifications that the handler has sent so far.
+    std::vector<timeline_done_message> dones() const
+    {
+        std::vector<timeline_done_message> out;
+        for (const api_message& each : notified)
+        {
+            if (each.op != timeline_done_message::op())
+                continue;
+            const auto read = vss::plugin::decode_as<timeline_done_message>(each);
+            REQUIRE(read.has_value());
+            out.push_back(*read);
+        }
+        return out;
+    }
+
+    /// Runs the strand for a while, so that a notification that is wrongly
+    /// sent late would be seen.
+    void settle()
+    {
+        const auto end = std::chrono::steady_clock::now() + 150ms;
+        while (std::chrono::steady_clock::now() < end)
+        {
+            pump();
+            std::this_thread::sleep_for(5ms);
+        }
+    }
+
     bool arrived(std::size_t size)
     {
         return wait_until(
@@ -413,6 +445,7 @@ struct rig
     std::vector<created> creates{};
     std::shared_ptr<plugin_instances> instances;
     std::vector<answered> answers{};
+    std::vector<api_message> notified{};
     boost::asio::thread_pool slow{1};
     std::mutex fixture_mutex{};
     std::string fixture_writes{};
@@ -1081,4 +1114,175 @@ TEST_CASE("a fixture skips the control lines of the recording")
         20000ms));
     REQUIRE_EQ(r.handler->counts().lines_skipped, std::uint64_t{1});
     REQUIRE_EQ(r.handler->counts().line_changes, std::uint64_t{0});
+}
+
+// -- timeline.done -----------------------------------------------------------
+
+TEST_CASE("timeline.done is sent once when a replay plays its last chunk")
+{
+    rig r;
+    write_recording(r.data / "recordings" / "one", std::string(port_name),
+                    {0, 1'000'000, 2'000'000}, {"abc", "de", "f"});
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/one", std::string(port_name), 1.0))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    r.settle();
+    const auto sent = r.dones();
+    REQUIRE_EQ(sent.size(), std::size_t{1});
+    REQUIRE_EQ(sent[0].instance, instance_number);
+    REQUIRE(sent[0].outcome == timeline_outcome::finished);
+    // The notification is the only one, and the answer came before it.
+    REQUIRE_EQ(r.notified.size(), std::size_t{1});
+
+    // A second replay of the same instance is a second notification.
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/one", std::string(port_name), 1.0, 3, 2))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 2;
+        },
+        20000ms));
+    r.settle();
+    REQUIRE_EQ(r.dones().size(), std::size_t{2});
+}
+
+TEST_CASE("timeline.done is sent for a recording with no chunk to play")
+{
+    rig r;
+    write_recording(r.data / "recordings" / "none", std::string(port_name), {},
+                    {});
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/none", std::string(port_name), 1.0))));
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    r.settle();
+    const auto sent = r.dones();
+    REQUIRE_EQ(sent.size(), std::size_t{1});
+    REQUIRE(sent[0].outcome == timeline_outcome::finished);
+}
+
+TEST_CASE("timeline.done says failed when the recording cannot be read on")
+{
+    rig r;
+    const fs::path folder = r.data / "recordings" / "changes";
+    recording_options options;
+    options.origin_utc = std::chrono::floor<std::chrono::seconds>(
+        std::chrono::system_clock::now());
+    vss::plugin::host::place_spec spec;
+    spec.name = std::string(port_name);
+    options.places.push_back(std::move(spec));
+    options.made_by.plugin = "com.example.replay";
+    options.made_by.version = "1.0.0";
+    auto writer = recording_writer::open(folder, std::move(options));
+    REQUIRE(writer.has_value());
+    // More than the first read takes (1 MiB), all of it 1 s into the replay,
+    // so that the next read does not begin before the file is changed.
+    constexpr std::size_t chunks = 1200;
+    for (std::size_t i = 0; i < chunks; ++i)
+    {
+        const std::string chunk(1000, 'x');
+        const vss::byte_buffer bytes(chunk.begin(), chunk.end());
+        REQUIRE(writer->add_data(0, 1'000'000'000 + i, vss::data_direction::rx,
+                                 bytes));
+    }
+    REQUIRE(writer->finish().has_value());
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/changes", std::string(port_name), 1.0))));
+    // The file is changed after the host checked it whole.
+    std::size_t changed = 0;
+    for (const auto& entry : fs::directory_iterator(folder))
+    {
+        if (entry.path().filename() == vss::plugin::host::recording_index_name)
+            continue;
+        std::ofstream more(entry.path(), std::ios::binary | std::ios::app);
+        REQUIRE(more.good());
+        more << "this is not a line of a recording\n";
+        ++changed;
+    }
+    REQUIRE_EQ(changed, std::size_t{1});
+    REQUIRE(wait_until(
+        [&]
+        {
+            r.pump();
+            return r.handler->counts().finished == 1;
+        },
+        20000ms));
+    r.settle();
+    REQUIRE_EQ(r.handler->counts().read_errors, std::uint64_t{1});
+    REQUIRE_EQ(r.handler->playing(), std::size_t{0});
+    const auto sent = r.dones();
+    REQUIRE_EQ(sent.size(), std::size_t{1});
+    REQUIRE_EQ(sent[0].instance, instance_number);
+    REQUIRE(sent[0].outcome == timeline_outcome::failed);
+}
+
+TEST_CASE("timeline.done is not sent for a replay that is stopped")
+{
+    rig r;
+    write_recording(r.data / "recordings" / "long", std::string(port_name),
+                    {0, 200'000'000}, {"a", "b"});
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/long", std::string(port_name), 1.0))));
+    REQUIRE_EQ(r.handler->playing(), std::size_t{1});
+    // The user removes the instance.
+    r.instances->want({});
+    r.handler->instances_changed();
+    REQUIRE_EQ(r.handler->playing(), std::size_t{0});
+    // The time of the last chunk passes.
+    const auto end = std::chrono::steady_clock::now() + 400ms;
+    while (std::chrono::steady_clock::now() < end)
+    {
+        r.pump();
+        std::this_thread::sleep_for(5ms);
+    }
+    REQUIRE_EQ(r.handler->counts().finished, std::uint64_t{0});
+    REQUIRE(r.dones().empty());
+}
+
+TEST_CASE("timeline.done is not sent when the plugin goes away")
+{
+    rig r;
+    write_recording(r.data / "recordings" / "long", std::string(port_name),
+                    {0, 200'000'000}, {"a", "b"});
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_ok(
+        r.ask(load_of("recordings/long", std::string(port_name), 1.0))));
+    r.handler->plugin_gone();
+    REQUIRE_EQ(r.handler->playing(), std::size_t{0});
+    const auto end = std::chrono::steady_clock::now() + 400ms;
+    while (std::chrono::steady_clock::now() < end)
+    {
+        r.pump();
+        std::this_thread::sleep_for(5ms);
+    }
+    REQUIRE_EQ(r.handler->counts().finished, std::uint64_t{0});
+    REQUIRE(r.dones().empty());
+}
+
+TEST_CASE("timeline.done is not sent for a request that was refused")
+{
+    rig r;
+    r.have(rig::replay_instance());
+    REQUIRE(rig::is_error(
+        r.ask(load_of("recordings/none", std::string(port_name), 1.0)),
+        api_errc::refused));
+    r.settle();
+    REQUIRE(r.dones().empty());
 }
