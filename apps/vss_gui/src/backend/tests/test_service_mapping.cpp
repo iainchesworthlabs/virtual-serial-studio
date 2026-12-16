@@ -564,6 +564,7 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
             {"marker", plug::parameter_type::bytes},
             {"peer", plug::parameter_type::port},
             {"line", plug::parameter_type::link},
+            {"spot", plug::parameter_type::place},
             {"flag", plug::parameter_type::boolean},
             {"count", plug::parameter_type::integer},
             {"ratio", plug::parameter_type::number},
@@ -599,10 +600,10 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
         REQUIRE(!each.needs_settings);
     }
     // A fixture type draws what a form leaves out when it is empty: a path,
-    // text, bytes, a port and a link. A check box, a number and a choice
-    // always send a value, and a duration and a secret are not drawn.
+    // text, bytes, a port, a link and a place. A check box, a number and a
+    // choice always send a value, and a duration and a secret are not drawn.
     const plugin_addition& fixture = view.adds[0];
-    REQUIRE_EQ(fixture.options.size(), std::size_t{5});
+    REQUIRE_EQ(fixture.options.size(), std::size_t{6});
     REQUIRE(fixture.options[0].type == plugin_setting_type::path);
     REQUIRE(fixture.options[1].type == plugin_setting_type::text);
     REQUIRE(fixture.options[2].type == plugin_setting_type::bytes);
@@ -610,6 +611,8 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
     REQUIRE(fixture.options[3].place_kind == plugin_place_kind::port);
     REQUIRE(fixture.options[4].type == plugin_setting_type::place);
     REQUIRE(fixture.options[4].place_kind == plugin_place_kind::link);
+    REQUIRE(fixture.options[5].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[5].place_kind == plugin_place_kind::any);
     for (const plugin_setting_view& each : fixture.options)
         REQUIRE(each.optional);
     // The other kinds of point have no sheet that draws them.

@@ -312,7 +312,7 @@ setting_view_of(const plug::parameter& setting)
 
 /// A setting that has no default and may be left out, as the sheet of a
 /// fixture type draws it, or nothing when the form cannot draw it that way.
-/// The form can leave a file or folder, text, bytes, a port or a link empty,
+/// The form can leave a file or folder, text, bytes, a port, a link or a place empty,
 /// and then sends no value for it. A check box, a number or a choice always
 /// holds a value, so drawn here it would send one the person never chose, and
 /// a duration or a secret is not drawn at all.
@@ -326,6 +326,7 @@ optional_setting_view_of(const plug::parameter& setting)
     case plug::parameter_type::bytes:
     case plug::parameter_type::port:
     case plug::parameter_type::link:
+    case plug::parameter_type::place:
         break;
     case plug::parameter_type::boolean:
     case plug::parameter_type::integer:
