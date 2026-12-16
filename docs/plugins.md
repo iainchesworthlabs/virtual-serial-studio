@@ -850,9 +850,20 @@ Parameters are the only way a user's settings reach a plugin. Types, all with li
 | `string` | `max_length`. A `pattern` (a restricted grammar, not a general regex, to avoid catastrophic matching) is part of the design and is **not built**: the manifest reader has no such key and refuses a manifest that has one as an unknown key | A line edit |
 | `bytes` | `max_length`, format `hex` | A hex field |
 | `duration` | `min`, `max`, unit | A spin box with a unit |
-| `port`, `link` | Which kinds | A choice among the existing ones |
+| `port`, `link`, `place` | `port` names a port, `link` a link and `place` either. `multiple` and `max_items` (below) | A choice among the existing ones, or with `multiple` a list to tick |
 | `path` | `file` or `directory`, `must_exist`, read or write | A browse button; the chosen path is checked against the grant |
 | `secret` | `max_length` | A hidden field. The value is stored by the agent in the plugin's private data only, never in the topology, a log or a support bundle |
+
+**A setting that names several places.** A `port`, `link` or `place` setting can say `"multiple": true`. Its value is then a list of names and not one name. `max_items` is from 1 to 128 and is 128 when the manifest does not say. The manifest refuses `multiple` and `max_items` for any other type, and `max_items` without `multiple`. The setting has no `default`.
+
+```json
+{ "id": "places", "type": "place", "multiple": true, "max_items": 16, "label": "Record these" }
+```
+
+- The plugin receives the names as a JSON array of text in `params` of `instance.create` and `params.changed`, such as `{"places":["COM3","Wire A to B"]}`. A name is plain text of 1 to 100 bytes, as for a single port or link. A name can have a comma in it, and it stays whole. No name is given twice.
+- The list has at least one name, unless the setting says `"required": false`. Then the list can be empty, or the plugin is sent no value for it.
+- Studio draws the setting as a list of the ports and links of the setup, with a check box on each. The Add sheet gives the names that the user ticked, and no more than `max_items`.
+- A setup or a list of instances that a Studio from before `multiple` wrote can hold the names as one text, joined by commas. When the manifest declares the setting `multiple`, Studio splits that text at the commas, trims each part, drops the empty and repeated parts, and keeps the list from then on.
 
 A setting with no default must be given before an instance can be made. A setting can say `"required": false`: then
 the user may leave it out, and the plugin is sent no value for it, so the plugin must work without it. It is for a
@@ -2006,7 +2017,7 @@ The plugin decides **what** to record and replay. The engine and the agent do th
 | Redaction choices | The section's declared parameters, drawn by Studio's form in the bundle dialog | Parameters | none | Section 7.8, reused |
 | Open a bundle the user chose | A `path` parameter, read access to that one file | Parameter | `fs.read` | Sections 7.8 and 9.1 |
 | Rebuild the setup for a replay | `agent.call apply`, after Studio has asked the user | Proxy call | `topology.modify` (optional) | Section 7.7. Without it the user opens the setup themselves |
-| **Replay onto a port** with original or scaled timing | Generator type "Replay a recording": `timeline.load {recording, place, time_scale, seed}`; the engine plays it | **Generator** (extension point), timing class `rules` | `ports.write` | `generator.pattern` of section 7.4 was the nearest thing. **Change:** a generator may hand the engine a timeline, as `docs/response-timing.md` defines it |
+| **Replay onto a port** with original or scaled timing | Generator type "Replay a recording": `timeline.load {recording, place, time_scale, seed}`; the engine plays it. When the replay ends by itself, the host sends `timeline.done {instance, outcome}` (`finished` or `failed`). A host from before that message sends none, so the plugin keeps a fallback | **Generator** (extension point), timing class `rules` | `ports.write` | `generator.pattern` of section 7.4 was the nearest thing. **Change:** a generator may hand the engine a timeline, as `docs/response-timing.md` defines it |
 | **Stand in for a device** that is not on the replaying computer | Fixture type "Recorded device": the recorded bytes of that port as a `station` timeline | **Fixture type** (extension point), timing class `rules` | `ports.write` | Section 7.5 with the same change. It appears in the Advanced toolbox with the plugin mark |
 | Repeat exactly | The seed and rule sets kept in the recording; `time_scale`; the hand-moved clock | Engine | none | `docs/response-timing.md` |
 | Tell a harness what happened | Rule and data events with `when`, `source_ns` and the item's index | Proxy events | `ports.read` | For tests the harness adapter reads them; this plugin shows a summary |

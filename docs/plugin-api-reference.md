@@ -8,9 +8,16 @@ wire.
 The definition in code is `libs/vss_plugin/include/vss/plugin/api_*.hpp`. A test checks that every message of the code
 has a row here. If this page and the code differ, the code is correct and this page has a mistake.
 
-The API version is 1.3. Version 1.3 added the messages of the section "Panels", the manifest keys `contributes.panels` and
-`panel` of an extension point, and the member `source_place` of `timeline.load`. A plugin that needs them writes
-`"min": "1.3"` in its manifest.
+The API version is 1.3. Version 1.3 added these:
+
+- the messages of the section "Panels";
+- the manifest keys `contributes.panels` and `panel` of an extension point;
+- the member `source_place` of `timeline.load`;
+- the message `timeline.done`.
+
+A plugin that needs them writes `"min": "1.3"` in its manifest. A host from before `timeline.done` was added sends none.
+A plugin must not depend on it for correctness without a fallback, such as a timer that ends the replay in the plugin's
+own view.
 
 Version 1.1 added the three messages of the section "Licence" and the permission `licence.read`.
 A plugin that needs them writes `"min": "1.1"` in its manifest. Version 1.2 added the `break` item of `decoder.data`,
@@ -105,6 +112,12 @@ in its data directory.
 | `instance.create` | host | request | `ok` | `instance`. `kind` (`generator`, `fixture`, `modifier`, `adapter` or `decoder`). `type` (token of 1 to 64 bytes, the `id` of the extension point in the manifest). `params` (JSON object, default `{}`). | 7.3 |
 | `instance.stop` | host | request | `ok` | `instance` | 7.3 |
 | `params.changed` | host | request | `ok`, or `error` with a reason | `instance`. `params` (JSON object of the parameters that changed, already checked against the manifest). | 7.3, 7.8 |
+
+A setting of an extension point can be a `port`, `link` or `place` with `"multiple": true` (section 7.8 of the design).
+Its value in `params` of `instance.create` and `params.changed` is then a JSON array of text, such as
+`{"places":["COM3","COM4"]}`. The array has 1 to `max_items` names (at most 128), and no name is given twice. Each name is
+plain text of 1 to 100 bytes. A setting that says `"required": false` can have an empty array, or no value at all. A
+name that has a comma in it stays whole.
 
 ## Generators
 
@@ -298,6 +311,7 @@ path of the file that the host writes and how large it is so far.
 | `capture.status` | plugin | request | `capture.result` | none | 19.4 |
 | `capture.result` | host | answer | none | `running` (true or false). `bytes`, `seconds`, `dropped` (0 or more). `ring` (true or false). `recording` (a path inside the data directory, 1 to 240 bytes). `size` (0 or more, the bytes of the recording on disk so far). `failed` (optional, true when a write failure ended the recording, such as a full disk). In that case what the recording holds can be incomplete. | 19.4, 19.6 |
 | `timeline.load` | plugin | request | `ok` | `instance`. `recording` (a path inside the data directory, 1 to 240 bytes). `place` (a name, the port that plays). `source_place` (optional, a name, 1 to 128 bytes, the place of the recording to play). `time_scale` (0.01 to 100, default 1). The host refuses a number that does not read back as itself. `seed` (optional, 0 or more). `include_sent` (optional, default false, whether the bytes that the recorded place sent are also played). | 19.4 |
+| `timeline.done` | host | notification | none | `instance` (the instance of the `timeline.load`, 1 or more). `outcome` (`finished` when the last chunk was played. `failed` when the replay ended early, because the host cannot read the recording any further. The host plays what it read before that). The host sends one for each replay, when the replay ends by itself. It sends none when the instance was stopped or removed, or the plugin went away. A host from before this message sends none. | 19.4 |
 | `bundle.prepare` | host | request | `bundle.result` | `section` (token of 1 to 128 bytes). `settings` (JSON object, default `{}`). | 19.5 |
 | `bundle.progress` | plugin | notification | none | `section` (as in `bundle.prepare`). `done` and `total` (whole numbers, `total` from 1, `done` from 0 to `total`, in units of the plugin's choice). The host shows `done` over `total` and starts its wait again. | 19.5 |
 | `bundle.cancel` | host | notification | none | `section`. The user cancelled the section, or the host gave up on it. The plugin stops and removes what it began. It can answer the `bundle.prepare` with any answer. The host drops it. | 19.5 |
@@ -680,4 +694,9 @@ What Studio does with `timeline.load`:
   play them, unless the request has `include_sent` true. If `include_sent` is true, the host plays them too, in recorded
   order.
 - A read that fails part way ends the replay after what was read.
+- When the replay ends by itself, the host sends the notification `timeline.done` with the `instance` and an `outcome`.
+  The outcome is `finished` after the last chunk, and `failed` after a read that failed part way. The host sends one
+  for each replay. It sends none when the instance was stopped or removed, or when the plugin went away, because the
+  plugin knows that already. A host from before this message sends none, so a plugin does not depend on it for
+  correctness without a fallback.
 - `seed` has no effect, because a replay has no random choice.
