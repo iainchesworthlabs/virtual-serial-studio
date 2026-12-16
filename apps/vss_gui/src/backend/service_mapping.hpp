@@ -26,6 +26,7 @@
 
 #include <chrono>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -76,10 +77,19 @@ plugin_frames map_decoded_frames(
     const vss::plugin::host::decode_since<vss::plugin::host::decoded_frame>&
         since);
 
-/// The ports and links an instance's settings name, from its `places`,
-/// `place` and `port` settings (a JSON object), trimmed and without repeats.
-/// The Inspector uses it to say which decoder reads a port.
-std::vector<std::string> place_names_of(const std::string& params);
+/// The ports and links an instance's settings name (a JSON object), trimmed
+/// and without repeats: the settings that `declared` has as a port, a link or
+/// a place, whatever their ids, and the keys `places`, `place` and `port`. The
+/// Inspector uses it to say which decoder reads a port.
+std::vector<std::string>
+place_names_of(const std::string& params,
+               std::span<const vss::plugin::parameter> declared = {});
+
+/// The settings that the manifest declares for the extension point of an
+/// instance, or none when it has no such point.
+std::span<const vss::plugin::parameter>
+declared_parameters(const std::vector<vss::plugin::extension_point>& points,
+                    vss::plugin::extension_kind kind, std::string_view type);
 
 /// The section ids of a support bundle that a plugin may use besides its own
 /// (docs/plugins.md, section 19.5): `traffic` and `notes` for Diagnostics and

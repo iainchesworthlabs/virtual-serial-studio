@@ -198,6 +198,28 @@ QString hex_of_bytes(std::string_view bytes)
     return text;
 }
 
+/// What a port, a link or a place setting may name.
+plugin_place_kind place_kind_of_setting(plug::parameter_type type)
+{
+    switch (type)
+    {
+    case plug::parameter_type::port:
+        return plugin_place_kind::port;
+    case plug::parameter_type::link:
+        return plugin_place_kind::link;
+    default:
+        return plugin_place_kind::any;
+    }
+}
+
+/// Whether a setting names a port, a link or either, by its type.
+bool names_places(const plug::parameter& setting)
+{
+    return setting.type == plug::parameter_type::port ||
+           setting.type == plug::parameter_type::link ||
+           setting.type == plug::parameter_type::place;
+}
+
 /// A setting as the form draws it, or nothing for a kind the form cannot draw
 /// (a duration or a secret).
 std::optional<plugin_setting_view>
@@ -263,14 +285,14 @@ setting_view_of(const plug::parameter& setting)
         break;
     case plug::parameter_type::port:
     case plug::parameter_type::link:
-        // A setting called `places` names several ports or links, and is
-        // drawn as a list to tick. Its value leaves the form as the names
-        // joined by commas.
-        view.type = setting.id == "places" ? plugin_setting_type::places
-                                           : plugin_setting_type::place;
-        view.place_kind = setting.type == plug::parameter_type::port
-                              ? plugin_place_kind::port
-                              : plugin_place_kind::link;
+    case plug::parameter_type::place:
+        // A setting the manifest declares `multiple` names several ports or
+        // links, and is drawn as a list to tick. Its value leaves the form as
+        // a list of the names.
+        view.type = setting.multiple ? plugin_setting_type::places
+                                     : plugin_setting_type::place;
+        view.max_items = static_cast<int>(setting.max_items);
+        view.place_kind = place_kind_of_setting(setting.type);
         break;
     case plug::parameter_type::path:
         view.type = plugin_setting_type::path;
@@ -540,8 +562,7 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             if (!setting.required)
                 continue;
             const bool text = setting.type == plug::parameter_type::string ||
-                              setting.type == plug::parameter_type::port ||
-                              setting.type == plug::parameter_type::link ||
+                              names_places(setting) ||
                               setting.type == plug::parameter_type::duration ||
                               setting.type == plug::parameter_type::bytes;
             const bool typed = setting.type == plug::parameter_type::boolean ||
@@ -560,23 +581,18 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             ask.label =
                 from_std(label.empty() ? setting.id : std::string(label));
             ask.help = from_std(std::string(setting.help.best("")));
-            ask.place_name = setting.id == "port" || setting.id == "place" ||
-                             setting.id == "places";
-            // A text setting called `places` is a list of names that the
-            // plugin splits itself. It is drawn as a list to tick, and its
-            // value leaves the form as the names joined by commas.
-            const bool names_list =
-                setting.type == plug::parameter_type::string &&
-                setting.id == "places";
-            if (typed || names_list)
+            // A port, a link or a place names one. A text setting called
+            // `port` or `place` is read the same way: plugins that were made
+            // before the types of settings had a `place` declared it so.
+            const bool multiple = names_places(setting) && setting.multiple;
+            ask.place_name = names_places(setting) ||
+                             (setting.type == plug::parameter_type::string &&
+                              (setting.id == "port" || setting.id == "place"));
+            ask.multiple = multiple;
+            if (typed || multiple)
             {
                 if (auto drawn = setting_view_of(setting))
                 {
-                    if (names_list)
-                    {
-                        drawn->type = plugin_setting_type::places;
-                        drawn->place_kind = plugin_place_kind::port;
-                    }
                     ask.typed = std::move(*drawn);
                     ask.has_typed = true;
                 }
@@ -891,8 +907,14 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
                 made.settings_pending = each.params_pending;
                 made.decoder = each.spec.kind == plug::extension_kind::decoder;
                 made.transient = each.spec.transient;
+                const std::span<const plug::parameter> declared_settings =
+                    plugin.declared.has_value()
+                        ? declared_parameters(
+                              plugin.declared->extension_points,
+                              each.spec.kind, each.spec.type)
+                        : std::span<const plug::parameter>{};
                 for (const std::string& place :
-                     place_names_of(each.spec.params))
+                     place_names_of(each.spec.params, declared_settings))
                     made.places << from_std(place);
                 if (!alive)
                 {
@@ -1309,9 +1331,25 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
 }
 
 
-/// The places an instance's settings name, from its `places`, `place` and
-/// `port` settings, trimmed and without repeats, in that order.
-std::vector<std::string> place_names_of(const std::string& params)
+std::span<const plug::parameter>
+declared_parameters(const std::vector<plug::extension_point>& points,
+                    plug::extension_kind kind, std::string_view type)
+{
+    for (const plug::extension_point& each : points)
+    {
+        if (each.kind == kind && each.id == type)
+            return each.parameters;
+    }
+    return {};
+}
+
+/// The places an instance's settings name, trimmed and without repeats: first
+/// those of the settings that the manifest declares as a port, a link or a
+/// place (one name, or a list when `multiple`), then those of the keys
+/// `places`, `place` and `port`, which a host reads for a setting that is not
+/// declared, such as the `place` that Studio adds to a decoder.
+std::vector<std::string> place_names_of(const std::string& params,
+                                        std::span<const plug::parameter> declared)
 {
     const QJsonObject settings =
         QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
@@ -1323,8 +1361,14 @@ std::vector<std::string> place_names_of(const std::string& params)
             std::find(places.begin(), places.end(), text) == places.end())
             places.push_back(text);
     };
-    const QStringList keys{QStringLiteral("places"), QStringLiteral("place"),
-                           QStringLiteral("port")};
+    QStringList keys;
+    for (const plug::parameter& each : declared)
+    {
+        if (names_places(each))
+            keys << from_std(each.id);
+    }
+    keys << QStringLiteral("places") << QStringLiteral("place")
+         << QStringLiteral("port");
     for (const QString& key : keys)
     {
         const QJsonValue value = settings.value(key);

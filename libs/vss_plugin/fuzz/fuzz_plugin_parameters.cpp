@@ -75,6 +75,18 @@ std::vector<plugin::parameter> specimens(const std::string& id)
     add(plugin::parameter_type::bytes);
     add(plugin::parameter_type::port);
     add(plugin::parameter_type::link);
+    add(plugin::parameter_type::place);
+    for (const auto type :
+         {plugin::parameter_type::port, plugin::parameter_type::link,
+          plugin::parameter_type::place})
+    {
+        plugin::parameter& many = add(type);
+        many.multiple = true;
+        many.max_items = 4;
+        plugin::parameter& optional = add(type);
+        optional.multiple = true;
+        optional.required = false;
+    }
     add(plugin::parameter_type::secret);
     add(plugin::parameter_type::path);
     {
@@ -104,6 +116,21 @@ void require_checked(const std::vector<plugin::checked_parameter>& values)
             text != nullptr && item.type == plugin::parameter_type::string)
         {
             require(text->size() <= 64);
+        }
+        if (const auto* const names =
+                std::get_if<std::vector<std::string>>(&item.value))
+        {
+            require(item.type == plugin::parameter_type::port ||
+                    item.type == plugin::parameter_type::link ||
+                    item.type == plugin::parameter_type::place);
+            require(names->size() <= plugin::max_multiple_items);
+            for (std::size_t i = 0; i < names->size(); ++i)
+            {
+                require(!(*names)[i].empty() &&
+                        (*names)[i].size() <= plugin::max_name_length);
+                for (std::size_t j = i + 1; j < names->size(); ++j)
+                    require((*names)[i] != (*names)[j]);
+            }
         }
         if (const auto* const ns = std::get_if<std::int64_t>(&item.value);
             ns != nullptr && item.type == plugin::parameter_type::duration)
@@ -148,6 +175,23 @@ void check_one_value(const plugin::raw_parameter& raw)
         require(plugin::stable_text(second.values) ==
                 plugin::stable_text(first.values));
     }
+    // A setup that holds the old text of a list is read as a list, and what
+    // is made of it reads back the same.
+    const std::vector<plugin::raw_parameter> given{raw};
+    const plugin::validation setup =
+        plugin::validate(declared, given, plugin::value_source::setup);
+    if (setup.ok())
+    {
+        require_checked(setup.values);
+        const std::string text =
+            plugin::to_json(setup.values, plugin::value_source::setup);
+        std::string problem;
+        const auto again = plugin::from_json(text, problem);
+        require(again.has_value());
+        require(plugin::validate(declared, *again,
+                                 plugin::value_source::setup)
+                    .values == setup.values);
+    }
 }
 
 } // namespace
@@ -190,6 +234,10 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     {
         require(!problem.empty());
     }
+
+    const std::vector<plugin::parameter> shaped = specimens("places");
+    const std::string upgraded = plugin::upgrade_parameters(shaped, text);
+    require(upgraded == text || !upgraded.empty());
 
     std::string binding_problem;
     const auto binding = plugin::from_binding_params(text, binding_problem);

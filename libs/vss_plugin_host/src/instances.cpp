@@ -12,6 +12,7 @@
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/error.hpp>
 #include <vss/plugin/manifest.hpp>
+#include <vss/plugin/parameters.hpp>
 #include <vss/plugin/protocol.hpp>
 
 #include <boost/json.hpp>
@@ -152,6 +153,18 @@ struct plugin_instances::state : std::enable_shared_from_this<state>
             declared, [&](const extension_point& point)
             { return point.kind == spec.kind && point.id == spec.type; });
         return found == declared.end() ? nullptr : &*found;
+    }
+
+    /// The parameters of an instance as the plugin must have them.  A setting
+    /// that names several places was kept, before the manifest could say
+    /// `multiple`, as one text with the names joined by commas; it is given
+    /// as the list it is now.
+    std::string upgraded(const instance_spec& spec) const
+    {
+        const extension_point* const point = point_of(spec);
+        if (point == nullptr)
+            return spec.params;
+        return upgrade_parameters(point->parameters, spec.params);
     }
 
     bool same_type(const entry& left, const instance_spec& right) const
@@ -438,6 +451,7 @@ void plugin_instances::want(std::vector<instance_spec> wanted)
         {
             entry item;
             item.spec = std::move(spec);
+            item.spec.params = self.upgraded(item.spec);
             self.entries.emplace(number, std::move(item));
             continue;
         }
@@ -448,7 +462,10 @@ void plugin_instances::want(std::vector<instance_spec> wanted)
         // refused, and the plugin lets go of the one it has.
         item.mismatched = !self.same_type(item, spec);
         if (!item.mismatched)
+        {
             item.spec.params = std::move(spec.params);
+            item.spec.params = self.upgraded(item.spec);
+        }
     }
     // What is no longer in the list goes, after the plugin has let go.
     for (auto& [number, item] : self.entries)

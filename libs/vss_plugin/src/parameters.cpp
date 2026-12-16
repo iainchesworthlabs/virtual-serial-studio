@@ -509,6 +509,69 @@ std::optional<parameter_error> check_name(const parameter& declared,
     return std::nullopt;
 }
 
+/// The parts of an old text of names: split at the commas, trimmed, with the
+/// empty and repeated parts dropped.
+std::vector<std::string> split_names(std::string_view text)
+{
+    std::vector<std::string> out;
+    std::size_t start = 0;
+    while (start <= text.size())
+    {
+        std::size_t end = text.find(',', start);
+        if (end == std::string_view::npos)
+            end = text.size();
+        std::string_view part = text.substr(start, end - start);
+        constexpr std::string_view blanks = " \t\r\n";
+        const std::size_t first = part.find_first_not_of(blanks);
+        if (first != std::string_view::npos)
+        {
+            part = part.substr(first, part.find_last_not_of(blanks) + 1 - first);
+            if (std::ranges::find(out, part) == out.end())
+                out.emplace_back(part);
+        }
+        start = end + 1;
+    }
+    return out;
+}
+
+std::optional<parameter_error> check_names(const parameter& declared,
+                                           const raw_value& given,
+                                           value_source source,
+                                           checked_parameter& out)
+{
+    std::vector<std::string> names;
+    if (const auto* const list = std::get_if<std::vector<std::string>>(&given))
+        names = *list;
+    else if (const auto* const text = std::get_if<std::string>(&given);
+             text != nullptr && source == value_source::setup)
+        names = split_names(*text);
+    else
+        return refuse(declared.id, parameter_errc::wrong_type,
+                      "must be a list of names");
+    if (names.size() > declared.max_items)
+        return refuse(declared.id, parameter_errc::too_long,
+                      "has too many names");
+    if (names.empty() && declared.required)
+        return refuse(declared.id, parameter_errc::bad_format,
+                      "must have at least one name");
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        const std::string& name = names[i];
+        if (name.empty() || name.size() > max_name_length)
+            return refuse(declared.id, parameter_errc::too_long,
+                          "must have names of 1 to 100 bytes");
+        if (!plain_text(name))
+            return refuse(declared.id, parameter_errc::bad_format,
+                          "must have names that are plain text");
+        if (std::find(names.begin(), names.begin() + static_cast<std::ptrdiff_t>(i),
+                      name) != names.begin() + static_cast<std::ptrdiff_t>(i))
+            return refuse(declared.id, parameter_errc::bad_format,
+                          "must not have a name twice");
+    }
+    out.value = std::move(names);
+    return std::nullopt;
+}
+
 std::optional<parameter_error> check_path_value(const parameter& declared,
                                                 const raw_value& given,
                                                 checked_parameter& out)
@@ -569,6 +632,9 @@ std::optional<parameter_error> check_one(const parameter& declared,
         return check_bytes(declared, given, out);
     case parameter_type::port:
     case parameter_type::link:
+    case parameter_type::place:
+        if (declared.multiple)
+            return check_names(declared, given, source, out);
         return check_name(declared, given, out);
     case parameter_type::path:
         return check_path_value(declared, given, out);
@@ -602,6 +668,15 @@ json::value json_of(const checked_parameter& item)
         return json::value(*real);
     if (const auto* const text = std::get_if<std::string>(&item.value))
         return json::value(json::string(*text));
+    if (const auto* const list =
+            std::get_if<std::vector<std::string>>(&item.value))
+    {
+        json::array names;
+        names.reserve(list->size());
+        for (const std::string& name : *list)
+            names.emplace_back(json::string(name));
+        return json::value(std::move(names));
+    }
     return json::value(nullptr);
 }
 
@@ -838,10 +913,33 @@ std::optional<raw_parameters> from_json(std::string_view text,
             }
             item.value = std::string(value.as_string());
         }
+        else if (value.is_array())
+        {
+            const json::array& names = value.as_array();
+            if (names.size() > max_multiple_items)
+            {
+                problem = "has a list with more names than a setting may hold";
+                return std::nullopt;
+            }
+            std::vector<std::string> list;
+            list.reserve(names.size());
+            for (const json::value& name : names)
+            {
+                if (!name.is_string() ||
+                    name.as_string().size() > max_parameter_text_size)
+                {
+                    problem = "has a list that holds more than text, or a "
+                              "text that is too long";
+                    return std::nullopt;
+                }
+                list.emplace_back(name.as_string());
+            }
+            item.value = std::move(list);
+        }
         else
         {
-            problem = "has a setting that is not true or false, a number or "
-                      "text";
+            problem = "has a setting that is not true or false, a number, "
+                      "text or a list of text";
             return std::nullopt;
         }
         out.push_back(std::move(item));
@@ -855,6 +953,35 @@ std::optional<raw_parameters> from_binding_params(std::string_view params,
     if (params.find_first_not_of(" \t\r\n") == std::string_view::npos)
         return raw_parameters{};
     return from_json(params, problem);
+}
+
+std::string upgrade_parameters(std::span<const parameter> declared,
+                               std::string_view params)
+{
+    boost::system::error_code failed;
+    json::value root = json::parse(params, failed);
+    if (failed || !root.is_object())
+        return std::string(params);
+    json::object& object = root.as_object();
+    bool changed = false;
+    for (const parameter& each : declared)
+    {
+        const bool names = each.type == parameter_type::port ||
+                           each.type == parameter_type::link ||
+                           each.type == parameter_type::place;
+        if (!names || !each.multiple)
+            continue;
+        const auto found = object.find(each.id);
+        if (found == object.end() || !found->value().is_string())
+            continue;
+        json::array list;
+        for (std::string& name :
+             split_names(std::string_view(found->value().as_string())))
+            list.emplace_back(json::string(name));
+        found->value() = std::move(list);
+        changed = true;
+    }
+    return changed ? json::serialize(root) : std::string(params);
 }
 
 std::string to_binding_params(std::span<const checked_parameter> values)

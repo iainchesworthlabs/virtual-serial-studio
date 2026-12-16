@@ -68,6 +68,9 @@ inline constexpr std::size_t max_panels = 4;
 inline constexpr std::size_t max_place_actions = 4;
 inline constexpr std::size_t max_parameters = 64;
 inline constexpr std::size_t max_choices = 64;
+/// The most names a `multiple` port, link or place setting holds, and what
+/// `max_items` is when the setting does not say.
+inline constexpr std::uint32_t max_multiple_items = 128;
 inline constexpr std::size_t max_files = 4096;
 
 /// How many instances an extension point gets when it does not say.
@@ -235,6 +238,8 @@ enum class parameter_type
     duration,
     port,
     link,
+    /// A port or a link: one name, checked as a `port` or a `link` is.
+    place,
     path,
     secret
 };
@@ -244,9 +249,12 @@ std::string_view to_string(parameter_type value) noexcept;
 /// The value of a parameter.  A boolean is `bool`; an integer `int64_t`; a
 /// number `double`; a duration `int64_t` nanoseconds; a choice its value; a
 /// string its text; bytes are the bytes themselves in a string.  A port, a
-/// link, a path and a secret have no value in a manifest.
+/// link, a place, a path and a secret have no value in a manifest.  The list
+/// of names is the value of a `multiple` port, link or place that was given
+/// to an instance; no manifest holds one.
 using parameter_value =
-    std::variant<std::monostate, bool, std::int64_t, double, std::string>;
+    std::variant<std::monostate, bool, std::int64_t, double, std::string,
+                 std::vector<std::string>>;
 
 struct parameter_choice
 {
@@ -284,6 +292,13 @@ struct parameter
     std::vector<parameter_choice> choices;
     /// String and secret in characters' bytes, bytes in bytes.
     std::uint32_t max_length = 0;
+    /// Port, link and place: the value is a list of names and not one name.
+    /// The list has 1 to `max_items` names, none twice (see `max_items`).  A
+    /// setting that is not `required` may have an empty list.
+    bool multiple = false;
+    /// Port, link and place with `multiple`: the most names, 1 to
+    /// `max_multiple_items`.
+    std::uint32_t max_items = max_multiple_items;
     /// Path.
     path_kind kind = path_kind::file;
     path_access access = path_access::read;

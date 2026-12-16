@@ -391,7 +391,7 @@ TEST_CASE("plugin parameters: bytes are checked at max_length and for their spel
 
 TEST_CASE("plugin parameters: a port or a link is a name of 1 to 100 bytes of plain text")
 {
-    for (const char* type : {"port", "link"})
+    for (const char* type : {"port", "link", "place"})
     {
         const std::string body = std::string(R"j("type": ")j") + type + "\"";
         REQUIRE_EQ(value_of<std::string>(check(body, text("COM3"))),
@@ -405,6 +405,177 @@ TEST_CASE("plugin parameters: a port or a link is a name of 1 to 100 bytes of pl
         REQUIRE(refused(check(body, text("a\nb")), parameter_errc::bad_format));
         REQUIRE(refused(check(body, whole(3)), parameter_errc::wrong_type));
     }
+}
+
+// -- a list of ports, links or places -------------------------------------------
+
+using names = std::vector<std::string>;
+
+raw_value list_of(names value)
+{
+    return raw_value{std::move(value)};
+}
+
+TEST_CASE("plugin parameters: a multiple port, link or place is a list of names")
+{
+    for (const char* type : {"port", "link", "place"})
+    {
+        const std::string body =
+            std::string(R"j("type": ")j") + type + R"j(", "multiple": true)j";
+        const validation found = check(body, list_of({"COM3", "COM4"}));
+        REQUIRE((value_of<names>(found) == names{"COM3", "COM4"}));
+        REQUIRE_EQ(text_of(found), std::string(R"({"p":["COM3","COM4"]})"));
+        // A name that has a comma in it stays whole.
+        REQUIRE((value_of<names>(check(body, list_of({"a,b", "c"}))) ==
+                 names{"a,b", "c"}));
+        // A list of one is a list.
+        REQUIRE_EQ(text_of(check(body, list_of({"COM3"}))),
+                   std::string(R"({"p":["COM3"]})"));
+        // One text is not a list for a user: the form gives a list.
+        REQUIRE(refused(check(body, text("COM3")), parameter_errc::wrong_type));
+        REQUIRE(refused(check(body, whole(3)), parameter_errc::wrong_type));
+        // A required list has a name in it.
+        REQUIRE(refused(check(body, list_of({})), parameter_errc::bad_format));
+        REQUIRE(refused(check(body, list_of({"a", "b", "a"})),
+                        parameter_errc::bad_format));
+        REQUIRE(refused(check(body, list_of({"a", ""})),
+                        parameter_errc::too_long));
+        REQUIRE(refused(check(body, list_of({repeat('n', 101)})),
+                        parameter_errc::too_long));
+        REQUIRE(refused(check(body, list_of({"a\nb"})),
+                        parameter_errc::bad_format));
+        REQUIRE(refused(validate(one(body), {}),
+                        parameter_errc::missing_required));
+        // A single port, link or place is not given a list.
+        const std::string single = std::string(R"j("type": ")j") + type + "\"";
+        REQUIRE(refused(check(single, list_of({"COM3"})),
+                        parameter_errc::wrong_type));
+    }
+}
+
+TEST_CASE("plugin parameters: a list holds at most max_items names")
+{
+    const std::string body =
+        R"j("type": "port", "multiple": true, "max_items": 3)j";
+    REQUIRE((value_of<names>(check(body, list_of({"a", "b", "c"}))) ==
+             names{"a", "b", "c"}));
+    REQUIRE(refused(check(body, list_of({"a", "b", "c", "d"})),
+                    parameter_errc::too_long));
+    // The most that a manifest may allow.
+    names many;
+    for (int at = 0; at < 128; ++at)
+        many.push_back("p" + std::to_string(at));
+    const std::string all = R"j("type": "link", "multiple": true)j";
+    REQUIRE_EQ(value_of<names>(check(all, list_of(many))).size(),
+               std::size_t{128});
+    many.push_back("p128");
+    REQUIRE(refused(check(all, list_of(many)), parameter_errc::too_long));
+}
+
+TEST_CASE("plugin parameters: a list that is not required may be empty or left out")
+{
+    const std::string body =
+        R"j("type": "place", "multiple": true, "required": false)j";
+    const validation empty = check(body, list_of({}));
+    REQUIRE(empty.ok());
+    REQUIRE(value_of<names>(empty).empty());
+    REQUIRE_EQ(text_of(empty), std::string(R"({"p":[]})"));
+    const validation left_out = validate(one(body), {});
+    REQUIRE(left_out.ok());
+    REQUIRE(left_out.values.empty());
+}
+
+TEST_CASE("plugin parameters: a list is written, read and checked again to the same values")
+{
+    const std::vector<parameter> declared = declare(R"j(
+        { "id": "places", "label": "P", "type": "place", "multiple": true },
+        { "id": "port", "label": "Q", "type": "port" })j");
+    raw_parameters values;
+    values.push_back({"places", list_of({"COM3", "a,b", "Wire A to B"})});
+    values.push_back({"port", text("COM9")});
+    const validation first = validate(declared, values, value_source::setup);
+    REQUIRE(first.ok());
+    const std::string binding = to_binding_params(first.values);
+    REQUIRE_EQ(binding,
+               std::string(R"({"places":["COM3","a,b","Wire A to B"],)"
+                           R"("port":"COM9"})"));
+    std::string problem;
+    const auto read = from_binding_params(binding, problem);
+    REQUIRE(read.has_value());
+    REQUIRE_EQ(read->size(), std::size_t{2});
+    const validation second = validate(declared, *read, value_source::setup);
+    REQUIRE(second.ok());
+    REQUIRE(second.values == first.values);
+    REQUIRE_EQ(to_json(second.values, value_source::user), binding);
+}
+
+TEST_CASE("plugin parameters: a list in the text of values is refused when it is not a list of text")
+{
+    std::string problem;
+    REQUIRE(from_json(R"({"a":["x","y"]})", problem).has_value());
+    REQUIRE(from_json(R"({"a":[]})", problem).has_value());
+    for (const char* bad :
+         {R"({"a":[1]})", R"({"a":[true]})", R"({"a":[["x"]]})",
+          R"({"a":[{"b":"x"}]})", R"({"a":[null]})"})
+    {
+        problem.clear();
+        REQUIRE(!from_json(bad, problem).has_value());
+        REQUIRE(!problem.empty());
+    }
+    std::string many = R"({"a":[)";
+    for (int at = 0; at < 129; ++at)
+        many += (at == 0 ? "\"x\"" : ",\"x\"");
+    many += "]}";
+    problem.clear();
+    REQUIRE(!from_json(many, problem).has_value());
+    REQUIRE(!problem.empty());
+}
+
+TEST_CASE("plugin parameters: a setup from before the setting was a list is read as a list")
+{
+    const std::vector<parameter> declared = declare(R"j(
+        { "id": "p", "label": "P", "type": "place", "multiple": true })j");
+    const auto read = [&](std::string_view stored)
+    {
+        return validate(declared, given("p", text(stored)),
+                        value_source::setup);
+    };
+    REQUIRE((value_of<names>(read("COM3,COM4")) == names{"COM3", "COM4"}));
+    // Spaces are trimmed, empty and repeated parts are dropped.
+    REQUIRE((value_of<names>(read(" COM3 , ,COM4,,COM3 ")) ==
+             names{"COM3", "COM4"}));
+    REQUIRE((value_of<names>(read("Wire A to B")) == names{"Wire A to B"}));
+    // Nothing is left of text that has only commas: a required list is refused.
+    REQUIRE(refused(read(",, "), parameter_errc::bad_format));
+    REQUIRE(refused(read(""), parameter_errc::bad_format));
+    // The text is written as a list from then on.
+    REQUIRE_EQ(to_binding_params(read("COM3,COM4").values),
+               std::string(R"({"p":["COM3","COM4"]})"));
+    // A user is not given this: a list is a list.
+    REQUIRE(refused(validate(declared, given("p", text("COM3,COM4")),
+                             value_source::user),
+                    parameter_errc::wrong_type));
+}
+
+TEST_CASE("plugin parameters: upgrade_parameters turns the old text of a list into a list")
+{
+    const std::vector<parameter> declared = declare(R"j(
+        { "id": "places", "label": "P", "type": "place", "multiple": true },
+        { "id": "port", "label": "Q", "type": "port" },
+        { "id": "name", "label": "N", "type": "string", "default": "x" })j");
+    REQUIRE_EQ(upgrade_parameters(declared,
+                                  R"({"places":"COM3, COM4","port":"a,b"})"),
+               std::string(R"({"places":["COM3","COM4"],"port":"a,b"})"));
+    // A list, or nothing to change, is returned as it was given.
+    const std::string list = R"({ "places": ["a,b"] })";
+    REQUIRE_EQ(upgrade_parameters(declared, list), list);
+    const std::string other = R"({ "port": "a,b", "name": "c,d" })";
+    REQUIRE_EQ(upgrade_parameters(declared, other), other);
+    REQUIRE_EQ(upgrade_parameters(declared, "not json"), std::string("not json"));
+    REQUIRE_EQ(upgrade_parameters(declared, "[1]"), std::string("[1]"));
+    REQUIRE_EQ(upgrade_parameters(declared, ""), std::string());
+    REQUIRE_EQ(upgrade_parameters({}, R"({"places":"a,b"})"),
+               std::string(R"({"places":"a,b"})"));
 }
 
 // -- secret ---------------------------------------------------------------------
@@ -494,7 +665,7 @@ TEST_CASE("plugin parameters: a parameter with no default must be given")
 {
     for (const char* type :
          {"bool", "int", "number", "duration", "string", "bytes", "port",
-          "link"})
+          "link", "place"})
     {
         const std::string body = std::string(R"j("type": ")j") + type + "\"";
         REQUIRE(refused(validate(one(body), {}),

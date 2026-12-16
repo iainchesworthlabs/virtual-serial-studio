@@ -17,6 +17,8 @@
 #include <QByteArray>
 #include <QDate>
 #include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonValue>
 #include <QMetaType>
 #include <QString>
@@ -138,6 +140,18 @@ enum class plugin_setting_type
     path
 };
 
+/// The text of the value of a setting that names several places
+/// (`plugin_parameter_ask::multiple`): a JSON array of the names, such as
+/// `["COM3","COM4"]`. A name that has a comma in it stays whole.
+inline QString plugin_list_value(const QStringList& names)
+{
+    QJsonArray list;
+    for (const QString& name : names)
+        list.push_back(name);
+    return QString::fromUtf8(
+        QJsonDocument(list).toJson(QJsonDocument::Compact));
+}
+
 /// What a `place` or `places` setting may name.
 enum class plugin_place_kind
 {
@@ -187,6 +201,8 @@ struct plugin_setting_view
     /// The most characters of a text, or bytes of a bytes setting; 0 for no
     /// limit stated.
     int max_length = 0;
+    /// For `places`: the most names, 1 to 128.
+    int max_items = 128;
     plugin_setting_type type = plugin_setting_type::text;
     /// For `place` and `places`: what the setting may name.
     plugin_place_kind place_kind = plugin_place_kind::any;
@@ -208,8 +224,12 @@ struct plugin_parameter_ask
     /// The plugin's label and help. Untrusted.
     QString label;
     QString help;
-    /// It names a port or a link of the setup (`port`, `place`, `places`).
+    /// It names a port or a link of the setup: a setting of type `port`, `link`
+    /// or `place`, or a text setting called `port` or `place`.
     bool place_name = false;
+    /// It names several (`multiple` in the manifest). Its value is a list of
+    /// names, which `plugin_list_value` writes as text.
+    bool multiple = false;
     /// A setting that has a control of its own: a check box, a spin box or a
     /// combo box.
     bool has_typed = false;
