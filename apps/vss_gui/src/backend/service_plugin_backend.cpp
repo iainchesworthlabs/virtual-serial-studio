@@ -1204,6 +1204,7 @@ void ServicePluginBackend::upgrade_saved_instances()
     {
         if (!plugin.declared.has_value())
             continue;
+        const plug::manifest& declared = *plugin.declared;
         const auto kept = instances_.find(plugin.id);
         if (kept == instances_.end())
             continue;
@@ -1211,8 +1212,8 @@ void ServicePluginBackend::upgrade_saved_instances()
         for (host::instance_spec& spec : kept->second.list)
         {
             std::string upgraded = plug::upgrade_parameters(
-                declared_parameters(plugin.declared->extension_points,
-                                    spec.kind, spec.type),
+                declared_parameters(declared.extension_points, spec.kind,
+                                    spec.type),
                 spec.params);
             if (upgraded == spec.params)
                 continue;

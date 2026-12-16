@@ -411,10 +411,15 @@ TEST_CASE("plugin parameters: a port or a link is a name of 1 to 100 bytes of pl
 
 using names = std::vector<std::string>;
 
+namespace
+{
+
 raw_value list_of(names value)
 {
     return raw_value{std::move(value)};
 }
+
+} // namespace
 
 TEST_CASE("plugin parameters: a multiple port, link or place is a list of names")
 {

@@ -187,7 +187,8 @@ void check_one_value(const plugin::raw_parameter& raw)
             plugin::to_json(setup.values, plugin::value_source::setup);
         std::string problem;
         const auto again = plugin::from_json(text, problem);
-        require(again.has_value());
+        if (!again.has_value())
+            std::abort();
         require(plugin::validate(declared, *again,
                                  plugin::value_source::setup)
                     .values == setup.values);
