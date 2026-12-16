@@ -9,8 +9,8 @@ order](#what-is-built-and-in-what-order)). The check gates the official
 plugins and nothing else. The Licence page and the Support page ask what a
 licence grants, the control gateway reads the licence to say which edition is in
 force, and the plugin host asks whether a licence covers an official plugin
-before it starts one. The three official plugins are in the Pro release
-1.0.0-beta.8, and each one checks the licence itself.
+before it starts one. The four official plugins are in the Pro release
+1.0.0-beta.9, and each one checks the licence itself.
 
 The screens are specified in
 `docs/gui-design/docs/screens/09-licence-and-support.md`.
@@ -22,7 +22,7 @@ GPL gives them that right. So the check in Studio is not the lock. It tells an
 honest customer where they stand, and it tells Studio what to offer.
 
 What is sold is what a patched Studio cannot give. Of these, only the official
-plugins exist, in the Pro release 1.0.0-beta.8:
+plugins exist, in the Pro release 1.0.0-beta.9:
 
 * official plugins, which are commercial programs in their own processes and
   check the licence themselves;
@@ -780,7 +780,7 @@ The owner settled the gaps found in the licence review on 16 November 2026:
     it never takes the host's word. A third-party plugin may do the same to
     protect itself. Two checks of one licence are fine when each is quick. The
     host's side is built: it reads the licence and answers `licence.get` with
-    the licence file. The plugin's side is built in each of the three official
+    the licence file. The plugin's side is built in each of the four official
     plugins.
 16. **A patched Studio is accepted.** Studio is GPL, so someone can build a copy
     that skips the host's check. That is the limit of a deterrent and the
@@ -790,7 +790,7 @@ The owner settled the gaps found in the licence review on 16 November 2026:
     sends the id of the licence it verified, and a pair with different ids is
     refused with one plain sentence. This needs no server and counts nothing.
     Built in the Remote control and monitoring plugin of the Pro release
-    1.0.0-beta.8.
+    1.0.0-beta.9.
 18. **Trust the customer.** There is no hardware fingerprint, no MAC address and
     no count of installations. A customer who bought a licence is trusted to
     keep to the terms. A check is meant to tell an honest customer where they

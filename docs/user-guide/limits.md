@@ -50,9 +50,6 @@ At the moment, these cases apply:
   itself. A Windows driver port belongs to the program that made it.
 - **The local address of a network client.** The Inspector says "Not
   reported", because the engine's client does not report it.
-- **Plugin fixtures that play a recording.** A tile such as **Recorded device**
-  is disabled, with the reason, until the engine can play a recording as a
-  device.
 
 ## What does not exist yet
 
@@ -61,10 +58,9 @@ of these as things that a licence adds.
 
 - **Parts of the official plugins.** The plugin host, the **Plugins** page and
   `vss_cli plugin run` work. They run any plugin you add. The Pro release
-  1.0.0-beta.8 has three official plugins (see [Installing the official
+  1.0.0-beta.9 has four official plugins (see [Installing the official
   plugins](plugins.md#installing-the-official-plugins)). Some parts of them do
   not work yet:
-    - Studio does not run the Recorded device fixture of the Diagnostics plugin.
     - **Tools → Remote computer...** cannot record on the other computer.
     - Some Windows drivers for serial adapters cannot report a break. The log of
       such a port says "this port's driver does not report breaks". The LIN and
