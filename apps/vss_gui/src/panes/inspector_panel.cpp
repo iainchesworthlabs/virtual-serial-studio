@@ -689,8 +689,13 @@ void InspectorPanel::set_plugin_backend(PluginBackend* plugins)
     update_decoding();
 }
 
+// Shows how the selected port is decoded: one row for each decoder instance
+// that reads it, with Change and Stop, or a "Decode as..." button when none
+// does. The rows are rebuilt only when what they show has changed, because the
+// plugin snapshot arrives often and a rebuild would take focus from a button.
 void InspectorPanel::update_decoding()
 {
+    // What the port is decoded by, and whether the plugins could decode it.
     std::vector<support::decoder_in_use> in_use;
     support::decode_availability available;
     if (plugins_ != nullptr && port_.has_value())
@@ -706,6 +711,8 @@ void InspectorPanel::update_decoding()
     const bool offer = in_use.empty() && advanced_ && available.shown;
     decoding_block_->setVisible(!in_use.empty() || offer);
 
+    // Everything that decides what the rows say, as one text: the port, the
+    // offer, and each decoder with its state. Equal text means nothing to do.
     QString signature = QString::number(selected_) + QLatin1Char('\x1e') +
                         QString::number(offer) +
                         QString::number(available.enabled) +
@@ -720,6 +727,8 @@ void InspectorPanel::update_decoding()
         return;
     decoding_signature_ = signature;
 
+    // Take the old rows out. A row's widget is hidden and given no parent at
+    // once, so it does not show for the frame that waits for its deletion.
     while (QLayoutItem* item = decoding_rows_->takeAt(0))
     {
         if (QWidget* gone = item->widget())
@@ -733,6 +742,7 @@ void InspectorPanel::update_decoding()
     if (in_use.empty() && !offer)
         return;
 
+    // A small quiet button with the name that a screen reader says.
     const auto make_button = [this](const QString& text,
                                     const QString& accessible_name,
                                     const QString& object_name)
@@ -746,6 +756,7 @@ void InspectorPanel::update_decoding()
         polish(button);
         return button;
     };
+    // A wrapped plain-text label, in the muted style for a note.
     const auto make_text = [this](const QString& text, bool muted,
                                   const QString& object_name)
     {
@@ -760,6 +771,8 @@ void InspectorPanel::update_decoding()
         return label;
     };
 
+    // One row for each decoder that reads the port. A decoder that is not
+    // running says why, and every row can be changed or stopped.
     for (const support::decoder_in_use& each : in_use)
     {
         auto* row = new QWidget(decoding_block_);
@@ -803,6 +816,8 @@ void InspectorPanel::update_decoding()
         row_layout->addLayout(buttons);
         decoding_rows_->addWidget(row);
     }
+    // No decoder reads the port: say so, and offer the choice of one. The
+    // button is off, with the reason as its tooltip, when no plugin can decode.
     if (in_use.empty() && offer)
     {
         decoding_rows_->addWidget(
