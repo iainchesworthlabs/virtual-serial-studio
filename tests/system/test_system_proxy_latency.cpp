@@ -111,14 +111,17 @@ private:
     std::string pending_;
 };
 
+/// The shortest pause of the host that the witness notes.
+constexpr auto shortest_pause = 40ms;
+
 /// Sees the host stop this process. A thread that does nothing but sleep a
 /// millisecond and note the time is late for its wake-up only when the machine
 /// did not run it, and on a shared runner that happens to the threads of the
 /// test together for tens or hundreds of milliseconds. A pause as long as that
 /// is not the link's, and the frames that were on their way through it say
-/// nothing of the link. Pauses shorter than `shortest` are not noted: a sleep
-/// of a millisecond is not that exact on every system (Windows rounds it up to
-/// its timer tick), and a pause that short moves none of the percentiles
+/// nothing of the link. Pauses shorter than `shortest_pause` are not noted: a
+/// sleep of a millisecond is not that exact on every system (Windows rounds it
+/// up to its timer tick), and a pause that short moves none of the percentiles
 /// judged here.
 class pause_witness
 {
@@ -128,8 +131,6 @@ public:
         clock_type::time_point from;
         clock_type::time_point to;
     };
-
-    static constexpr auto shortest = 40ms;
 
     pause_witness() : thread_([this] { watch(); }) {}
     pause_witness(const pause_witness&) = delete;
@@ -153,7 +154,7 @@ private:
         {
             std::this_thread::sleep_for(1ms);
             const auto now = clock_type::now();
-            if (now - last >= shortest)
+            if (now - last >= shortest_pause)
                 pauses_.push_back({last, now});
             last = now;
         }
