@@ -1552,6 +1552,10 @@ control::token_created_reply make_token(fixture& env, control::scope_set scopes,
     auto admin = env.connect(true, "token maker");
     auto made =
         admin->create_token("test token", control::scope_names(scopes), life_s);
+    // When it fails, say why: the requirement below names only the variable,
+    // and a CI log then has no reason to go on.
+    if (!made)
+        REQUIRE_EQ(made.error(), boost::system::error_code{});
     REQUIRE(made);
     return std::move(*made);
 }
