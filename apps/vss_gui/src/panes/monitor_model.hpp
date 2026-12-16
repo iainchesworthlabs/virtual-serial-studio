@@ -52,6 +52,10 @@ struct traffic_row
     /// A dropped row of a bus: a bus has no owner, so its bytes were not
     /// carried (RTS low, or too far ahead of the line rate).
     bool bus = false;
+    /// A dropped row of a port's own counter: the port refused or discarded
+    /// bytes written to it (its queue was full, or no program has it open).
+    /// A link's drops are never this: those bytes were not given to the port.
+    bool port_write = false;
     /// A break: a row of its own between the data rows, with no bytes.
     bool is_break = false;
     vss::break_phase phase = vss::break_phase::complete;
@@ -126,6 +130,10 @@ public:
     /// `bus` says the link is a shared bus, whose drops are not owner drops.
     void append_drop(const QString& port, std::uint64_t bytes,
                      bool bus = false);
+    /// A drop row of the port's own writes: `endpoint` is the port, so the
+    /// port filter and the selection find the row.
+    void append_port_drop(vss::endpoint_id endpoint, const QString& port,
+                          std::uint64_t bytes);
     void clear();
     /// Adds a row for each frame a decoder found.  Nothing is taken while
     /// paused.
@@ -238,6 +246,8 @@ private:
     /// pass the filters arrive.  No reset, so a view keeps its scroll
     /// position and does not lay out the whole history again for every batch.
     void commit_appended(bool frames, std::uint64_t first_new);
+    /// Adds a drop row to the raw rows. Nothing is added while paused.
+    void add_drop_row(traffic_row row);
 
     /// The raw rows, breaks and drops; and the decoded frames.
     ring raw_;

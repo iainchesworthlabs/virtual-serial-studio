@@ -194,13 +194,27 @@ fed from the coalesced event batch. It is not a model/view pair because it has
 no per-row actions; this keeps it outside the no-per-row-widget rule and
 preserves the text selection users expect in a log.
 
-### DROP rows aggregate the real link counter
+### DROP rows aggregate the real counters
 
-The engine increments `link_stats.dropped` but does not publish a per-drop
-event with a payload or direction. Monitor therefore adds a DROP row when a
-link's dropped counter grows, labelled "not the owner, not forwarded", with the
-source/target name and the delta. It never invents a payload. The row is
-filtered like any dropped direction.
+The engine increments `link_stats.dropped` and `endpoint_stats.dropped` but
+does not publish a per-drop event with a payload or direction. Monitor
+therefore adds a DROP row when one of these counters grows, with the name and
+the delta. It never invents a payload. The row is filtered like any dropped
+direction, and it follows Pause and the history limit like any other row.
+
+- A link's counter grows when the hub does not hand bytes on: a source that
+  is not the owner, or a bus that did not carry them. The row is labelled "not
+  the owner, not forwarded" or "not carried by the bus" and is named for the
+  link's first source or target.
+- A port's own counter grows when the port refuses or discards a write: its
+  write queue is full, or it is a driver port that no program has open. The
+  row is labelled "port did not take the write" and is named for that port, so
+  the port filter finds it.
+
+The two counters do not grow for the same bytes. A link counts bytes it did
+not give to a port, and a port counts bytes that were given to it, so no byte
+is shown twice. A counter seen for the first time sets the point that the next
+growth is measured from.
 
 ### Advanced Send and Monitor heights
 
@@ -465,9 +479,9 @@ owner-policy join. That fallback keeps the control usable before WP3 supplies
 a Ports selection and before WP4 supplies a link selection. When WP4 lands it
 can move the same widget into the Topology dock unchanged.
 
-The `Owner` and `Dropped` node chips, the Ports `Dropped` column and DROP rows
-in the Monitor are not shipped here: they belong to WP3/WP4 and the last one
-also needs a drop event the hub does not publish. Their owner/state data is
+WP7 does not draw the `Owner` and `Dropped` node chips; they belong to WP4.
+The Ports `Dropped` column and the DROP rows in the Monitor are now shipped by
+WP3 (see "DROP rows aggregate the real counters"). The owner/state data is
 available through `link_view::owner` and `link_stats::dropped`. The one part
 WP7 owns, the status bar sentence, now reads "N dropped, not owner" when
 every dropped byte came from an owner-policy link.
@@ -475,10 +489,12 @@ every dropped byte came from an owner-policy link.
 ### Monitor drops have no engine event
 
 `hub::route_data` increments `link_stats.dropped` for a non-owner publisher
-and continues; it does not publish an event. The Log therefore shows state
-changes and errors, not DROP traffic rows, and the Monitor cannot draw them
-without an engine change. Adding such an event would change `libs/vss_core`
-and is out of scope. This is the main visible gap against `screens/05`.
+and continues; it does not publish an event. An endpoint likewise counts a
+refused or discarded write in `stats().dropped` and publishes nothing. The Log
+therefore shows state changes and errors, not DROP traffic rows. The Monitor
+draws a DROP row from the growth of a counter instead, with the count and no
+payload or time of the byte. Adding an event would change `libs/vss_core` and
+is out of scope.
 
 ### Log and Topology JSON are docks, not Monitor tabs
 
@@ -1156,9 +1172,9 @@ lines applied. The numbers are the rows of the design review.
 
 ### Panes and topology
 
-- **DROP rows (38).** The monitor shows one row when a link's dropped count
-  grows, with the count and no payload, because the hub publishes no drop
-  event.
+- **DROP rows (38).** The monitor shows one row when a link's or a port's
+  dropped count grows, with the count and no payload, because the hub
+  publishes no drop event.
 - **Monitor link (43).** A monitor link is dashed and has an arrow head, since
   it is one-way.
 - **Unlinked ports (44).** Ports with no link are placed in a final column.

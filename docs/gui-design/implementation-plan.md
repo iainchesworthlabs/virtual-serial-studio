@@ -418,9 +418,10 @@ and it coalesces by construction.
    There are no per-row widgets and users keep text selection. A separate
    `EventLog` model is not needed for the feature set.
 6. **DROP rows aggregate counters.** The engine publishes dropped *bytes* on
-   the link counter, not a per-drop event with payload. Monitor adds a DROP
-   row when the counter grows, with the real name and byte delta and the copy
-   "not the owner, not forwarded". No payload is invented.
+   the link counter and on the port's own counter, not a per-drop event with
+   payload. Monitor adds a DROP row when a counter grows, with the real name
+   and byte delta and the copy "not the owner, not forwarded" (a link) or
+   "port did not take the write" (the port). No payload is invented.
 7. **Simple hides the one-tab bar.** The dock title already says Monitor; the
    Advanced tabs restore the bar for Log and Topology JSON. The tab bar is not
    duplicated in Simple.
