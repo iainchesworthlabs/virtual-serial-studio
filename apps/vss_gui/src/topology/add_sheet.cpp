@@ -20,9 +20,9 @@
 
 #include <QComboBox>
 #include <QGridLayout>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIntValidator>
-#include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -30,6 +30,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
+#include <QScreen>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QToolButton>
@@ -576,6 +577,7 @@ void AddSheet::update_state()
         }
     }
     sync_extras();
+    update_files_note();
     if (!extras_ready())
         ok = false;
     if (add_ != nullptr)
@@ -613,6 +615,8 @@ void AddSheet::sync_extras()
         delete extras_form_;
         extras_form_ = nullptr;
     }
+    // The note about the files goes with the rest of the host's children.
+    files_note_ = nullptr;
     // Everything above the form goes with it: the heading and the note.
     while (QLayoutItem* item = extras_host_->layout()->takeAt(0))
     {
@@ -622,7 +626,7 @@ void AddSheet::sync_extras()
     if (which < 0)
     {
         extras_host_->hide();
-        adjustSize();
+        fit_to_content();
         return;
     }
     const plugin_fixture_choice& chosen =
@@ -643,10 +647,17 @@ void AddSheet::sync_extras()
                               text_style::caption, extras_host_);
     source->setProperty("muted", true);
     extras_host_->layout()->addWidget(source);
+    // Studio's own words, not the plugin's: what happens when the person
+    // chooses a file that the plugin may not read. Hidden until they do.
+    files_note_ = make_label(QString(), text_style::caption, extras_host_);
+    files_note_->setObjectName(QStringLiteral("addSheetFilesNote"));
+    files_note_->setWordWrap(true);
+    files_note_->hide();
+    extras_host_->layout()->addWidget(files_note_);
     connect(extras_form_, &support::BundleSettingsForm::changed, this,
             [this] { update_state(); });
     extras_host_->show();
-    adjustSize();
+    fit_to_content();
 }
 
 bool AddSheet::extras_ready() const
@@ -667,6 +678,69 @@ bool AddSheet::extras_ready() const
             return false;
     }
     return true;
+}
+
+void AddSheet::update_files_note()
+{
+    if (files_note_ == nullptr)
+        return;
+    QStringList notes;
+    if (extras_form_ != nullptr && extras_for_ >= 0 &&
+        extras_for_ < static_cast<int>(fixtures_.size()))
+    {
+        const QJsonObject given =
+            QJsonDocument::fromJson(extras_form_->settings_json().toUtf8())
+                .object();
+        for (const plugin_fixture_setting& each :
+             fixtures_.at(static_cast<std::size_t>(extras_for_)).settings)
+        {
+            // Only once a path is chosen for the setting that is refused.
+            if (!each.denied_note.isEmpty() &&
+                given.contains(each.setting.id) &&
+                !notes.contains(each.denied_note))
+                notes << each.denied_note;
+        }
+    }
+    const QString text = notes.join(QLatin1Char(' '));
+    if (files_note_->text() == text &&
+        files_note_->isHidden() == text.isEmpty())
+        return;
+    files_note_->setText(text);
+    files_note_->setVisible(!text.isEmpty());
+    fit_to_content();
+}
+
+void AddSheet::showEvent(QShowEvent* event)
+{
+    QDialog::showEvent(event);
+    fit_to_content();
+}
+
+void AddSheet::fit_to_content()
+{
+    adjustSize();
+    // adjustSize() keeps a window to two thirds of the screen, and the least
+    // size of the layout counts each wrapped line of help text as one line. A
+    // sheet with several settings then came out shorter than its rows need,
+    // and squeezed them. Give it the height the layout asks for at this
+    // width, as far as the screen has room.
+    if (layout() == nullptr || !layout()->hasHeightForWidth())
+        return;
+    const int needed = layout()->totalHeightForWidth(width());
+    const QScreen* on = screen();
+    const int frame = frameGeometry().height() - geometry().height();
+    const int room =
+        on != nullptr ? on->availableGeometry().height() - frame : needed;
+    const int wanted = std::min(needed, room);
+    if (wanted > height())
+        resize(width(), wanted);
+}
+
+QString AddSheet::files_note_text() const
+{
+    return files_note_ == nullptr || files_note_->isHidden()
+               ? QString()
+               : files_note_->text();
 }
 
 void AddSheet::update_source_settings()

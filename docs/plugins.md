@@ -860,6 +860,14 @@ file, a secret or another setting that only adds something, such as the trigger 
 is `true` when the manifest does not say, and a setting with a default is never missing.  A decoder is not given its
 place by a setting: Studio adds the port or link the user chose, as `place`, to the instance's settings.
 
+The Add sheet of a **fixture** type shows an optional setting that has no default. It is an empty field marked
+"(optional)". The setting can be a `path` (the field has a Browse button), a `string`, `bytes`, a `port` or a `link`. A
+field that stays empty sends no value.
+
+Studio does not show a `bool`, an `int`, a `number` or an `enum` that has no default, because its control always holds
+a value. Give it a default if the sheet must show it. Studio does not show a `duration` or a `secret`. A decoder, a
+modifier, a generator or an adapter has no sheet that shows its settings.
+
 Labels and help texts come from the manifest, may be given in several languages (`labels.en`, `labels.de` and so on,
 the best match is shown), are plain text only, and have limits. **A manifest string is data, never markup, and is
 never used as a format string.** The GUI wraps its own words in `tr()`; a plugin's words are shown as they are.

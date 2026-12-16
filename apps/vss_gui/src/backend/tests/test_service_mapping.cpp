@@ -23,6 +23,7 @@
 #include <iterator>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace vss::gui;
@@ -446,11 +447,174 @@ TEST_CASE("service mapping: a setting that may be left out is not asked for "
     REQUIRE(view.adds[0].decoder);
     REQUIRE(!view.adds[0].needs_settings);
     REQUIRE(view.adds[0].asks.empty());
+    // A decoder is not placed on a sheet that draws its settings, so its
+    // optional setting is not offered anywhere: not as an ask and not as an
+    // option. The trigger rules file of the Protocol decoding plugin is one.
+    REQUIRE(view.adds[0].options.empty());
     // A path that must be given is asked for, with a file picker.
     REQUIRE(!view.adds[1].needs_settings);
     REQUIRE_EQ(view.adds[1].asks.size(), std::size_t{1});
     REQUIRE(view.adds[1].asks[0].has_typed);
     REQUIRE(view.adds[1].asks[0].typed.type == plugin_setting_type::path);
+    REQUIRE(view.adds[1].options.empty());
+}
+
+TEST_CASE("service mapping: the sheet of a fixture type offers a setting that "
+          "may be left out and has no default, as an empty optional field")
+{
+    // The shape of the settings of the Advanced fixture: the port, a preset
+    // with a default, a scenario file that may be left out, and a number.
+    const auto setting_of = [](const char* id, plug::parameter_type type)
+    {
+        plug::parameter each;
+        each.id = id;
+        each.type = type;
+        each.label.entries.push_back({"", id});
+        return each;
+    };
+    plug::extension_point point;
+    point.kind = plug::extension_kind::fixture;
+    point.id = "advanced";
+    point.name.entries.push_back({"", "Advanced fixture"});
+    point.parameters.push_back(
+        setting_of("place", plug::parameter_type::string));
+    plug::parameter preset = setting_of("preset", plug::parameter_type::choice);
+    preset.choices.push_back({"echo", {}});
+    preset.choices.push_back({"modem", {}});
+    preset.default_value = std::string("echo");
+    point.parameters.push_back(preset);
+    plug::parameter scenario =
+        setting_of("scenario", plug::parameter_type::path);
+    scenario.required = false;
+    scenario.kind = plug::path_kind::file;
+    scenario.access = plug::path_access::read;
+    scenario.help.entries.push_back({"", "A JSON scenario."});
+    point.parameters.push_back(scenario);
+    plug::parameter seed = setting_of("seed", plug::parameter_type::integer);
+    seed.default_value = std::int64_t{1};
+    point.parameters.push_back(seed);
+
+    host::service_plugin plugin = make_entry("org.example.advanced");
+    plug::manifest declared;
+    declared.id = "org.example.advanced";
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{1});
+    const plugin_addition& added = view.adds[0];
+    // Nothing is asked for in a dialog and nothing stops the point: the port
+    // is the only setting with no default that must be given.
+    REQUIRE(!added.needs_settings);
+    REQUIRE_EQ(added.asks.size(), std::size_t{1});
+    REQUIRE_EQ(added.asks[0].id, QStringLiteral("place"));
+    // The sheet lists the preset, the scenario and the seed, in the order the
+    // manifest declares them.
+    REQUIRE_EQ(added.options.size(), std::size_t{3});
+    REQUIRE_EQ(added.options[0].id, QStringLiteral("preset"));
+    REQUIRE(!added.options[0].optional);
+    const plugin_setting_view& file = added.options[1];
+    REQUIRE_EQ(file.id, QStringLiteral("scenario"));
+    REQUIRE(file.type == plugin_setting_type::path);
+    REQUIRE(file.path_kind == plugin_path_kind::file);
+    REQUIRE(file.path_access == plugin_path_access::read);
+    REQUIRE(file.optional);
+    REQUIRE(file.default_text.isEmpty());
+    REQUIRE_EQ(file.help, QStringLiteral("A JSON scenario."));
+    REQUIRE_EQ(added.options[2].id, QStringLiteral("seed"));
+    REQUIRE(!added.options[2].optional);
+
+    // The same setting that must be given stays an ask, and is not an option.
+    declared.extension_points[0].parameters[2].required = true;
+    plugin.declared = declared;
+    const plugin_view required_view = one(plugin);
+    const plugin_addition& needed = required_view.adds[0];
+    REQUIRE_EQ(needed.asks.size(), std::size_t{2});
+    REQUIRE_EQ(needed.asks[1].id, QStringLiteral("scenario"));
+    REQUIRE(!needed.asks[1].typed.optional);
+    REQUIRE_EQ(needed.options.size(), std::size_t{2});
+}
+
+TEST_CASE("service mapping: only the optional settings a form can leave empty "
+          "are offered, and only for a fixture type")
+{
+    const auto optional_of = [](const char* id, plug::parameter_type type)
+    {
+        plug::parameter each;
+        each.id = id;
+        each.type = type;
+        each.required = false;
+        each.label.entries.push_back({"", id});
+        if (type == plug::parameter_type::choice)
+        {
+            each.choices.push_back({"one", {}});
+            each.choices.push_back({"two", {}});
+        }
+        return each;
+    };
+    const auto point_of = [&](plug::extension_kind kind, const char* id)
+    {
+        plug::extension_point point;
+        point.kind = kind;
+        point.id = id;
+        point.name.entries.push_back({"", id});
+        const std::vector<std::pair<const char*, plug::parameter_type>> kinds{
+            {"file", plug::parameter_type::path},
+            {"note", plug::parameter_type::string},
+            {"marker", plug::parameter_type::bytes},
+            {"peer", plug::parameter_type::port},
+            {"line", plug::parameter_type::link},
+            {"flag", plug::parameter_type::boolean},
+            {"count", plug::parameter_type::integer},
+            {"ratio", plug::parameter_type::number},
+            {"mode", plug::parameter_type::choice},
+            {"wait", plug::parameter_type::duration},
+            {"key", plug::parameter_type::secret}};
+        for (const auto& [name, type] : kinds)
+            point.parameters.push_back(optional_of(name, type));
+        return point;
+    };
+    host::service_plugin plugin = make_entry("org.example.optional");
+    plug::manifest declared;
+    declared.id = "org.example.optional";
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::fixture, "fixture"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::decoder, "decoder"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::modifier, "modifier"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::generator, "generator"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::adapter, "adapter"));
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{5});
+    // None of them is asked for, and an optional secret, which cannot be
+    // asked for yet, does not stop a point either.
+    for (const plugin_addition& each : view.adds)
+    {
+        REQUIRE(each.asks.empty());
+        REQUIRE(!each.needs_settings);
+    }
+    // A fixture type draws what a form leaves out when it is empty: a path,
+    // text, bytes, a port and a link. A check box, a number and a choice
+    // always send a value, and a duration and a secret are not drawn.
+    const plugin_addition& fixture = view.adds[0];
+    REQUIRE_EQ(fixture.options.size(), std::size_t{5});
+    REQUIRE(fixture.options[0].type == plugin_setting_type::path);
+    REQUIRE(fixture.options[1].type == plugin_setting_type::text);
+    REQUIRE(fixture.options[2].type == plugin_setting_type::bytes);
+    REQUIRE(fixture.options[3].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[3].place_kind == plugin_place_kind::port);
+    REQUIRE(fixture.options[4].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[4].place_kind == plugin_place_kind::link);
+    for (const plugin_setting_view& each : fixture.options)
+        REQUIRE(each.optional);
+    // The other kinds of point have no sheet that draws them.
+    for (std::size_t at = 1; at < view.adds.size(); ++at)
+        REQUIRE(view.adds[at].options.empty());
 }
 
 TEST_CASE("service mapping: a setting with no default is asked for by its type, "

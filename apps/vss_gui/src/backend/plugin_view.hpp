@@ -196,6 +196,10 @@ struct plugin_setting_view
     bool default_bool = false;
     bool has_minimum = false;
     bool has_maximum = false;
+    /// The setting has no default and the plugin says it can be left out
+    /// (`"required": false`). The form marks it, starts it empty and sends no
+    /// value for it while it is empty.
+    bool optional = false;
 };
 
 /// A setting Studio asks for when it makes an instance: it has no default.
@@ -228,9 +232,12 @@ struct plugin_addition
     int max_instances = 1;
     /// Settings with no default that Studio asks for in a small dialog.
     std::vector<plugin_parameter_ask> asks{};
-    /// Settings that have a default and that the person may change: what
-    /// the sheet of a fixture type asks beside the ones in `asks`. Only the
-    /// kinds a form can draw.
+    /// Settings that the person may change but need not give: what the sheet
+    /// of a fixture type asks beside the ones in `asks`. Those that have a
+    /// default, and, for a fixture type only, those that have none and say
+    /// `"required": false` (`optional`) when the form can leave them empty: a
+    /// file or folder, text, bytes, a port or a link. Only the kinds a form
+    /// can draw.
     std::vector<plugin_setting_view> options{};
     /// It has another setting with no default, which Studio cannot ask for
     /// yet, so Studio cannot make an instance of it.

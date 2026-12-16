@@ -26094,6 +26094,16 @@ From the plugin %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>يحتاج %1 إلى إعدادات تُضبط في الملحقات.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>لا يُسمح لـ%1 بكتابة الملفات، لذلك سيرفض ما تختاره هنا. لتغيير ذلك، افتح الإضافات واختر %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>لا يُسمح لـ%1 بقراءة الملفات، لذلك سيرفض ما تختاره هنا. لتغيير ذلك، افتح الإضافات واختر %2.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -27655,6 +27665,11 @@ Program: %4</source>
             <location filename="../src/support/bundle_settings_form.cpp" line="241" />
             <source>Browse for %1</source>
             <translation>استعراض %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (اختياري)</translation>
         </message>
     </context>
     <context>
