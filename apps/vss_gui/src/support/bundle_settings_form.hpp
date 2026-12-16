@@ -26,10 +26,11 @@ class QPushButton;
 namespace vss::gui::support
 {
 
-/// How a setting that names several ports or links (`places`) travels as the
-/// text of an instance's settings: a JSON array of the names, such as
-/// `["COM3","COM4"]`. A plain name that is not an array is one place. The
-/// backend that makes the instance reads it back the same way.
+/// How a setting that names several ports or links (`multiple` in the
+/// manifest) travels as the text of an instance's settings: a JSON array of
+/// the names, such as `["COM3","COM4"]`. A plain name that is not an array is
+/// one place, even when it has a comma in it. The backend that makes the
+/// instance reads it back the same way.
 QString encode_places(const QStringList& names);
 QStringList decode_places(const QString& text);
 

@@ -227,6 +227,41 @@ struct timeline_load_message
                            const timeline_load_message&) = default;
 };
 
+/// How a replay that `timeline.load` began ended, as `timeline.done` says.
+enum class timeline_outcome
+{
+    /// The last chunk of the recording was played.
+    finished,
+    /// The replay ended early: the recording could not be read any further.
+    /// What was read before that was played.
+    failed
+};
+
+std::string_view to_string(timeline_outcome value) noexcept;
+
+/// The host tells the plugin that a replay it began with `timeline.load` has
+/// ended (API 1.3).  It is sent once for each replay, and only when the
+/// replay ended by itself.  None is sent when the instance was stopped or
+/// removed, or the plugin went away: the plugin knows that already.  A host
+/// from before this message sends none, so a plugin that needs to know when a
+/// replay ends has a fallback of its own.
+struct timeline_done_message
+{
+    static constexpr std::string_view op() noexcept { return "timeline.done"; }
+    static constexpr api_side from() noexcept { return api_side::host; }
+    static constexpr api_role role() noexcept
+    {
+        return api_role::notification;
+    }
+
+    /// The instance that the `timeline.load` was for: 1 to `max_api_number`.
+    std::uint64_t instance = 0;
+    timeline_outcome outcome = timeline_outcome::finished;
+
+    friend bool operator==(const timeline_done_message&,
+                           const timeline_done_message&) = default;
+};
+
 /// Asks the plugin to write the files of one section of a support bundle.  The
 /// plugin answers `bundle.result`, or an error, within 30 seconds of the request or of its
 /// last `bundle.progress`, and within `max_bundle_prepare_s` in all.
@@ -363,6 +398,12 @@ decode_as<timeline_load_message>(const api_message&, std::string*);
 template <>
 result<api_message>
 encode_as<timeline_load_message>(const timeline_load_message&, std::uint64_t);
+template <>
+result<timeline_done_message>
+decode_as<timeline_done_message>(const api_message&, std::string*);
+template <>
+result<api_message>
+encode_as<timeline_done_message>(const timeline_done_message&, std::uint64_t);
 template <>
 result<bundle_prepare_message>
 decode_as<bundle_prepare_message>(const api_message&, std::string*);

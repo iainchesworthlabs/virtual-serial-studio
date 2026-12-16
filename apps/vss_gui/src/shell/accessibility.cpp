@@ -650,6 +650,7 @@ QStringList run_accessibility_checks(ActionRegistry& registry,
                 many.id = QStringLiteral("places");
                 many.label = QStringLiteral("Play into");
                 many.place_name = true;
+                many.multiple = true;
                 point.asks = {file, many};
                 support::PluginInstanceDialog dialog(
                     plugin, point,

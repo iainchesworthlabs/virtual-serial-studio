@@ -4661,6 +4661,11 @@ Redes: %5</translation>
             <source>Break, %1</source>
             <translation>Break, %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>el puerto no aceptó la escritura</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -15479,6 +15484,11 @@ Redes: %5</translation>
             <location filename="../src/panes/monitor_model.cpp" line="481" />
             <source>not carried by the bus</source>
             <translation>no transportado por el bus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>el puerto no aceptó la escritura</translation>
         </message>
     </context>
     <context>

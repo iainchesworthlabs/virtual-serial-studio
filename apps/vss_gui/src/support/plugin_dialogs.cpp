@@ -946,7 +946,7 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
     QFormLayout* form = make_form(this);
     for (const plugin_parameter_ask& ask : point.asks)
     {
-        if (ask.has_typed)
+        if (ask.has_typed && !ask.multiple)
         {
             // A check box, a spin box or a combo box, drawn by the form that
             // the bundle sections use. Its control already holds a value.
@@ -972,11 +972,12 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
             continue;
         }
         QWidget* field = nullptr;
-        if (ask.place_name && ask.id == QLatin1String("places"))
+        if (ask.multiple)
         {
-            // Several ports or links: a list of the names to tick, drawn by
-            // the form that the bundle sections use.
-            plugin_setting_view many;
+            // Several ports or links (`multiple` in the manifest): a list of
+            // the names to tick, drawn by the form that the bundle sections
+            // use.
+            plugin_setting_view many = ask.typed;
             many.id = ask.id;
             many.label = ask.label;
             many.type = plugin_setting_type::places;
@@ -1073,12 +1074,12 @@ QMap<QString, QString> PluginInstanceDialog::values() const
             QString text;
             if (value.isArray())
             {
-                // Several places, as their names joined by commas: what a
-                // plugin splits itself, and one name stays that name.
+                // Several places: the text of a JSON array of the names, so
+                // a name with a comma in it stays whole.
                 QStringList names;
                 for (const QJsonValue name : value.toArray())
                     names << name.toString();
-                text = names.join(QLatin1Char(','));
+                text = plugin_list_value(names);
             }
             else if (value.isBool())
                 text = value.toBool() ? QStringLiteral("true")

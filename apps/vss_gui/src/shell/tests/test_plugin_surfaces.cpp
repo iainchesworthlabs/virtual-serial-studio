@@ -1612,7 +1612,10 @@ TEST_CASE("plugin fixtures: a path setting says so when the person turned down "
     // Both allowed: nothing to say, for the required file as for the others.
     plugin_snapshot allowed;
     allowed.plugins.push_back(view);
-    for (const auto& each : plugin_fixture_choices(allowed).front().settings)
+    // The choices are kept in a variable: a range-for over a member of an
+    // element of a temporary reads memory that is already freed.
+    const auto allowed_choices = plugin_fixture_choices(allowed);
+    for (const auto& each : allowed_choices.front().settings)
         REQUIRE(each.denied_note.isEmpty());
 
     // Reading turned down: the file settings say so, the folder it writes to

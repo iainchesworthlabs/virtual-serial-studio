@@ -74,6 +74,9 @@ struct decoder_choice
     QString type_name;
     /// The id of the setting that names the place to read, or empty.
     QString place_setting;
+    /// That setting names several places, so its value is a list that
+    /// `plugin_list_value` writes, here with the one place.
+    bool place_multiple = false;
     /// It can be started from "Decode as...". When not, `reason` says why.
     bool usable = false;
     QString reason;

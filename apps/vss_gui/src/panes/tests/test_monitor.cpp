@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
@@ -803,4 +804,188 @@ TEST_CASE("monitor panel: columns can be resized and the widths are kept")
         REQUIRE_EQ(table->horizontalHeader()->sectionSize(1), default_width);
         require_nothing_clipped(table);
     }
+}
+
+namespace
+{
+
+/// A Monitor panel over two ports joined by a link, with no traffic: the
+/// counters of the ports and of the link are moved by the tests.
+struct drop_fixture
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::MonitorPanel panel{backend};
+    vss::endpoint_id device = 0;
+    vss::endpoint_id other = 0;
+    vss::link_id link = 0;
+
+    drop_fixture()
+    {
+        const auto first = backend.create_virtual_port(
+            QStringLiteral("device"), vss::virtual_port_kind::pty, true);
+        const auto second = backend.create_virtual_port(
+            QStringLiteral("other"), vss::virtual_port_kind::pty, true);
+        REQUIRE(first.has_value());
+        REQUIRE(second.has_value());
+        device = *first;
+        other = *second;
+        const auto joined = backend.join({device}, other, {});
+        REQUIRE(joined.has_value());
+        link = *joined;
+        panel.set_commit_interval(0);
+        panel.set_advanced(true);
+        panel.set_show_advanced_tabs(false);
+        panel.resize(900, 300);
+        panel.show();
+        QApplication::processEvents();
+    }
+
+    vss::gui::MonitorModel* model()
+    {
+        return static_cast<vss::gui::MonitorModel*>(panel.table()->model());
+    }
+
+    /// The Preview text of a row.
+    QString preview(int row)
+    {
+        return model()->data(model()->index(row, 4)).toString();
+    }
+};
+
+} // namespace
+
+TEST_CASE("monitor panel: a port's own dropped writes are a DROP row with the "
+          "growth and no payload")
+{
+    drop_fixture fixture;
+    vss::gui::MonitorModel* model = fixture.model();
+    REQUIRE_EQ(model->rowCount(), 0);
+
+    // The first look is the baseline, and a counter that does not move adds
+    // nothing.
+    fixture.backend.add_port_dropped(fixture.device, 0);
+    REQUIRE_EQ(model->rowCount(), 0);
+
+    fixture.backend.add_port_dropped(fixture.device, 12);
+    REQUIRE_EQ(model->rowCount(), 1);
+    const vss::gui::traffic_row* row = model->row_at(0);
+    REQUIRE(row != nullptr);
+    REQUIRE(row->dropped);
+    REQUIRE(row->direction == vss::gui::traffic_direction::drop);
+    REQUIRE_EQ(row->bytes, std::uint64_t{12});
+    REQUIRE_EQ(row->endpoint, fixture.device);
+    REQUIRE_EQ(row->port, QStringLiteral("device"));
+    REQUIRE(row->data.empty());
+    REQUIRE_EQ(model->data(model->index(0, 2)).toString(),
+               vss::gui::MonitorModel::tr("DROP"));
+    REQUIRE_EQ(fixture.preview(0),
+               vss::gui::MonitorModel::tr("port did not take the write"));
+    // The text says the port's own write, not the owner policy.
+    REQUIRE(!fixture.preview(0).contains(QStringLiteral("owner")));
+
+    // The row is the growth since the last look.
+    fixture.backend.add_port_dropped(fixture.device, 5);
+    REQUIRE_EQ(model->rowCount(), 2);
+    REQUIRE_EQ(model->row_at(1)->bytes, std::uint64_t{5});
+
+    // Another port is its own row, named for it.
+    fixture.backend.add_port_dropped(fixture.other, 1);
+    REQUIRE_EQ(model->rowCount(), 3);
+    REQUIRE_EQ(model->row_at(2)->port, QStringLiteral("other"));
+}
+
+TEST_CASE("monitor panel: a link's drop and a port's own drop are one row each, "
+          "never the same bytes twice")
+{
+    drop_fixture fixture;
+    vss::gui::MonitorModel* model = fixture.model();
+    fixture.backend.add_link_dropped(fixture.link, 3);
+    REQUIRE_EQ(model->rowCount(), 1);
+    REQUIRE(!model->row_at(0)->port_write);
+    REQUIRE_EQ(model->row_at(0)->bytes, std::uint64_t{3});
+    REQUIRE_EQ(fixture.preview(0),
+               vss::gui::MonitorModel::tr("not the owner, not forwarded"));
+
+    // A growth of the port's counter adds a row of the port, and none for the
+    // link: the link's counter has not moved.
+    fixture.backend.add_port_dropped(fixture.other, 4);
+    REQUIRE_EQ(model->rowCount(), 2);
+    REQUIRE(model->row_at(1)->port_write);
+    REQUIRE_EQ(model->row_at(1)->bytes, std::uint64_t{4});
+
+    // Looking again with nothing new adds nothing.
+    fixture.backend.add_port_dropped(fixture.other, 0);
+    REQUIRE_EQ(model->rowCount(), 2);
+}
+
+TEST_CASE("monitor panel: a port's own DROP row follows the filters, Pause and "
+          "the history")
+{
+    drop_fixture fixture;
+    vss::gui::MonitorModel* model = fixture.model();
+
+    // Dropped off: the row is not shown. Dropped on again: it is.
+    model->set_filters(0, true, true, false, {});
+    fixture.backend.add_port_dropped(fixture.device, 2);
+    REQUIRE_EQ(model->rowCount(), 0);
+    model->set_filters(0, true, true, true, {});
+    REQUIRE_EQ(model->rowCount(), 1);
+
+    // The port filter keeps the rows of that port only.
+    fixture.backend.add_port_dropped(fixture.other, 2);
+    REQUIRE_EQ(model->rowCount(), 2);
+    model->set_filters(fixture.other, true, true, true, {});
+    REQUIRE_EQ(model->rowCount(), 1);
+    REQUIRE_EQ(model->row_at(0)->port, QStringLiteral("other"));
+    model->set_filters(0, true, true, true, {});
+
+    // The search looks at the text of the row.
+    model->set_filters(0, true, true, true, QStringLiteral("take the write"));
+    REQUIRE_EQ(model->rowCount(), 2);
+    model->set_filters(0, true, true, true, QStringLiteral("owner"));
+    REQUIRE_EQ(model->rowCount(), 0);
+    model->set_filters(0, true, true, true, {});
+
+    // Paused: no row is taken, and what happened meanwhile is not added when
+    // the Monitor goes on.
+    model->set_paused(true);
+    fixture.backend.add_port_dropped(fixture.device, 9);
+    REQUIRE_EQ(model->rowCount(), 2);
+    model->set_paused(false);
+    REQUIRE_EQ(model->rowCount(), 2);
+    fixture.backend.add_port_dropped(fixture.device, 1);
+    REQUIRE_EQ(model->rowCount(), 3);
+
+    // The history keeps its limit.
+    model->set_max_rows(2);
+    REQUIRE_EQ(model->rowCount(), 2);
+    fixture.backend.add_port_dropped(fixture.device, 1);
+    REQUIRE_EQ(model->rowCount(), 2);
+}
+
+TEST_CASE("monitor panel: a port that appears later starts from the count it "
+          "has")
+{
+    drop_fixture fixture;
+    vss::gui::MonitorModel* model = fixture.model();
+    fixture.backend.add_port_dropped(fixture.device, 10);
+    REQUIRE_EQ(model->rowCount(), 1);
+
+    // A port that appears later starts from the count it has.
+    const auto added = fixture.backend.create_virtual_port(
+        QStringLiteral("late"), vss::virtual_port_kind::pty, true);
+    REQUIRE(added.has_value());
+    QApplication::processEvents();
+    REQUIRE_EQ(model->rowCount(), 1);
+    fixture.backend.add_port_dropped(*added, 6);
+    REQUIRE_EQ(model->rowCount(), 2);
+    REQUIRE_EQ(model->row_at(1)->port, QStringLiteral("late"));
+
+    // A port that is gone leaves nothing behind: its counter is not looked at
+    // again, and a later port has a number of its own.
+    REQUIRE(fixture.backend.remove_port(*added).has_value());
+    QApplication::processEvents();
+    REQUIRE_EQ(model->rowCount(), 2);
+    fixture.backend.add_port_dropped(fixture.device, 1);
+    REQUIRE_EQ(model->rowCount(), 3);
 }
