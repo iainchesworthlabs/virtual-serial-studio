@@ -184,7 +184,7 @@ std::optional<double> number_of(const plug::parameter_value& value)
 /// character in the field for the default `00`.
 QString hex_of_bytes(std::string_view bytes)
 {
-    constexpr std::string_view digits = "0123456789abcdef";
+    constexpr std::string_view kHexDigits = "0123456789abcdef";
     QString text;
     text.reserve(static_cast<qsizetype>(bytes.size()) * 3);
     for (const char each : bytes)
@@ -192,8 +192,8 @@ QString hex_of_bytes(std::string_view bytes)
         const auto byte = static_cast<unsigned char>(each);
         if (!text.isEmpty())
             text += QLatin1Char(' ');
-        text += QLatin1Char(digits[byte >> 4]);
-        text += QLatin1Char(digits[byte & 0x0f]);
+        text += QLatin1Char(kHexDigits[byte >> 4]);
+        text += QLatin1Char(kHexDigits[byte & 0x0f]);
     }
     return text;
 }
