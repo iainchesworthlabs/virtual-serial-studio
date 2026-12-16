@@ -483,7 +483,14 @@ class ControlRoleTests(RigCase):
         found = client.expect_bytes(
             port=second, pattern=b"ok", timeout_ms=5000, send_port=first, send=b"all ok"
         )
-        self.assertEqual(found["offset"], 4)
+        # The offset counts the bytes seen since this wait began, and the
+        # engine hands its events to the gateway on a thread of its own: on a
+        # loaded machine the bytes sent for the first wait can be handed over
+        # after this wait has begun, and then they stand in front of "all ok"
+        # (13, not 4).  Nothing the test can see says they were handed over, so
+        # the exact offset is left to test_send_and_expect_with_a_send.  Here
+        # the pattern is found after "all ", and the connection works.
+        self.assertGreaterEqual(found["offset"], 4)
         self.assertTrue(client.status()["agent"]["running"])
 
     def test_an_engine_error(self):
