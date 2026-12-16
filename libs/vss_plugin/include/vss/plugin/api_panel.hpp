@@ -112,7 +112,10 @@ struct panel_event_message
     std::string item;
     /// Empty when the event has no value.  Otherwise one JSON boolean, number,
     /// text or list of text, compact, of at most `max_panel_event_value`
-    /// bytes.
+    /// bytes.  `encode_as` writes the text only in the form that the codec
+    /// reads, where a number with a fraction is written as the JSON writer
+    /// writes it (0.5 is `5E-1`).  `json_as_written` (api_message.hpp) puts
+    /// the text of a field in that form.
     std::string value;
     /// Empty when the event names no row.  Otherwise the `id` of a row:
     /// plain text of 1 to 128 bytes.

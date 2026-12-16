@@ -29,9 +29,13 @@ namespace vss::plugin::detail
 /// Reads one JSON document that nests at most `max_depth` deep.  Refused:
 /// text that is not JSON, anything but white space after the document, and a
 /// key given twice in one object.  On a refusal `what` says why, as the end
-/// of a sentence ("is not JSON: ...").
-std::optional<boost::json::value>
-parse_strict(std::string_view text, std::size_t max_depth, std::string& what);
+/// of a sentence ("is not JSON: ...").  The quick reader of Boost.JSON can be
+/// one step off for a number of 16 digits or more; with `exact_numbers` every
+/// number is read to the nearest double.
+std::optional<boost::json::value> parse_strict(std::string_view text,
+                                               std::size_t max_depth,
+                                               std::string& what,
+                                               bool exact_numbers = false);
 
 /// Whether `text` may be the id of a plugin.
 bool valid_plugin_id(std::string_view text) noexcept;

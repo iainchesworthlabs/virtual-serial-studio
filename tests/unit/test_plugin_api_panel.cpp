@@ -4,13 +4,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include <vss/plugin/api_instance.hpp>
 #include <vss/plugin/api_panel.hpp>
 #include <vss/plugin/panel_view.hpp>
 
 #include "plugin_api_support.hpp"
 #include "test_framework.hpp"
 
+#include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -173,6 +176,124 @@ TEST_CASE("plugin api: panel.event is written and read")
         REQUIRE(round_trip(one).kind == kind);
     }
     require_not_written(select, 1);
+}
+
+TEST_CASE("plugin api: the text of a number is written as the codec writes it")
+{
+    // What a field gives is the plain text of the number.  The codec writes
+    // and reads the form of its JSON writer, and refuses another, so a
+    // program puts the text in that form first.
+    struct sample
+    {
+        std::string_view typed;
+        std::string_view written;
+    };
+    constexpr std::array<sample, 22> samples{{
+        {"0.5", "5E-1"},
+        {"0.25", "2.5E-1"},
+        {"0.4", "4E-1"},
+        {"0.1", "1E-1"},
+        {"1.5", "1.5E0"},
+        {"0.01", "1E-2"},
+        {"0.001", "1E-3"},
+        {"2", "2"},
+        {"30", "30"},
+        {"100", "100"},
+        {"-0.5", "-5E-1"},
+        {"100.0", "1E2"},
+        {"0.50", "5E-1"},
+        {"5E-1", "5E-1"},
+        {"1e2", "1E2"},
+        // A double that was written with 17 digits is the same double as its
+        // short text.
+        {"0.40000000000000002", "4E-1"},
+        {"0.34999999999999998", "3.5E-1"},
+        // A very small and a very large number.
+        {"0.000001", "1E-6"},
+        {"1e21", "1E21"},
+        {"1e-300", "1E-300"},
+        {"1e300", "1E300"},
+        {"1.7976931348623157e308", "1.7976931348623157E308"},
+    }};
+    for (const sample& each : samples)
+    {
+        const std::string written = json_as_written(each.typed);
+        REQUIRE_EQ(written, std::string(each.written));
+        // The same JSON: the number is the one that was typed.
+        REQUIRE(std::strtod(written.c_str(), nullptr) ==
+                std::strtod(std::string(each.typed).c_str(), nullptr));
+        // Written once more, it does not change.
+        REQUIRE_EQ(json_as_written(written), written);
+
+        panel_event_message event;
+        event.panel = "recorder";
+        event.kind = panel_event_kind::change;
+        event.item = "time-scale";
+        // Only the form of the codec is written, as it always was.
+        event.value = std::string(each.typed);
+        if (each.typed == each.written)
+            (void)round_trip(event);
+        else
+            require_not_written(event);
+        // The number in the codec's form is written and read back.
+        event.value = written;
+        const panel_event_message read = round_trip(event);
+        REQUIRE_EQ(read.value, std::string(each.written));
+    }
+}
+
+TEST_CASE("plugin api: a number that does not read back is still refused")
+{
+    // 15.782220490529718 is a number that the reader of Boost.JSON does not
+    // read as itself.  Putting it in the codec's form does not change what it
+    // reads as, so it is not written.
+    panel_event_message event;
+    event.panel = "recorder";
+    event.kind = panel_event_kind::change;
+    event.item = "time-scale";
+    for (const std::string_view value :
+         {"15.782220490529718", "1e400", "-1e400", "not json", "0.5 0.25",
+          "[0.5]", "{\"a\":0.5}", "null"})
+    {
+        event.value = json_as_written(value);
+        require_not_written(event);
+    }
+}
+
+TEST_CASE("plugin api: json_as_written leaves text that is not JSON as it is")
+{
+    for (const std::string_view text :
+         {"", " ", "not json", "{", "0.5 0.25", "0.5,", "0x10", "NaN",
+          "Infinity", "1e400", "-1e400", R"({"a":1,"a":2})",
+          R"({"a":[1e999]})"})
+        REQUIRE_EQ(json_as_written(text), std::string(text));
+    // Nested too deep for a header.
+    const std::string deep =
+        std::string(max_header_depth, '[') + std::string(max_header_depth, ']');
+    REQUIRE_EQ(json_as_written(deep), deep);
+    // Objects and lists are written the same way as a number is, and the
+    // white space goes.
+    REQUIRE_EQ(
+        json_as_written(R"( { "a" : 0.5 , "b" : [ 1 , 2.5 , "x y" ] } )"),
+        std::string(R"({"a":5E-1,"b":[1,2.5E0,"x y"]})"));
+    REQUIRE_EQ(json_as_written(R"("\u00e9\/")"), std::string("\"\xC3\xA9/\""));
+    REQUIRE_EQ(json_as_written("true"), std::string("true"));
+}
+
+TEST_CASE("plugin api: params with a fraction are written once they are in the "
+          "codec's form")
+{
+    instance_create_message body;
+    body.instance = 3;
+    body.kind = extension_kind::fixture;
+    body.type = "x";
+    body.params = R"({"gain":0.5,"step":0.25,"count":30})";
+    require_not_written(body, 1);
+    body.params = json_as_written(body.params);
+    REQUIRE_EQ(body.params,
+               std::string(R"({"gain":5E-1,"step":2.5E-1,"count":30})"));
+    const auto read = round_trip(body, 1);
+    REQUIRE_EQ(read.params, body.params);
 }
 
 TEST_CASE("plugin api: panel.event is refused when it is wrong")

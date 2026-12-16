@@ -63,7 +63,9 @@ struct bundle_ask
     /// The title the dialog shows, from the manifest.  Untrusted text.
     std::string title;
     bool sensitive = false;
-    /// What the user chose for the section, as one JSON object.
+    /// What the user chose for the section, as one JSON object.  A number may
+    /// be in any form that JSON allows; the handler writes it as the codec
+    /// does before it asks the plugin.
     std::string settings = "{}";
 };
 
