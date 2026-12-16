@@ -47,7 +47,7 @@ constexpr double kUnbounded = 1.0e12;
 /// out says so, in Studio's own words after the plugin's.
 QString shown_label(const plugin_setting_view& setting)
 {
-    const QString label = plain_text(setting.label);
+    QString label = plain_text(setting.label);
     if (!setting.optional)
         return label;
     return QCoreApplication::translate("BundleSettingsForm", "%1 (optional)")
