@@ -67,10 +67,14 @@ and not the bytes, because the hub does not publish them.
   and **Hex**. To see which decoder reads a port, or to change or stop it, look at
   the **Decoding** section in the Inspector of that port. See [Decoding
   traffic](plugins.md#decoding-traffic).
-- The monitor keeps the latest 10,000 rows, and no more than 32 MiB of their
-  bytes. It drops the oldest first. The **Preview** column stops at 256 bytes, but
-  the rows keep every byte for **Export capture**. For a record that is not
-  limited by what the window holds, use `vss_cli capture`.
+- The monitor keeps the latest 100,000 rows, and no more than 32 MiB of their
+  bytes. You can change both limits in **Settings**. It drops the oldest first.
+  The **Preview** column stops at 256 bytes, but the rows keep every byte for
+  **Export capture**. The decoded frames of the **Decoded** view are a second
+  history with the same row limit. The raw reads that the **Decoded** view hides
+  do not push frames out, and frames do not push raw rows out. The frames have
+  no bytes of their own, and **Export capture** does not save them. For a record
+  that is not limited by what the window holds, use `vss_cli capture`.
 
 ### Capture files
 
