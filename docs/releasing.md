@@ -97,6 +97,38 @@ pre-release has been unpacked and tried on each system. The private Pro reposito
 releases the plugins as a numbered release that names the public tag it was built
 against (`PUBLISHING.md` there), so tag the public release first.
 
+## The road to 1.0.0
+
+The order is `v1.0.0-beta.9`, then `v1.0.0-rc.1`, then `v1.0.0`. Each tag is a
+pre-release except the last. The Pro release of the same number is made after the
+public tag (`PUBLISHING.md` in the private repository). A release candidate moves
+`site` and never `main`; `v1.0.0` moves both.
+
+Tag `v1.0.0-rc.1` when these are true:
+
+- Every pull request that is meant for 1.0.0 is merged, and `develop` is green on every
+  leg of CI.
+- The Platform matrix has been run by hand on the tip of `develop` (`gh workflow run
+  platform-matrix.yml --ref develop`) and every cell, macOS included, is green.
+- No nightly analysis issue is open.
+- A person has tried the things that CI cannot: the Protocol decoding plugin in the
+  Inspector, a Pro plugin that stands in for a device, the bus menus, the Network dialog,
+  the update check from the Studio window, a USB serial adapter break, and Remote between
+  two computers. Each one that was tried or not tried is named in the release notes.
+
+Tag `v1.0.0` when `v1.0.0-rc.1` has been installed and tried on each system, and these are
+also true:
+
+- The Windows programs are signed by a production service. The test authority is not
+  enough for 1.0.0: it gives a SmartScreen warning on every new build. The owner has not
+  chosen the service yet.
+- `main` can be moved to the tag. `main` holds the history that `develop` had in
+  November, which shares no commit with `develop` today, so the publish job cannot
+  fast-forward it. The owner replaces `main` once with the tip of `develop`, under the
+  `main-release-only` ruleset, and keeps the old tip (`0c871f3a`) under another name.
+- Translations that a machine drafted are not a condition. They are listed by catalogue
+  for review after the release.
+
 ## Making a release
 
 1. Raise the version in `CMakeLists.txt` (`project(VERSION)`) and `vcpkg.json`
