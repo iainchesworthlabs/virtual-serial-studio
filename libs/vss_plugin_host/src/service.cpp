@@ -330,6 +330,7 @@ public:
     void places_changed()
     {
         std::vector<std::string> ids;
+        ids.reserve(running_.size());
         for (const auto& entry : running_)
             ids.push_back(entry.first);
         for (const std::string& id : ids)
