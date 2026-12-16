@@ -918,6 +918,55 @@ TEST_CASE("service mapping: the sections a plugin adds to a bundle, their "
                std::string("com.example.served.traffic"));
 }
 
+TEST_CASE("service mapping: a bytes default is drawn as hexadecimal text, not as "
+          "the bytes")
+{
+    // The parsed default of a `bytes` setting holds the bytes themselves. The
+    // field is a hexadecimal edit, so the default `00` has to reach it as `00`
+    // and not as a NUL character, which the plugin refuses.
+    plug::parameter filler;
+    filler.id = "blank";
+    filler.type = plug::parameter_type::bytes;
+    filler.max_length = 64;
+    filler.default_value = std::string(1, '\0');
+    plug::parameter several;
+    several.id = "marker";
+    several.type = plug::parameter_type::bytes;
+    several.default_value = std::string("\x02\x31\xff\x03", 4);
+    plug::parameter plain;
+    plain.id = "note";
+    plain.type = plug::parameter_type::string;
+    plain.default_value = std::string("00");
+    plug::parameter none;
+    none.id = "empty";
+    none.type = plug::parameter_type::bytes;
+    none.default_value = std::string();
+    plug::bundle_section traffic;
+    traffic.id = "traffic";
+    traffic.title.entries = {{"en", "Recorded traffic"}};
+    traffic.parameters = {filler, several, plain, none};
+
+    plug::manifest declared;
+    declared.id = "com.example.served";
+    declared.bundle_sections = {traffic};
+    host::service_plugin entry = make_entry("com.example.served");
+    entry.declared = declared;
+    entry.granted = {plug::permission::bundle_section};
+    entry.run = run_in(plug::run_state::ready);
+    const plugin_view view = one(entry);
+    REQUIRE_EQ(view.bundle_sections.size(), std::size_t{1});
+    const std::vector<plugin_setting_view>& settings =
+        view.bundle_sections[0].settings;
+    REQUIRE_EQ(settings.size(), std::size_t{4});
+    REQUIRE(settings[0].type == plugin_setting_type::bytes);
+    REQUIRE_EQ(settings[0].default_text, QStringLiteral("00"));
+    REQUIRE_EQ(settings[1].default_text, QStringLiteral("02 31 ff 03"));
+    // Text stays as it was written, and an empty default stays empty.
+    REQUIRE(settings[2].type == plugin_setting_type::text);
+    REQUIRE_EQ(settings[2].default_text, QStringLiteral("00"));
+    REQUIRE(settings[3].default_text.isEmpty());
+}
+
 TEST_CASE("service mapping: a manifest's panels, the points they manage and the "
           "instances they made")
 {
