@@ -2177,11 +2177,14 @@ std::strong_ordering compare(const plugin_version& left,
 namespace detail
 {
 
-std::optional<json::value>
-parse_strict(std::string_view text, std::size_t max_depth, std::string& what)
+std::optional<json::value> parse_strict(std::string_view text,
+                                        std::size_t max_depth,
+                                        std::string& what, bool exact_numbers)
 {
     json::parse_options options;
     options.max_depth = max_depth;
+    if (exact_numbers)
+        options.numbers = json::number_precision::precise;
 
     // Once for the keys, and once for the values.  The first pass also finds
     // text that is not JSON, so the second cannot fail in a new way.

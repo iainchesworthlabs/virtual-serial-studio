@@ -48,6 +48,10 @@
 //   hub->send_event(plugin_id, event)      The user did something.  `event` is
 //        a `panel_event_message`: `panel`, `kind`, `item`, and optional `value`
 //        (the text of a JSON boolean, number, text or list of text) and `row`.
+//        The text of `value` may be in any form that JSON allows, `0.5` for
+//        one half: the handler writes it as the codec does (`5E-1`) before it
+//        sends the event.  A value that is not one of those, or that holds a
+//        number that does not read back as itself, is dropped and counted.
 //        `place` events are sent after `open`.
 //   hub->is_open(plugin_id, panel_id)      Whether the plugin was told that the
 //        panel is open (`panel.open` sent, no `panel.close` after it).
