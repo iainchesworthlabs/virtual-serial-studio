@@ -78,6 +78,46 @@ private:
             rules::problem{std::move(path), std::move(message)});
     }
 
+    /// The lines that one `set_lines` action drives, checked against what the
+    /// port can drive.
+    void check_set_lines(const rules::compiled_action& action,
+                         const std::string& here)
+    {
+        // A station set stands as the device at the end of a link: what it
+        // drives are the two lines of a device, DTR and RTS, and the hub
+        // carries them across the link, where the program sees DSR, DCD and
+        // CTS move.  Whether the port drives any line at all is a fact of the
+        // port, like a line error: at one that drives none, what such an
+        // action sets reaches no program, so it is refused, not dropped.
+        if (station_ && !lines_allowed_)
+        {
+            bad(here + ".lines",
+                "a \"station\" set cannot set \"lines\": this port "
+                "drives no control line");
+            return;
+        }
+        for (const rules::line_value& line : action.lines)
+        {
+            if (line.which == control_line::ri)
+                bad(here + ".lines", "RI cannot be driven in this build");
+            else if (station_)
+            {
+                // CTS, DSR and DCD are what the program on the far side of
+                // the link drives, and BREAK is not a level a device holds.
+                if (line.which != control_line::dtr &&
+                    line.which != control_line::rts)
+                    bad(here + ".lines",
+                        "a \"station\" set drives the lines a device "
+                        "drives: DTR and RTS");
+            }
+            else if ((line_mask(line.which) & control_lines::input_bits()) ==
+                     0)
+                bad(here + ".lines",
+                    "a rule sets the lines a device drives: CTS, DSR and "
+                    "DCD");
+        }
+    }
+
     void actions(const std::vector<rules::compiled_action>& list,
                  const std::string& path)
     {
@@ -97,42 +137,7 @@ private:
                         "and a port of the Windows driver do");
                 break;
             case rules::action_kind::set_lines:
-                // A station set stands as the device at the end of a link:
-                // what it drives are the two lines of a device, DTR and RTS,
-                // and the hub carries them across the link, where the program
-                // sees DSR, DCD and CTS move.  Whether the port drives any
-                // line at all is a fact of the port, like a line error: at one
-                // that drives none, what such an action sets reaches no
-                // program, so it is refused, not dropped.
-                if (station_ && !lines_allowed_)
-                {
-                    bad(here + ".lines",
-                        "a \"station\" set cannot set \"lines\": this port "
-                        "drives no control line");
-                    break;
-                }
-                for (const rules::line_value& line : action.lines)
-                {
-                    if (line.which == control_line::ri)
-                        bad(here + ".lines",
-                            "RI cannot be driven in this build");
-                    else if (station_)
-                    {
-                        // CTS, DSR and DCD are what the program on the far
-                        // side of the link drives, and BREAK is not a level a
-                        // device holds.
-                        if (line.which != control_line::dtr &&
-                            line.which != control_line::rts)
-                            bad(here + ".lines",
-                                "a \"station\" set drives the lines a device "
-                                "drives: DTR and RTS");
-                    }
-                    else if ((line_mask(line.which) &
-                              control_lines::input_bits()) == 0)
-                        bad(here + ".lines",
-                            "a rule sets the lines a device drives: CTS, "
-                            "DSR and DCD");
-                }
+                check_set_lines(action, here);
                 break;
             case rules::action_kind::reply:
             case rules::action_kind::pass:
