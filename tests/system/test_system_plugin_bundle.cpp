@@ -327,6 +327,52 @@ TEST_CASE("plugin bundle: a reserved id is allowed and the settings go "
     REQUIRE(fixture.outcomes[0].prepared.has_value());
 }
 
+TEST_CASE("plugin bundle: a setting with a fraction in it is asked in the "
+          "form the codec reads")
+{
+    // The form of the dialog writes a number as `0.5`; the codec reads and
+    // writes it as `5E-1`.  The section is asked for with the same number.
+    rig fixture;
+    bundle_ask request;
+    request.section = "traffic";
+    request.title = "Recorded traffic";
+    request.settings = R"({"ports":["a"],"scale":0.5,"limit":0.25,"count":30})";
+    write_file(fixture.data / "bundles" / "traffic" / "1.jsonl", "x\n");
+    fixture.handler->prepare(
+        std::move(request), [&](bundle_outcome outcome)
+        { fixture.outcomes.push_back(std::move(outcome)); });
+    REQUIRE(fixture.outcomes.empty());
+    REQUIRE_EQ(fixture.requests.size(), std::size_t{1});
+    const auto prepare =
+        decode_as<bundle_prepare_message>(fixture.requests[0].message);
+    REQUIRE(prepare.has_value());
+    REQUIRE_EQ(prepare.value().settings,
+               std::string(R"({"ports":["a"],"scale":5E-1,"limit":2.5E-1,)"
+                           R"("count":30})"));
+    fixture.answer(0, result_reply({file_of("1.jsonl", 2)}));
+    REQUIRE(fixture.until(1));
+    REQUIRE(fixture.outcomes[0].prepared.has_value());
+}
+
+TEST_CASE("plugin bundle: settings that are not one JSON object are refused")
+{
+    for (const std::string_view settings :
+         {"not json", "[0.5]", R"({"scale":1e400})", R"({"a":1,"a":2})"})
+    {
+        rig fixture;
+        bundle_ask request;
+        request.section = "traffic";
+        request.title = "Recorded traffic";
+        request.settings = std::string(settings);
+        fixture.handler->prepare(
+            std::move(request), [&](bundle_outcome outcome)
+            { fixture.outcomes.push_back(std::move(outcome)); });
+        REQUIRE(fixture.requests.empty());
+        REQUIRE_EQ(fixture.outcomes.size(), std::size_t{1});
+        REQUIRE(!fixture.outcomes[0].prepared.has_value());
+    }
+}
+
 TEST_CASE("plugin bundle: a section of no files is a good section")
 {
     rig fixture;

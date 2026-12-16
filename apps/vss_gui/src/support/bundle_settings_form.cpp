@@ -43,9 +43,20 @@ constexpr int kControlHeight = 28;
 /// manifest reader allows, and still a number a spin box can show exactly.
 constexpr double kUnbounded = 1.0e12;
 
+/// The label of a setting, in the plugin's words. A setting that may be left
+/// out says so, in Studio's own words after the plugin's.
+QString shown_label(const plugin_setting_view& setting)
+{
+    const QString label = plain_text(setting.label);
+    if (!setting.optional)
+        return label;
+    return QCoreApplication::translate("BundleSettingsForm", "%1 (optional)")
+        .arg(label);
+}
+
 QString accessible_label(const plugin_setting_view& setting)
 {
-    QString name = plain_text(setting.label);
+    QString name = shown_label(setting);
     if (!setting.unit.isEmpty())
         name += QStringLiteral(" (%1)").arg(plain_text(setting.unit));
     return name;
@@ -142,7 +153,7 @@ BundleSettingsForm::BundleSettingsForm(
 
         // A check box carries its own words; the others have a label above.
         if (!box)
-            layout->addWidget(plain_label(setting.label, this, false));
+            layout->addWidget(plain_label(shown_label(setting), this, false));
 
         switch (setting.type)
         {
@@ -265,11 +276,13 @@ BundleSettingsForm::BundleSettingsForm(
             set_role(browse, "secondary");
             const plugin_path_kind kind = setting.path_kind;
             const plugin_path_access access = setting.path_access;
+            // The window that opens is named for the setting alone.
+            const QString title = plain_text(setting.label);
             connect(browse, &QPushButton::clicked, this,
-                    [this, edit, name, kind, access]
+                    [this, edit, title, kind, access]
                     {
-                        const QString chosen = pick(name, kind, access,
-                                                    edit->text());
+                        const QString chosen =
+                            pick(title, kind, access, edit->text());
                         if (!chosen.isEmpty())
                             edit->setText(chosen);
                     });

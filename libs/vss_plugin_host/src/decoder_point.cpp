@@ -443,7 +443,10 @@ private:
 
         decoder_create_message create;
         create.instance = instance;
-        create.params = view.spec.params;
+        // The settings come from a form or a file, with the numbers as that
+        // program wrote them; the message is written in the form it is read
+        // in.
+        create.params = json_as_written(view.spec.params);
         std::vector<tap_place> watched;
         std::vector<control_lines> lines;
         for (const std::string& name : target->places)

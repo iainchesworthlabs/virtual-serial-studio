@@ -688,7 +688,14 @@ QStringList run_accessibility_checks(ActionRegistry& registry,
                 speed.setting.label = QStringLiteral("Speed");
                 speed.setting.type = plugin_setting_type::number;
                 speed.setting.default_number = 1;
-                choice.settings = {file, timing, speed};
+                // A file the plugin can do without: marked "(optional)" and
+                // empty, with its own Browse button.
+                plugin_fixture_setting scenario;
+                scenario.setting.id = QStringLiteral("scenario");
+                scenario.setting.label = QStringLiteral("Scenario file");
+                scenario.setting.type = plugin_setting_type::path;
+                scenario.setting.optional = true;
+                choice.settings = {file, timing, scenario, speed};
                 topology::AddSheet sheet(canvas_item::fixture,
                                          with_panel.ports());
                 sheet.set_plugin_fixture_choices({choice});

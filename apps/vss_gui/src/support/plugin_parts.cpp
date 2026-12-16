@@ -302,6 +302,43 @@ std::vector<plugin_setting_view> path_settings_of(const plugin_addition& add)
     return out;
 }
 
+/// What the sheet of a fixture type says, once a path is chosen for `setting`,
+/// when the person turned down the permission that lets the plugin use it
+/// (`fs.read` for a file or folder it reads, `fs.write` for one it writes).
+/// The plugin cannot read or write the path without it, so it will turn the
+/// path down when it makes its instance. Empty when the plugin may use paths.
+QString path_denied_note(const plugin_view& plugin,
+                         const plugin_setting_view& setting)
+{
+    if (setting.type != plugin_setting_type::path)
+        return {};
+    const bool writes = setting.path_access == plugin_path_access::write;
+    const QString needed =
+        writes ? QStringLiteral("fs.write") : QStringLiteral("fs.read");
+    const bool turned_down =
+        std::any_of(plugin.permissions.begin(), plugin.permissions.end(),
+                    [&needed](const plugin_permission_view& each)
+                    { return each.id == needed && each.turned_down; });
+    if (!turned_down)
+        return {};
+    const QString change = quoted(QCoreApplication::translate(
+        "PluginsDialog", "Change what it may do..."));
+    const QString name = plain_text(plugin.name);
+    return writes
+               ? QCoreApplication::translate(
+                     "PluginToolbox",
+                     "%1 is not allowed to write files, so it will turn down "
+                     "what you choose here. To change that, open Plugins and "
+                     "choose %2.")
+                     .arg(name, change)
+               : QCoreApplication::translate(
+                     "PluginToolbox",
+                     "%1 is not allowed to read files, so it will turn down "
+                     "what you choose here. To change that, open Plugins and "
+                     "choose %2.")
+                     .arg(name, change);
+}
+
 /// Whether a path a setup names can be used now. It is looked at as often as
 /// the window is told of a change, so the answer is kept for a moment: a path
 /// on a share that has gone does not make the window wait each time.
@@ -742,6 +779,7 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
                 if (ask.has_typed)
                 {
                     other.setting = ask.typed;
+                    other.denied_note = path_denied_note(plugin, ask.typed);
                 }
                 else
                 {
@@ -760,6 +798,7 @@ plugin_fixture_choices(const plugin_snapshot& snapshot)
                     continue;
                 plugin_fixture_setting other;
                 other.setting = option;
+                other.denied_note = path_denied_note(plugin, option);
                 others.push_back(std::move(other));
             }
             // No room for one more instance of the type: nothing would be

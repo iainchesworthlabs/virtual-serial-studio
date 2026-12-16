@@ -209,7 +209,14 @@ void do_event(plugin_state& state, const panel_event_message& event)
 {
     if (state.dead || !state.declares(event.panel))
         return;
-    if (!state.ready || !send(state, event))
+    // The program gives the text of a JSON value in any spelling that JSON
+    // allows: a number from a field is `0.5`, and the codec writes it `5E-1`.
+    // A message is written only in the form it is read in, so the value is put
+    // in that form here.  A value that is not JSON is left as it is, and the
+    // codec refuses it.
+    panel_event_message written = event;
+    written.value = json_as_written(event.value);
+    if (!state.ready || !send(state, written))
         state.update([](panel_counts& counts) { ++counts.events_dropped; });
     else
         state.update([](panel_counts& counts) { ++counts.events_sent; });
