@@ -41,6 +41,9 @@ description: "Give your program a serial port before the device exists. Make the
 </ul>
 <p>A script or a test cannot inject a fault. This is not built. <span class="vss-chip vss-chip--plan">Planned</span></p>
 
+<h2>With Pro: a device that keeps state and fails on purpose</h2>
+<p>A rule file answers each request on its own. A real device remembers what happened, answers late, loses a reply and raises a fault. The Pro plugin <a href="../../pro/advanced-fixture/">Advanced fixture</a> does this from one scenario file. It has seven presets, such as an AT modem, an SCPI instrument and a Modbus RTU slave. It is not in a Pro release yet, and choosing a preset in the Studio window is not built. <span class="vss-chip vss-chip--next">Next Pro beta</span></p>
+
 <h2>Things to know</h2>
 <ul>
 <li>A virtual port has no wire. A program that depends on the timing of a real device needs a delay or wire timing on the link.</li>

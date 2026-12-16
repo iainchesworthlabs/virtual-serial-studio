@@ -34,6 +34,9 @@ vss_cli play bus.cap --uri=serial://COM6 --speed=2</code></pre>
 <pre class="vss-code"><code>vss_cli capture --uri=serial://COM5 --out run.jsonl --seconds=60</code></pre>
 <p>One clock stamps every port in a capture. This includes a port whose other end is on another computer. The times then agree across ports.</p>
 
+<h2>With Pro: read the frames, and share the recording</h2>
+<p>The Monitor shows bytes. The Pro plugin <a href="../../pro/protocol-decoding/">Protocol decoding and triggers</a> shows frames, and marks the ones that do not fit the protocol. The Pro plugin <a href="../../pro/diagnostics-and-replay/">Diagnostics and replay</a> records the ports that you choose. It blanks out what you must not share, and adds the recording to a support bundle. Both are in the Pro release 1.0.0-beta.8.</p>
+
 <h2>Things to know</h2>
 <ul>
 <li>The Monitor keeps the latest 10,000 rows, and its preview stops at 256 bytes. For a record that is never cut short, use <code>vss_cli capture</code> or <strong>Export capture</strong>.</li>
