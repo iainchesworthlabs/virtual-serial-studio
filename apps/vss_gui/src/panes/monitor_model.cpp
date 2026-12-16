@@ -163,17 +163,37 @@ void MonitorModel::commit_appended(bool frames, std::uint64_t first_new)
 void MonitorModel::append_drop(const QString& port, std::uint64_t bytes,
                                bool bus)
 {
-    if (paused_ || bytes == 0)
+    if (bytes == 0)
+        return;
+    traffic_row row;
+    row.port = port;
+    row.bytes = bytes;
+    row.bus = bus;
+    add_drop_row(std::move(row));
+}
+
+void MonitorModel::append_port_drop(vss::endpoint_id endpoint,
+                                    const QString& port, std::uint64_t bytes)
+{
+    if (bytes == 0)
+        return;
+    traffic_row row;
+    row.endpoint = endpoint;
+    row.port = port;
+    row.bytes = bytes;
+    row.port_write = true;
+    add_drop_row(std::move(row));
+}
+
+void MonitorModel::add_drop_row(traffic_row row)
+{
+    if (paused_)
         return;
     // Rows still waiting are older than this one.
     commit_queued();
-    traffic_row row;
     row.time = QDateTime::currentDateTime();
-    row.port = port;
     row.direction = traffic_direction::drop;
-    row.bytes = bytes;
     row.dropped = true;
-    row.bus = bus;
     const std::uint64_t before = raw_.end();
     row.order = next_order_++;
     raw_.rows.push_back(std::move(row));
@@ -473,6 +493,8 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
     case Qt::ToolTipRole:
         if (row.dropped)
         {
+            if (row.port_write)
+                return preview_for(row);
             return row.bus ? tr("Not carried by the bus.")
                            : tr("Not the owner, not forwarded.");
         }
@@ -550,6 +572,8 @@ QString MonitorModel::preview_for(const traffic_row& row) const
             .arg(break_detail(row.phase, row.length, row.measured));
     if (row.dropped)
     {
+        if (row.port_write)
+            return tr("port did not take the write");
         return row.bus ? tr("not carried by the bus")
                        : tr("not the owner, not forwarded");
     }

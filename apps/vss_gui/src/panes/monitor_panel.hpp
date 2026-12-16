@@ -206,6 +206,8 @@ private:
     QLabel* json_ = nullptr;
     QLabel* all_ports_ = nullptr;
     QHash<vss::link_id, std::uint64_t> previous_drops_;
+    /// What each port's own dropped counter was at the last look.
+    QHash<vss::endpoint_id, std::uint64_t> previous_port_drops_;
     bool advanced_ = false;
     /// Whether the view follows the newest rows. Set only by `set_follow`.
     bool follow_enabled_ = true;

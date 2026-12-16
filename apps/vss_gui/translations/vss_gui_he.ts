@@ -4661,6 +4661,11 @@ Networks: %5</source>
             <source>Break, %1</source>
             <translation>Break, %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>היציאה לא קיבלה את הכתיבה</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -15479,6 +15484,11 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_model.cpp" line="481" />
             <source>not carried by the bus</source>
             <translation>לא הועבר באפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>היציאה לא קיבלה את הכתיבה</translation>
         </message>
     </context>
     <context>

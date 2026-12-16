@@ -1,0 +1,1 @@
+**The Monitor shows a DROP row when a port refuses or discards a write.** The row names the port and the number of bytes, and says the port did not take the write, so a write lost at the port can be told from a byte a link did not forward.
