@@ -1,0 +1,1 @@
+**Code analysis findings in the plugin settings, the plugin panel and the accessibility check are cleared.** Nothing a person using Studio would notice changes: the same settings are read, the same panel is drawn and the same checks are made.

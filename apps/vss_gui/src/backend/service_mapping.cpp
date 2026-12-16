@@ -379,161 +379,193 @@ QStringList list_of(const std::vector<std::string>& values)
     return out;
 }
 
+// The helpers below turn one part of a panel view into the GUI type, so
+// that `panel_view_of` reads as a list of the four kinds of part.
+
+plugin_panel_activity activity_of(plug::panel_activity activity)
+{
+    switch (activity)
+    {
+    case plug::panel_activity::idle:
+        return plugin_panel_activity::idle;
+    case plug::panel_activity::recording:
+        return plugin_panel_activity::recording;
+    case plug::panel_activity::playing:
+        return plugin_panel_activity::playing;
+    }
+    return plugin_panel_activity::idle;
+}
+
+// The type of a control decides which member of the value the GUI keeps:
+// a switch keeps `on`, a number keeps `number`, a list of places keeps
+// `list`, and text, a choice, a place and a path keep their text below.
+void set_control_type(plugin_panel_control& made,
+                      const plug::panel_control& each)
+{
+    switch (each.type)
+    {
+    case plug::panel_control_type::boolean:
+        made.type = plugin_setting_type::boolean;
+        if (const auto* value = std::get_if<bool>(&each.value))
+            made.on = *value;
+        break;
+    case plug::panel_control_type::integer:
+        made.type = plugin_setting_type::integer;
+        if (const auto* value = std::get_if<std::int64_t>(&each.value))
+            made.number = static_cast<double>(*value);
+        break;
+    case plug::panel_control_type::number:
+        made.type = plugin_setting_type::number;
+        if (const auto* value = std::get_if<double>(&each.value))
+            made.number = *value;
+        break;
+    case plug::panel_control_type::text:
+        made.type = plugin_setting_type::text;
+        break;
+    case plug::panel_control_type::choice:
+        made.type = plugin_setting_type::choice;
+        break;
+    case plug::panel_control_type::place:
+        made.type = plugin_setting_type::place;
+        break;
+    case plug::panel_control_type::places:
+        made.type = plugin_setting_type::places;
+        if (const auto* value =
+                std::get_if<std::vector<std::string>>(&each.value))
+            made.list = list_of(*value);
+        break;
+    case plug::panel_control_type::path:
+        made.type = plugin_setting_type::path;
+        break;
+    }
+}
+
+plugin_panel_control control_of(const plug::panel_control& each)
+{
+    plugin_panel_control made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.help = from_std(each.help);
+    made.unit = from_std(each.unit);
+    made.enabled = each.enabled;
+    set_control_type(made, each);
+    if (const auto* value = std::get_if<std::string>(&each.value))
+        made.text = from_std(*value);
+    if (each.min.has_value())
+    {
+        made.has_minimum = true;
+        made.minimum = *each.min;
+    }
+    if (each.max.has_value())
+    {
+        made.has_maximum = true;
+        made.maximum = *each.max;
+    }
+    if (each.step.has_value() && *each.step > 0)
+        made.step = *each.step;
+    // A text limit above one mebibyte is cut to it, so a plugin cannot make
+    // the editor promise more than it can hold.
+    if (each.max_length.has_value())
+        made.max_length = static_cast<int>(
+            std::min<std::uint32_t>(*each.max_length, 1u << 20));
+    for (const plug::panel_option& option : each.options)
+        made.options.push_back(
+            {from_std(option.value), from_std(option.label)});
+    made.place_kind = place_kind_of(each.kinds);
+    made.path_kind = path_kind_of(each.kind);
+    made.path_access = path_access_of(each.access);
+    return made;
+}
+
+plugin_panel_list panel_list_of(const plug::panel_list& each)
+{
+    plugin_panel_list made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.selected = from_std(each.selected);
+    made.empty_text = from_std(each.empty);
+    for (const plug::panel_column& column : each.columns)
+        made.columns.push_back({from_std(column.id), from_std(column.label)});
+    for (const plug::panel_row& row : each.rows)
+        made.rows.push_back({from_std(row.id), list_of(row.cells)});
+    return made;
+}
+
+plugin_panel_note note_of(const plug::panel_note& each)
+{
+    plugin_panel_note made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.text = from_std(each.text);
+    made.mono = each.mono;
+    return made;
+}
+
+plugin_action_role action_role_of(plug::panel_action_role role)
+{
+    switch (role)
+    {
+    case plug::panel_action_role::standard:
+        return plugin_action_role::normal;
+    case plug::panel_action_role::primary:
+        return plugin_action_role::primary;
+    case plug::panel_action_role::quiet:
+        return plugin_action_role::quiet;
+    case plug::panel_action_role::danger:
+        return plugin_action_role::danger;
+    }
+    return plugin_action_role::normal;
+}
+
+plugin_panel_action action_of(const plug::panel_action& each)
+{
+    plugin_panel_action made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.enabled = each.enabled;
+    made.row_list = from_std(each.row_list);
+    made.confirm = from_std(each.confirm);
+    made.role = action_role_of(each.role);
+    // An action may ask for one value first, a path or some text.
+    if (each.ask.has_value())
+    {
+        made.has_ask = true;
+        made.ask.type = each.ask->type == plug::panel_ask_type::path
+                            ? plugin_setting_type::path
+                            : plugin_setting_type::text;
+        made.ask.label = from_std(each.ask->label);
+        made.ask.value = from_std(each.ask->value);
+        made.ask.path_kind = path_kind_of(each.ask->kind);
+        made.ask.path_access = path_access_of(each.ask->access);
+    }
+    return made;
+}
+
 } // namespace
 
 plugin_panel_view panel_view_of(const plug::panel_view& view)
 {
     plugin_panel_view out;
     out.status = from_std(view.status);
-    switch (view.activity)
-    {
-    case plug::panel_activity::idle:
-        out.activity = plugin_panel_activity::idle;
-        break;
-    case plug::panel_activity::recording:
-        out.activity = plugin_panel_activity::recording;
-        break;
-    case plug::panel_activity::playing:
-        out.activity = plugin_panel_activity::playing;
-        break;
-    }
+    out.activity = activity_of(view.activity);
     if (view.progress.has_value())
     {
         out.has_progress = true;
         out.progress = *view.progress;
     }
+    // The four kinds of part keep the order the plugin gave them.
     for (const plug::panel_control& each : view.controls)
-    {
-        plugin_panel_control made;
-        made.id = from_std(each.id);
-        made.label = from_std(each.label);
-        made.group = from_std(each.group);
-        made.help = from_std(each.help);
-        made.unit = from_std(each.unit);
-        made.enabled = each.enabled;
-        switch (each.type)
-        {
-        case plug::panel_control_type::boolean:
-            made.type = plugin_setting_type::boolean;
-            if (const auto* value = std::get_if<bool>(&each.value))
-                made.on = *value;
-            break;
-        case plug::panel_control_type::integer:
-            made.type = plugin_setting_type::integer;
-            if (const auto* value = std::get_if<std::int64_t>(&each.value))
-                made.number = static_cast<double>(*value);
-            break;
-        case plug::panel_control_type::number:
-            made.type = plugin_setting_type::number;
-            if (const auto* value = std::get_if<double>(&each.value))
-                made.number = *value;
-            break;
-        case plug::panel_control_type::text:
-            made.type = plugin_setting_type::text;
-            break;
-        case plug::panel_control_type::choice:
-            made.type = plugin_setting_type::choice;
-            break;
-        case plug::panel_control_type::place:
-            made.type = plugin_setting_type::place;
-            break;
-        case plug::panel_control_type::places:
-            made.type = plugin_setting_type::places;
-            if (const auto* value =
-                    std::get_if<std::vector<std::string>>(&each.value))
-                made.list = list_of(*value);
-            break;
-        case plug::panel_control_type::path:
-            made.type = plugin_setting_type::path;
-            break;
-        }
-        if (const auto* value = std::get_if<std::string>(&each.value))
-            made.text = from_std(*value);
-        if (each.min.has_value())
-        {
-            made.has_minimum = true;
-            made.minimum = *each.min;
-        }
-        if (each.max.has_value())
-        {
-            made.has_maximum = true;
-            made.maximum = *each.max;
-        }
-        if (each.step.has_value() && *each.step > 0)
-            made.step = *each.step;
-        if (each.max_length.has_value())
-            made.max_length = static_cast<int>(
-                std::min<std::uint32_t>(*each.max_length, 1u << 20));
-        for (const plug::panel_option& option : each.options)
-            made.options.push_back(
-                {from_std(option.value), from_std(option.label)});
-        made.place_kind = place_kind_of(each.kinds);
-        made.path_kind = path_kind_of(each.kind);
-        made.path_access = path_access_of(each.access);
-        out.controls.push_back(std::move(made));
-    }
+        out.controls.push_back(control_of(each));
     for (const plug::panel_list& each : view.lists)
-    {
-        plugin_panel_list made;
-        made.id = from_std(each.id);
-        made.label = from_std(each.label);
-        made.group = from_std(each.group);
-        made.selected = from_std(each.selected);
-        made.empty_text = from_std(each.empty);
-        for (const plug::panel_column& column : each.columns)
-            made.columns.push_back(
-                {from_std(column.id), from_std(column.label)});
-        for (const plug::panel_row& row : each.rows)
-            made.rows.push_back({from_std(row.id), list_of(row.cells)});
-        out.lists.push_back(std::move(made));
-    }
+        out.lists.push_back(panel_list_of(each));
     for (const plug::panel_note& each : view.notes)
-    {
-        plugin_panel_note made;
-        made.id = from_std(each.id);
-        made.label = from_std(each.label);
-        made.group = from_std(each.group);
-        made.text = from_std(each.text);
-        made.mono = each.mono;
-        out.notes.push_back(std::move(made));
-    }
+        out.notes.push_back(note_of(each));
     for (const plug::panel_action& each : view.actions)
-    {
-        plugin_panel_action made;
-        made.id = from_std(each.id);
-        made.label = from_std(each.label);
-        made.group = from_std(each.group);
-        made.enabled = each.enabled;
-        made.row_list = from_std(each.row_list);
-        made.confirm = from_std(each.confirm);
-        switch (each.role)
-        {
-        case plug::panel_action_role::standard:
-            made.role = plugin_action_role::normal;
-            break;
-        case plug::panel_action_role::primary:
-            made.role = plugin_action_role::primary;
-            break;
-        case plug::panel_action_role::quiet:
-            made.role = plugin_action_role::quiet;
-            break;
-        case plug::panel_action_role::danger:
-            made.role = plugin_action_role::danger;
-            break;
-        }
-        if (each.ask.has_value())
-        {
-            made.has_ask = true;
-            made.ask.type = each.ask->type == plug::panel_ask_type::path
-                                ? plugin_setting_type::path
-                                : plugin_setting_type::text;
-            made.ask.label = from_std(each.ask->label);
-            made.ask.value = from_std(each.ask->value);
-            made.ask.path_kind = path_kind_of(each.ask->kind);
-            made.ask.path_access = path_access_of(each.ask->access);
-        }
-        out.actions.push_back(std::move(made));
-    }
+        out.actions.push_back(action_of(each));
     return out;
 }
 

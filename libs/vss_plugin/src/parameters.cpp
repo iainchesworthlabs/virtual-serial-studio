@@ -833,6 +833,10 @@ std::string to_json(std::span<const checked_parameter> values,
 std::optional<raw_parameters> from_json(std::string_view text,
                                         std::string& problem)
 {
+    // Step one of reading settings: the text becomes raw values, with no
+    // declaration at hand. Each refusal sets `problem` to the end of a
+    // sentence and returns nothing, so the caller never gets half a list.
+    // The size of the whole text is checked before the parse.
     if (text.size() > max_parameters_json_size)
     {
         problem = "is larger than 64 KiB";
@@ -857,6 +861,7 @@ std::optional<raw_parameters> from_json(std::string_view text,
     out.reserve(object.size());
     for (const auto& member : object)
     {
+        // A setting name is plain text, not empty and not too long.
         const std::string_view key{member.key().data(), member.key().size()};
         if (key.empty() || key.size() > max_id_length ||
             !plain_text(key))
@@ -868,6 +873,9 @@ std::optional<raw_parameters> from_json(std::string_view text,
         raw_parameter item;
         item.id = std::string(key);
         const json::value& value = member.value();
+        // This step keeps what the JSON value is: true or false, a whole
+        // number, a real number, text or a list of text. Step two checks the
+        // value against the declared type of the setting.
         if (value.is_bool())
         {
             item.value = value.as_bool();
@@ -878,6 +886,8 @@ std::optional<raw_parameters> from_json(std::string_view text,
         }
         else if (value.is_uint64())
         {
+            // The parser gives a number above the signed range as unsigned.
+            // A setting keeps signed whole numbers only, so refuse it.
             const std::uint64_t big = value.as_uint64();
             if (big >
                 static_cast<std::uint64_t>(
@@ -890,6 +900,7 @@ std::optional<raw_parameters> from_json(std::string_view text,
         }
         else if (value.is_double())
         {
+            // The range test is written so that not-a-number fails it too.
             double real = value.as_double();
             if (!(real >= std::numeric_limits<double>::lowest() &&
                   real <= std::numeric_limits<double>::max()))
@@ -915,6 +926,8 @@ std::optional<raw_parameters> from_json(std::string_view text,
         }
         else if (value.is_array())
         {
+            // A list of text, for a setting that takes more than one port,
+            // link or place. Every item is text, and the list has a cap.
             const json::array& names = value.as_array();
             if (names.size() > max_multiple_items)
             {

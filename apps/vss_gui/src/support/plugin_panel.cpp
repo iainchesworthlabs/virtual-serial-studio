@@ -513,6 +513,65 @@ void PluginPanel::draw()
     }
 }
 
+void PluginPanel::leave_field(const QString& id)
+{
+    // Leaving a field that is going away is not a change.
+    if (applying_)
+        return;
+    // A field that was typed in sends its value when the person leaves it,
+    // and only when the pause timer has not sent it yet.
+    const auto found = items_.constFind(key(item::kind::control, id));
+    if (found != items_.constEnd() && found->timer != nullptr &&
+        found->timer->isActive())
+        send_control(id);
+}
+
+QLineEdit* PluginPanel::make_path_editor(QWidget* box, QVBoxLayout* layout,
+                                         const QString& id, const QString& mark,
+                                         item& made)
+{
+    auto* line = new QWidget(box);
+    auto* row = new QHBoxLayout(line);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(6);
+    auto* edit = new QLineEdit(line);
+    connect(edit, &QLineEdit::textEdited, this,
+            [this, id] { change_later(id); });
+    connect(edit, &QLineEdit::editingFinished, this,
+            [this, id] { leave_field(id); });
+    row->addWidget(edit, 1);
+    made.browse = new QPushButton(
+        QCoreApplication::translate("PluginPanel", "Browse..."), line);
+    made.browse->setObjectName(QStringLiteral("panelBrowse"));
+    made.browse->setMinimumHeight(kControlHeight);
+    set_role(made.browse, "secondary");
+    // The button asks for a path with the kind and the access the plugin
+    // declared, and a chosen path is sent at once, not after a pause.
+    connect(made.browse, &QPushButton::clicked, this,
+            [this, id, edit]
+            {
+                const plugin_panel_control* found = control_of(id);
+                if (found == nullptr)
+                    return;
+                const QString chosen =
+                    pick_path(plain_text(found->label), found->path_kind,
+                              found->path_access, edit->text());
+                if (chosen.isEmpty())
+                    return;
+                {
+                    const QSignalBlocker blocker(edit);
+                    edit->setText(chosen);
+                }
+                send_control(id);
+            });
+    row->addWidget(made.browse, 0);
+    line->setProperty("itemKey", mark);
+    edit->setProperty("itemKey", mark);
+    made.browse->setProperty("itemKey", mark);
+    layout->addWidget(line);
+    return edit;
+}
+
 QWidget* PluginPanel::make_control(const plugin_panel_control& control,
                                    item& made)
 {
@@ -524,6 +583,8 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
     const QString id = control.id;
     const QString mark = key(item::kind::control, id);
 
+    // A check box carries its own words. Every other control has a label
+    // above it, and `update_control` fills the words in.
     const bool check = control.type == plugin_setting_type::boolean;
     if (!check)
     {
@@ -531,6 +592,9 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
         layout->addWidget(made.label);
     }
 
+    // The type picks the editor. A switch, a choice and a list of places
+    // send their value at once. A number, a path and text send it after a
+    // short pause, or when the person leaves the field.
     QWidget* editor = nullptr;
     switch (control.type)
     {
@@ -558,17 +622,7 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
                         change_later(id);
                 });
         connect(spin, &QDoubleSpinBox::editingFinished, this,
-                [this, id]
-                {
-                    // Leaving a field that is going away is not a change.
-                    if (applying_)
-                        return;
-                    const auto found =
-                        items_.constFind(key(item::kind::control, id));
-                    if (found != items_.constEnd() && found->timer != nullptr &&
-                        found->timer->isActive())
-                        send_control(id);
-                });
+                [this, id] { leave_field(id); });
         editor = spin;
         break;
     }
@@ -597,57 +651,10 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
         break;
     }
     case plugin_setting_type::path:
-    {
-        auto* line = new QWidget(box);
-        auto* row = new QHBoxLayout(line);
-        row->setContentsMargins(0, 0, 0, 0);
-        row->setSpacing(6);
-        auto* edit = new QLineEdit(line);
-        connect(edit, &QLineEdit::textEdited, this,
-                [this, id] { change_later(id); });
-        connect(edit, &QLineEdit::editingFinished, this,
-                [this, id]
-                {
-                    // Leaving a field that is going away is not a change.
-                    if (applying_)
-                        return;
-                    const auto found =
-                        items_.constFind(key(item::kind::control, id));
-                    if (found != items_.constEnd() && found->timer != nullptr &&
-                        found->timer->isActive())
-                        send_control(id);
-                });
-        row->addWidget(edit, 1);
-        made.browse = new QPushButton(
-            QCoreApplication::translate("PluginPanel", "Browse..."), line);
-        made.browse->setObjectName(QStringLiteral("panelBrowse"));
-        made.browse->setMinimumHeight(kControlHeight);
-        set_role(made.browse, "secondary");
-        connect(made.browse, &QPushButton::clicked, this,
-                [this, id, edit]
-                {
-                    const plugin_panel_control* found = control_of(id);
-                    if (found == nullptr)
-                        return;
-                    const QString chosen =
-                        pick_path(plain_text(found->label), found->path_kind,
-                                  found->path_access, edit->text());
-                    if (chosen.isEmpty())
-                        return;
-                    {
-                        const QSignalBlocker blocker(edit);
-                        edit->setText(chosen);
-                    }
-                    send_control(id);
-                });
-        row->addWidget(made.browse, 0);
-        line->setProperty("itemKey", mark);
-        edit->setProperty("itemKey", mark);
-        made.browse->setProperty("itemKey", mark);
-        layout->addWidget(line);
-        editor = edit;
+        // A path has a line and a Browse button in one row, and the row goes
+        // into the layout here, not below.
+        editor = make_path_editor(box, layout, id, mark, made);
         break;
-    }
     case plugin_setting_type::text:
     case plugin_setting_type::bytes:
     {
@@ -655,21 +662,13 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
         connect(edit, &QLineEdit::textEdited, this,
                 [this, id] { change_later(id); });
         connect(edit, &QLineEdit::editingFinished, this,
-                [this, id]
-                {
-                    // Leaving a field that is going away is not a change.
-                    if (applying_)
-                        return;
-                    const auto found =
-                        items_.constFind(key(item::kind::control, id));
-                    if (found != items_.constEnd() && found->timer != nullptr &&
-                        found->timer->isActive())
-                        send_control(id);
-                });
+                [this, id] { leave_field(id); });
         editor = edit;
         break;
     }
     }
+    // What every editor has: the key that ties it to its control, a target
+    // tall enough to hit and a name the tests can find.
     editor->setProperty("itemKey", mark);
     editor->setMinimumHeight(control.type == plugin_setting_type::places
                                  ? kControlHeight * 3
@@ -683,6 +682,7 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
     made.help->hide();
     layout->addWidget(made.help);
 
+    // The editors that send after a pause have a timer for it.
     if (control.type != plugin_setting_type::boolean &&
         control.type != plugin_setting_type::choice &&
         control.type != plugin_setting_type::place &&
@@ -835,6 +835,9 @@ void PluginPanel::refresh_places()
 
 void PluginPanel::update_control(item& each, const plugin_panel_control& c)
 {
+    // Put what the plugin says into the editor that is already there. The
+    // signals of the editor are blocked, so that this is not a change the
+    // person made.
     const QString name = plain_text(c.label);
     if (each.label != nullptr)
         each.label->setText(wrappable_text(c.label));
@@ -844,6 +847,8 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     each.help->setText(wrappable_text(c.help));
     each.help->setVisible(!c.help.isEmpty());
     const QSignalBlocker block_editor(each.editor);
+    // While the person types, the value the plugin sends does not overwrite
+    // what they have typed.
     const bool typing = each.timer != nullptr && each.timer->isActive();
 
     switch (c.type)
@@ -859,6 +864,8 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     case plugin_setting_type::number:
     {
         auto* spin = qobject_cast<QDoubleSpinBox*>(each.editor);
+        // An integer has no decimals. A limit the plugin did not give is the
+        // widest the spin box takes.
         const bool whole = c.type == plugin_setting_type::integer;
         spin->setDecimals(whole ? 0 : 3);
         spin->setRange(c.has_minimum ? c.minimum : -kUnbounded,
@@ -874,6 +881,8 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     case plugin_setting_type::choice:
     {
         auto* combo = qobject_cast<QComboBox*>(each.editor);
+        // Make the entries again only when their values changed. When they
+        // are the same, only the words of the entries change.
         bool same = combo->count() == static_cast<int>(c.options.size());
         for (std::size_t at = 0; same && at < c.options.size(); ++at)
             same = combo->itemData(static_cast<int>(at)).toString() ==
@@ -912,6 +921,9 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     case plugin_setting_type::places:
     {
         auto* list = qobject_cast<QListWidget*>(each.editor);
+        // The names of the ports and links the setup has, and then the names
+        // the plugin holds that the setup does not have. Each name the plugin
+        // holds is ticked.
         QStringList names = names_for(c.place_kind);
         for (const QString& chosen : c.list)
         {
@@ -932,6 +944,8 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     case plugin_setting_type::path:
     {
         auto* edit = qobject_cast<QLineEdit*>(each.editor);
+        // The text follows the plugin unless the person is typing. The hint
+        // and the name of the Browse button follow the kind and the label.
         if (!typing && edit->text() != c.text)
             edit->setText(c.text);
         edit->setPlaceholderText(
@@ -948,6 +962,7 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     {
         auto* edit = qobject_cast<QLineEdit*>(each.editor);
         edit->setMaxLength(c.max_length > 0 ? c.max_length : 1024);
+        // Keep the place of the cursor when the text is set from outside.
         if (!typing && edit->text() != c.text)
         {
             const int cursor = edit->cursorPosition();
