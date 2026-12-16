@@ -229,6 +229,8 @@ public:
         // An instance that is not running is tried afresh when it is.
         std::erase_if(failed_, [this](std::uint64_t number)
                       { return !context_.instances->running(number); });
+        std::erase_if(unplaced_, [this](std::uint64_t number)
+                      { return !context_.instances->running(number); });
         for (const std::uint64_t number : gone)
             end_run(number);
         for (const instance_view& view : context_.instances->views())
@@ -544,12 +546,14 @@ private:
         }
         if (!place.has_value() || place->empty())
         {
-            // The instance stays as it is: nothing is asked for again until
-            // it is made again.
-            ++counts_.create_failed;
-            failed_.insert(spec.instance);
+            // Its port may not be there yet: a setup that is opening makes
+            // the plugin ready before it makes its ports. The instance is
+            // asked about again at the next `sync`, and counted once.
+            if (unplaced_.insert(spec.instance).second)
+                ++counts_.create_failed;
             return;
         }
+        unplaced_.erase(spec.instance);
         fixture_run fresh;
         fresh.generation = ++generations_;
         fresh.place = *place;
@@ -1102,6 +1106,7 @@ private:
             remove_set(current);
         runs_.clear();
         failed_.clear();
+        unplaced_.clear();
     }
 
     extension_context context_;
@@ -1114,6 +1119,8 @@ private:
     /// Instances this handler could not make a fixture for: not asked for
     /// again until the instance is made again.
     std::set<std::uint64_t> failed_;
+    /// Instances whose port was not found: `sync` asks again.
+    std::set<std::uint64_t> unplaced_;
     std::uint64_t generations_ = 0;
     fixture_counts counts_;
     std::optional<clock_type::time_point> window_;
