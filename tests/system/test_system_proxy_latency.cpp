@@ -111,16 +111,98 @@ private:
     std::string pending_;
 };
 
-} // namespace
-
-TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
-          "a polled bus both ways at the pace they were sent")
+/// Sees the host stop this process. A thread that does nothing but sleep a
+/// millisecond and note the time is late for its wake-up only when the machine
+/// did not run it, and on a shared runner that happens to the threads of the
+/// test together for tens or hundreds of milliseconds. A pause as long as that
+/// is not the link's, and the frames that were on their way through it say
+/// nothing of the link. Pauses shorter than `shortest` are not noted: a sleep
+/// of a millisecond is not that exact on every system (Windows rounds it up to
+/// its timer tick), and a pause that short moves none of the percentiles
+/// judged here.
+class pause_witness
 {
-    // The device is a plain TCP server (a network serial server on a raw port)
-    // that sends a small frame of its own twenty times a second and answers
-    // each poll at once. The application is a TCP client of the RFC 2217
-    // server and sends a poll with each frame.
-    constexpr std::size_t frames = 200;
+public:
+    struct pause
+    {
+        clock_type::time_point from;
+        clock_type::time_point to;
+    };
+
+    static constexpr auto shortest = 40ms;
+
+    pause_witness() : thread_([this] { watch(); }) {}
+    pause_witness(const pause_witness&) = delete;
+    pause_witness& operator=(const pause_witness&) = delete;
+    ~pause_witness() { stop(); }
+
+    /// Ends the watch and returns the pauses that were seen.
+    std::vector<pause> stop()
+    {
+        stopping_ = true;
+        if (thread_.joinable())
+            thread_.join();
+        return pauses_;
+    }
+
+private:
+    void watch()
+    {
+        auto last = clock_type::now();
+        while (!stopping_)
+        {
+            std::this_thread::sleep_for(1ms);
+            const auto now = clock_type::now();
+            if (now - last >= shortest)
+                pauses_.push_back({last, now});
+            last = now;
+        }
+    }
+
+    std::atomic<bool> stopping_{false};
+    std::vector<pause> pauses_;
+    std::thread thread_;
+};
+
+/// What one run of the polled bus measured, frame by frame.
+struct bus_run
+{
+    std::vector<clock_type::time_point> device_sent;
+    std::vector<clock_type::time_point> frame_got;
+    std::vector<clock_type::time_point> poll_sent;
+    std::vector<clock_type::time_point> poll_got;
+    std::vector<clock_type::time_point> answer_got;
+    std::vector<pause_witness::pause> pauses;
+
+    /// True when the host paused this process while the frame, its poll or the
+    /// answer was on the way, or just before the frame was sent. The frames
+    /// that were held up by a pause come out of it together, and the ones
+    /// behind them catch up, so `settle` after the pause counts as well.
+    bool disturbed(std::size_t frame) const
+    {
+        constexpr auto settle = 150ms;
+        const auto begin = std::min(device_sent[frame], poll_sent[frame]);
+        const auto end =
+            std::max({frame_got[frame], poll_got[frame], answer_got[frame]});
+        for (const auto& stopped : pauses)
+        {
+            if (stopped.from <= end && begin <= stopped.to + settle)
+                return true;
+        }
+        return false;
+    }
+};
+
+constexpr std::size_t bus_frames = 200;
+
+/// Runs the polled bus once: a device that is a plain TCP server (a network
+/// serial server on a raw port) sends a small frame of its own twenty times a
+/// second and answers each poll at once, and the application is a TCP client
+/// of the RFC 2217 server and sends a poll with each frame. Every frame must
+/// arrive; what the times say is for the caller to judge.
+bus_run run_polled_bus()
+{
+    constexpr std::size_t frames = bus_frames;
     constexpr auto frame_gap = 20ms;
 
     boost::asio::io_context device_io;
@@ -150,11 +232,13 @@ TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
     application.set_option(boost::asio::ip::tcp::no_delay(true));
     std::this_thread::sleep_for(300ms);
 
-    std::vector<clock_type::time_point> device_sent(frames);
-    std::vector<clock_type::time_point> frame_got(frames);
-    std::vector<clock_type::time_point> poll_sent(frames);
-    std::vector<clock_type::time_point> poll_got(frames);
-    std::vector<clock_type::time_point> answer_got(frames);
+    pause_witness witness;
+    bus_run run;
+    run.device_sent.resize(frames);
+    run.frame_got.resize(frames);
+    run.poll_sent.resize(frames);
+    run.poll_got.resize(frames);
+    run.answer_got.resize(frames);
     std::atomic<std::size_t> frames_seen{0};
     std::atomic<std::size_t> answers_seen{0};
     std::atomic<std::size_t> polls_seen{0};
@@ -179,8 +263,8 @@ TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
                                  if (number < 0 ||
                                      static_cast<std::size_t>(number) >= frames)
                                      return;
-                                 poll_got[static_cast<std::size_t>(number)] =
-                                     at;
+                                 run.poll_got[static_cast<std::size_t>(
+                                     number)] = at;
                                  boost::asio::write(
                                      device, boost::asio::buffer(numbered_frame(
                                                  '[', ']', number, 6)));
@@ -211,8 +295,8 @@ TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
                             static_cast<std::size_t>(number) >= frames)
                             return;
                         const auto index = static_cast<std::size_t>(number);
-                        auto& slot = open == '<' ? frame_got[index]
-                                                 : answer_got[index];
+                        auto& slot = open == '<' ? run.frame_got[index]
+                                                 : run.answer_got[index];
                         if (slot != clock_type::time_point{})
                             return;
                         slot = at;
@@ -227,12 +311,12 @@ TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
         std::this_thread::sleep_until(
             begin + frame_gap * static_cast<int>(i));
         const int number = static_cast<int>(i);
-        device_sent[i] = clock_type::now();
+        run.device_sent[i] = clock_type::now();
         boost::asio::write(
             device,
             boost::asio::buffer(numbered_frame(
                 '<', '>', number, 6 + (i % 15))));
-        poll_sent[i] = clock_type::now();
+        run.poll_sent[i] = clock_type::now();
         boost::asio::write(
             application,
             boost::asio::buffer(numbered_frame(
@@ -250,54 +334,133 @@ TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
     application.close(ignored);
     device_reader.join();
     application_reader.join();
+    run.pauses = witness.stop();
 
     REQUIRE_EQ(frames_seen.load(), frames);
     REQUIRE_EQ(answers_seen.load(), frames);
+    return run;
+}
 
-    std::vector<double> forward, poll_forward, round_trip, gaps;
-    for (std::size_t i = 0; i < frames; ++i)
+} // namespace
+
+TEST_CASE("system: a client linked to an RFC 2217 server carries the frames of "
+          "a polled bus both ways at the pace they were sent")
+{
+    // The frames of a run that the host did not pause are what the link is
+    // judged by. A run in which the host stopped the process for a quarter of
+    // a second (a GitHub-hosted macOS runner did, and every timing saw it at
+    // once: the 95th percentile of the frames was 277 ms and the median was
+    // 0.2 ms) says nothing of the link, and a limit loose enough to take it
+    // would let a link that holds frames back go unnoticed. The pauses are
+    // seen by a thread of their own, not inferred from the frames, so a link
+    // that stalls by itself, with the rest of the process running, still
+    // fails. A run with too few frames left is run again, and a machine that
+    // does not leave enough frames in several runs fails the test and says so.
+    constexpr std::size_t enough = bus_frames * 3 / 4;
+    constexpr int attempts = 3;
+
+    for (int attempt = 1; attempt <= attempts; ++attempt)
     {
-        forward.push_back(elapsed_ms(device_sent[i], frame_got[i]));
-        poll_forward.push_back(elapsed_ms(poll_sent[i], poll_got[i]));
-        round_trip.push_back(elapsed_ms(poll_sent[i], answer_got[i]));
-        // How far the gap at the application is from the gap the frames were
-        // sent with, so a sender that was held up and then caught up is not
-        // taken for batching by the link.
-        if (i > 0)
-            gaps.push_back(std::abs(
-                elapsed_ms(frame_got[i - 1], frame_got[i]) -
-                elapsed_ms(device_sent[i - 1], device_sent[i])));
-    }
-    const timing device_to_application = summarise(forward);
-    const timing application_to_device = summarise(poll_forward);
-    const timing poll_round = summarise(round_trip);
-    const timing spacing = summarise(gaps);
-    report("device to application, one frame", device_to_application);
-    report("application to device, one poll", application_to_device);
-    report("poll to its answer, at the application", poll_round);
-    report("gap between frames at the application, less the gap sent", spacing);
+        const bus_run run = run_polled_bus();
 
-    // A shared runner can stop the whole process for tens of milliseconds
-    // once or twice in a run (a GitHub-hosted macOS runner did, for 82 ms),
-    // and every timing here sees it together. With 200 frames the 99th
-    // percentile is the second-worst one, so such a pause decides it. The
-    // 95th percentile leaves out the nine worst, which a pause does not fill
-    // and a link that holds frames back does. The worst case keeps a loose
-    // bound, so a frame that never catches up still fails.
-    constexpr double longest_pause = 1000.0;
-    REQUIRE(device_to_application.median < 20.0);
-    REQUIRE(device_to_application.p95 < 100.0);
-    REQUIRE(device_to_application.worst < longest_pause);
-    REQUIRE(application_to_device.median < 20.0);
-    REQUIRE(application_to_device.p95 < 100.0);
-    REQUIRE(application_to_device.worst < longest_pause);
-    REQUIRE(poll_round.median < 40.0);
-    REQUIRE(poll_round.p95 < 150.0);
-    REQUIRE(poll_round.worst < longest_pause);
-    // Batching shows as a gap that is longer than the one sent, followed by
-    // one that is shorter.
-    REQUIRE(spacing.p95 < 80.0);
-    REQUIRE(spacing.worst < longest_pause);
+        std::vector<double> forward, poll_forward, round_trip, gaps;
+        std::vector<bool> kept(bus_frames);
+        std::size_t undisturbed = 0;
+        for (std::size_t i = 0; i < bus_frames; ++i)
+        {
+            kept[i] = !run.disturbed(i);
+            if (!kept[i])
+                continue;
+            ++undisturbed;
+            forward.push_back(elapsed_ms(run.device_sent[i], run.frame_got[i]));
+            poll_forward.push_back(
+                elapsed_ms(run.poll_sent[i], run.poll_got[i]));
+            round_trip.push_back(
+                elapsed_ms(run.poll_sent[i], run.answer_got[i]));
+            // How far the gap at the application is from the gap the frames
+            // were sent with, so a sender that was held up and then caught up
+            // is not taken for batching by the link.
+            if (i > 0 && kept[i - 1])
+                gaps.push_back(std::abs(
+                    elapsed_ms(run.frame_got[i - 1], run.frame_got[i]) -
+                    elapsed_ms(run.device_sent[i - 1], run.device_sent[i])));
+        }
+        std::cout << "run " << attempt << ": the host paused this process "
+                  << run.pauses.size() << " times, " << undisturbed << " of "
+                  << bus_frames << " frames were not on their way through a "
+                  << "pause\n";
+        if (undisturbed < enough)
+        {
+            if (attempt == attempts)
+            {
+                std::string said = "the host paused this process too often "
+                                   "to measure the link: ";
+                said += std::to_string(undisturbed) + " of " +
+                        std::to_string(bus_frames);
+                said += " frames were clear of a pause in the last of ";
+                said += std::to_string(attempts) + " runs";
+                throw vss_test::failure(said);
+            }
+            continue;
+        }
+
+        const timing device_to_application = summarise(forward);
+        const timing application_to_device = summarise(poll_forward);
+        const timing poll_round = summarise(round_trip);
+        const timing spacing = summarise(gaps);
+        report("device to application, one frame", device_to_application);
+        report("application to device, one poll", application_to_device);
+        report("poll to its answer, at the application", poll_round);
+        report("gap between frames at the application, less the gap sent",
+               spacing);
+
+        // This says which frames were late and when, so
+        // a cause that is not a pause the watcher saw can be told from one.
+        {
+            std::vector<std::size_t> order(bus_frames);
+            for (std::size_t i = 0; i < bus_frames; ++i)
+                order[i] = i;
+            std::sort(
+                order.begin(), order.end(),
+                [&](std::size_t a, std::size_t b)
+                {
+                    return elapsed_ms(run.device_sent[a], run.frame_got[a]) >
+                           elapsed_ms(run.device_sent[b], run.frame_got[b]);
+                });
+            std::cout
+                << "the latest frames (number, sent at, delay, left out):";
+            for (std::size_t k = 0; k < 6; ++k)
+            {
+                const std::size_t i = order[k];
+                std::cout << " (" << i << ", "
+                          << elapsed_ms(run.device_sent[0], run.device_sent[i])
+                          << " ms, "
+                          << elapsed_ms(run.device_sent[i], run.frame_got[i])
+                          << " ms, " << (kept[i] ? "no" : "yes") << ")";
+            }
+            std::cout << "\n";
+        }
+
+        // The 95th percentile leaves out the worst tenth of what is left,
+        // which a short pause that was not noted does not fill and a link that
+        // holds frames back does. The worst case keeps a loose bound, so a
+        // frame that never catches up still fails.
+        constexpr double longest_pause = 1000.0;
+        REQUIRE(device_to_application.median < 20.0);
+        REQUIRE(device_to_application.p95 < 100.0);
+        REQUIRE(device_to_application.worst < longest_pause);
+        REQUIRE(application_to_device.median < 20.0);
+        REQUIRE(application_to_device.p95 < 100.0);
+        REQUIRE(application_to_device.worst < longest_pause);
+        REQUIRE(poll_round.median < 40.0);
+        REQUIRE(poll_round.p95 < 150.0);
+        REQUIRE(poll_round.worst < longest_pause);
+        // Batching shows as a gap that is longer than the one sent, followed
+        // by one that is shorter.
+        REQUIRE(spacing.p95 < 80.0);
+        REQUIRE(spacing.worst < longest_pause);
+        return;
+    }
 }
 
 TEST_CASE("system: a network client keeps its connection when the device "
