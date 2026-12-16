@@ -379,20 +379,14 @@ TEST_CASE("endpoint: a transport with nothing attached has its writes dropped an
     for (int index = 0; index < 100; ++index)
         port.write(as_bytes("0123456789"));
 
-    // The count of dropped bytes is final when the last of them is dropped,
-    // but the writer is still running then: it clears `writing` when it finds
-    // the queue empty, on the strand, a moment after the count. So the test
-    // waits for both, and does not read the flag the instant the count shows.
-    REQUIRE(wait_until(
-        [&]
-        { return port.stats().dropped == 1005 && !port.write_queue().writing; },
-        2000ms));
+    REQUIRE(wait_until([&] { return port.stats().dropped == 1005; }, 2000ms));
     REQUIRE(outcome.wait_for(2000ms) == std::future_status::ready);
     REQUIRE_EQ(outcome.get(), make_error_code(errc::not_open));
-    REQUIRE_EQ(port.stats().dropped, std::uint64_t{1005});
     REQUIRE_EQ(port.write_queue().pending, std::size_t{0});
     REQUIRE_EQ(port.write_queue().bytes, std::size_t{0});
-    REQUIRE(!port.write_queue().writing);
+    // The count is raised before the endpoint has gone back to idle, so the
+    // flag is waited for and not read at once.
+    REQUIRE(wait_until([&] { return !port.write_queue().writing; }, 2000ms));
     REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{0});
     REQUIRE_EQ(transport->written().size(), std::size_t{0});
 
@@ -405,12 +399,9 @@ TEST_CASE("endpoint: a transport with nothing attached has its writes dropped an
     transport->discard(false);
     transport->release();
     port.write(as_bytes("hi"));
-    // The transport has the bytes when it is given them; the port counts them
-    // when the transport says it has finished, a moment later on its strand.
-    REQUIRE(wait_until(
-        [&]
-        { return transport->written() == "hi" && port.stats().bytes_tx == 2; },
-        2000ms));
+    REQUIRE(wait_until([&] { return transport->written() == "hi"; }, 2000ms));
+    // The transport has the bytes before the endpoint has counted them.
+    REQUIRE(wait_until([&] { return port.stats().bytes_tx == 2; }, 2000ms));
     REQUIRE_EQ(port.stats().dropped, std::uint64_t{1005});
     REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{2});
 }
