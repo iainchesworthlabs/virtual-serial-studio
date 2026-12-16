@@ -30,6 +30,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -401,6 +402,87 @@ TEST_CASE("panels: events go to a declared panel of a plugin that is ready")
     REQUIRE_EQ(w.sent("panel.event").size(), std::size_t{1});
     REQUIRE_EQ(w.handler->counts().events_dropped, std::uint64_t{2});
     REQUIRE_EQ(w.handler->counts().events_sent, std::uint64_t{1});
+}
+
+TEST_CASE("panels: a number with a fraction in a field reaches the plugin")
+{
+    // What the window writes for a number field is the plain text of the
+    // number, as `QString::number` prints it.  The plugin must read the same
+    // number, so the text is sent in the form that the codec writes and reads.
+    struct sample
+    {
+        std::string typed;
+        std::string wire;
+    };
+    const std::vector<sample> samples = {
+        {"0.5", "5E-1"},
+        {"0.25", "2.5E-1"},
+        {"0.4", "4E-1"},
+        // A double of 17 digits is the same double as the short text.
+        {"0.40000000000000002", "4E-1"},
+        {"0.34999999999999998", "3.5E-1"},
+        {"0.1", "1E-1"},
+        {"1.5", "1.5E0"},
+        {"2", "2"},
+        {"30", "30"},
+        {"0.01", "1E-2"},
+        {"100", "100"},
+        {"100.0", "1E2"},
+        {"-0.5", "-5E-1"},
+        {"0.000001", "1E-6"},
+        {"1e21", "1E21"},
+        {"1e-300", "1E-300"},
+        {"1.7976931348623157e308", "1.7976931348623157E308"}};
+
+    world w;
+    w.ready();
+    std::size_t sent = 0;
+    for (const sample& each : samples)
+    {
+        panel_event_message event;
+        event.panel = "recorder";
+        event.kind = panel_event_kind::change;
+        event.item = "time-scale";
+        event.value = each.typed;
+        REQUIRE(w.hub->send_event(std::string(plugin_id), event));
+        w.pump();
+        ++sent;
+        const auto messages = w.sent("panel.event");
+        REQUIRE_EQ(messages.size(), sent);
+        const auto read = decode_as<panel_event_message>(messages.back());
+        REQUIRE(read.has_value());
+        REQUIRE_EQ(read->value, each.wire);
+        // No digit is lost: the number on the wire is the number typed.
+        REQUIRE(std::strtod(read->value.c_str(), nullptr) ==
+                std::strtod(each.typed.c_str(), nullptr));
+    }
+    REQUIRE_EQ(w.handler->counts().events_dropped, std::uint64_t{0});
+    REQUIRE_EQ(w.handler->counts().events_sent, std::uint64_t{samples.size()});
+}
+
+TEST_CASE("panels: a value that is not one boolean, number, text or list of "
+          "text is still dropped")
+{
+    world w;
+    w.ready();
+    std::uint64_t dropped = 0;
+    for (const std::string_view value :
+         {"1e400", "-1e400", "{\"a\":1}", "null", "[0.5]", "[[\"a\"]]",
+          "\"a\\nb\"", "0.5 0.25", "0.5,", "not json", "0x10", "NaN",
+          "Infinity", "\"\\u0000\""})
+    {
+        panel_event_message event;
+        event.panel = "recorder";
+        event.kind = panel_event_kind::change;
+        event.item = "time-scale";
+        event.value = std::string(value);
+        REQUIRE(w.hub->send_event(std::string(plugin_id), event));
+        w.pump();
+        ++dropped;
+        REQUIRE(w.sent("panel.event").empty());
+        REQUIRE_EQ(w.handler->counts().events_dropped, dropped);
+    }
+    REQUIRE_EQ(w.handler->counts().events_sent, std::uint64_t{0});
 }
 
 // -- views ---------------------------------------------------------------------

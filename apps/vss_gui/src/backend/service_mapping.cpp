@@ -288,6 +288,37 @@ setting_view_of(const plug::parameter& setting)
     return view;
 }
 
+/// A setting that has no default and may be left out, as the sheet of a
+/// fixture type draws it, or nothing when the form cannot draw it that way.
+/// The form can leave a file or folder, text, bytes, a port or a link empty,
+/// and then sends no value for it. A check box, a number or a choice always
+/// holds a value, so drawn here it would send one the person never chose, and
+/// a duration or a secret is not drawn at all.
+std::optional<plugin_setting_view>
+optional_setting_view_of(const plug::parameter& setting)
+{
+    switch (setting.type)
+    {
+    case plug::parameter_type::path:
+    case plug::parameter_type::string:
+    case plug::parameter_type::bytes:
+    case plug::parameter_type::port:
+    case plug::parameter_type::link:
+        break;
+    case plug::parameter_type::boolean:
+    case plug::parameter_type::integer:
+    case plug::parameter_type::number:
+    case plug::parameter_type::choice:
+    case plug::parameter_type::duration:
+    case plug::parameter_type::secret:
+        return std::nullopt;
+    }
+    std::optional<plugin_setting_view> shown = setting_view_of(setting);
+    if (shown)
+        shown->optional = true;
+    return shown;
+}
+
 namespace
 {
 
@@ -535,10 +566,23 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
                     addition.options.push_back(std::move(*shown));
                 continue;
             }
-            // A setting that may be left out is neither asked for nor a
-            // reason the point cannot be started.
+            // A setting that may be left out is not asked for, and is not a
+            // reason the point cannot be started. The sheet of a fixture type
+            // offers it as an optional field, so that the person can give it
+            // (the scenario file of the Advanced fixture, for one). It is
+            // offered for no other kind of point: a decoder, a modifier, a
+            // generator and an adapter have no sheet that draws their
+            // settings, so an optional setting such as the trigger rules file
+            // of the Protocol decoding plugin stays out of sight.
             if (!setting.required)
+            {
+                if (point.kind == plug::extension_kind::fixture)
+                {
+                    if (auto shown = optional_setting_view_of(setting))
+                        addition.options.push_back(std::move(*shown));
+                }
                 continue;
+            }
             const bool text = setting.type == plug::parameter_type::string ||
                               setting.type == plug::parameter_type::port ||
                               setting.type == plug::parameter_type::link ||

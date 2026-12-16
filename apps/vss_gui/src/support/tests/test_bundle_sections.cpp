@@ -653,6 +653,89 @@ TEST_CASE("bundle sections: the settings are drawn from the manifest and sent "
     }
 }
 
+TEST_CASE("settings form: a setting that may be left out says so, starts empty "
+          "and sends nothing until it has a value")
+{
+    plugin_setting_view file;
+    file.id = QStringLiteral("scenario");
+    file.label = QStringLiteral("Scenario file");
+    file.type = plugin_setting_type::path;
+    file.optional = true;
+    plugin_setting_view note =
+        text_setting(QStringLiteral("note"), QStringLiteral("Note"));
+    note.optional = true;
+    plugin_setting_view marker;
+    marker.id = QStringLiteral("marker");
+    marker.label = QStringLiteral("Marker");
+    marker.type = plugin_setting_type::bytes;
+    marker.optional = true;
+    plugin_setting_view peer;
+    peer.id = QStringLiteral("peer");
+    peer.label = QStringLiteral("Peer");
+    peer.type = plugin_setting_type::place;
+    peer.place_kind = plugin_place_kind::port;
+    peer.optional = true;
+    // One that is not optional keeps its own words.
+    const plugin_setting_view plain =
+        text_setting(QStringLiteral("name"), QStringLiteral("Name"));
+    plugin_bundle_section_view section;
+    section.settings = {file, note, marker, peer, plain};
+
+    support::BundleSettingsForm form(
+        section, {QStringLiteral("COM3"), QStringLiteral("COM4")});
+    REQUIRE_EQ(form.controls().size(), 5);
+    // Every control says it may be left out, to a screen reader as well as on
+    // the screen, and the one that is not optional does not.
+    REQUIRE_EQ(form.controls()[0]->accessibleName(),
+               QStringLiteral("Scenario file (optional)"));
+    REQUIRE_EQ(form.controls()[1]->accessibleName(),
+               QStringLiteral("Note (optional)"));
+    REQUIRE_EQ(form.controls()[2]->accessibleName(),
+               QStringLiteral("Marker (optional)"));
+    REQUIRE_EQ(form.controls()[3]->accessibleName(),
+               QStringLiteral("Peer (optional)"));
+    REQUIRE_EQ(form.controls()[4]->accessibleName(), QStringLiteral("Name"));
+    QStringList words;
+    for (const QLabel* label : form.findChildren<QLabel*>())
+        words << label->text();
+    REQUIRE(words.contains(QStringLiteral("Scenario file (optional)")));
+    REQUIRE(words.contains(QStringLiteral("Name")));
+    for (QWidget* control : form.controls())
+    {
+        REQUIRE(control->minimumHeight() >= 24);
+        REQUIRE(control->focusPolicy() != Qt::NoFocus);
+    }
+    // The Browse button is named for the setting, and is a target of 24 pixels
+    // or more.
+    QPushButton* browse = form.browse_button(QStringLiteral("scenario"));
+    REQUIRE(browse != nullptr);
+    REQUIRE(browse->accessibleName().contains(QStringLiteral("Scenario file")));
+    REQUIRE(browse->minimumHeight() >= 24);
+    REQUIRE(browse->focusPolicy() != Qt::NoFocus);
+
+    // Empty, nothing of the optional settings is sent: not an empty string and
+    // not a first place of the list. The one that is not optional is empty too
+    // and is left out the same way.
+    REQUIRE_EQ(form.settings_json(), QStringLiteral("{}"));
+
+    // The title of the file window is the setting's own label.
+    QString title;
+    form.set_path_picker(
+        [&title](const QString& asked, plugin_path_kind, plugin_path_access,
+                 const QString&)
+        {
+            title = asked;
+            return QStringLiteral("C:/scenarios/bench.json");
+        });
+    browse->click();
+    REQUIRE_EQ(title, QStringLiteral("Scenario file"));
+    const QJsonObject chosen =
+        QJsonDocument::fromJson(form.settings_json().toUtf8()).object();
+    REQUIRE_EQ(chosen.size(), 1);
+    REQUIRE_EQ(chosen.value(QLatin1String("scenario")).toString(),
+               QStringLiteral("C:/scenarios/bench.json"));
+}
+
 TEST_CASE("bundle sections: closing the dialog cancels what waits")
 {
     rig world({diagnostics_plugin()});

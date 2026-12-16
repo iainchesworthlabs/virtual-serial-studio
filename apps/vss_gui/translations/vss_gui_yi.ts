@@ -25928,6 +25928,16 @@ From the plugin %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>%1 דארף סעטינגס וואס מען שטעלט אין פּלאגינס.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 טאָר נישט שרײַבן טעקעס, דעריבער וועט עס אָפּוואַרפֿן וואָס איר קלײַבט דאָ. כּדי דאָס צו טוישן, עפֿנט פּלאַגינס און קלײַבט %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 טאָר נישט לײענען טעקעס, דעריבער וועט עס אָפּוואַרפֿן וואָס איר קלײַבט דאָ. כּדי דאָס צו טוישן, עפֿנט פּלאַגינס און קלײַבט %2.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -27469,6 +27479,11 @@ Program: %4</source>
             <location filename="../src/support/bundle_settings_form.cpp" line="241" />
             <source>Browse for %1</source>
             <translation>בלעטער פֿאַר %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (אָפּציאָנעל)</translation>
         </message>
     </context>
     <context>

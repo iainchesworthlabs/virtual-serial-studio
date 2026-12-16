@@ -25885,6 +25885,16 @@ From the plugin %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>%1 需要在“插件”中进行的设置。</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 不被允许写入文件，因此会拒绝您在此选择的内容。要更改此设置，请打开“插件”并选择 %2。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>%1 不被允许读取文件，因此会拒绝您在此选择的内容。要更改此设置，请打开“插件”并选择 %2。</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -27421,6 +27431,11 @@ Program: %4</source>
             <location filename="../src/support/bundle_settings_form.cpp" line="241" />
             <source>Browse for %1</source>
             <translation>浏览%1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1（可选）</translation>
         </message>
     </context>
     <context>

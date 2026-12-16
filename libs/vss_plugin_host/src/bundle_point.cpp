@@ -180,7 +180,9 @@ public:
         }
         bundle_prepare_message request;
         request.section = ask.section;
-        request.settings = ask.settings;
+        // The settings come from a form, with the numbers as the form wrote
+        // them; the message is written in the form it is read in.
+        request.settings = json_as_written(ask.settings);
         auto encoded = encode_as(request, placeholder_id);
         if (!encoded)
         {

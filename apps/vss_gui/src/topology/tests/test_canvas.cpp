@@ -30,7 +30,6 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QComboBox>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QContextMenuEvent>
@@ -39,16 +38,23 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QElapsedTimer>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QLayout>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QScreen>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTimer>
 
+#include <algorithm>
 #include <memory>
 
 namespace topo = vss::gui::topology;
@@ -2072,6 +2078,170 @@ TEST_CASE("add sheet: a plugin fixture type with settings asks them, and Add "
     // The setup's binding keeps them.
     const auto binding = vss::gui::binding_for(request.slots[0]);
     REQUIRE(binding.params.find("one.vssrec") != std::string::npos);
+}
+
+TEST_CASE("add sheet: an optional file setting has a Browse button, starts "
+          "empty and leaves Add on")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    // The shape of the Advanced fixture: a preset with a default and a
+    // scenario file that the person may give or leave out.
+    vss::gui::plugin_fixture_choice choice = meter_choice();
+    choice.type_id = QStringLiteral("advanced");
+    choice.type_name = QStringLiteral("Advanced fixture");
+    choice.place_setting = QStringLiteral("place");
+    vss::gui::plugin_fixture_setting preset;
+    preset.setting.id = QStringLiteral("preset");
+    preset.setting.label = QStringLiteral("Preset");
+    preset.setting.type = vss::gui::plugin_setting_type::choice;
+    preset.setting.choices = {
+        {QStringLiteral("echo"), QStringLiteral("Echo")},
+        {QStringLiteral("modem"), QStringLiteral("Modem")}};
+    preset.setting.default_text = QStringLiteral("echo");
+    vss::gui::plugin_fixture_setting scenario;
+    scenario.setting.id = QStringLiteral("scenario");
+    scenario.setting.label = QStringLiteral("Scenario file");
+    scenario.setting.type = vss::gui::plugin_setting_type::path;
+    scenario.setting.optional = true;
+    choice.settings = {preset, scenario};
+
+    topo::AddSheet sheet(canvas_item::fixture, backend.ports());
+    sheet.set_plugin_fixture_choices({choice});
+    sheet.set_plugin_fixture_placed(choice.plugin_id, choice.type_id);
+    sheet.show();
+    QApplication::processEvents();
+    auto* form = sheet.plugin_settings_form();
+    REQUIRE(form != nullptr);
+    REQUIRE(form->isVisible());
+    // Nothing is missing, so Add is on, and an empty field sends no value.
+    REQUIRE(sheet.add_button()->isEnabled());
+    REQUIRE(form->browse_button(QStringLiteral("scenario")) != nullptr);
+    REQUIRE(form->browse_button(QStringLiteral("scenario"))->isVisible());
+    const QJsonObject empty =
+        QJsonDocument::fromJson(sheet.request().slots[0].params_json.toUtf8())
+            .object();
+    REQUIRE(empty.contains(QLatin1String("preset")));
+    REQUIRE(!empty.contains(QLatin1String("scenario")));
+    // The plugin may use files, so the sheet has nothing to add about them.
+    REQUIRE(sheet.files_note_text().isEmpty());
+
+    QString asked;
+    form->set_path_picker(
+        [&asked](const QString& title, vss::gui::plugin_path_kind,
+                 vss::gui::plugin_path_access, const QString&)
+        {
+            asked = title;
+            return QStringLiteral("C:/scenarios/bench.json");
+        });
+    form->browse_button(QStringLiteral("scenario"))->click();
+    QApplication::processEvents();
+    REQUIRE_EQ(asked, QStringLiteral("Scenario file"));
+    REQUIRE(sheet.add_button()->isEnabled());
+    const vss::gui::bundle_request request = sheet.request();
+    const auto values =
+        vss::gui::instance_values_from_params(request.slots[0].params_json);
+    REQUIRE_EQ(values.value(QStringLiteral("scenario")),
+               QStringLiteral("C:/scenarios/bench.json"));
+    REQUIRE_EQ(values.value(QStringLiteral("preset")), QStringLiteral("echo"));
+    REQUIRE(!values.contains(QStringLiteral("place")));
+}
+
+TEST_CASE("add sheet: a file that the plugin may not use is said so once it is "
+          "chosen, and Add stays on")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::plugin_fixture_choice choice = meter_choice();
+    choice.type_id = QStringLiteral("advanced");
+    choice.type_name = QStringLiteral("Advanced fixture");
+    choice.place_setting = QStringLiteral("place");
+    vss::gui::plugin_fixture_setting scenario;
+    scenario.setting.id = QStringLiteral("scenario");
+    scenario.setting.label = QStringLiteral("Scenario file");
+    scenario.setting.type = vss::gui::plugin_setting_type::path;
+    scenario.setting.optional = true;
+    scenario.denied_note = QStringLiteral("Acme Meters is not allowed to read "
+                                          "files, so it will turn down what "
+                                          "you choose here.");
+    choice.settings = {scenario};
+
+    topo::AddSheet sheet(canvas_item::fixture, backend.ports());
+    sheet.set_plugin_fixture_choices({choice});
+    sheet.set_plugin_fixture_placed(choice.plugin_id, choice.type_id);
+    sheet.show();
+    QApplication::processEvents();
+    auto* form = sheet.plugin_settings_form();
+    REQUIRE(form != nullptr);
+    // Nothing is chosen yet, so there is nothing to say.
+    REQUIRE(sheet.files_note_text().isEmpty());
+    REQUIRE(sheet.add_button()->isEnabled());
+
+    form->set_path_picker(
+        [](const QString&, vss::gui::plugin_path_kind,
+           vss::gui::plugin_path_access, const QString&)
+        { return QStringLiteral("C:/scenarios/bench.json"); });
+    form->browse_button(QStringLiteral("scenario"))->click();
+    QApplication::processEvents();
+    REQUIRE_EQ(sheet.files_note_text(), scenario.denied_note);
+    // It tells, and does not stop: the plugin gives its own reason when it
+    // turns the file down.
+    REQUIRE(sheet.add_button()->isEnabled());
+
+    // Clearing the field takes the line away.
+    auto* line = qobject_cast<QLineEdit*>(form->controls().first());
+    REQUIRE(line != nullptr);
+    line->clear();
+    QApplication::processEvents();
+    REQUIRE(sheet.files_note_text().isEmpty());
+}
+
+TEST_CASE("add sheet: a type with several settings and long help is as tall as "
+          "its rows need, so none is squeezed")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::plugin_fixture_choice choice = meter_choice();
+    choice.type_id = QStringLiteral("advanced");
+    choice.type_name = QStringLiteral("Advanced fixture");
+    choice.place_setting = QStringLiteral("place");
+    // Help text that wraps to several lines at the width of the sheet.
+    const QString help = QStringLiteral(
+        "A JSON scenario. When it is given the fixture plays it in place of "
+        "the preset, and the same seed and the same input give the same output "
+        "every time it runs.");
+    vss::gui::plugin_fixture_setting scenario;
+    scenario.setting.id = QStringLiteral("scenario");
+    scenario.setting.label = QStringLiteral("Scenario file");
+    scenario.setting.help = help;
+    scenario.setting.type = vss::gui::plugin_setting_type::path;
+    scenario.setting.optional = true;
+    vss::gui::plugin_fixture_setting note;
+    note.setting.id = QStringLiteral("note");
+    note.setting.label = QStringLiteral("Note");
+    note.setting.help = help;
+    note.setting.type = vss::gui::plugin_setting_type::text;
+    note.setting.optional = true;
+    choice.settings = {scenario, note};
+
+    topo::AddSheet sheet(canvas_item::fixture, backend.ports());
+    sheet.set_plugin_fixture_choices({choice});
+    sheet.set_plugin_fixture_placed(choice.plugin_id, choice.type_id);
+    sheet.show();
+    QApplication::processEvents();
+    REQUIRE(sheet.layout()->hasHeightForWidth());
+    // Every wrapped line of help has the room it asks for, as far as the
+    // screen allows.
+    const int needed = sheet.layout()->totalHeightForWidth(sheet.width());
+    const int room = sheet.screen()->availableGeometry().height() - 60;
+    REQUIRE(sheet.height() >= std::min(needed, room));
+    for (QLabel* label : sheet.findChildren<QLabel*>())
+    {
+        if (!label->isVisibleTo(&sheet) || !label->wordWrap())
+            continue;
+        REQUIRE(label->height() >=
+                std::min(label->heightForWidth(label->width()), room));
+    }
 }
 
 TEST_CASE("add sheet: a plugin type with no settings besides its port shows no "

@@ -84,7 +84,8 @@ each row that the user ticks.
 - **Lists** have the limit that the table gives. The reader checks the limit before it reads any entry.
 - **A JSON object** (`params`, `args`, `settings`, `result`) is written compactly, as one JSON object inside the header.
   A number with a fraction in it is written the way the JSON writer writes it (0.5 is `5E-1`). A number that does not
-  read back as the same value is refused.
+  read back as the same value is refused. The `value` of a `panel.event` is written in the same way, so a field that
+  holds 0.5 sends `5E-1`.
 - **A member that the reader does not know** is ignored. This lets a later minor version add optional members (section
   7.2 of the design). A member that is known but wrong (the wrong type, out of range, too long, missing when required)
   makes the whole message `bad_request`. Two members with the same key in one object are refused before the message is
