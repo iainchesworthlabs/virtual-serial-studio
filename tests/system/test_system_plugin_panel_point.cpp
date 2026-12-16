@@ -27,6 +27,7 @@
 #include "test_framework.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -453,8 +454,10 @@ TEST_CASE("panels: a number with a fraction in a field reaches the plugin")
         REQUIRE(read.has_value());
         REQUIRE_EQ(read->value, each.wire);
         // No digit is lost: the number on the wire is the number typed.
-        REQUIRE(std::strtod(read->value.c_str(), nullptr) ==
-                std::strtod(each.typed.c_str(), nullptr));
+        REQUIRE_EQ(std::bit_cast<std::uint64_t>(
+                       std::strtod(read->value.c_str(), nullptr)),
+                   std::bit_cast<std::uint64_t>(
+                       std::strtod(each.typed.c_str(), nullptr)));
     }
     REQUIRE_EQ(w.handler->counts().events_dropped, std::uint64_t{0});
     REQUIRE_EQ(w.handler->counts().events_sent, std::uint64_t{samples.size()});

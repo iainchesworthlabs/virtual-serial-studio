@@ -22,6 +22,7 @@
 #include <functional>
 
 class QPushButton;
+class QVBoxLayout;
 
 namespace vss::gui::support
 {
@@ -81,6 +82,15 @@ private:
 
     QString pick(const QString& title, plugin_path_kind kind,
                  plugin_path_access access, const QString& start) const;
+
+    /// A list of check boxes, one for each place, for a `places` setting.
+    QWidget* make_places_list(const plugin_setting_view& setting,
+                              const QStringList& places);
+    /// A line and a Browse button for a `path` setting. It adds its own row
+    /// and help to `layout`, because the form reads the line, not the row.
+    void add_path_setting(QVBoxLayout* layout,
+                          const plugin_setting_view& setting,
+                          const QString& name);
 
     path_picker picker_;
     QVector<field> fields_;

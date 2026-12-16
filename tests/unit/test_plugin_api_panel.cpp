@@ -12,6 +12,7 @@
 #include "test_framework.hpp"
 
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
@@ -220,8 +221,11 @@ TEST_CASE("plugin api: the text of a number is written as the codec writes it")
         const std::string written = json_as_written(each.typed);
         REQUIRE_EQ(written, std::string(each.written));
         // The same JSON: the number is the one that was typed.
-        REQUIRE(std::strtod(written.c_str(), nullptr) ==
-                std::strtod(std::string(each.typed).c_str(), nullptr));
+        // The two doubles have the same bits, so no digit is lost.
+        REQUIRE_EQ(
+            std::bit_cast<std::uint64_t>(std::strtod(written.c_str(), nullptr)),
+            std::bit_cast<std::uint64_t>(
+                std::strtod(std::string(each.typed).c_str(), nullptr)));
         // Written once more, it does not change.
         REQUIRE_EQ(json_as_written(written), written);
 

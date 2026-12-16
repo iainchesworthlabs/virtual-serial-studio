@@ -160,6 +160,13 @@ private:
     QStringList shape_of(const plugin_panel_view& view) const;
     static QString item_key_of(const QWidget* widget);
     QWidget* make_control(const plugin_panel_control& control, item& made);
+    /// The line and the Browse button of a `path` control. The row goes into
+    /// `layout`; the line is returned as the editor.
+    QLineEdit* make_path_editor(QWidget* box, QVBoxLayout* layout,
+                                const QString& id, const QString& mark,
+                                item& made);
+    /// A field the person leaves sends its value if the pause timer has not.
+    void leave_field(const QString& id);
     QWidget* make_list(const plugin_panel_list& list, item& made);
     QWidget* make_note(const plugin_panel_note& note, item& made);
     QWidget* make_action(const plugin_panel_action& action, item& made);

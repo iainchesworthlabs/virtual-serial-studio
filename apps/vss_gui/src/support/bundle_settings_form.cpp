@@ -132,6 +132,93 @@ QPushButton* BundleSettingsForm::browse_button(const QString& id) const
     return nullptr;
 }
 
+QWidget*
+BundleSettingsForm::make_places_list(const plugin_setting_view& setting,
+                                     const QStringList& places)
+{
+    auto* list = new QListWidget(this);
+    list->setSelectionMode(QAbstractItemView::NoSelection);
+    list->setMaximumHeight(kControlHeight * 5);
+    for (const QString& place : places)
+    {
+        auto* entry = new QListWidgetItem(place, list);
+        entry->setData(Qt::UserRole, place);
+        entry->setFlags(entry->flags() | Qt::ItemIsUserCheckable);
+        entry->setCheckState(Qt::Unchecked);
+    }
+    // A setting takes at most `max_items` names: a name ticked past that is
+    // not kept.
+    const int most = std::max(1, setting.max_items);
+    connect(list, &QListWidget::itemChanged, this,
+            [this, list, most](QListWidgetItem* changed_item)
+            {
+                int ticked = 0;
+                for (int at = 0; at < list->count(); ++at)
+                {
+                    if (list->item(at)->checkState() == Qt::Checked)
+                        ++ticked;
+                }
+                if (ticked > most && changed_item->checkState() == Qt::Checked)
+                {
+                    const QSignalBlocker blocker(list);
+                    changed_item->setCheckState(Qt::Unchecked);
+                }
+                Q_EMIT changed();
+            });
+    return list;
+}
+
+void BundleSettingsForm::add_path_setting(QVBoxLayout* layout,
+                                          const plugin_setting_view& setting,
+                                          const QString& name)
+{
+    auto* line = new QWidget(this);
+    auto* row = new QHBoxLayout(line);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(6);
+    auto* edit = new QLineEdit(line);
+    edit->setText(setting.default_text);
+    edit->setPlaceholderText(
+        setting.path_kind == plugin_path_kind::directory
+            ? QCoreApplication::translate("BundleSettingsForm", "A folder")
+            : QCoreApplication::translate("BundleSettingsForm", "A file"));
+    connect(edit, &QLineEdit::textChanged, this, [this] { Q_EMIT changed(); });
+    row->addWidget(edit, 1);
+    auto* browse = new QPushButton(
+        QCoreApplication::translate("BundleSettingsForm", "Browse..."), line);
+    browse->setObjectName(QStringLiteral("bundleBrowse_") + setting.id);
+    browse->setMinimumHeight(kControlHeight);
+    browse->setAccessibleName(
+        QCoreApplication::translate("BundleSettingsForm", "Browse for %1")
+            .arg(name));
+    set_role(browse, "secondary");
+    const plugin_path_kind kind = setting.path_kind;
+    const plugin_path_access access = setting.path_access;
+    // The window that opens is named for the setting alone.
+    const QString title = plain_text(setting.label);
+    connect(browse, &QPushButton::clicked, this,
+            [this, edit, title, kind, access]
+            {
+                const QString chosen = pick(title, kind, access, edit->text());
+                if (!chosen.isEmpty())
+                    edit->setText(chosen);
+            });
+    row->addWidget(browse);
+    fields_.push_back({setting.id, setting.type, edit, browse});
+    // The row is what the form lays out; the line is what the person types in,
+    // so it is the control the form reads.
+    edit->setAccessibleName(name);
+    edit->setMinimumHeight(kControlHeight);
+    edit->setObjectName(QStringLiteral("bundleSetting_") + setting.id);
+    layout->addWidget(line);
+    if (!setting.help.isEmpty())
+    {
+        edit->setAccessibleDescription(plain_text(setting.help));
+        layout->addWidget(plain_label(setting.help, this, true));
+    }
+    controls_.push_back(edit);
+}
+
 BundleSettingsForm::BundleSettingsForm(
     const plugin_bundle_section_view& section, const QStringList& places,
     QWidget* parent)
@@ -213,95 +300,13 @@ BundleSettingsForm::BundleSettingsForm(
             break;
         }
         case plugin_setting_type::places:
-        {
-            auto* list = new QListWidget(this);
-            list->setSelectionMode(QAbstractItemView::NoSelection);
-            list->setMaximumHeight(kControlHeight * 5);
-            for (const QString& place : places)
-            {
-                auto* entry = new QListWidgetItem(place, list);
-                entry->setData(Qt::UserRole, place);
-                entry->setFlags(entry->flags() | Qt::ItemIsUserCheckable);
-                entry->setCheckState(Qt::Unchecked);
-            }
-            // A setting takes at most `max_items` names: a name ticked past
-            // that is not kept.
-            const int most = std::max(1, setting.max_items);
-            connect(list, &QListWidget::itemChanged, this,
-                    [this, list, most](QListWidgetItem* changed_item)
-                    {
-                        int ticked = 0;
-                        for (int at = 0; at < list->count(); ++at)
-                        {
-                            if (list->item(at)->checkState() == Qt::Checked)
-                                ++ticked;
-                        }
-                        if (ticked > most &&
-                            changed_item->checkState() == Qt::Checked)
-                        {
-                            const QSignalBlocker blocker(list);
-                            changed_item->setCheckState(Qt::Unchecked);
-                        }
-                        Q_EMIT changed();
-                    });
-            control = list;
+            control = make_places_list(setting, places);
             break;
-        }
         case plugin_setting_type::path:
-        {
-            auto* line = new QWidget(this);
-            auto* row = new QHBoxLayout(line);
-            row->setContentsMargins(0, 0, 0, 0);
-            row->setSpacing(6);
-            auto* edit = new QLineEdit(line);
-            edit->setText(setting.default_text);
-            edit->setPlaceholderText(
-                setting.path_kind == plugin_path_kind::directory
-                    ? QCoreApplication::translate("BundleSettingsForm",
-                                                  "A folder")
-                    : QCoreApplication::translate("BundleSettingsForm",
-                                                  "A file"));
-            connect(edit, &QLineEdit::textChanged, this,
-                    [this] { Q_EMIT changed(); });
-            row->addWidget(edit, 1);
-            auto* browse = new QPushButton(
-                QCoreApplication::translate("BundleSettingsForm", "Browse..."),
-                line);
-            browse->setObjectName(QStringLiteral("bundleBrowse_") + setting.id);
-            browse->setMinimumHeight(kControlHeight);
-            browse->setAccessibleName(
-                QCoreApplication::translate("BundleSettingsForm",
-                                            "Browse for %1")
-                    .arg(name));
-            set_role(browse, "secondary");
-            const plugin_path_kind kind = setting.path_kind;
-            const plugin_path_access access = setting.path_access;
-            // The window that opens is named for the setting alone.
-            const QString title = plain_text(setting.label);
-            connect(browse, &QPushButton::clicked, this,
-                    [this, edit, title, kind, access]
-                    {
-                        const QString chosen =
-                            pick(title, kind, access, edit->text());
-                        if (!chosen.isEmpty())
-                            edit->setText(chosen);
-                    });
-            row->addWidget(browse);
-            fields_.push_back({setting.id, setting.type, edit, browse});
-            // The row is what the form lays out; the line is what the person
-            // types in, so it is the control the form reads.
-            edit->setAccessibleName(name);
-            edit->setMinimumHeight(kControlHeight);
-            edit->setObjectName(QStringLiteral("bundleSetting_") + setting.id);
-            layout->addWidget(line);
-            if (!setting.help.isEmpty())
-            {
-                edit->setAccessibleDescription(plain_text(setting.help));
-                layout->addWidget(plain_label(setting.help, this, true));
-            }
-            controls_.push_back(edit);
+            // This one lays out its own row, so the common step below is not
+            // for it.
+            add_path_setting(layout, setting, name);
             continue;
-        }
         case plugin_setting_type::text:
         case plugin_setting_type::bytes:
         {

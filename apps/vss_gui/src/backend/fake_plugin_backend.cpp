@@ -1081,9 +1081,14 @@ plugin_panel_control sample_control(const QString& id, const QString& label,
 
 plugin_panel_view fake_recorder_view()
 {
+    // One panel that has every kind of control, a list, a note and every
+    // kind of action, in the groups "Record" and "Files". The tests and the
+    // sample screens use it in place of the panel of a real plugin.
     plugin_panel_view view;
     view.status = QStringLiteral("Ready to record.");
 
+    // Controls: text, a switch, a number with limits, a choice, a list of
+    // places and a path to a folder.
     plugin_panel_control name = sample_control(
         QStringLiteral("name"), QStringLiteral("Name"),
         plugin_setting_type::text, QStringLiteral("Record"));
@@ -1127,6 +1132,8 @@ plugin_panel_view fake_recorder_view()
     folder.text = QStringLiteral("C:/Rec");
     view.controls.push_back(folder);
 
+    // The list of recordings has two rows, so that the actions that work on
+    // a row have one to work on.
     plugin_panel_list list;
     list.id = QStringLiteral("recordings");
     list.label = QStringLiteral("Recordings");
@@ -1138,6 +1145,7 @@ plugin_panel_view fake_recorder_view()
     list.empty_text = QStringLiteral("No recordings yet.");
     view.lists.push_back(list);
 
+    // The note is in a fixed-width font and has two lines.
     plugin_panel_note note;
     note.id = QStringLiteral("hint");
     note.label = QStringLiteral("Hint");
@@ -1145,6 +1153,9 @@ plugin_panel_view fake_recorder_view()
     note.mono = true;
     view.notes.push_back(note);
 
+    // Actions: the main one, then two that work on a chosen row (one of them
+    // danger, with a question to confirm), one that asks for text and one
+    // that asks for a path.
     plugin_panel_action record;
     record.id = QStringLiteral("record");
     record.label = QStringLiteral("Record");

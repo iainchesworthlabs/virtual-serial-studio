@@ -917,6 +917,7 @@ TEST_CASE("service backend: names that an older Studio kept as one text are "
         },
         60000));
     const plugin_view* now = find_view(backend.snapshot(), id);
+    REQUIRE(now != nullptr);
     REQUIRE((now->instances[0].places ==
              QStringList{QStringLiteral("COM3"), QStringLiteral("COM4")}));
     // The file holds the list from then on, and a text setting is untouched.
