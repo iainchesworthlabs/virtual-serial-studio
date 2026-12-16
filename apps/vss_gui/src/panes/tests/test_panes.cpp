@@ -58,6 +58,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <thread>
 
 namespace
@@ -409,6 +410,396 @@ TEST_CASE("monitor: the payload kept has its own limit")
     model.set_max_retained_bytes(300);
     model.append_events(rows);
     REQUIRE_EQ(model.total_rows(), 3);
+}
+
+namespace
+{
+
+/// A frame as the model takes it, from the port numbered `endpoint`.
+vss::gui::decoded_row frame_of(vss::endpoint_id endpoint, const QString& text)
+{
+    return {endpoint, QStringLiteral("bus"), true, 9, text};
+}
+
+/// What the table shows in its Preview column, top to bottom.
+QStringList previews_of(const vss::gui::MonitorModel& model)
+{
+    QStringList out;
+    for (int row = 0; row < model.rowCount(); ++row)
+        out << model.data(model.index(row, 4)).toString();
+    return out;
+}
+
+/// The model with the decoded view on and port 1 the one a decoder reads, as
+/// the owner had it: a bus whose raw reads are hidden.
+void decode_port_one(vss::gui::MonitorModel& model)
+{
+    model.set_decoded_ports({1});
+    model.set_decoded_view(true);
+}
+
+/// Adds `count` raw reads of port 1, which the decoded view hides.
+void flood_raw(vss::gui::MonitorModel& model, int count, int from = 0)
+{
+    vss::gui::event_batch events;
+    for (int index = 0; index < count; ++index)
+    {
+        events.push_back(data_event(1, QStringLiteral("bus"),
+                                    vss::data_direction::rx,
+                                    QByteArray::number(from + index)));
+    }
+    model.append_events(events);
+}
+
+} // namespace
+
+TEST_CASE(
+    "monitor: raw rows that the decoded view hides do not push frames out")
+{
+    vss::gui::MonitorModel model;
+    model.set_max_rows(1000);
+    decode_port_one(model);
+    int resets = 0;
+    int removed = 0;
+    QObject::connect(&model, &QAbstractItemModel::modelReset,
+                     [&resets] { ++resets; });
+    QObject::connect(&model, &QAbstractItemModel::rowsRemoved,
+                     [&removed](const QModelIndex&, int first, int last)
+                     { removed += last - first + 1; });
+
+    model.append_frames({frame_of(1, QStringLiteral("frame 0")),
+                         frame_of(1, QStringLiteral("frame 1")),
+                         frame_of(1, QStringLiteral("frame 2"))});
+    REQUIRE_EQ(model.rowCount(), 3);
+
+    // Ten times the cap of raw reads, in batches, with a frame now and then:
+    // the hidden rows leave their ring and the table never loses a row.
+    for (int batch = 0; batch < 10; ++batch)
+        flood_raw(model, 1000, batch * 1000);
+    REQUIRE_EQ(removed, 0);
+    REQUIRE_EQ(resets, 0);
+    REQUIRE_EQ(model.rowCount(), 3);
+    REQUIRE_EQ(previews_of(model), QStringList({QStringLiteral("frame 0"),
+                                                QStringLiteral("frame 1"),
+                                                QStringLiteral("frame 2")}));
+    // The raw rows held are the newest thousand, and the frames are held with
+    // them: both rings count.
+    REQUIRE_EQ(model.total_rows(), 1003);
+    model.set_decoded_view(false);
+    REQUIRE_EQ(model.rowCount(), 1000);
+    REQUIRE_EQ(model.data(model.index(0, 4)).toString(),
+               QStringLiteral("9000"));
+    REQUIRE_EQ(model.data(model.index(999, 4)).toString(),
+               QStringLiteral("9999"));
+}
+
+TEST_CASE("monitor: frames do not push raw rows out")
+{
+    vss::gui::MonitorModel model;
+    model.set_max_rows(1000);
+    decode_port_one(model);
+    // Rows of a port that no decoder reads stay in the decoded view.
+    vss::gui::event_batch other;
+    for (int index = 0; index < 50; ++index)
+    {
+        other.push_back(data_event(2, QStringLiteral("other"),
+                                   vss::data_direction::rx,
+                                   QByteArray::number(index)));
+    }
+    model.append_events(other);
+    model.append_drop(QStringLiteral("bus"), 7, true);
+
+    std::vector<vss::gui::decoded_row> frames;
+    frames.reserve(5000);
+    for (int index = 0; index < 5000; ++index)
+        frames.push_back(frame_of(1, QStringLiteral("f%1").arg(index)));
+    model.append_frames(frames);
+    // 1000 frames, the newest, and every raw row that was there.
+    REQUIRE_EQ(model.total_rows(), 1000 + 51);
+    REQUIRE_EQ(model.rowCount(), 1000 + 51);
+    model.set_decoded_view(false);
+    REQUIRE_EQ(model.rowCount(), 51);
+    REQUIRE_EQ(model.data(model.index(0, 4)).toString(), QStringLiteral("0"));
+    REQUIRE_EQ(model.data(model.index(50, 2)).toString(),
+               QStringLiteral("DROP"));
+    decode_port_one(model);
+    REQUIRE_EQ(model.data(model.index(51, 4)).toString(),
+               QStringLiteral("f4000"));
+    REQUIRE_EQ(model.data(model.index(1050, 4)).toString(),
+               QStringLiteral("f4999"));
+}
+
+TEST_CASE("monitor: the two rings show in the order of time")
+{
+    vss::gui::MonitorModel model;
+    model.set_max_rows(100);
+    // Port 1 is read by a decoder; port 2 shows its raw rows. A step is three
+    // raw rows of port 2 and a frame, so the frame ring holds the older rows
+    // after the raw ring has trimmed.
+    decode_port_one(model);
+    int inserted = 0;
+    QObject::connect(&model, &QAbstractItemModel::rowsInserted,
+                     [&inserted](const QModelIndex&, int first, int last)
+                     { inserted += last - first + 1; });
+    for (int step = 0; step < 150; ++step)
+    {
+        vss::gui::event_batch events;
+        for (int each = 0; each < 3; ++each)
+        {
+            events.push_back(data_event(
+                2, QStringLiteral("other"), vss::data_direction::rx,
+                QStringLiteral("s%1r%2").arg(step).arg(each).toLatin1()));
+        }
+        model.append_events(events);
+        model.append_frames({frame_of(1, QStringLiteral("s%1f").arg(step))});
+    }
+    REQUIRE_EQ(inserted, 150 * 4);
+    // 100 raw rows (the last 33 steps and a row) and 100 frames (the last
+    // 100 steps).
+    REQUIRE_EQ(model.total_rows(), 200);
+    REQUIRE_EQ(model.rowCount(), 200);
+
+    // The step of each row never goes back, and within a step the raw rows
+    // come first and then its frame.
+    int last_step = -1;
+    int last_part = -1;
+    int frames_seen = 0;
+    int raw_seen = 0;
+    for (const QString& text : previews_of(model))
+    {
+        const bool is_frame = text.endsWith(QLatin1Char('f'));
+        const QString body = text.mid(1);
+        const qsizetype divider =
+            body.indexOf(QLatin1Char(is_frame ? 'f' : 'r'));
+        const int step = body.left(divider).toInt();
+        const int part = is_frame ? 3 : body.mid(divider + 1).toInt();
+        REQUIRE(step >= last_step);
+        if (step == last_step)
+            REQUIRE(part > last_part);
+        last_step = step;
+        last_part = part;
+        (is_frame ? frames_seen : raw_seen)++;
+    }
+    REQUIRE_EQ(frames_seen, 100);
+    REQUIRE_EQ(raw_seen, 100);
+    REQUIRE_EQ(previews_of(model).first(), QStringLiteral("s50f"));
+    REQUIRE_EQ(previews_of(model).last(), QStringLiteral("s149f"));
+
+    // What the table was told, one batch at a time, is what a rebuild shows.
+    const QStringList told = previews_of(model);
+    model.set_decoded_view(false);
+    model.set_decoded_view(true);
+    REQUIRE_EQ(previews_of(model), told);
+}
+
+TEST_CASE(
+    "monitor: rows leaving two rings leave as removals and match a rebuild")
+{
+    vss::gui::MonitorModel model;
+    model.set_max_rows(40);
+    decode_port_one(model);
+    int resets = 0;
+    int removed = 0;
+    int inserted = 0;
+    QObject::connect(&model, &QAbstractItemModel::modelReset,
+                     [&resets] { ++resets; });
+    QObject::connect(&model, &QAbstractItemModel::rowsRemoved,
+                     [&removed](const QModelIndex&, int first, int last)
+                     { removed += last - first + 1; });
+    QObject::connect(&model, &QAbstractItemModel::rowsInserted,
+                     [&inserted](const QModelIndex&, int first, int last)
+                     { inserted += last - first + 1; });
+    // Shown rows of both rings are in the table, and both rings overflow at
+    // different times: raw rows of port 2 one for one with frames, then more
+    // raw rows than frames, then the other way about.
+    int next = 0;
+    auto add_raw = [&model, &next](int count)
+    {
+        vss::gui::event_batch events;
+        for (int index = 0; index < count; ++index)
+        {
+            events.push_back(data_event(2, QStringLiteral("other"),
+                                        vss::data_direction::rx,
+                                        QByteArray::number(next++)));
+        }
+        model.append_events(events);
+    };
+    auto add_frames = [&model, &next](int count)
+    {
+        std::vector<vss::gui::decoded_row> frames;
+        frames.reserve(static_cast<std::size_t>(count));
+        for (int index = 0; index < count; ++index)
+            frames.push_back(frame_of(1, QStringLiteral("f%1").arg(next++)));
+        model.append_frames(frames);
+    };
+    const int shape[][2] = {{1, 1}, {1, 1},  {1, 1},  {7, 1}, {7, 1},
+                            {7, 1}, {1, 9},  {1, 9},  {1, 9}, {30, 30},
+                            {1, 1}, {45, 3}, {3, 45}, {1, 1}};
+    for (int round = 0; round < 8; ++round)
+    {
+        for (const auto& step : shape)
+        {
+            for (int each = 0; each < 6; ++each)
+            {
+                add_raw(step[0]);
+                add_frames(step[1]);
+            }
+            // After every batch the table is what a rebuild would show.
+            const QStringList told = previews_of(model);
+            REQUIRE_EQ(model.rowCount(), model.total_rows());
+            REQUIRE(model.rowCount() <= 80);
+            model.set_decoded_view(false);
+            model.set_decoded_view(true);
+            REQUIRE_EQ(previews_of(model), told);
+        }
+    }
+    // Rows left through removals, not resets; the resets are the toggles.
+    REQUIRE(removed > 0);
+    REQUIRE_EQ(resets, 8 * 14 * 2);
+    REQUIRE(inserted > 0);
+}
+
+TEST_CASE(
+    "monitor: a lower cap trims both rings, and payload limits raw rows only")
+{
+    vss::gui::MonitorModel model;
+    decode_port_one(model);
+    vss::gui::event_batch other;
+    for (int index = 0; index < 100; ++index)
+    {
+        other.push_back(data_event(2, QStringLiteral("other"),
+                                   vss::data_direction::rx,
+                                   QByteArray(100, static_cast<char>('a'))));
+    }
+    model.append_events(other);
+    std::vector<vss::gui::decoded_row> frames;
+    frames.reserve(100);
+    for (int index = 0; index < 100; ++index)
+        frames.push_back(frame_of(1, QStringLiteral("f%1").arg(index)));
+    model.append_frames(frames);
+    REQUIRE_EQ(model.rowCount(), 200);
+
+    int removed = 0;
+    QObject::connect(&model, &QAbstractItemModel::rowsRemoved,
+                     [&removed](const QModelIndex&, int first, int last)
+                     { removed += last - first + 1; });
+    model.set_max_rows(30);
+    REQUIRE_EQ(removed, 140);
+    REQUIRE_EQ(model.rowCount(), 60);
+    REQUIRE_EQ(model.total_rows(), 60);
+    REQUIRE_EQ(model.data(model.index(30, 4)).toString(),
+               QStringLiteral("f70"));
+
+    // The payload limit counts bytes, and frames have none: with the raw rows
+    // cut to the newest the frames stay.
+    model.set_max_retained_bytes(0);
+    REQUIRE_EQ(model.rowCount(), 31);
+    REQUIRE_EQ(model.data(model.index(0, 4)).toString().size(), 100);
+    REQUIRE_EQ(model.data(model.index(1, 4)).toString(), QStringLiteral("f70"));
+}
+
+TEST_CASE("monitor: a capture holds the raw rows, and the frames are not in it")
+{
+    vss::gui::MonitorModel model;
+    model.set_max_rows(100);
+    decode_port_one(model);
+    vss::gui::event_batch events;
+    for (int index = 0; index < 20; ++index)
+    {
+        auto event =
+            data_event(index % 2 == 0 ? 1 : 2, QStringLiteral("p"),
+                       vss::data_direction::rx, QByteArray::number(index));
+        event.when = vss::clock_type::now();
+        events.push_back(event);
+    }
+    model.append_events(events);
+    model.append_frames(
+        {frame_of(1, QStringLiteral("a")), frame_of(1, QStringLiteral("b"))});
+    // A flood of frames beyond their cap changes nothing in the capture.
+    std::vector<vss::gui::decoded_row> flood;
+    flood.reserve(500);
+    for (int index = 0; index < 500; ++index)
+        flood.push_back(frame_of(1, QStringLiteral("x")));
+    model.append_frames(flood);
+    REQUIRE_EQ(model.export_capture().records.size(), std::size_t{20});
+    model.set_decoded_view(false);
+    REQUIRE_EQ(model.export_capture().records.size(), std::size_t{20});
+    // The cap on raw rows still applies to the capture.
+    model.set_max_rows(5);
+    REQUIRE_EQ(model.export_capture().records.size(), std::size_t{5});
+}
+
+TEST_CASE("monitor: clear empties both rings")
+{
+    vss::gui::MonitorModel model;
+    decode_port_one(model);
+    flood_raw(model, 10);
+    model.append_frames({frame_of(1, QStringLiteral("a"))});
+    model.append_drop(QStringLiteral("bus"), 3);
+    REQUIRE_EQ(model.total_rows(), 12);
+    model.clear();
+    REQUIRE_EQ(model.total_rows(), 0);
+    REQUIRE_EQ(model.rowCount(), 0);
+    model.append_frames({frame_of(1, QStringLiteral("b"))});
+    REQUIRE_EQ(previews_of(model), QStringList({QStringLiteral("b")}));
+}
+
+TEST_CASE("monitor: a full history of 100,000 rows in each ring stays fast")
+{
+    vss::gui::MonitorModel model;
+    REQUIRE_EQ(model.max_rows(), 100'000);
+    decode_port_one(model);
+
+    // The owner's bus: raw reads of the decoded port, hidden, with a frame for
+    // every three reads. Fill both rings, then go on with both full, so every
+    // batch trims both.
+    auto batch = [&model](int first, int count)
+    {
+        vss::gui::event_batch events;
+        for (int index = 0; index < count; ++index)
+        {
+            events.push_back(data_event(1, QStringLiteral("bus"),
+                                        vss::data_direction::rx,
+                                        QByteArray::number(first + index)));
+        }
+        model.append_events(events);
+        std::vector<vss::gui::decoded_row> frames;
+        frames.reserve(static_cast<std::size_t>(count / 3));
+        for (int index = 0; index < count / 3; ++index)
+        {
+            frames.push_back(
+                frame_of(1, QStringLiteral("f%1").arg(first / 3 + index)));
+        }
+        model.append_frames(frames);
+        // And a row of a port nobody decodes, which is shown.
+        model.append_events(
+            {data_event(2, QStringLiteral("other"), vss::data_direction::rx,
+                        QByteArrayLiteral("o"))});
+    };
+    QElapsedTimer timer;
+    timer.start();
+    for (int first = 0; first < 360'000; first += 600)
+        batch(first, 600);
+    const qint64 all = timer.elapsed();
+    // Both rings are full, and each batch trimmed both.
+    REQUIRE_EQ(model.total_rows(), 200'000);
+    REQUIRE(model.rowCount() > 100'000);
+    REQUIRE_EQ(model.data(model.index(model.rowCount() - 1, 4)).toString(),
+               QStringLiteral("o"));
+    std::fprintf(
+        stderr,
+        "monitor: 480,000 rows through two 100,000 row rings: %lld ms\n",
+        static_cast<long long>(all));
+
+    // A rebuild of both rings, as a filter change makes.
+    timer.restart();
+    model.set_filters(0, true, false, true, {});
+    model.set_filters(0, true, true, true, {});
+    const qint64 rebuilds = timer.elapsed();
+    std::fprintf(stderr, "monitor: two rebuilds of 200,000 rows: %lld ms\n",
+                 static_cast<long long>(rebuilds));
+    REQUIRE(all < 60'000);
+    REQUIRE(rebuilds < 10'000);
 }
 
 TEST_CASE("monitor: ascii, hex, filtering, pause and drop rows")

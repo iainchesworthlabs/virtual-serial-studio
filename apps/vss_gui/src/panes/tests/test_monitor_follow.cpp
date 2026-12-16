@@ -14,6 +14,7 @@
 
 #include "qt_input.hpp"
 
+#include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "panes/monitor_model.hpp"
 #include "panes/monitor_panel.hpp"
@@ -96,8 +97,16 @@ struct follow_fixture
         while (next < follow_fixture::kCap)
             feed(500);
         feed(100);
-        REQUIRE_EQ(table()->model()->rowCount(),
-                   follow_fixture::kCap);
+        // With a commit interval the last rows come on a timer, not at once.
+        QElapsedTimer waited;
+        waited.start();
+        while (table()->model()->rowCount() < follow_fixture::kCap &&
+               waited.elapsed() < 5000)
+        {
+            QApplication::processEvents(QEventLoop::AllEvents, 5);
+            QThread::msleep(1);
+        }
+        REQUIRE_EQ(table()->model()->rowCount(), follow_fixture::kCap);
     }
 
     /// The two Follow boxes, the one in the Simple bar and the one in the
@@ -256,14 +265,15 @@ std::string describe(const view_state& state)
            " at " + std::to_string(state.selected_top);
 }
 
-/// Feeds `batches` batches of `rows` rows and requires the view to be exactly
-/// as it was.
-void require_view_stays(follow_fixture& fixture, const view_state& before,
-                        int batches, int rows)
+/// Calls `more` for `batches` batches and requires the view to be exactly as
+/// it was.
+template <class More>
+void require_view_stays_with(follow_fixture& fixture, const view_state& before,
+                             int batches, More more)
 {
     for (int batch = 0; batch < batches; ++batch)
     {
-        fixture.feed(rows);
+        more();
         const view_state now = state_of(fixture);
         if (!(now == before))
             throw vss_test::failure("the view moved: was " + describe(before) +
@@ -271,6 +281,96 @@ void require_view_stays(follow_fixture& fixture, const view_state& before,
                                     std::to_string(batch + 1));
     }
 }
+
+/// Feeds `batches` batches of `rows` rows and requires the view to be exactly
+/// as it was.
+void require_view_stays(follow_fixture& fixture, const view_state& before,
+                        int batches, int rows)
+{
+    require_view_stays_with(fixture, before, batches,
+                            [&fixture, rows] { fixture.feed(rows); });
+}
+
+/// The panel with a decoder running and the Decoded view on: the raw reads of
+/// `device` are hidden, and what its decoder finds is shown as frames, with
+/// the raw reads of `other`, which no decoder reads, among them.
+struct decoded_fixture : follow_fixture
+{
+    vss::gui::FakePluginBackend plugins;
+    const QString plugin_id = QStringLiteral("com.example.protocol");
+    vss::endpoint_id other = 0;
+    int next_frame = 0;
+    int next_other = 0;
+
+    decoded_fixture()
+    {
+        const auto id = backend.create_virtual_port(
+            QStringLiteral("other"), vss::virtual_port_kind::pty, true);
+        REQUIRE(id.has_value());
+        other = *id;
+        panel.set_plugin_backend(&plugins);
+        panel.show_decoded_view();
+        vss::gui::plugin_view plugin;
+        plugin.id = plugin_id;
+        vss::gui::plugin_instance_view instance;
+        instance.number = 1;
+        instance.decoder = true;
+        instance.state = vss::gui::plugin_instance_state::running;
+        plugin.instances.push_back(instance);
+        plugins.set_plugins({plugin});
+        pump();
+        REQUIRE(model()->decoded_view());
+    }
+
+    vss::gui::MonitorModel* model()
+    {
+        return static_cast<vss::gui::MonitorModel*>(table()->model());
+    }
+
+    /// The decoder finds `count` frames on `device`, numbered.
+    void frames(int count)
+    {
+        for (int index = 0; index < count; ++index)
+        {
+            plugins.add_frame(plugin_id, 1,
+                              {QStringLiteral("device"), true, 9,
+                               QStringLiteral("frame %1").arg(next_frame++)});
+        }
+        panel.read_decoded();
+        pump();
+    }
+
+    /// `count` raw reads of `other`, numbered.
+    void raw_other(int count)
+    {
+        vss::gui::event_batch events;
+        for (int index = 0; index < count; ++index)
+        {
+            vss::gui::gui_event event;
+            event.kind = vss::event_kind::data;
+            event.endpoint = other;
+            event.name = QStringLiteral("other");
+            event.direction = vss::data_direction::rx;
+            event.data = vss::gui::event_payload(
+                QByteArray("o") + QByteArray::number(next_other++));
+            events.push_back(event);
+        }
+        panel.handle_events(events);
+        pump();
+    }
+
+    /// How many rows of the table are frames.
+    int frame_rows()
+    {
+        int count = 0;
+        for (int row = 0; row < table()->model()->rowCount(); ++row)
+        {
+            if (preview(row).startsWith(QStringLiteral("frame ")))
+                ++count;
+        }
+        return count;
+    }
+};
 
 } // namespace
 
@@ -435,8 +535,7 @@ TEST_CASE("monitor follow: with the history full the view stays on its rows")
     // history, and the view still shows the same rows in the same place.
     require_view_stays(fixture, before, 10, 100);
     REQUIRE(fixture.follow_is(false));
-    REQUIRE_EQ(fixture.table()->model()->rowCount(),
-               follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::kCap);
 }
 
 TEST_CASE("monitor follow: scrolling up with the history full stays put too")
@@ -655,12 +754,11 @@ TEST_CASE("monitor follow: rows leaving a full history are not the user")
     // so the scroll bar must report no action of its own and Follow must stay
     // as the person left it.
     follow_fixture fixture;
+    fixture.panel.set_commit_interval(33);
     fixture.fill_history();
     fixture.visible_follow()->click();
     fixture.pump();
     REQUIRE(fixture.follow_is(false));
-    // From here rows arrive through the commit timer, as in the program.
-    fixture.panel.set_commit_interval(33);
 
     fixture.show_at_top(300);
     fixture.table()->setFocus();
@@ -679,9 +777,7 @@ TEST_CASE("monitor follow: rows leaving a full history are not the user")
         run_for(40);
         follow_came_on = !fixture.follow_is(false);
     }
-    // 12,000 rows have come and gone: the chosen row left long ago. Let the
-    // last queued rows reach the table first.
-    run_for(200);
+    // 12,000 rows have come and gone: the chosen row left long ago.
     bool chosen_present = false;
     for (int row = 0; row < fixture.table()->model()->rowCount(); ++row)
     {
@@ -695,4 +791,158 @@ TEST_CASE("monitor follow: rows leaving a full history are not the user")
     REQUIRE_EQ(actions, 0);
     REQUIRE(!follow_came_on);
     REQUIRE(fixture.follow_is(false));
+}
+
+TEST_CASE(
+    "monitor follow: raw reads the Decoded view hides do not push frames out")
+{
+    decoded_fixture fixture;
+    fixture.frames(300);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 300);
+    REQUIRE(fixture.follow_is(true));
+
+    // Two and a half times the history of reads of `device`, which a decoder
+    // reads: the table shows none of them, and no frame leaves.
+    for (int batch = 0; batch < 50; ++batch)
+        fixture.feed(500);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 300);
+    REQUIRE_EQ(fixture.preview(0), QStringLiteral("frame 0"));
+    REQUIRE_EQ(fixture.preview(299), QStringLiteral("frame 299"));
+    REQUIRE(fixture.follow_is(true));
+    REQUIRE(fixture.at_end());
+
+    // The raw view has the newest of them, up to its own limit.
+    fixture.model()->set_decoded_view(false);
+    fixture.pump();
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.preview(follow_fixture::kCap - 1),
+               QStringLiteral("00024999"));
+}
+
+TEST_CASE("monitor follow: frames do not push the raw rows out of the table")
+{
+    decoded_fixture fixture;
+    fixture.frames(1);
+    fixture.raw_other(400);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 401);
+    // Two and a half times the history of frames.
+    for (int batch = 0; batch < 50; ++batch)
+        fixture.frames(500);
+    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(),
+               follow_fixture::kCap + 400);
+    fixture.model()->set_decoded_view(false);
+    fixture.pump();
+    // The frames are gone from the raw view, and the rows of `other` are there
+    // whole.
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 400);
+    REQUIRE_EQ(fixture.preview(0), QStringLiteral("o0"));
+    REQUIRE_EQ(fixture.preview(399), QStringLiteral("o399"));
+}
+
+TEST_CASE("monitor follow: Follow keeps the end while both histories are full")
+{
+    decoded_fixture fixture;
+    fixture.frames(1);
+    for (int batch = 0; batch < 210; ++batch)
+    {
+        fixture.raw_other(150);
+        fixture.frames(50);
+        REQUIRE(fixture.follow_is(true));
+        REQUIRE(fixture.at_end());
+    }
+    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 2 * follow_fixture::kCap);
+}
+
+TEST_CASE("monitor follow: with frames leaving the held Decoded view stays put")
+{
+    decoded_fixture fixture;
+    // Frames in the history, and so many that some have left: the history is
+    // of frames, with the reads of `device` among them hidden.
+    while (fixture.next_frame < follow_fixture::kCap + 100)
+    {
+        fixture.feed(200);
+        fixture.frames(200);
+    }
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), follow_fixture::kCap);
+    fixture.visible_follow()->click();
+    fixture.pump();
+    REQUIRE(fixture.follow_is(false));
+    fixture.show_at_top(5000);
+    fixture.click_row(fixture.table()->rowAt(0) + 3);
+    const view_state before = state_of(fixture);
+    REQUIRE(!before.selected.isEmpty());
+
+    require_view_stays_with(fixture, before, 10,
+                            [&fixture]
+                            {
+                                fixture.feed(100);
+                                fixture.frames(100);
+                            });
+    REQUIRE(fixture.follow_is(false));
+}
+
+TEST_CASE("monitor follow: with both histories leaving in turn the held view "
+          "stays put")
+{
+    // Three rows of `other` for each frame, so the raw history goes back over
+    // less time than the frames do: the rows that leave are a run at the very
+    // front and, among the frames that stay, the oldest raw rows. They leave
+    // as several removals in one batch.
+    decoded_fixture fixture;
+    fixture.frames(1);
+    while (fixture.next_frame < 4 * follow_fixture::kCap / 3)
+    {
+        fixture.raw_other(600);
+        fixture.frames(200);
+    }
+    REQUIRE_EQ(fixture.frame_rows(), follow_fixture::kCap);
+    REQUIRE_EQ(fixture.table()->model()->rowCount(), 2 * follow_fixture::kCap);
+    fixture.visible_follow()->click();
+    fixture.pump();
+    REQUIRE(fixture.follow_is(false));
+
+    // Near the end, below every row that is about to leave.
+    fixture.show_at_top(fixture.table()->model()->rowCount() - 300);
+    fixture.click_row(fixture.table()->rowAt(0) + 3);
+    const view_state before = state_of(fixture);
+    REQUIRE(!before.selected.isEmpty());
+
+    int removals = 0;
+    QObject::connect(fixture.model(), &QAbstractItemModel::rowsRemoved,
+                     [&removals](const QModelIndex&, int, int) { ++removals; });
+    require_view_stays_with(fixture, before, 10,
+                            [&fixture]
+                            {
+                                fixture.raw_other(60);
+                                fixture.frames(20);
+                            });
+    REQUIRE(fixture.follow_is(false));
+    // More than one removal for the batches, or the test did not cover what it
+    // is for.
+    REQUIRE(removals > 10);
+}
+
+TEST_CASE("monitor follow: the chosen row of the Decoded view leaving clears "
+          "the selection only")
+{
+    decoded_fixture fixture;
+    while (fixture.next_frame < follow_fixture::kCap + 100)
+        fixture.frames(200);
+    fixture.visible_follow()->click();
+    fixture.pump();
+    REQUIRE(fixture.follow_is(false));
+    fixture.show_at_top(0);
+    fixture.click_row(4);
+    REQUIRE_EQ(fixture.table()->currentIndex().row(), 4);
+
+    // The first rows leave, the chosen one with them: the view is at the top
+    // of what is left, nothing is selected, and Follow stays unticked.
+    for (int batch = 0; batch < 20; ++batch)
+        fixture.frames(100);
+    REQUIRE(fixture.follow_is(false));
+    REQUIRE_EQ(fixture.table()->rowAt(0), 0);
+    REQUIRE(!fixture.table()->selectionModel()->hasSelection());
+    REQUIRE(!fixture.table()->currentIndex().isValid());
 }
