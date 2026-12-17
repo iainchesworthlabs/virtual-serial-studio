@@ -22,6 +22,26 @@
    "new": "products/plugins/"
   },
   {
+   "src": "pro/index.md",
+   "new": "pro/"
+  },
+  {
+   "src": "pro/protocol-decoding.md",
+   "new": "pro/protocol-decoding/"
+  },
+  {
+   "src": "pro/advanced-fixture.md",
+   "new": "pro/advanced-fixture/"
+  },
+  {
+   "src": "pro/diagnostics-and-replay.md",
+   "new": "pro/diagnostics-and-replay/"
+  },
+  {
+   "src": "pro/remote-control.md",
+   "new": "pro/remote-control/"
+  },
+  {
    "src": "solutions/index.md",
    "new": "solutions/"
   },

@@ -175,6 +175,11 @@
       "file": "docs/platforms.md",
       "phrase": "Don't Allow",
       "reason": "The text of a button of the macOS firewall dialog, quoted exactly."
+    },
+    {
+      "file": "docs/pro/remote-control.md",
+      "phrase": "What the other computer may do",
+      "reason": "The name of a setting of the Remote control and monitoring plugin, as Studio shows it, quoted exactly."
     }
   ]
 }

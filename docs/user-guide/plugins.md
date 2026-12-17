@@ -263,7 +263,7 @@ after you tick **I understand that Studio is not keeping this plugin apart**.
 
 ## Plugins in the rest of the window
 
-- **Toolbox (Advanced).** A **Plugins** group under Ports and Bundles has a tile for each fixture type of a plugin that is switched on. A plugin that is in the state Starting, that needs a licence or that stopped keeps its tile. The tile is disabled and says why. A plugin that is switched off, is blocked, is not isolated or is not used has no tile. A plugin that needs your decision, is not compatible or cannot be used also has no tile. The tile of a plugin that is on is disabled while Studio cannot play a recording as a device. This is the same as for a Recorded device tile. The tool tip gives the reason. A tile's top right corner has the plugin mark, and its menu has **Show in Plugins**.
+- **Toolbox (Advanced).** A **Plugins** group under Ports and Bundles has a tile for each fixture type of a plugin that is switched on. A plugin that is in the state Starting, that needs a licence or that stopped keeps its tile. The tile is disabled and says why. A plugin that is switched off, is blocked, is not isolated or is not used has no tile. A plugin that needs your decision, is not compatible or cannot be used also has no tile. The tool tip of a disabled tile gives the reason. A tile's top right corner has the plugin mark, and its menu has **Show in Plugins**.
 - **A fixture type on the canvas.** The tile of a type opens the Add sheet for that type. Press Enter or Space on the tile, or double-click it, to add the port at a free spot. Drag the tile onto the canvas to add it where you drop it. A tile that is disabled cannot be dragged. Studio makes a mock port named for the type, and asks the plugin for one instance there. The port then says whose type stands at it, on the canvas and in the Inspector. If the type has more settings than the port, the sheet asks for them under **Settings**. An example is a recording to play. A setting that has no value yet must get one before **Add** works. A path has the button **Browse...**. Studio keeps the settings with the setup. When you open the setup, Studio asks the plugin for the same instance. If the file that the type needs is not there, the port stays. The canvas marks the port **File missing**, and the Inspector says which file. A type that has no room for one more instance opens Plugins instead. That is where such an instance is added. Undoing the placement takes the port, the part and the plugin's instance back. Redo makes the port again and asks for one instance again. If the type cannot be placed when you drop the tile, Studio says so and adds nothing. Deleting the port from the canvas leaves the instance. Plugins is where you take it back.
 - **Ports.** A port that a plugin provides says so in the Inspector (**Provided by**). While its plugin is not available, the port stays open and sends nothing. The canvas marks the port **Plugin not available**. The Inspector says why. It also offers the action that helps: **Switch on**, **Review and decide**, **Licence**, **Start again** or **Show in Plugins**. Studio keeps the settings of the port.
 - **Notices.** One notice at a time appears at the top of the window. A notice appears when:
@@ -358,9 +358,9 @@ on the other computer yet.
 ## Installing the official plugins
 
 The official plugins are in the Pro release, which has a version number of its own.
-The Pro release 1.0.0-beta.8 goes with Studio v1.0.0-beta.8. It is a pre-release. It has
-three plugins: Diagnostics and replay, Protocol decoding and triggers, and Remote
-control and monitoring.
+The Pro release 1.0.0-beta.9 goes with Studio v1.0.0-beta.9. It is a pre-release. It has
+four plugins: Diagnostics and replay, Protocol decoding and triggers, Remote
+control and monitoring, and Advanced fixture.
 
 We send the files to Pro customers. They are not on the Downloads page. To ask for
 them, use [Support](../support.md#talk-to-us).

@@ -43,9 +43,12 @@ vss_cli control run end
 vss_cli control run report --out=smoke.xml</code></pre>
 <p>The ports that you make this way are inside the agent, so another program cannot open them. Use them to test a script or a protocol against bytes that you send yourself. The guide has the steps to start the agent and the gateway.</p>
 
+<h2>With Pro: a bench that checks your program</h2>
+<p>The Pro plugin <a href="../../pro/advanced-fixture/">Advanced fixture</a> plays a device, and it checks what your program sends. Each check passes or fails. The results are written as JSON and as JUnit XML, so a CI system can read them. It is in the Pro release 1.0.0-beta.9. A run starts in Studio today, because a command line for it is not built.</p>
+
 <h2>Things to know</h2>
 <ul>
-<li>The gateway controls one computer. The official plugin Remote control and monitoring connects one paired computer over TLS. It is in the Pro release 1.0.0-beta.8. In Studio, Tools, Remote computer... uses it.</li>
+<li>The gateway controls one computer. The official plugin Remote control and monitoring connects one paired computer over TLS. It is in the Pro release 1.0.0-beta.9. In Studio, Tools, Remote computer... uses it.</li>
 <li>Client libraries other than Python are not built. <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>To check a plugin in CI, use <code>vss_cli plugin run</code>. It exits with 0 when every instance ran. It exits with 1 when the plugin or an instance never ran.</li>
 </ul>

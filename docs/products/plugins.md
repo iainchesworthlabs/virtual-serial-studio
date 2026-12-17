@@ -4,7 +4,7 @@ title: Plugins
 title_tag: "Plugins for Virtual Serial Studio: Virtual Serial Studio"
 description: "Plugins add decoders, generators and recording to Studio. You install one, decide whether to trust it and switch it on, and each runs apart from Studio."
 ---
-<!-- OWNER DECISION: official plugins. The three plugins in the section "Official plugins" are taken from the plugin.json files of the Pro repository (virtual-serial-studio-pro, edition pro) and are in the Pro release 1.0.0-beta.8. The page says that a customer asks for the files through Support, since Studio never downloads a plugin; the owner may want another route. Still needed: (1) whether Enterprise is named beside Pro; (2) the macOS files, which the Pro repository does not make yet. -->
+<!-- OWNER DECISION: official plugins. The plugins in the section "Official plugins" are taken from the plugin.json files of the Pro repository (virtual-serial-studio-pro, edition pro). All four are in the Pro release 1.0.0-beta.9. Each has a page under /pro/. The page says that a customer asks for the files through Support, since Studio never downloads a plugin; the owner may want another route. Still needed: (1) whether Enterprise is named beside Pro; (2) the macOS files, which the Pro repository does not make yet. -->
 <!-- OWNER DECISION: how a plugin author gets the plugin API and a manifest guide. Today there is the plugin API reference in the developer pages and the design in docs/plugins.md; there is no SDK package beyond the licence reader in sdk/licence-reader. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Products</p>
@@ -20,10 +20,11 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <ul class="vss-ticks">
 <li><strong>A decoder</strong> reads the traffic of a port and shows the frames it finds in the Monitor. <strong>Tools, Decoded traffic...</strong> also shows the events. Choose <strong>Decode as...</strong> on a port, pick the protocol, and the decoder starts. It only reads, and it never changes or delays your data.</li>
 <li><strong>A generator</strong> sends traffic of its own onto a port.</li>
-<li><strong>Recording and replay.</strong> A plugin you allow can record the data of the ports and links you name, and play one of its own recordings onto a port. While it does, the status bar says <strong>Reading data</strong> or <strong>Recording</strong>.</li>
+<li><strong>Recording and replay.</strong> A plugin you allow can record the data of the ports and links you name, and play one of its own recordings onto a port.</li>
+<li><strong>A fixture</strong> is a device that a plugin makes at a port. Its tile is in the Plugins group of the toolbox, and the Add sheet asks for its settings.</li>
 <li><strong>Remote control.</strong> A plugin can ask to let another computer use this computer's ports. Studio asks you each time. It shows what the session can do and how long it will last. The question starts on <strong>Refuse</strong>.</li>
 </ul>
-<p>The plugin interface also has fixtures, link behaviours and connections to other tools. Studio does not run those yet. <span class="vss-chip vss-chip--plan">Planned</span></p>
+<p>The plugin interface also has link behaviours and connections to other tools. Studio does not run those yet. <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
 <div>
 <h2>Install, trust and switch one on</h2>
@@ -64,17 +65,19 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
 <h2 id="official-plugins">Official plugins</h2>
-<p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support.</p>
-<p>Three official plugins are in the Pro release 1.0.0-beta.8. It is a pre-release, and it goes with Studio v1.0.0-beta.8. We send the files to Pro customers, and they are not on the Downloads page. The release has a zip file with the plugin folder for each plugin. It also has one Windows installer, one <code>.deb</code> package and one <code>.rpm</code> package that hold all the plugins, for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
+<p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support. <a href="../../pro/">What Pro adds</a> says what each plugin does for you.</p>
+<p>Four official plugins are in the Pro release 1.0.0-beta.9. It is a pre-release, and it goes with Studio v1.0.0-beta.9.</p>
+<p>We send the files to Pro customers, and they are not on the Downloads page. The release has a zip file with the plugin folder for each plugin. It also has one Windows installer, one <code>.deb</code> package and one <code>.rpm</code> package that hold all the plugins, for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">What it does for you</th><th scope="col">Edition</th></tr></thead>
 <tbody>
-<tr><th scope="row">Diagnostics and replay</th><td>Records the traffic of the ports and links you choose. It plays a recording back with its original timing or a scaled one. It can add a recording to a support bundle after you see it and remove what you do not want to share. Studio does not run a Recorded device fixture yet. <span class="vss-chip vss-chip--plan">Planned</span></td><td>Pro</td></tr>
-<tr><th scope="row">Protocol decoding and triggers</th><td>Reads the traffic of a port or link and decodes Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512. It also decodes a protocol you write down in a description file, and Jandy AquaLink serial messages. It reports what does not fit the protocol and turns each finding into a trigger. The AquaLink decoder is not checked against a controller yet. The MIDI, LIN and DMX512 decoders are not checked against a device yet.</td><td>Pro</td></tr>
-<tr><th scope="row">Remote control and monitoring</th><td>Lets one other, paired computer use this computer's ports over a TLS 1.3 connection that both computers check. Studio shows the pairing code and asks you before each session. Tools, Remote computer... in Studio controls or watches the other computer. Recording on the other computer is <span class="vss-chip vss-chip--plan">Planned</span></td><td>Pro</td></tr>
+<tr><th scope="row"><a href="../../pro/diagnostics-and-replay/">Diagnostics and replay</a></th><td>Records the traffic of the ports and links you choose. It can add a recording to a support bundle after you see it, and blank out what you do not want to share. The plugin has a player for a recording, with its original timing or a scaled one. You start it from the Recorder tab. A fixture, Recorded device, plays a recording as a device on a port.</td><td>Pro</td></tr>
+<tr><th scope="row"><a href="../../pro/protocol-decoding/">Protocol decoding and triggers</a></th><td>Reads the traffic of a port or link and decodes Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512. It also decodes a protocol you write down in a description file, and Jandy AquaLink serial messages. It reports what does not fit the protocol and turns each finding into a trigger. The AquaLink decoder is not checked against a controller yet. The MIDI, LIN and DMX512 decoders are not checked against a device yet.</td><td>Pro</td></tr>
+<tr><th scope="row"><a href="../../pro/remote-control/">Remote control and monitoring</a></th><td>Lets one other, paired computer use this computer's ports over a TLS 1.3 connection that both computers check. Studio shows the pairing code and asks you before each session. Tools, Remote computer... in Studio controls or watches the other computer. Recording on the other computer is <span class="vss-chip vss-chip--plan">Planned</span></td><td>Pro</td></tr>
+<tr><th scope="row"><a href="../../pro/advanced-fixture/">Advanced fixture</a></th><td>A scripted device for your bench. It answers by rule, with states, timing, damage, line faults and control lines. It sends output on a schedule, and it checks what your program sends.</td><td>Pro</td></tr>
 </tbody></table></div>
-<ul class="vss-links"><li><a href="../../guide/plugins/#installing-the-official-plugins">Installing the official plugins</a></li><li><a href="../../pricing/">Pricing</a></li><li><a href="../../guide/licences/">Licences in the guide</a></li></ul>
+<ul class="vss-links"><li><a href="../../pro/">What Pro adds</a></li><li><a href="../../guide/plugins/#installing-the-official-plugins">Installing the official plugins</a></li><li><a href="../../pricing/">Pricing</a></li><li><a href="../../guide/licences/">Licences in the guide</a></li></ul>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
