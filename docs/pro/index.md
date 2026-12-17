@@ -50,7 +50,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="advanced-fixture/">Advanced fixture</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>Advanced fixture as an AT modem. This is a pre-release build of the plugin, so the status bar reads Community.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>Advanced fixture as an AT modem. The status bar reads Pro.</figcaption></figure>
 </div>
 
 <div class="vss-row">
@@ -66,7 +66,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="diagnostics-and-replay/">Diagnostics and replay</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-support-bundle-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-support-bundle-light.png" width="458" height="826" alt="Part of the Create a support bundle window. Three sections that plugins add are ticked. Recorded traffic is added by Diagnostics and replay. Its fields are Ports and links to include, Time ranges to blank, Byte patterns to blank, Filler for blanked bytes and Recording. Your notes holds the text Meter reply had a wrong CRC. Decoded triggers is added by Protocol decoding and triggers."></picture><figcaption>Part of the support bundle window, with the sections that two plugins add.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-support-bundle-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-support-bundle-light.png" width="638" height="686" alt="Part of the Create a support bundle window. Three sections that plugins add are ticked. Recorded traffic is added by Diagnostics and replay. Its fields are Ports and links to include, Time ranges to blank, Byte patterns to blank, Filler for blanked bytes and Recording. Your notes holds the text Meter reply had a wrong CRC. Decoded triggers is added by Protocol decoding and triggers."></picture><figcaption>Part of the support bundle window, with the sections that two plugins add.</figcaption></figure>
 </div>
 
 <div class="vss-row vss-row--flip">
@@ -82,7 +82,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="remote-control/">Remote control and monitoring</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code is a long line of letters and digits in large type. Under it, the dialog says Good for 4 min 58 s, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing code of a test computer. A code works once. This one expired.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code is a long line of letters and digits in large type. Under it, the dialog says Good for 4 min 58 s, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing code of a test computer. A code works once, and for five minutes. This one has 4 min 58 s left.</figcaption></figure>
 </div>
 </div></section>
 

@@ -36,7 +36,7 @@ description: "Pair one other computer with this one over TLS 1.3 and watch or co
 <div>
 <p>The code appears in a dialog of its own, with a count-down of the time that is left. <strong>Copy</strong> is the only way the code reaches the clipboard. The code is not in the log, on the Plugins page or in a file.</p>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code is a long line of letters and digits in large type. Under it, the dialog says Good for 4 min 58 s, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing code of a test computer. A code works once. This one expired.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code is a long line of letters and digits in large type. Under it, the dialog says Good for 4 min 58 s, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing code of a test computer. A code works once, and for five minutes. This one has 4 min 58 s left.</figcaption></figure>
 </div>
 </div></section>
 

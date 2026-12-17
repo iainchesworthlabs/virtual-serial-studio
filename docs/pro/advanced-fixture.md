@@ -26,7 +26,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <li>It checks what your program sends, and keeps a transcript and a result.</li>
 </ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>The preset AT modem. This is a pre-release build of the plugin, so the status bar reads Community. Studio had no Pro licence file.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>The preset AT modem. The status bar reads Pro.</figcaption></figure>
 </div>
 </div></section>
 
@@ -110,6 +110,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <h2>Use it as a test bench</h2>
 <p>The checks in a scenario are about what your program sends. A check can say that a message must arrive within a time, a number of times, or must never arrive.</p>
 <p>The status line of the fixture says how the run goes. For a bench it reads like <strong>Bench: 3 of 5 checks passed, 2 failed</strong>. Before the run starts it reads <strong>Bench: 0 of 5 checks passed</strong>. A failure says what the fixture saw last.</p>
+<p>The setting <strong>Start the scenario</strong> says when the time of the checks starts. <strong>When the fixture is made</strong> is the default. <strong>At the first byte received</strong> waits for your program, and <strong>When the program raises DTR</strong> waits for the control line. The run in the picture used <strong>At the first byte received</strong>, because the program needs a moment to start. With the default, a check with a short time, such as <code>program says HELLO within 2 s</code>, can fail while the program starts.</p>
 <ul class="vss-ticks">
 <li>A transcript, <code>transcript.jsonl</code>, holds each message in and out, with times and hex, and each state and event.</li>
 <li><code>results.json</code> and <code>results.xml</code> hold the results. The XML is JUnit, so a CI system can read it.</li>
@@ -117,9 +118,9 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 </ul>
 <p>A command line to start a run, stop it and read it is not built yet. A run starts in Studio. <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-bench-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-bench-light.png" width="1280" height="800" alt="The Plugins window over the Studio window. The list has one plugin, Advanced fixture, which is Unsigned, version 1.0.0 and On. The detail shows the status Bench: 3 of 5 checks passed, 2 failed, and the permissions that the plugin asks for."></picture><figcaption>The status line of a bench run. This is a pre-release build of the plugin, so Studio shows it as Unsigned. A released plugin shows Official.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-bench-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-bench-light.png" width="1280" height="800" alt="The Plugins window over the Studio window. The list has four plugins, all Official and On. Advanced fixture is selected. The detail shows the status Bench: 3 of 5 checks passed, 2 failed, and the permissions that the plugin asks for."></picture><figcaption>The status line of a bench run. Studio shows Advanced fixture as Official, signed by Virtual Serial Studio.</figcaption></figure>
 </div>
-<p>The run in the picture wrote this result. The check <code>no error report</code> failed, because the program sent <code>ERROR 7</code>. The check <code>program stops cleanly</code> failed, because the program never sent <code>STOP</code>.</p>
+<p>A run like the one in the picture writes a result like this one. The check <code>no error report</code> failed, because the program sent <code>ERROR 7</code>. The check <code>program stops cleanly</code> failed, because the program never sent <code>STOP</code>.</p>
 <pre class="vss-code"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
 &lt;testsuites&gt;
   &lt;testsuite name="Firmware handshake bench" tests="5" failures="2" skipped="0" time="8.000000491"&gt;
