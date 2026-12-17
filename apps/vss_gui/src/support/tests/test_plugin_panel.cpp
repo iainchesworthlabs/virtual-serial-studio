@@ -392,6 +392,18 @@ TEST_CASE("plugin panel: a new view of the same shape changes widgets in place")
     REQUIRE(rig.events().empty());
 }
 
+TEST_CASE("plugin panel: the columns of a list fit what they hold")
+{
+    plugin_panel_view view = fake_recorder_view();
+    const QString name = QStringLiteral("recording-2026-12-17-103045");
+    view.lists[0].rows[0].cells[0] = name;
+    Rig rig(view);
+    QTableWidget* table = rig.panel->list_table(QStringLiteral("recordings"));
+    REQUIRE(table != nullptr);
+    REQUIRE(table->columnCount() > 1);
+    REQUIRE(table->columnWidth(0) >= table->fontMetrics().horizontalAdvance(name));
+}
+
 TEST_CASE("plugin panel: a half-typed value survives a new view")
 {
     Rig rig;
