@@ -441,6 +441,7 @@ constexpr std::array parameter_type_names{
     std::pair{"duration"sv, parameter_type::duration},
     std::pair{"port"sv, parameter_type::port},
     std::pair{"link"sv, parameter_type::link},
+    std::pair{"place"sv, parameter_type::place},
     std::pair{"path"sv, parameter_type::path},
     std::pair{"secret"sv, parameter_type::secret}};
 
@@ -455,6 +456,11 @@ constexpr std::array timing_class_names{
     std::pair{"rules"sv, timing_class::rules},
     std::pair{"inline"sv, timing_class::in_line},
     std::pair{"async"sv, timing_class::async}};
+
+constexpr std::array place_kind_names{
+    std::pair{"any"sv, panel_place_kind::any},
+    std::pair{"port"sv, panel_place_kind::port},
+    std::pair{"link"sv, panel_place_kind::link}};
 
 constexpr std::array timeout_action_names{
     std::pair{"fail_open"sv, timeout_action::fail_open},
@@ -1128,6 +1134,24 @@ void read_path_parameter(context& ctx, object_reader& reader, parameter& out)
         out.must_exist = read_bool(ctx, *must_exist, reader.at("must_exist"));
 }
 
+/// `multiple` and `max_items` of a port, a link or a place.  A name given
+/// by an instance is one string, or with `multiple` a list of at most
+/// `max_items` strings.
+void read_names_parameter(context& ctx, object_reader& reader, parameter& out)
+{
+    if (const json::value* const multiple = reader.take("multiple"))
+        out.multiple = read_bool(ctx, *multiple, reader.at("multiple"));
+    if (const json::value* const items = reader.take("max_items"))
+    {
+        const std::string where = reader.at("max_items");
+        const std::uint64_t most =
+            read_unsigned(ctx, *items, where, 1, max_multiple_items);
+        if (!ctx.failed() && !out.multiple)
+            ctx.invalid(where, "has no meaning without \"multiple\": true");
+        out.max_items = static_cast<std::uint32_t>(most);
+    }
+}
+
 parameter read_parameter(context& ctx, const json::value& value,
                          const std::string& where)
 {
@@ -1195,6 +1219,8 @@ parameter read_parameter(context& ctx, const json::value& value,
         break;
     case parameter_type::port:
     case parameter_type::link:
+    case parameter_type::place:
+        read_names_parameter(ctx, reader, out);
         break;
     }
     if (out.type == parameter_type::integer ||
@@ -1516,6 +1542,13 @@ extension_point read_extension_point(context& ctx, const json::value& value,
     if (const json::value* const parameters = reader.take("parameters"))
         out.parameters =
             read_parameters(ctx, *parameters, reader.at("parameters"));
+    if (const json::value* const panel = reader.take("panel"))
+    {
+        const std::string_view text = read_word(ctx, *panel, reader.at("panel"));
+        if (!ctx.failed() && !is_local_id(text))
+            ctx.invalid(reader.at("panel"), in_quotes(text) + " is not an id");
+        out.panel = std::string(text);
+    }
     reader.finish();
     if (ctx.failed())
         return out;
@@ -1610,6 +1643,61 @@ std::vector<Item> read_items(context& ctx, const json::value& value,
     return out;
 }
 
+panel_place_action read_place_action(context& ctx, const json::value& value,
+                                     const std::string& where)
+{
+    panel_place_action out;
+    object_reader reader(ctx, value, where);
+    if (const json::value* const id = reader.need("id"))
+    {
+        const std::string_view text = read_word(ctx, *id, reader.at("id"));
+        if (!ctx.failed() && !is_local_id(text))
+            ctx.invalid(reader.at("id"), in_quotes(text) + " is not an id");
+        out.id = std::string(text);
+    }
+    if (const json::value* const label = reader.need("label"))
+        out.label =
+            read_localized(ctx, *label, reader.at("label"), max_name_length);
+    if (const json::value* const kinds = reader.take("kinds"))
+    {
+        const std::string_view text = read_word(ctx, *kinds, reader.at("kinds"));
+        if (const auto known = find_named(place_kind_names, text))
+            out.kinds = *known;
+        else if (!ctx.failed())
+            ctx.invalid(reader.at("kinds"),
+                        "must be \"port\", \"link\" or \"any\"");
+    }
+    reader.finish();
+    return out;
+}
+
+panel_spec read_panel(context& ctx, const json::value& value,
+                      const std::string& where)
+{
+    panel_spec out;
+    object_reader reader(ctx, value, where);
+    if (const json::value* const id = reader.need("id"))
+    {
+        const std::string_view text = read_word(ctx, *id, reader.at("id"));
+        if (!ctx.failed() && !is_local_id(text))
+            ctx.invalid(reader.at("id"), in_quotes(text) + " is not an id");
+        out.id = std::string(text);
+    }
+    if (const json::value* const title = reader.need("title"))
+        out.title =
+            read_localized(ctx, *title, reader.at("title"), max_name_length);
+    if (const json::value* const description = reader.take("description"))
+        out.description =
+            read_localized(ctx, *description, reader.at("description"),
+                           max_description_length);
+    if (const json::value* const actions = reader.take("place_actions"))
+        out.place_actions = read_items<panel_place_action>(
+            ctx, *actions, reader.at("place_actions"), max_place_actions,
+            read_place_action);
+    reader.finish();
+    return out;
+}
+
 std::vector<permission_request>
 read_permissions(context& ctx, const json::value& value,
                  const std::string& where)
@@ -1694,7 +1782,8 @@ void check_files(context& ctx, const manifest& out, std::string_view where)
 /// The checks that span more than one part of the manifest.
 void check_whole(context& ctx, const manifest& out)
 {
-    if (out.extension_points.empty() && out.bundle_sections.empty())
+    if (out.extension_points.empty() && out.bundle_sections.empty() &&
+        out.panels.empty())
     {
         ctx.invalid("extension_points",
                     "the plugin must add at least one thing");
@@ -1703,6 +1792,19 @@ void check_whole(context& ctx, const manifest& out)
     for (std::size_t i = 0; i < out.extension_points.size(); ++i)
     {
         const extension_point& point = out.extension_points[i];
+        if (!point.panel.empty())
+        {
+            const bool declared = std::ranges::any_of(
+                out.panels,
+                [&](const panel_spec& one) { return one.id == point.panel; });
+            if (!declared)
+            {
+                ctx.invalid(member(element("extension_points", i), "panel"),
+                            in_quotes(point.panel) +
+                                " is not a panel of contributes.panels");
+                return;
+            }
+        }
         if (point.timing.type == timing_class::in_line)
         {
             const permission_request* const held =
@@ -1822,6 +1924,9 @@ manifest read_manifest(context& ctx, const json::value& root)
             out.bundle_sections = read_items<bundle_section>(
                 ctx, *sections, "contributes.bundle_sections",
                 max_bundle_sections, read_bundle_section);
+        if (const json::value* const panels = inner.take("panels"))
+            out.panels = read_items<panel_spec>(
+                ctx, *panels, "contributes.panels", max_panels, read_panel);
         inner.finish();
     }
     if (const json::value* const files = reader.take("files"))
@@ -1919,6 +2024,11 @@ std::string_view to_string(extension_kind value) noexcept
 std::string_view to_string(timing_class value) noexcept
 {
     return name_of(timing_class_names, value);
+}
+
+std::string_view to_string(panel_place_kind value) noexcept
+{
+    return name_of(place_kind_names, value);
 }
 
 const permission_request*
@@ -2088,11 +2198,14 @@ std::strong_ordering compare(const plugin_version& left,
 namespace detail
 {
 
-std::optional<json::value>
-parse_strict(std::string_view text, std::size_t max_depth, std::string& what)
+std::optional<json::value> parse_strict(std::string_view text,
+                                        std::size_t max_depth,
+                                        std::string& what, bool exact_numbers)
 {
     json::parse_options options;
     options.max_depth = max_depth;
+    if (exact_numbers)
+        options.numbers = json::number_precision::precise;
 
     // Once for the keys, and once for the values.  The first pass also finds
     // text that is not JSON, so the second cannot fail in a new way.

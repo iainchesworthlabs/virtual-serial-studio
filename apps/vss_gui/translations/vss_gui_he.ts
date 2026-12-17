@@ -3284,6 +3284,46 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>, שגיאות: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>מספר ה־TX הוא מה ש־Studio כתב אל התקן הדמה הזה. התקן הדמה לא שלח אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>אין קישור שמסתיים כאן, לכן תוכנית או תוסף כתבו אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>הוא הגיע דרך קישור מ־%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>פענוח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>התעבורה של יציאה זו אינה מפוענחת.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>הפסק פענוח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>שינוי המפענח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>פענוח כ</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4620,6 +4660,11 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_model.cpp" line="412" />
             <source>Break, %1</source>
             <translation>Break, %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>היציאה לא קיבלה את הכתיבה</translation>
         </message>
     </context>
     <context>
@@ -7573,6 +7618,39 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (תהליך %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>היסטוריית המוניטור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>שורות שנשמרות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>נתונים שנשמרים</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> MB</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>המוניטור שומר מספר זה של שורות. הוא שומר גם את הבייטים של כל שורה עבור ייצוא לכידה, עד מספר זה של מגה־בייט. כשמגיעים לאחד הגבולות, השורות הישנות ביותר יוצאות ראשונות. גבול גבוה יותר משתמש ביותר זיכרון.</translation>
+        </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>הצגת לשונית גישת ניפוי שגיאות</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>הלשונית נמצאת במצב מתקדם. הפעילו אותו בכללי.</translation>
         </message>
     </context>
     <context>
@@ -10562,6 +10640,25 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>מרחוק שליטה צפייה זיווג מושב מחשב שני תוסף</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>גישת ניפוי שגיאות</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3752" />
+            <source>panel plugin %1</source>
+            <translation>לוח תוסף %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3768" />
+            <source>%1, a panel of the plugin %2</source>
+            <translation>%1, לוח של התוסף %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3882" />
+            <source>That panel is not available. Its plugin has to be on and running.</source>
+            <translation>הלוח הזה אינו זמין. התוסף שלו חייב להיות מופעל ופועל.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10802,8 +10899,8 @@ Networks: %5</source>
             <translation>לפרטים, פתחו כלים, בדיקת הגדרות.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>לחצו כדי לכבות.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>לחצו כדי לראות אילו תוכנות משתמשות בו.</translation>
         </message>
     </context>
     <context>
@@ -12328,6 +12425,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio לא הצליח ליצור את קישור המוניטור לקריאה בלבד. דבר לא השתנה.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>מעקב לעולם אינו משנה את מה שהיציאות באפיק שומעות. הצופה הוא עותק לקריאה בלבד של כל התעבורה באפיק, ולעולם אינו מניע קווי מודם.</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -12956,6 +13058,11 @@ Networks: %5</source>
             <source>Creating</source>
             <translation>יוצר</translation>
         </message>
+        <message>
+            <location filename="../src/flows/add_port_dialog.cpp" line="767" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>הגדרת Virtual Serial Studio</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::AttachDialog</name>
@@ -13529,6 +13636,37 @@ Networks: %5</source>
             <location filename="../src/flows/com_number_dialog.cpp" line="153" />
             <source>Could not change the COM number</source>
             <translation>לא ניתן היה לשנות את מספר ה־COM</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="66" />
+            <source>Windows restarts the port to change its number, so no program may have it open. The list holds free numbers. You can type another.</source>
+            <translation>Windows מפעיל מחדש את היציאה כדי לשנות את מספרה, ולכן אסור שתוכנית כלשהי תחזיק אותה פתוחה. הרשימה כוללת מספרים פנויים. אפשר גם להקליד מספר אחר.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="72" />
+            <location filename="../src/flows/com_number_dialog.cpp" line="79" />
+            <source>Numbers in use</source>
+            <translation>מספרים בשימוש</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="141" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="146" />
+            <source>%1: this port now</source>
+            <translation>%1: היציאה הזו כעת</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="183" />
+            <source>Choose a number from 1 to 255.</source>
+            <translation>בחרו מספר בין 1 ל־255.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="188" />
+            <source>%1 is used by %2. Choose a free number.</source>
+            <translation>%1 בשימוש של %2. בחרו מספר פנוי.</translation>
         </message>
     </context>
     <context>
@@ -14127,6 +14265,99 @@ Networks: %5</source>
             <source>Studio</source>
             <translation>Studio</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="161" />
+            <source>Filter by port</source>
+            <translation>סינון לפי יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="162" />
+            <location filename="../src/advanced/event_log.cpp" line="501" />
+            <source>All ports</source>
+            <translation>כל היציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="167" />
+            <source>Events</source>
+            <translation>אירועים</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="168" />
+            <source>Event kinds</source>
+            <translation>סוגי אירועים</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="169" />
+            <source>Choose which kinds of event are shown.</source>
+            <translation>בחרו אילו סוגי אירועים יוצגו.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="175" />
+            <source>Errors</source>
+            <translation>שגיאות</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="176" />
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Started</source>
+            <translation>הופעל</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="177" />
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Stopped</source>
+            <translation>נעצר</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="178" />
+            <source>Other</source>
+            <translation>אחר</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="187" />
+            <source>Search events</source>
+            <translation>חיפוש באירועים</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Control lines</source>
+            <translation>קווי בקרה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Error</source>
+            <translation>שגיאה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Counters</source>
+            <translation>מונים</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Message</source>
+            <translation>הודעה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Traffic</source>
+            <translation>תעבורה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Bus</source>
+            <translation>אפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="414" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="553" />
+            <source>No events match the filters.</source>
+            <translation>אין אירועים שמתאימים למסננים.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::ExportCommandDialog</name>
@@ -14551,6 +14782,228 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>, שגיאות: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>מספר ה־TX הוא מה ש־Studio כתב אל התקן הדמה הזה. התקן הדמה לא שלח אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>אין קישור שמסתיים כאן, לכן תוכנית או תוסף כתבו אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>הוא הגיע דרך קישור מ־%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>פענוח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>התעבורה של יציאה זו אינה מפוענחת.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>הפסק פענוח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>שינוי המפענח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>פענוח כ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="187" />
+            <source>Provided by</source>
+            <translation>מסופק על ידי</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="202" />
+            <source>Show in Plugins</source>
+            <translation>הצגה בתוספים</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="227" />
+            <source>These settings are kept. They apply again when the plugin is available.</source>
+            <translation>ההגדרות האלה נשמרות. הן יחולו שוב כשהתוסף יהיה זמין.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="268" />
+            <location filename="../src/panes/inspector_panel.cpp" line="290" />
+            <source>Direction</source>
+            <translation>כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="286" />
+            <source>The monitor's direction could not be changed.</source>
+            <translation>לא ניתן היה לשנות את כיוון המוניטור.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="323" />
+            <source>Connection</source>
+            <translation>חיבור</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="328" />
+            <location filename="../src/panes/inspector_panel.cpp" line="836" />
+            <source>Pause</source>
+            <translation>השהה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="339" />
+            <location filename="../src/panes/inspector_panel.cpp" line="829" />
+            <source>Stop</source>
+            <translation>עצור</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="433" />
+            <source>Remote</source>
+            <translation>מרוחק</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="434" />
+            <source>Local</source>
+            <translation>מקומי</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="435" />
+            <source>Connected at</source>
+            <translation>מחובר מאז</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="436" />
+            <source>Last error</source>
+            <translation>שגיאה אחרונה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="437" />
+            <source>Next try</source>
+            <translation>ניסיון הבא</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="438" />
+            <source>Received</source>
+            <translation>התקבל</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="439" />
+            <source>Sent</source>
+            <translation>נשלח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="440" />
+            <source>Reconnects</source>
+            <translation>חיבורים מחדש</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="441" />
+            <source>Recent events</source>
+            <translation>אירועים אחרונים</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="694" />
+            <source>%1, port %2</source>
+            <translation>%1, יציאה %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="700" />
+            <source>Not reported</source>
+            <translation>לא דווח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="703" />
+            <location filename="../src/panes/inspector_panel.cpp" line="742" />
+            <location filename="../src/panes/inspector_panel.cpp" line="743" />
+            <source>Not connected</source>
+            <translation>לא מחובר</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="705" />
+            <source>None</source>
+            <translation>ללא</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="712" />
+            <source>None planned</source>
+            <translation>אין מתוכנן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="716" />
+            <source>%1  %2</source>
+            <translation>%1  %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="719" />
+            <source>None yet</source>
+            <translation>עדיין אין</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="728" />
+            <source>%1 in %n read(s)</source>
+            <translation>
+                <numerusform>%1, קריאות: %n</numerusform>
+                <numerusform>%1, קריאות: %n</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="734" />
+            <source>%1 in %n write(s)</source>
+            <translation>
+                <numerusform>%1, כתיבות: %n</numerusform>
+                <numerusform>%1, כתיבות: %n</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="773" />
+            <source>This port is a monitor. It receives a copy of the traffic on %1, and what is written to it does not reach %1.</source>
+            <translation>יציאה זו היא מוניטור. היא מקבלת עותק של התעבורה ב-%1, ומה שנכתב אליה אינו מגיע ל-%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="784" />
+            <location filename="../src/panes/inspector_panel.cpp" line="786" />
+            <source>Open %1 in the Monitor</source>
+            <translation>פתח את %1 במוניטור</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="829" />
+            <source>Start</source>
+            <translation>הפעל</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="832" />
+            <source>Start %1</source>
+            <translation>הפעל את %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="833" />
+            <source>Stop %1</source>
+            <translation>עצור את %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="836" />
+            <source>Resume</source>
+            <translation>המשך</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="838" />
+            <source>Resume %1</source>
+            <translation>המשך את %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="839" />
+            <source>Pause %1</source>
+            <translation>השהה את %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -14710,6 +15163,16 @@ Networks: %5</source>
             <location filename="../src/shell/launcher.cpp" line="361" />
             <source>Saved setup</source>
             <translation>תצורה שמורה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/launcher.cpp" line="357" />
+            <source>Update the driver</source>
+            <translation>עדכון מנהל ההתקן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/launcher.cpp" line="358" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>הגדרת Virtual Serial Studio</translation>
         </message>
     </context>
     <context>
@@ -15002,6 +15465,31 @@ Networks: %5</source>
             <source>not the owner, not forwarded</source>
             <translation>אינה הבעלים, לא הועבר</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="404" />
+            <source>Not carried by the bus.</source>
+            <translation>לא הועבר באפיק.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="415" />
+            <source>%1, %2, %3, %4</source>
+            <translation>%1, %2, %3, %4</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="477" />
+            <source>Break, %1</source>
+            <translation>Break, %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="481" />
+            <source>not carried by the bus</source>
+            <translation>לא הועבר באפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>היציאה לא קיבלה את הכתיבה</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::MonitorPanel</name>
@@ -15183,6 +15671,22 @@ Networks: %5</source>
         <message>
             <source>Decoded</source>
             <translation>מפוענח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="925" />
+            <source>%1 column is %2 px wide.</source>
+            <translation>רוחב העמודה %1 הוא %2 px.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1296" />
+            <source>No traffic on %1 yet. %2.</source>
+            <translation>עדיין אין תעבורה ב-%1. %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_monitor.cpp" line="735" />
+            <location filename="../src/panes/monitor_panel.cpp" line="412" />
+            <source>Traffic table columns</source>
+            <translation>עמודות טבלת התעבורה</translation>
         </message>
     </context>
     <context>
@@ -15427,6 +15931,84 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>היציאה לא הצליחה לקבל את ההגדרות האלה</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="174" />
+            <source>Port to share</source>
+            <translation>יציאה לשיתוף</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="175" />
+            <source>A network port is one end of a link. The other end is a port that programs open, so choose a port that is in Studio, a real device, or let Studio make a new port.</source>
+            <translation>יציאת רשת היא קצה אחד של קישור. הקצה השני הוא יציאה שתוכנות פותחות, לכן בחרו יציאה שנמצאת ב-Studio, התקן אמיתי, או תנו ל-Studio ליצור יציאה חדשה.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="440" />
+            <location filename="../src/dialogs/network_endpoint.cpp" line="443" />
+            <source>Create anyway and keep trying</source>
+            <translation>ליצור בכל זאת ולהמשיך לנסות</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="445" />
+            <source>Makes the port now. It waits, and connects when the other computer answers.</source>
+            <translation>יוצר את היציאה עכשיו. היא ממתינה ומתחברת כשהמחשב השני עונה.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="588" />
+            <source>%1, %2 (in Studio)</source>
+            <translation>%1, %2 (ב-Studio)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="597" />
+            <source>A new port in Studio</source>
+            <translation>יציאה חדשה ב-Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="784" />
+            <source>the port</source>
+            <translation>היציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="788" />
+            <source>a new port in Studio</source>
+            <translation>יציאה חדשה ב-Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="917" />
+            <source>Network port settings</source>
+            <translation>הגדרות יציאת רשת</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="925" />
+            <location filename="../src/dialogs/network_endpoint.cpp" line="926" />
+            <source>Apply anyway and keep trying</source>
+            <translation>להחיל בכל זאת ולהמשיך לנסות</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="927" />
+            <location filename="../src/dialogs/network_endpoint.cpp" line="928" />
+            <source>Apply</source>
+            <translation>החלה</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1111" />
+            <source>Port %1 is in use by another program. Choose another port, or stop that program.</source>
+            <translation>יציאה %1 בשימוש של תוכנה אחרת. בחרו יציאה אחרת, או עצרו את התוכנה.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1120" />
+            <source>Port %1 is already used by another port in this setup. Choose another port.</source>
+            <translation>יציאה %1 כבר בשימוש של יציאה אחרת בהגדרה הזאת. בחרו יציאה אחרת.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1229" />
+            <source>Could not connect</source>
+            <translation>לא ניתן להתחבר</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1230" />
+            <source>The other computer did not answer or refused the connection. You can create the port anyway. It waits, and connects when the other computer answers.</source>
+            <translation>המחשב השני לא ענה או סירב לחיבור. אפשר ליצור את היציאה בכל זאת. היא ממתינה ומתחברת כשהמחשב השני עונה.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::NoteBanner</name>
@@ -15466,6 +16048,11 @@ Networks: %5</source>
         <message>
             <source>Creating</source>
             <translation>יוצר</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/pair_dialog.cpp" line="99" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>הגדרת Virtual Serial Studio</translation>
         </message>
     </context>
     <context>
@@ -15856,6 +16443,117 @@ Networks: %5</source>
             <source>Virtual port</source>
             <translation>יציאה וירטואלית</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="654" />
+            <source>Network client (UDP)</source>
+            <translation>לקוח רשת (UDP)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="656" />
+            <source>Network client (RFC 2217)</source>
+            <translation>לקוח רשת (RFC 2217)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="698" />
+            <source>Odd</source>
+            <translation>אי-זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="700" />
+            <source>Even</source>
+            <translation>זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="702" />
+            <source>Mark</source>
+            <translation>סימן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="704" />
+            <source>Space</source>
+            <translation>רווח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="729" />
+            <source>XON/XOFF</source>
+            <translation>XON/XOFF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="484" />
+            <source>Kind</source>
+            <translation>סוג</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="486" />
+            <source>Address</source>
+            <translation>כתובת</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="488" />
+            <source>Settings</source>
+            <translation>הגדרות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="490" />
+            <source>Baud rate</source>
+            <translation>קצב באוד</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="492" />
+            <source>Data bits</source>
+            <translation>סיביות נתונים</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="494" />
+            <source>Parity</source>
+            <translation>זוגיות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="496" />
+            <source>Stop bits</source>
+            <translation>סיביות עצירה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="498" />
+            <source>Flow control</source>
+            <translation>בקרת זרימה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="500" />
+            <source>Errors</source>
+            <translation>שגיאות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
+            <location filename="../src/panes/port_model.cpp" line="648" />
+            <source>Serial port</source>
+            <translation>יציאה טורית</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1211" />
+            <location filename="../src/panes/port_model.cpp" line="696" />
+            <location filename="../src/panes/port_model.cpp" line="727" />
+            <source>None</source>
+            <translation>ללא</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1215" />
+            <location filename="../src/panes/port_model.cpp" line="731" />
+            <source>RTS/CTS</source>
+            <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1251" />
+            <location filename="../src/panes/port_model.cpp" line="652" />
+            <source>Network client (TCP)</source>
+            <translation>לקוח רשת (TCP)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1254" />
+            <location filename="../src/panes/port_model.cpp" line="651" />
+            <source>Network server (TCP)</source>
+            <translation>שרת רשת (TCP)</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::PortReadyDialog</name>
@@ -16107,6 +16805,47 @@ Networks: %5</source>
             <location filename="../src/panes/ports_panel.cpp" line="341" />
             <source>Copied %1.</source>
             <translation>%1 הועתק.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="177" />
+            <source>Ports table columns</source>
+            <translation>עמודות טבלת היציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="403" />
+            <source>Ports are not sorted.</source>
+            <translation>הפורטים אינם ממוינים.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="407" />
+            <source>Sorted by %1, first to last.</source>
+            <translation>ממוין לפי %1, מהראשון לאחרון.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="408" />
+            <source>Sorted by %1, last to first.</source>
+            <translation>ממוין לפי %1, מהאחרון לראשון.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="455" />
+            <source>%1 column moved.</source>
+            <translation>העמודה %1 הוזזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="463" />
+            <source>Columns</source>
+            <translation>עמודות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="480" />
+            <source>Reset columns</source>
+            <translation>איפוס עמודות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="491" />
+            <location filename="../src/panes/ports_panel.cpp" line="508" />
+            <source>%1 column is %2 px wide.</source>
+            <translation>רוחב העמודה %1 הוא %2 px.</translation>
         </message>
     </context>
     <context>
@@ -18146,6 +18885,348 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>חבילת תמיכה</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>גישת ניפוי שגיאות</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="455" />
+            <source>canvas new port</source>
+            <translation>קנבס יציאה חדשה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="462" />
+            <source>Add fixture</source>
+            <translation>הוספת התקן דמה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="463" />
+            <source>canvas new mock fixture</source>
+            <translation>קנבס התקן דמה חדש</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="470" />
+            <source>Add pair</source>
+            <translation>הוספת זוג</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="471" />
+            <source>canvas bundle two ports null modem</source>
+            <translation>קנבס חבילה שתי יציאות null-modem</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="479" />
+            <source>Duplicate</source>
+            <translation>שכפול</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="480" />
+            <source>copy ports canvas</source>
+            <translation>העתקה יציאות קנבס</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="494" />
+            <source>Show toolbox</source>
+            <translation>הצגת ארגז הכלים</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="495" />
+            <source>canvas tiles palette</source>
+            <translation>קנבס אריחים לוח</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="515" />
+            <source>Plugins...</source>
+            <translation>תוספים...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="516" />
+            <source>plugin plugins extension fixture generator trust</source>
+            <translation>תוסף תוספים הרחבה מתקן מחולל אמון plugin plugins</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="520" />
+            <source>Decoded traffic...</source>
+            <translation>תעבורה מפוענחת…</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="521" />
+            <source>decode decoder frames triggers protocol plugin</source>
+            <translation>פענוח מפענח מסגרות טריגרים פרוטוקול תוסף</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="525" />
+            <source>Remote computer...</source>
+            <translation>מחשב מרוחק...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="526" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>מרחוק שליטה צפייה זיווג מושב מחשב שני תוסף</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="553" />
+            <source>ports list</source>
+            <translation>פורטים רשימה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="556" />
+            <source>port settings</source>
+            <translation>פורט הגדרות</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="559" />
+            <source>send bytes</source>
+            <translation>שלח בתים</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="627" />
+            <source>Next pane</source>
+            <translation>החלונית הבאה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="628" />
+            <location filename="../src/shell/shell_window.cpp" line="636" />
+            <source>panes switch cycle monitor log</source>
+            <translation>חלוניות החלפה מעבר מוניטור יומן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="635" />
+            <source>Previous pane</source>
+            <translation>החלונית הקודמת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4774" />
+            <source>Keep the ports running?</source>
+            <translation>להשאיר את היציאות פועלות?</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4775" />
+            <source>This desktop has no notification area to keep Studio in. Minimise the window to keep the ports running, or stop them and quit.</source>
+            <translation>בשולחן עבודה זה אין אזור הודעות להשאיר בו את Studio. מזערו את החלון כדי להשאיר את היציאות פועלות, או עצרו אותן וצאו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4782" />
+            <source>Minimise instead</source>
+            <translation>מזעור במקום זאת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4864" />
+            <source>Could not change start at sign-in</source>
+            <translation>לא ניתן לשנות את ההפעלה בכניסה למערכת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4865" />
+            <source>Studio could not write the sign-in entry. Nothing was changed.</source>
+            <translation>Studio לא הצליח לכתוב את רשומת הכניסה. דבר לא שונה.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4887" />
+            <source>The ports from last time could not be read, so Studio started without them.</source>
+            <translation>לא ניתן היה לקרוא את היציאות מהפעם הקודמת, ולכן Studio הופעל בלעדיהן.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4968" />
+            <source>Could not start the ports from last time: %1</source>
+            <translation>לא ניתן להפעיל את היציאות מהפעם הקודמת: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4974" />
+            <source>Could not start the ports from last time</source>
+            <translation>לא ניתן להפעיל את היציאות מהפעם הקודמת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4975" />
+            <source>Open Studio to see why and start them again.</source>
+            <translation>פתחו את Studio כדי לראות מדוע ולהפעיל אותן שוב.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4993" />
+            <source>Started the ports that were running before: %1 ports, %2 links.</source>
+            <translation>הופעלו היציאות שפעלו קודם: %1 יציאות, %2 קישורים.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4997" />
+            <source>Started the ports again: %1 ports, %2 links.</source>
+            <translation>היציאות הופעלו שוב: %1 יציאות, %2 קישורים.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5026" />
+            <source>When you last quit, %1 ports and %2 links were running.</source>
+            <translation>כשיצאתם בפעם האחרונה פעלו %1 יציאות ו-%2 קישורים.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5041" />
+            <source>Some COM ports were lost</source>
+            <translation>חלק מיציאות ה-COM אבדו</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5042" />
+            <source>Open Studio to recreate them.</source>
+            <translation>פתחו את Studio כדי ליצור אותן מחדש.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5056" />
+            <source>Studio is still running your ports</source>
+            <translation>Studio עדיין מפעיל את היציאות שלכם</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5058" />
+            <source>Open it again from this icon, or quit it there to stop the ports. To have them back after a restart, choose Start when I sign in in the same menu.</source>
+            <translation>פתחו אותו שוב מהסמל הזה, או צאו ממנו שם כדי לעצור את היציאות. כדי שיחזרו אחרי הפעלה מחדש, בחרו הפעלה בכניסה למערכת באותו תפריט.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5061" />
+            <source>Open it again from this icon, or quit it there to stop the ports.</source>
+            <translation>פתחו אותו שוב מהסמל הזה, או צאו ממנו שם כדי לעצור את היציאות.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="815" />
+            <source>Panes</source>
+            <translation>חלוניות</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="934" />
+            <source>Start again</source>
+            <translation>הפעלה מחדש</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="1420" />
+            <source>The canvas is drawn on the processor: %1</source>
+            <translation>הקנבס מצויר במעבד: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="1606" />
+            <source>Started again.</source>
+            <translation>הופעל מחדש.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2539" />
+            <location filename="../src/shell/shell_window.cpp" line="4265" />
+            <source>Not everything that was running could be put back, so the setup is marked as changed.</source>
+            <translation>לא ניתן היה להחזיר את כל מה שרץ, ולכן התצורה סומנה כמשתנה.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2542" />
+            <source>The setup needs a device or network endpoint that is not available on this PC. Check the device, then try again.</source>
+            <translation>התצורה זקוקה להתקן או לנקודת קצה ברשת שאינם זמינים במחשב זה. בדקו את ההתקן ונסו שוב.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2714" />
+            <source>The Monitor shows only %1. Choose All ports in its port filter to see every port.</source>
+            <translation>המוניטור מציג רק את %1. בחרו ״כל היציאות״ במסנן היציאות כדי לראות את כולן.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2717" />
+            <source>The Monitor shows %1.</source>
+            <translation>המוניטור מציג את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2738" />
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>מפענח את %1 כ-%2. המוניטור מציג את המסגרות בתצוגת ״מפוענח״.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3408" />
+            <source>Could not start %1.</source>
+            <translation>לא ניתן להפעיל את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3409" />
+            <source>Could not stop %1.</source>
+            <translation>לא ניתן לעצור את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3412" />
+            <source>Started %1.</source>
+            <translation>%1 הופעל.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3413" />
+            <source>Stopped %1.</source>
+            <translation>%1 נעצר.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3428" />
+            <source>Could not pause %1.</source>
+            <translation>לא ניתן להשהות את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3429" />
+            <source>Could not resume %1.</source>
+            <translation>לא ניתן להמשיך את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3432" />
+            <source>Paused %1.</source>
+            <translation>%1 הושהה.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3433" />
+            <source>Resumed %1.</source>
+            <translation>%1 חודש.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3752" />
+            <source>panel plugin %1</source>
+            <translation>לוח תוסף %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3768" />
+            <source>%1, a panel of the plugin %2</source>
+            <translation>%1, לוח של התוסף %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3882" />
+            <source>That panel is not available. Its plugin has to be on and running.</source>
+            <translation>הלוח הזה אינו זמין. התוסף שלו חייב להיות מופעל ופועל.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3959" />
+            <source>Virtual Serial Studio is set up. New ports can be opened by other programs.</source>
+            <translation>Virtual Serial Studio הוגדר. תוכניות אחרות יכולות לפתוח יציאות חדשות.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4021" />
+            <source>Update checks are turned off by your administrator.</source>
+            <translation>בדיקות העדכון כבויות על ידי המנהל שלכם.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4022" />
+            <source>This build cannot check for updates.</source>
+            <translation>הבנייה הזו אינה יכולה לבדוק עדכונים.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4723" />
+            <source>This stops %1 ports and %2 links. Studio offers to start them again the next time it opens.</source>
+            <translation>פעולה זו עוצרת %1 יציאות ו-%2 קישורים. Studio יציע להפעיל אותם שוב בפעם הבאה שייפתח.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4727" />
+            <source>Stop the ports and quit?</source>
+            <translation>לעצור את היציאות ולצאת?</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4728" />
+            <location filename="../src/shell/shell_window.cpp" line="4780" />
+            <source>Stop the ports and quit</source>
+            <translation>לעצור את היציאות ולצאת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4729" />
+            <source>Keep running</source>
+            <translation>להמשיך לפעול</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="667" />
+            <source>Check for updates...</source>
+            <translation>בדיקת עדכונים...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="668" />
+            <source>update version new release download</source>
+            <translation>עדכון גרסה חדשה הפצה הורדה</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18239,6 +19320,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>לפרטים, פתחו כלים, בדיקת הגדרות.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>לחצו כדי לראות אילו תוכנות משתמשות בו.</translation>
         </message>
     </context>
     <context>
@@ -18737,6 +19822,11 @@ Networks: %5</source>
             <location filename="../src/flows/watch_dialog.cpp" line="289" />
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>Studio לא הצליח ליצור את קישור המוניטור לקריאה בלבד. דבר לא השתנה.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>מעקב לעולם אינו משנה את מה שהיציאות באפיק שומעות. הצופה הוא עותק לקריאה בלבד של כל התעבורה באפיק, ולעולם אינו מניע קווי מודם.</translation>
         </message>
     </context>
     <context>
@@ -19371,6 +20461,16 @@ Networks: %5</source>
             <source>Setting up progress</source>
             <translation>התקדמות ההגדרה</translation>
         </message>
+        <message>
+            <location filename="../src/simple/job_form.cpp" line="1621" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>הגדרת Virtual Serial Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_form.cpp" line="1627" />
+            <source>Copy details</source>
+            <translation>העתקת פרטים</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::simple::JobGrid</name>
@@ -19460,6 +20560,16 @@ Networks: %5</source>
             <location filename="../src/simple/job_grid.cpp" line="349" />
             <source>Open setup check</source>
             <translation>פתיחת בדיקת הגדרות</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="379" />
+            <source>Update the driver</source>
+            <translation>עדכון מנהל ההתקן</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="380" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>הגדרת Virtual Serial Studio</translation>
         </message>
     </context>
     <context>
@@ -20479,6 +21589,16 @@ Networks: %5</source>
             <source>A program that opens a fixed name such as COM3 needs the same number every time. Automatic picks a free one.</source>
             <translation>תוכנית שפותחת שם קבוע כמו COM3 צריכה את אותו המספר בכל פעם. אוטומטי בוחר מספר פנוי.</translation>
         </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="607" />
+            <source>Settings</source>
+            <translation>הגדרות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="613" />
+            <source>These words come from the plugin.</source>
+            <translation>המילים האלה מגיעות מהתוסף.</translation>
+        </message>
     </context>
     <context>
         <name>HalfDuplexFields</name>
@@ -20574,6 +21694,242 @@ Networks: %5</source>
             <location filename="../src/topology/topology_view.cpp" line="181" />
             <source>Zoom in</source>
             <translation>הגדלה</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>הוספת צופה לאפיק...</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/topology/topology_view.cpp" line="1063" />
+            <source>%n selected: %1</source>
+            <translation>
+                <numerusform>%n נבחר: %1</numerusform>
+                <numerusform>%n נבחרו: %1</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2624" />
+            <source>Drag a port or bundle from the toolbox, or press Enter on one.</source>
+            <translation>גררו יציאה או חבילה מארגז הכלים, או לחצו עליה Enter.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2833" />
+            <source>Choose the port to link %1 to, then press Enter. Esc cancels.</source>
+            <translation>בחרו את היציאה שאליה לקשר את %1, ואז לחצו Enter. Esc מבטל.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2978" />
+            <location filename="../src/topology/topology_view.cpp" line="3110" />
+            <location filename="../src/topology/topology_view.cpp" line="3320" />
+            <source>Two-way</source>
+            <translation>דו-כיווני</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2979" />
+            <source>One way, from %1 to %2</source>
+            <translation>בכיוון אחד, מ-%1 אל %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2980" />
+            <source>Monitor %1 on %2</source>
+            <translation>ניטור %1 ב-%2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3034" />
+            <source>Link %1 and %2</source>
+            <translation>קישור %1 ו-%2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3064" />
+            <location filename="../src/topology/topology_view.cpp" line="3071" />
+            <source>Add %1 to the bus with %2</source>
+            <translation>הוספת %1 לאפיק עם %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3078" />
+            <source>Shared bus for %1 and %2</source>
+            <translation>אפיק משותף עבור %1 ו-%2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3101" />
+            <location filename="../src/topology/topology_view.cpp" line="3103" />
+            <source>New port here</source>
+            <translation>יציאה חדשה כאן</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3104" />
+            <source>New fixture here</source>
+            <translation>התקן דמה חדש כאן</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3105" />
+            <source>New loopback here</source>
+            <translation>לולאה חוזרת חדשה כאן</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3111" />
+            <source>One way, to the new port</source>
+            <translation>בכיוון אחד, אל היציאה החדשה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3112" />
+            <source>Monitor on the new port</source>
+            <translation>ניטור ביציאה החדשה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3124" />
+            <source>Share %1 over the network...</source>
+            <translation>שיתוף %1 ברשת...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3128" />
+            <location filename="../src/topology/topology_view.cpp" line="3201" />
+            <location filename="../src/topology/topology_view.cpp" line="3232" />
+            <location filename="../src/topology/topology_view.cpp" line="3241" />
+            <location filename="../src/topology/topology_view.cpp" line="3271" />
+            <source>Not available in this build</source>
+            <translation>לא זמין בגרסה זו</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3129" />
+            <source>Connect %1 to a server...</source>
+            <translation>חיבור %1 לשרת...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3195" />
+            <location filename="../src/topology/topology_view.cpp" line="3362" />
+            <source>Settings...</source>
+            <translation>הגדרות...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3210" />
+            <location filename="../src/topology/topology_view.cpp" line="3343" />
+            <source>Duplicate</source>
+            <translation>שכפול</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3216" />
+            <location filename="../src/topology/topology_view.cpp" line="3347" />
+            <source>This port can only be opened once.</source>
+            <translation>יציאה זו יכולה להיפתח פעם אחת בלבד.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3228" />
+            <source>Share over the network...</source>
+            <translation>שיתוף ברשת...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3233" />
+            <source>Connect to a server...</source>
+            <translation>חיבור לשרת...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3237" />
+            <source>Make a bus with...</source>
+            <translation>יצירת אפיק עם...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3257" />
+            <source>Add to a bus</source>
+            <translation>הוספה לאפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3262" />
+            <source>Add to the bus with %1</source>
+            <translation>הוספה לאפיק עם %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3273" />
+            <location filename="../src/topology/topology_view.cpp" line="3446" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>אפיק מקבל לכל היותר %1 יציאות.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3285" />
+            <location filename="../src/topology/topology_view.cpp" line="3430" />
+            <source>Take %1 off the bus</source>
+            <translation>הורד את %1 מהאפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3298" />
+            <location filename="../src/topology/topology_view.cpp" line="3352" />
+            <location filename="../src/topology/topology_view.cpp" line="3451" />
+            <source>Delete</source>
+            <translation>Delete</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3306" />
+            <source>Link selected</source>
+            <translation>קישור הנבחרים</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3322" />
+            <source>Select exactly two ports.</source>
+            <translation>יש לבחור בדיוק שתי יציאות.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3323" />
+            <source>Split from %1</source>
+            <translation>פיצול מ-%1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3324" />
+            <source>Join into %1</source>
+            <translation>איחוד אל %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3325" />
+            <source>Bus</source>
+            <translation>אפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3326" />
+            <source>Switch on %1</source>
+            <translation>מתג ב-%1</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/topology/topology_view.cpp" line="3349" />
+            <source>Settings for %n ports...</source>
+            <translation>
+                <numerusform>הגדרות עבור יציאה אחת...</numerusform>
+                <numerusform>הגדרות עבור %n יציאות...</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3402" />
+            <source>Reverse direction</source>
+            <translation>היפוך כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3438" />
+            <source>Add %1 to the bus</source>
+            <translation>הוספת %1 לאפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3474" />
+            <source>Add port</source>
+            <translation>הוספת יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3475" />
+            <source>Add fixture</source>
+            <translation>הוספת התקן דמה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3476" />
+            <source>Add loopback</source>
+            <translation>הוספת לולאה חוזרת</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3477" />
+            <source>Add bundle</source>
+            <translation>הוספת חבילה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3484" />
+            <source>Select all</source>
+            <translation>בחירת הכול</translation>
         </message>
     </context>
     <context>
@@ -21464,6 +22820,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>יצירת אפיק עם...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>הוספת צופה לאפיק...</translation>
         </message>
     </context>
     <context>
@@ -23232,6 +24593,27 @@ Networks: %5</source>
             <source>This fixture needs the plugin %1, which is not installed on this computer. The port stays open and sends nothing.</source>
             <translation>התקן הדמה הזה זקוק לתוסף %1, שאינו מותקן במחשב הזה. היציאה נשארת פתוחה ואינה שולחת דבר.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="366" />
+            <location filename="../src/support/plugin_parts.cpp" line="371" />
+            <source>File missing</source>
+            <translation>קובץ חסר</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="368" />
+            <source>%1, %2, file missing</source>
+            <translation>%1, %2, קובץ חסר</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="377" />
+            <source>The folder %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another folder.</source>
+            <translation>התיקייה %1 שהמתקן הזה צריך חסרה או שאי אפשר לקרוא אותה. היציאה נשארת פתוחה ולא שולחת דבר עד שאפשר. הסירו את היציאה והוסיפו את המתקן שוב כדי לבחור תיקייה אחרת.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="384" />
+            <source>The file %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another file.</source>
+            <translation>הקובץ %1 שהמתקן הזה צריך חסר או שאי אפשר לקרוא אותו. היציאה נשארת פתוחה ולא שולחת דבר עד שאפשר. הסירו את היציאה והוסיפו את המתקן שוב כדי לבחור קובץ אחר.</translation>
+        </message>
     </context>
     <context>
         <name>PluginsDialog</name>
@@ -24464,6 +25846,51 @@ Networks: %5</source>
             <source>Studio could not start it. The details say why.</source>
             <translation>Studio לא הצליח להפעיל אותו. הפרטים מסבירים מדוע.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1610" />
+            <source>Open %1 to set it up.</source>
+            <translation>פתחו את %1 כדי להגדיר אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1635" />
+            <source>Stop</source>
+            <translation>עצור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1640" />
+            <source>Stop %1</source>
+            <translation>עצור את %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1667" />
+            <source>Started from a panel. It is not saved with the setup.</source>
+            <translation>הופעל מלוח. הוא לא נשמר עם ההגדרה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1671" />
+            <source>Started from the panel %1. It is not saved with the setup.</source>
+            <translation>הופעל מהלוח %1. הוא לא נשמר עם ההגדרה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1807" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a secret, and Studio cannot ask for that yet.</source>
+            <translation>עדיין אי אפשר להוסיף מכאן דבר. כל מה שהתוסף הזה מוסיף צריך סוד, ו-Studio עדיין לא יכול לבקש אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1825" />
+            <source>Panels</source>
+            <translation>לוחות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1834" />
+            <source>Open %1</source>
+            <translation>פתיחת %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1842" />
+            <source>Switch the plugin on to open its panel.</source>
+            <translation>הפעילו את התוסף כדי לפתוח את הלוח שלו.</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -24511,6 +25938,16 @@ From the plugin %2
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>%1 דורש הגדרות שמגדירים בתוספים.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>ל-%1 אין הרשאה לכתוב קבצים, ולכן הוא ידחה את מה שתבחרו כאן. כדי לשנות זאת, פתחו את התוספים ובחרו %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>ל-%1 אין הרשאה לקרוא קבצים, ולכן הוא ידחה את מה שתבחרו כאן. כדי לשנות זאת, פתחו את התוספים ובחרו %2.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -24557,6 +25994,21 @@ From the plugin %2
                 <numerusform>%1 קורא נתונים ביציאה אחת (%n). פתחו את התוספים.</numerusform>
                 <numerusform>%1 קורא נתונים ב-%n יציאות. פתחו את התוספים.</numerusform>
             </translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="835" />
+            <source>Playing</source>
+            <translation>מנגן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="855" />
+            <source>%1 is recording. Open its panel.</source>
+            <translation>%1 מקליט. פתחו את הלוח שלו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="859" />
+            <source>%1 is playing a recording. Open its panel.</source>
+            <translation>%1 מנגן הקלטה. פתחו את הלוח שלו.</translation>
         </message>
     </context>
     <context>
@@ -25236,6 +26688,11 @@ From the plugin %2
             <source>Decode as...</source>
             <translation>פענוח כ…</translation>
         </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="88" />
+            <source>From the plugin %1</source>
+            <translation>מהתוסף %1</translation>
+        </message>
     </context>
     <context>
         <name>WireTimingFields</name>
@@ -25833,6 +27290,2035 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>הפעלות: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>הרגע</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>לפני %1 שנ׳</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>לפני %1 דק׳</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>לפני %1 שע׳</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>גישת ניפוי שגיאות</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>כיבוי גישת ניפוי השגיאות</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>לנתק את כל התוכנות</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>פתיחת ההגדרות</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>פותח את הקטע גישת ניפוי שגיאות בהגדרות.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>תוכניות</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>אין תוכנה מחוברת או מורשית. תוכנה שרוצה להשתמש בגישת ניפוי שגיאות שואלת אתכם קודם. היא מופיעה כאן בזמן שהיא ממתינה לתשובתכם ובכל זמן שהיא מחוברת.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>ניתוק סוגר את החיבור ושוכח שהרשיתם את התוכנה, ולכן היא שואלת אתכם שוב. כבו את גישת ניפוי השגיאות כדי להסיר את הצינור עבור כל התוכנות. כל שימוש נרשם ביומן בתיקיית הנתונים של Studio.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>תוכנה</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>ממתין לכם</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>מחובר</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>מורשה, לא מחובר</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>התנתקות</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>ניתוק %1 (תהליך %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>סוגר את החיבור ושוכח שהרשיתם את התוכנה הזו, ולכן היא שואלת אתכם שוב.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>ביטול ההרשאה</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>ביטול ההרשאה של %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>שוכח שהרשיתם את התוכנה הזו, ולכן היא שואלת אתכם שוב.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>התוכנה אינה ידועה.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>תהליך %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>מורשה ל: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>Studio שואל אתכם אם להרשות לתוכנה הזו. דבר לא יימסר עד שתשיבו.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>מורשה עד ש-Studio ייסגר. הוא אינו מחובר כעת, ולא תישאלו שוב כשהוא יתחבר.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>מחובר מאז %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>בקשות: %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>הבקשה האחרונה: %1, %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>הבקשה האחרונה: %1, נדחתה, %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>אינו יכול לקרוא את בתי התעבורה.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>יכול לקרוא כעת את בתי התעבורה.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>מורשה לקרוא את בתי התעבורה, אבל מתג התעבורה כבוי.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>פועל. הוא יכבה מעצמו בעוד %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>כבוי. תוכנה אינה יכולה לקרוא את הבתים שהיציאות שלכם נושאות.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>גישת ניפוי השגיאות כבויה, ולכן אף תוכנה לא יכולה להתחבר.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>לאפשר להם לקרוא את בתי התעבורה למשך עשר דקות</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>אפיק של %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>Any</name>
+        <message>
+            <location filename="../src/language/tests/test_language_choice.cpp" line="162" />
+            <location filename="../src/language/tests/test_language_choice.cpp" line="171" />
+            <source>Add a port</source>
+            <translation>הוספת יציאה</translation>
+        </message>
+    </context>
+    <context>
+        <name>BundleSettingsForm</name>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="228" />
+            <source>A folder</source>
+            <translation>תיקייה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="230" />
+            <source>A file</source>
+            <translation>קובץ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="236" />
+            <source>Browse...</source>
+            <translation>עיון...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="241" />
+            <source>Browse for %1</source>
+            <translation>עיון עבור %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (אופציונלי)</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPanel</name>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="182" />
+            <source>Progress</source>
+            <translation>התקדמות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="232" />
+            <source>From %1</source>
+            <translation>מאת %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="236" />
+            <source>From the plugin %1</source>
+            <translation>מהתוסף %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="242" />
+            <source>%1, panel of the plugin %2</source>
+            <translation>%1, לוח של התוסף %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="278" />
+            <source>This panel is not available. Its plugin is not installed or does not declare it.</source>
+            <translation>הלוח הזה אינו זמין. התוסף שלו אינו מותקן או שאינו מצהיר עליו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="284" />
+            <source>%1 is not running, so this panel is off. Open Plugins to start it.</source>
+            <translation>%1 אינו פועל, ולכן הלוח הזה כבוי. פתחו את תוספים כדי להפעיל אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="292" />
+            <source>Waiting for %1 to show this panel.</source>
+            <translation>ממתין ש-%1 יציג את הלוח הזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="303" />
+            <source>Plugins</source>
+            <translation>תוספים</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="609" />
+            <source>Browse...</source>
+            <translation>עיון...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="889" />
+            <source>Not chosen</source>
+            <translation>לא נבחר</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="926" />
+            <source>A folder</source>
+            <translation>תיקייה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="927" />
+            <source>A file</source>
+            <translation>קובץ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="929" />
+            <source>Browse for %1</source>
+            <translation>עיון עבור %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="1033" />
+            <source>Note</source>
+            <translation>הערה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="1066" />
+            <source>Choose a row of the list first.</source>
+            <translation>בחרו קודם שורה ברשימה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="1211" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::CanvasController</name>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="83" />
+            <source>Delete</source>
+            <translation>Delete</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="83" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="264" />
+            <source>%1 is not available now, so nothing was added.</source>
+            <translation>%1 אינו זמין עכשיו, לכן לא נוסף דבר.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="357" />
+            <location filename="../src/shell/canvas_controller.cpp" line="439" />
+            <source>Nothing was added: %1</source>
+            <translation>דבר לא נוסף: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="363" />
+            <location filename="../src/shell/canvas_controller.cpp" line="443" />
+            <location filename="../src/shell/canvas_controller.cpp" line="693" />
+            <source>Add %1</source>
+            <translation>הוספת %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="367" />
+            <location filename="../src/shell/canvas_controller.cpp" line="729" />
+            <source>Added %1.</source>
+            <translation>%1 נוסף.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="462" />
+            <source>Could not add %1 to the bus: %2</source>
+            <translation>לא ניתן להוסיף את %1 לאפיק: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="495" />
+            <source>Add to bus</source>
+            <translation>הוספה לאפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="517" />
+            <source>Put %1 on the bus with %2.</source>
+            <translation>להניח את %1 על האפיק עם %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="548" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>לא ניתן להוריד את %1 מהאפיק: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="579" />
+            <source>Take off bus</source>
+            <translation>הורדה מהאפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="601" />
+            <source>Took %1 off the bus.</source>
+            <translation>%1 הוסר מהאפיק.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="614" />
+            <location filename="../src/shell/canvas_controller.cpp" line="853" />
+            <source>Could not link the ports: %1</source>
+            <translation>לא ניתן לקשר את היציאות: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="621" />
+            <source>Connect ports</source>
+            <translation>חיבור יציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="640" />
+            <source>Linked %1.</source>
+            <translation>%1 קושרו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="690" />
+            <source>Could not add and link a new port.</source>
+            <translation>לא ניתן להוסיף יציאה חדשה ולקשר אותה.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="722" />
+            <source>This port can only be opened once.</source>
+            <translation>יציאה זו יכולה להיפתח פעם אחת בלבד.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="723" />
+            <source>Could not duplicate: %1</source>
+            <translation>לא ניתן לשכפל: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="726" />
+            <source>Duplicate</source>
+            <translation>שכפול</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="747" />
+            <location filename="../src/shell/canvas_controller.cpp" line="755" />
+            <source>%1 and %2</source>
+            <translation>%1 ו-%2</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/shell/canvas_controller.cpp" line="753" />
+            <source>%n link(s)</source>
+            <translation>
+                <numerusform>קישור %n</numerusform>
+                <numerusform>%n קישורים</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="774" />
+            <source>Delete %1 and the links on them? Undo brings them back.</source>
+            <translation>למחוק את %1 ואת הקישורים שלהן? ביטול יחזיר אותם.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="776" />
+            <source>Delete %1? Undo brings it back.</source>
+            <translation>למחוק את %1? ביטול יחזיר אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="777" />
+            <source>Delete %1?</source>
+            <translation>למחוק את %1?</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="784" />
+            <source>Could not delete: %1</source>
+            <translation>לא ניתן למחוק: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="790" />
+            <source>link</source>
+            <translation>קישור</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="792" />
+            <source>%1 ports</source>
+            <translation>%1 יציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="799" />
+            <source>Delete %1</source>
+            <translation>מחיקת %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="810" />
+            <source>Recreated %1 as %2 (it was %3).</source>
+            <translation>%1 נוצר מחדש כ-%2 (היה %3).</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="822" />
+            <source>Deleted %1.</source>
+            <translation>%1 נמחק.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="862" />
+            <source>Link selected</source>
+            <translation>קישור הנבחרים</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="892" />
+            <source>Could not change the link: %1</source>
+            <translation>לא ניתן לשנות את הקישור: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="926" />
+            <source>Link settings</source>
+            <translation>הגדרות קישור</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="958" />
+            <source>Could not reverse the link.</source>
+            <translation>לא ניתן להפוך את הקישור.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="961" />
+            <source>Reverse direction</source>
+            <translation>היפוך כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="991" />
+            <source>Settings for %1</source>
+            <translation>הגדרות עבור %1</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/shell/canvas_controller.cpp" line="992" />
+            <source>Settings for %n ports</source>
+            <translation>
+                <numerusform>הגדרות עבור יציאה אחת</numerusform>
+                <numerusform>הגדרות עבור %n יציאות</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1015" />
+            <source>Network port changed.</source>
+            <translation>יציאת הרשת שונתה.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1020" />
+            <source>The address of %1 is not known, so its settings cannot be shown.</source>
+            <translation>הכתובת של %1 אינה ידועה, ולכן אי אפשר להציג את ההגדרות שלו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1046" />
+            <source>Settings changed.</source>
+            <translation>ההגדרות שונו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1062" />
+            <source>Link settings changed.</source>
+            <translation>הגדרות הקישור שונו.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DecodeDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="26" />
+            <source>Decode %1</source>
+            <translation>פענוח %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="27" />
+            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
+            <translation>מציג את הנתונים ב-%1 כהודעות של פרוטוקול ומדווח על מה שאינו מתאים. הפענוח רק קורא. הוא אף פעם לא משנה או מעכב את הנתונים.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="41" />
+            <location filename="../src/flows/decode_dialog.cpp" line="68" />
+            <source>Protocol</source>
+            <translation>פרוטוקול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="83" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="86" />
+            <source>Start decoding</source>
+            <translation>התחל פענוח</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="110" />
+            <source>From the plugin %1.</source>
+            <translation>מהתוסף %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="112" />
+            <source>%1 will read the data that passes through %2.</source>
+            <translation>%1 יקרא את הנתונים שעוברים דרך %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="124" />
+            <source>Not available in this build</source>
+            <translation>לא זמין בגרסה זו</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DeviceSettingsCard</name>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="42" />
+            <source>Device settings</source>
+            <translation>הגדרות ההתקן</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="51" />
+            <source>Change</source>
+            <translation>שינוי</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="55" />
+            <source>Change device settings</source>
+            <translation>שינוי הגדרות ההתקן</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="79" />
+            <location filename="../src/dialogs/device_settings_card.cpp" line="92" />
+            <source>None</source>
+            <translation>ללא</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="80" />
+            <source>Odd</source>
+            <translation>אי-זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="81" />
+            <source>Even</source>
+            <translation>זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="82" />
+            <source>Mark</source>
+            <translation>סימן</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="83" />
+            <source>Space</source>
+            <translation>רווח</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="93" />
+            <source>Hardware (RTS and CTS)</source>
+            <translation>חומרה (RTS ו-CTS)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="95" />
+            <source>Software (XON and XOFF)</source>
+            <translation>תוכנה (XON ו-XOFF)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="97" />
+            <source>Baud rate</source>
+            <translation>קצב באוד</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="98" />
+            <source>Data bits</source>
+            <translation>סיביות נתונים</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="99" />
+            <source>Parity</source>
+            <translation>זוגיות</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="100" />
+            <source>Stop bits</source>
+            <translation>סיביות עצירה</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="101" />
+            <source>Flow control</source>
+            <translation>בקרת זרימה</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DockDropOverlay</name>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="252" />
+            <source>Drop guides</source>
+            <translation>מדריכי שחרור</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="254" />
+            <source>Shows where the pane will go. Use the pane menu to move a pane without the mouse.</source>
+            <translation>מראה לאן החלונית תעבור. אפשר להשתמש בתפריט החלונית כדי להזיז אותה בלי עכבר.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DockPanes</name>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="422" />
+            <source>Dock</source>
+            <translation>עגן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="422" />
+            <source>Float</source>
+            <translation>הצף</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="431" />
+            <source>Move to the window edge</source>
+            <translation>העבר לקצה החלון</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="436" />
+            <source>Left</source>
+            <translation>שמאל</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="437" />
+            <source>Right</source>
+            <translation>ימין</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="438" />
+            <source>Top</source>
+            <translation>למעלה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="439" />
+            <source>Bottom</source>
+            <translation>למטה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="453" />
+            <source>Beside %1</source>
+            <translation>לצד %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="454" />
+            <source>Tab with %1</source>
+            <translation>לשונית עם %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="462" />
+            <source>Left of %1</source>
+            <translation>משמאל ל-%1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="463" />
+            <source>Right of %1</source>
+            <translation>מימין ל-%1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="464" />
+            <source>Above %1</source>
+            <translation>מעל %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="465" />
+            <source>Below %1</source>
+            <translation>מתחת ל-%1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="476" />
+            <source>Close</source>
+            <translation>סגירה</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DockTitleBar</name>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="78" />
+            <location filename="../src/shell/dock_panes.cpp" line="120" />
+            <source>%1 title bar</source>
+            <translation>שורת הכותרת של %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="80" />
+            <source>Drag to move the pane. The menu has every move command.</source>
+            <translation>גררו כדי להזיז את החלונית. בתפריט יש את כל פקודות ההזזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="94" />
+            <source>Pane menu</source>
+            <translation>תפריט חלונית</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="96" />
+            <location filename="../src/shell/dock_panes.cpp" line="121" />
+            <source>%1 pane menu</source>
+            <translation>תפריט החלונית %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="108" />
+            <source>Close</source>
+            <translation>סגירה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="109" />
+            <location filename="../src/shell/dock_panes.cpp" line="122" />
+            <source>Close %1</source>
+            <translation>סגור את %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::HalfDuplexFields</name>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="48" />
+            <source>One port sends at a time, as on a two-wire RS-485 line. Studio reports when two send at once.</source>
+            <translation>יציאה אחת שולחת בכל פעם, כמו בקו RS-485 דו־חוטי. Studio מדווח כששתיים שולחות בו זמנית.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="50" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="52" />
+            <source>Half-duplex line</source>
+            <translation>קו חצי דופלקס</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="69" />
+            <source> bit/s</source>
+            <translation> ביט/שנ׳</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="71" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="73" />
+            <source>Line rate</source>
+            <translation>קצב הקו</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="74" />
+            <source>A byte takes as many bits as the sender's framing gives it, ten for 8N1. The others hear a message when its last byte has left the line.</source>
+            <translation>בית אחד אורך כמספר הסיביות שמסגור השולח קובע, עשר ב-8N1. האחרים שומעים הודעה כשהבית האחרון שלה עזב את הקו.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="82" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="83" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="85" />
+            <source>Turn-around</source>
+            <translation>זמן החלפת כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="86" />
+            <source>The line stays taken this long after a port stops sending. An answer that starts inside it is reported.</source>
+            <translation>הקו נשאר תפוס פרק זמן זה אחרי שיציאה מפסיקה לשלוח. תשובה שמתחילה בתוכו מדווחת.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="92" />
+            <source>Report it</source>
+            <translation>לדווח על כך</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="94" />
+            <source>Report it and garble the bytes</source>
+            <translation>לדווח על כך ולשבש את הבייטים</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="97" />
+            <source>If two send at once</source>
+            <translation>אם שתיים שולחות בו זמנית</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="100" />
+            <source>For ports whose RTS Studio can follow. In this build that is a loopback port. Every other port always sends.</source>
+            <translation>ליציאות ש־Studio יכול לעקוב אחרי ה־RTS שלהן. בגרסה זו זו יציאת לולאה חוזרת. כל יציאה אחרת שולחת תמיד.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="102" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="104" />
+            <source>Send only while RTS is high</source>
+            <translation>לשלוח רק כש־RTS גבוה</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="170" />
+            <source>Not available in this build</source>
+            <translation>לא זמין בגרסה זו</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::LinkSettingsDialog</name>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="38" />
+            <source>Settings for %1</source>
+            <translation>הגדרות עבור %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="55" />
+            <source>Applying changes the link where it is and keeps its ports. Bytes it still holds for its delay are discarded when the delay changes.</source>
+            <translation>החלה משנה את הקישור במקומו ושומרת על היציאות שלו. בתים שהקישור עדיין מחזיק בגלל ההשהיה נזרקים כשההשהיה משתנה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="68" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="72" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="77" />
+            <source>Delay</source>
+            <translation>השהיה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="74" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="79" />
+            <source>Jitter</source>
+            <translation>ריצוד</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="77" />
+            <source>Every byte arrives this much later.</source>
+            <translation>כל בית מגיע באיחור של הזמן הזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="80" />
+            <source>Each delay varies by up to this much. No more than the delay.</source>
+            <translation>כל השהיה משתנה עד הערך הזה. לא יותר מההשהיה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="100" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="103" />
+            <source>Direction</source>
+            <translation>כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="126" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="134" />
+            <source>If two write at once</source>
+            <translation>אם שתיים כותבות בו-זמנית</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="127" />
+            <source>Mix them</source>
+            <translation>לערבב אותן</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="129" />
+            <source>One owner at a time</source>
+            <translation>בעלים אחד בכל פעם</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="139" />
+            <source>Emulate modem lines</source>
+            <translation>הדמיית קווי מודם</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="165" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="168" />
+            <source>Apply</source>
+            <translation>החלה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="252" />
+            <source>The jitter can be no more than the delay.</source>
+            <translation>הריצוד לא יכול להיות גדול מההשהיה.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::PaneHeader</name>
+        <message numerus="yes">
+            <location filename="../src/widgets/surfaces.cpp" line="100" />
+            <source>%n item(s)</source>
+            <translation>
+                <numerusform>פריט %n</numerusform>
+                <numerusform>%n פריטים</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::PortSettingsDialog</name>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="64" />
+            <source>no flow control</source>
+            <translation>ללא בקרת זרימה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="66" />
+            <source>hardware flow control</source>
+            <translation>בקרת זרימה בחומרה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="68" />
+            <source>software flow control</source>
+            <translation>בקרת זרימה בתוכנה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="149" />
+            <source>Settings for %1</source>
+            <translation>הגדרות עבור %1</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="150" />
+            <source>Settings for %n ports</source>
+            <translation>
+                <numerusform>הגדרות עבור יציאה אחת</numerusform>
+                <numerusform>הגדרות עבור %n יציאות</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="171" />
+            <source>Studio opens the device with these settings.</source>
+            <translation>Studio פותח את ההתקן עם ההגדרות האלה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="174" />
+            <source>Studio asks the remote device to use these settings.</source>
+            <translation>Studio מבקש מההתקן המרוחק להשתמש בהגדרות האלה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>תוכנית שמתחברת קובעת בעצמה את המהירות. אלה הערכים שהיציאה מתחילה בהם, ושהיציאה המקושרת אליה משתמשת בהם עד אז. החלה מפעילה מחדש את השרת.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="182" />
+            <source>The fixture behaves as a device set to these values.</source>
+            <translation>התקן הדמה מתנהג כהתקן שמוגדר לערכים האלה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="185" />
+            <source>A program that opens this port sets its own speed. These are the values saved with the setup.</source>
+            <translation>תוכנית שפותחת את היציאה הזו קובעת בעצמה את המהירות. אלה הערכים שנשמרו עם התצורה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="195" />
+            <source>Program set %1.</source>
+            <translation>התוכנית הגדירה %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="202" />
+            <source>A loopback has no line speed. These values are saved with the setup.</source>
+            <translation>ללולאה חוזרת אין מהירות קו. הערכים האלה נשמרים עם התצורה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="206" />
+            <source>A network port has no line settings.</source>
+            <translation>ליציאת רשת אין הגדרות קו.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="220" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="227" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="271" />
+            <source>Baud rate</source>
+            <translation>קצב באוד</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="229" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="272" />
+            <source>Data bits</source>
+            <translation>סיביות נתונים</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="233" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="273" />
+            <source>Parity</source>
+            <translation>זוגיות</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="234" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="249" />
+            <source>None</source>
+            <translation>ללא</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="235" />
+            <source>Odd</source>
+            <translation>אי-זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="236" />
+            <source>Even</source>
+            <translation>זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="237" />
+            <source>Mark</source>
+            <translation>סימן</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="238" />
+            <source>Space</source>
+            <translation>רווח</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="240" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="274" />
+            <source>Stop bits</source>
+            <translation>סיביות עצירה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="248" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="275" />
+            <source>Flow control</source>
+            <translation>בקרת זרימה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="250" />
+            <source>Hardware (RTS/CTS)</source>
+            <translation>חומרה (RTS/CTS)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="252" />
+            <source>Software (XON/XOFF)</source>
+            <translation>תוכנה (XON/XOFF)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="262" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="263" />
+            <source>Wait</source>
+            <translation>המתנה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="266" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="276" />
+            <source>Read timeout</source>
+            <translation>זמן קצוב לקריאה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="267" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="277" />
+            <source>Write timeout</source>
+            <translation>זמן קצוב לכתיבה</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>Use these settings for the %n port(s) linked to this one</source>
+            <translation>
+                <numerusform>להשתמש בהגדרות האלה עבור %n יציאות המקושרות ליציאה הזאת</numerusform>
+                <numerusform>להשתמש בהגדרות האלה עבור %n יציאות המקושרות ליציאה הזאת</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="323" />
+            <source>Restarting the port drops bytes that are in flight. Programs that have it open keep their handle.</source>
+            <translation>הפעלה מחדש של היציאה מאבדת בתים שנמצאים בדרך. תוכניות שפתחו אותה שומרות על הידית שלהן.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="353" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="356" />
+            <source>Apply and restart</source>
+            <translation>החלה והפעלה מחדש</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="357" />
+            <source>Apply</source>
+            <translation>החלה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="443" />
+            <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
+            <translation>נלקח מ-%1. מוניטור פועל במהירות של היציאה שהוא עוקב אחריה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="455" />
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="457" />
+            <source>The baud rate must be a whole number from %1 to %2.</source>
+            <translation>קצב הבאוד חייב להיות מספר שלם מ-%1 עד %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="547" />
+            <source>The port could not take these settings: %1</source>
+            <translation>היציאה לא הצליחה לקבל את ההגדרות האלה: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="554" />
+            <source>Another program may have the port open. Close that program, then try again.</source>
+            <translation>ייתכן שתוכנית אחרת פתחה את היציאה. סגרו את התוכנית ונסו שוב.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::StudioTray</name>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="25" />
+            <source>Open Studio</source>
+            <translation>פתיחת Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="32" />
+            <source>Start when I sign in</source>
+            <translation>הפעלה בכניסה למערכת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="37" />
+            <source>Stop the ports and quit</source>
+            <translation>לעצור את היציאות ולצאת</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="83" />
+            <source>%1 ports, %2 links running</source>
+            <translation>%1 יציאות, %2 קישורים פועלים</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="85" />
+            <source>Virtual Serial Studio: %1</source>
+            <translation>Virtual Serial Studio: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="104" />
+            <source>Not available in this build</source>
+            <translation>לא זמין בגרסה זו</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::WireTimingFields</name>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="52" />
+            <source>Bytes and breaks arrive as slowly as a serial line would carry them. A long write takes as long as it would on a wire, and a break holds back what follows it. Gaps under a millisecond use a little more of the processor.</source>
+            <translation>בתים והפסקות מגיעים לאט כמו שקו טורי היה מעביר אותם. כתיבה ארוכה אורכת כמו על חוט אמיתי, והפסקה מעכבת את מה שאחריה. מרווחים קצרים ממילי-שנייה משתמשים במעט יותר מהמעבד.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="56" />
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="58" />
+            <source>Wire timing</source>
+            <translation>תזמון קו</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="75" />
+            <source> bit/s</source>
+            <translation> ביט/שנ׳</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="76" />
+            <source>From the port</source>
+            <translation>מהיציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="79" />
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="81" />
+            <source>Bit rate</source>
+            <translation>קצב סיביות</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="82" />
+            <source>Used when the sending port has no rate of its own. The rate the program set on the port is used first. With neither, the link is not paced.</source>
+            <translation>משמש כשליציאה השולחת אין קצב משלה. קודם נעשה שימוש בקצב שהתוכנית קבעה ביציאה. בלי אף אחד מהם, הקישור לא מתוזמן.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="97" />
+            <source>Data bits</source>
+            <translation>סיביות נתונים</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="105" />
+            <source>Parity</source>
+            <translation>זוגיות</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="106" />
+            <source>None</source>
+            <translation>ללא</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="107" />
+            <source>Odd</source>
+            <translation>אי-זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="108" />
+            <source>Even</source>
+            <translation>זוגית</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="109" />
+            <source>Mark</source>
+            <translation>סימן</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="110" />
+            <source>Space</source>
+            <translation>רווח</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="114" />
+            <source>Stop bits</source>
+            <translation>סיביות עצירה</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="126" />
+            <source>Framing</source>
+            <translation>מסגור</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="127" />
+            <source>Data bits, parity and stop bits, used with the bit rate.</source>
+            <translation>סיביות נתונים, זוגיות וסיביות עצירה, בשימוש עם קצב הסיביות.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::DecodedDialog</name>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="41" />
+            <location filename="../src/support/decoded_dialog.cpp" line="77" />
+            <source>Decoded traffic</source>
+            <translation>תעבורה מפוענחת</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="53" />
+            <source>What the decoders found on your ports. Decoding only reads. The words in the table come from the plugin.</source>
+            <translation>מה שהמפענחים מצאו ביציאות שלכם. הפענוח רק קורא. המילים בטבלה מגיעות מהתוסף.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="61" />
+            <location filename="../src/support/decoded_dialog.cpp" line="63" />
+            <source>Triggers only</source>
+            <translation>טריגרים בלבד</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="73" />
+            <source>Time</source>
+            <translation>שעה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="73" />
+            <source>Place</source>
+            <translation>מקום</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="73" />
+            <source>Direction</source>
+            <translation>כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="74" />
+            <source>Type</source>
+            <translation>סוג</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="74" />
+            <source>Message</source>
+            <translation>הודעה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="74" />
+            <source>What</source>
+            <translation>מה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="92" />
+            <location filename="../src/support/decoded_dialog.cpp" line="93" />
+            <source>Close</source>
+            <translation>סגירה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="167" />
+            <source>%1 s</source>
+            <translation>%1 שנ'</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="169" />
+            <source>Received</source>
+            <translation>התקבל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="169" />
+            <source>Sent</source>
+            <translation>נשלח</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="170" />
+            <source>Trigger</source>
+            <translation>טריגר</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="170" />
+            <source>Frame</source>
+            <translation>מסגרת</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="181" />
+            <source>Nothing is being decoded. Choose Decode as... in the menu of a port to start.</source>
+            <translation>שום דבר אינו מפוענח. בחרו ״פענח כ…״ בתפריט של יציאה כדי להתחיל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="185" />
+            <source>No triggers. Everything decoded so far has fitted the protocol.</source>
+            <translation>אין טריגרים. כל מה שפוענח עד כה התאים לפרוטוקול.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="188" />
+            <source>Nothing found yet.</source>
+            <translation>עדיין לא נמצא דבר.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="192" />
+            <source>Showing the newest %1 of %2.</source>
+            <translation>מוצגים %1 החדשים מתוך %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="194" />
+            <source>%1 left out to stay within the limits.</source>
+            <translation>%1 הושמטו כדי להישאר בגבולות.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>מחשב מרוחק</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="184" />
+            <source>Remove port</source>
+            <translation>הסרת יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>להסיר את %1 במחשב השני? כל מה שמקושר אליו יפסיק לפעול.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>צפו ב-Studio או שלטו בו במחשב השני של המושב שלכם. תחילה זווגו את שני המחשבים באמצעות תוסף Remote. מה שמותר לכם לעשות שם נקבע באותו מחשב.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>המחשב הזה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="123" />
+            <source>Plugins...</source>
+            <translation>תוספים...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>פותח את דף התוספים בתוסף Remote, שבו מזווגים את המחשבים וקובעים מה המחשב השני רשאי לעשות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>המחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="140" />
+            <location filename="../src/support/remote_dialog.cpp" line="334" />
+            <source>Connect</source>
+            <translation>חיבור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="148" />
+            <source>Result of the last request</source>
+            <translation>תוצאת הבקשה האחרונה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>Port</source>
+            <translation>יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>Kind</source>
+            <translation>סוג</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>State</source>
+            <translation>מצב</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>Received</source>
+            <translation>התקבל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>Sent</source>
+            <translation>נשלח</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="158" />
+            <source>Ports on the other computer</source>
+            <translation>יציאות במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>בייטים לשליחה, בהקסדצימלי</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="167" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="170" />
+            <source>Send</source>
+            <translation>שליחה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="172" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>שולח את הבייטים ליציאה שנבחרה במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <location filename="../src/support/remote_dialog.cpp" line="177" />
+            <source>Name of a new port</source>
+            <translation>שם של יציאה חדשה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="181" />
+            <source>Make port</source>
+            <translation>יצירת יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="186" />
+            <source>Link ports</source>
+            <translation>קישור יציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="188" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>מקשר את שתי היציאות שנבחרו במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="193" />
+            <source>Record on the other computer</source>
+            <translation>הקלטה במחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="198" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <location filename="../src/support/remote_dialog.cpp" line="349" />
+            <source>Not available in this build</source>
+            <translation>לא זמין בגרסה זו</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="200" />
+            <location filename="../src/support/remote_dialog.cpp" line="202" />
+            <source>Show the bytes of the traffic</source>
+            <translation>הצגת הבייטים של התעבורה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>Time</source>
+            <translation>שעה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>Event</source>
+            <translation>אירוע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>What</source>
+            <translation>מה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="212" />
+            <source>What the other computer reports</source>
+            <translation>מה שהמחשב השני מדווח</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <location filename="../src/support/remote_dialog.cpp" line="221" />
+            <source>Close</source>
+            <translation>סגירה</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="288" />
+            <location filename="../src/support/remote_dialog.cpp" line="390" />
+            <source>Not available in this build.</source>
+            <translation>לא זמין בגרסה זו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>תוסף Remote אינו מותקן. הוא חלק ממהדורת Pro.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="294" />
+            <source>Remote plugin: %1.</source>
+            <translation>תוסף Remote: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>המחשב הזה ממתין למחשב השני ב-%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>המחשב הזה אינו ממתין למחשב השני.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="308" />
+            <source>The plugin says: %1</source>
+            <translation>התוסף אומר: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="311" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>הוא אינו פועל, ולכן החלון הזה אינו יכול להגיע למחשב השני. הפעילו אותו בתוספים.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="321" />
+            <location filename="../src/support/remote_dialog.cpp" line="325" />
+            <location filename="../src/support/remote_dialog.cpp" line="434" />
+            <location filename="../src/support/remote_dialog.cpp" line="453" />
+            <location filename="../src/support/remote_dialog.cpp" line="482" />
+            <source>Not connected.</source>
+            <translation>לא מחובר.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="334" />
+            <source>Disconnect</source>
+            <translation>התנתקות</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="345" />
+            <source>Connect to the other computer first</source>
+            <translation>יש להתחבר תחילה למחשב השני</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="351" />
+            <source>The Remote plugin is not running</source>
+            <translation>תוסף Remote אינו פועל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="415" />
+            <source>Connecting...</source>
+            <translation>מתחבר...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="435" />
+            <source>Disconnected.</source>
+            <translation>מנותק.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="483" />
+            <location filename="../src/support/remote_dialog.cpp" line="501" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>המחשב השני שלח משהו ש-Studio אינו מבין.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>מחובר. מה שהמחשב השני מדווח מופיע למטה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>נשלחו %1 בייטים אל %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="516" />
+            <source>Made the port %1.</source>
+            <translation>היציאה %1 נוצרה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="520" />
+            <source>Removed %1.</source>
+            <translation>%1 הוסר.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="524" />
+            <source>Linked %1.</source>
+            <translation>%1 קושרו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="528" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>הבייטים של התעבורה מוצגים.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="609" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>%1 דיווחים הושמטו כדי לעמוד בקצב.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="657" />
+            <source>%1 and %2</source>
+            <translation>%1 ו-%2</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::topology::AddSheet</name>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="91" />
+            <source>End A</source>
+            <translation>קצה A</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="91" />
+            <source>End B</source>
+            <translation>קצה B</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="93" />
+            <source>Source</source>
+            <translation>מקור</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="94" />
+            <source>Target %1</source>
+            <translation>יעד %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="96" />
+            <source>Target</source>
+            <translation>יעד</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="97" />
+            <source>Source %1</source>
+            <translation>מקור %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="99" />
+            <source>Device</source>
+            <translation>התקן</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="100" />
+            <source>Program %1</source>
+            <translation>תוכנית %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="102" />
+            <source>Member %1</source>
+            <translation>חבר %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="104" />
+            <source>From</source>
+            <translation>מ</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="104" />
+            <source>To</source>
+            <translation>אל</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="106" />
+            <source>Watched</source>
+            <translation>במעקב</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="106" />
+            <source>Copy</source>
+            <translation>העתקה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="108" />
+            <source>Fixture %1</source>
+            <translation>התקן דמה %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="109" />
+            <source>Port %1</source>
+            <translation>יציאה %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="118" />
+            <source>Name</source>
+            <translation>שם</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="119" />
+            <source>Name %1</source>
+            <translation>שם %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="128" />
+            <location filename="../src/topology/add_sheet.cpp" line="836" />
+            <source>Add %1</source>
+            <translation>הוספת %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="164" />
+            <location filename="../src/topology/add_sheet.cpp" line="167" />
+            <source>How many</source>
+            <translation>כמה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="206" />
+            <location filename="../src/topology/add_sheet.cpp" line="211" />
+            <source>COM number</source>
+            <translation>מספר COM</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="221" />
+            <source>More settings</source>
+            <translation>הגדרות נוספות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="231" />
+            <location filename="../src/topology/add_sheet.cpp" line="243" />
+            <source>Baud rate</source>
+            <translation>קצב באוד</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="240" />
+            <location filename="../src/topology/add_sheet.cpp" line="244" />
+            <source>Framing</source>
+            <translation>מסגור</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="270" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="274" />
+            <source>Add</source>
+            <translation>הוספה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="328" />
+            <source>%1 kind</source>
+            <translation>סוג %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="329" />
+            <source>New port</source>
+            <translation>יציאה חדשה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="330" />
+            <source>New fixture</source>
+            <translation>התקן דמה חדש</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="331" />
+            <source>Loopback</source>
+            <translation>לולאה חוזרת</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="338" />
+            <source>%1 (plugin)</source>
+            <translation>%1 (תוסף)</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="345" />
+            <source>%1 name</source>
+            <translation>שם %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="437" />
+            <location filename="../src/topology/add_sheet.cpp" line="532" />
+            <source>Automatic</source>
+            <translation>אוטומטי</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="443" />
+            <source>A program that opens a fixed name such as COM3 needs the same number every time. Automatic picks a free one.</source>
+            <translation>תוכנית שפותחת שם קבוע כמו COM3 צריכה את אותו המספר בכל פעם. אוטומטי בוחר מספר פנוי.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="537" />
+            <source>Choose a number from 1 to 255, or Automatic.</source>
+            <translation>בחרו מספר מ-1 עד 255, או אוטומטי.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="540" />
+            <source>COM%1 is used by %2. Choose a free number.</source>
+            <translation>COM%1 בשימוש של %2. בחרו מספר פנוי.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="607" />
+            <source>Settings</source>
+            <translation>הגדרות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="613" />
+            <source>These words come from the plugin.</source>
+            <translation>המילים האלה מגיעות מהתוסף.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="683" />
+            <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
+            <translation>נלקח מ-%1. מוניטור פועל במהירות של היציאה שהוא עוקב אחריה.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="927" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>הגדרת Virtual Serial Studio</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::topology::Toolbox</name>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="92" />
+            <source>Port</source>
+            <translation>יציאה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="94" />
+            <source>Fixture</source>
+            <translation>התקן דמה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="96" />
+            <source>Loopback</source>
+            <translation>לולאה חוזרת</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="98" />
+            <source>Device</source>
+            <translation>התקן</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="100" />
+            <source>Network</source>
+            <translation>רשת</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="102" />
+            <source>Pair</source>
+            <translation>זוג</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="104" />
+            <source>Split</source>
+            <translation>פיצול</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="106" />
+            <source>Join</source>
+            <translation>איחוד</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="108" />
+            <source>Bus</source>
+            <translation>אפיק</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="110" />
+            <source>Switch</source>
+            <translation>מתג</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="112" />
+            <source>Redirect</source>
+            <translation>הפניה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="114" />
+            <source>Monitor</source>
+            <translation>מוניטור</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="116" />
+            <source>Share</source>
+            <translation>שיתוף</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="118" />
+            <source>Bench</source>
+            <translation>סביבת בדיקה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="128" />
+            <source>A virtual port of the best available kind</source>
+            <translation>יציאה וירטואלית מהסוג הטוב ביותר הזמין</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="130" />
+            <source>A mock device</source>
+            <translation>התקן דמה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="132" />
+            <source>A port that sends back everything it receives</source>
+            <translation>יציאה ששולחת בחזרה כל מה שהיא מקבלת</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="134" />
+            <source>A real serial device on this computer</source>
+            <translation>התקן טורי אמיתי במחשב הזה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="136" />
+            <source>A TCP, UDP or RFC 2217 endpoint</source>
+            <translation>נקודת קצה של TCP, UDP או RFC 2217</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="138" />
+            <source>Two ports linked both ways, like a null-modem cable</source>
+            <translation>שתי יציאות מקושרות בשני הכיוונים, כמו כבל null-modem</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="141" />
+            <source>One port feeds several; their replies merge back</source>
+            <translation>יציאה אחת מזינה כמה; התשובות שלהן ממוזגות חזרה</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="143" />
+            <source>Several ports send into one, one way</source>
+            <translation>כמה יציאות שולחות לאחת, בכיוון אחד</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="145" />
+            <source>Several ports on one shared line; each hears all the others</source>
+            <translation>כמה יציאות על קו משותף אחד; כל אחת שומעת את כל האחרות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="148" />
+            <source>Several programs send to one port, one owner at a time</source>
+            <translation>כמה תוכניות שולחות ליציאה אחת, בעלים אחד בכל פעם</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="151" />
+            <source>Bytes from one port go to another, one way</source>
+            <translation>בתים מיציאה אחת עוברים ליציאה אחרת, בכיוון אחד</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="153" />
+            <source>A passive copy of one port's traffic</source>
+            <translation>עותק פסיבי של התעבורה של יציאה אחת</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="155" />
+            <source>A real device given to several programs</source>
+            <translation>התקן אמיתי שניתן לכמה תוכניות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="157" />
+            <source>Several fixtures, each paired with its own port</source>
+            <translation>כמה התקני דמה, כל אחד מזוג ליציאה משלו</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="201" />
+            <source>Toolbox</source>
+            <translation>ארגז כלים</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="203" />
+            <source>Drag a tile onto the canvas, or press Enter on it.</source>
+            <translation>גררו אריח אל הקנבס, או לחצו עליו Enter.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="232" />
+            <source>Show in Plugins</source>
+            <translation>הצגה בתוספים</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="291" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="306" />
+            <source>Ports</source>
+            <translation>יציאות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="309" />
+            <source>Bundles</source>
+            <translation>חבילות</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="316" />
+            <source>Plugins</source>
+            <translation>תוספים</translation>
         </message>
     </context>
 </TS>

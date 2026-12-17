@@ -7,10 +7,12 @@
 // makes the handler with a hand-made `extension_context` and a `fixture_owner`
 // of fakes that record what they are asked, so nothing starts a process or a
 // hub: the point is checked as an object of the host library, which is what
-// the plugin service hands a plugin.  The same point on a real port, with a
-// plugin that answers, is not covered here: Studio cannot place a fixture of
-// a plugin on the canvas yet, so the two halves are joined in the change that
-// opens them.
+// the plugin service hands a plugin.  Studio puts such a fixture on the canvas
+// as a mock port and joins the two halves in
+// `apps/vss_gui/src/backend/service_plugin_backend.cpp`, which makes the owner
+// of the fixture from `vss::studio` (`inject_data`, `send_break`, `inject_fault`
+// and the rule sets).  A replay of a recording for a fixture plays through the
+// same owner: see test_system_plugin_timeline.cpp.
 //
 
 #include <vss/core/bytes.hpp>
@@ -166,9 +168,9 @@ struct rig
                                       std::chrono::milliseconds)
         { sent.push_back({std::move(message), std::move(on_answer)}); };
         fixture_owner owner;
-        owner.place_of = [](std::uint64_t instance)
+        owner.place_of = [this](std::uint64_t instance)
         {
-            return instance == instance_number
+            return instance == instance_number && port_exists
                        ? std::optional<std::string>(std::string(port))
                        : std::nullopt;
         };
@@ -335,6 +337,8 @@ struct rig
     std::shared_ptr<plugin_instances> instances;
     std::vector<answered> answers{};
     program world{};
+    /// False while the port of the fixture is not made yet.
+    bool port_exists = true;
     std::chrono::steady_clock::time_point now{std::chrono::steady_clock::now()};
     std::unique_ptr<vss::plugin::host::fixture_point> handler{};
 };
@@ -361,6 +365,36 @@ TEST_CASE(
     REQUIRE_EQ(rig.world.calls, expected);
     REQUIRE_EQ(rig.handler->installed_sets(), std::size_t{1});
     REQUIRE_EQ(rig.handler->counts().rule_sets, std::uint64_t{1});
+}
+
+TEST_CASE("fixture point: an instance whose port is not made yet is asked "
+          "about again, and counted once")
+{
+    rig rig({permission::ports_write, permission::ports_read});
+    // The plugin is ready before the setup has made the port.
+    rig.port_exists = false;
+    rig.run_instance();
+    REQUIRE_EQ(rig.sent.size(), std::size_t{0});
+    REQUIRE_EQ(rig.handler->counts().created, std::uint64_t{0});
+    REQUIRE_EQ(rig.handler->counts().create_failed, std::uint64_t{1});
+
+    // Another change with the port still missing asks again and counts
+    // nothing more.
+    rig.handler->instances_changed();
+    REQUIRE_EQ(rig.sent.size(), std::size_t{0});
+    REQUIRE_EQ(rig.handler->counts().create_failed, std::uint64_t{1});
+
+    // The port is made, and the next change makes the fixture.
+    rig.port_exists = true;
+    rig.handler->instances_changed();
+    rig.answer(rig.sent);
+    REQUIRE_EQ(rig.sent.size(), std::size_t{1});
+    REQUIRE_EQ(rig.handler->counts().created, std::uint64_t{1});
+    const auto asked =
+        decode_as<fixture_create_message>(rig.sent.front().message);
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->place, std::string(port));
+    REQUIRE_EQ(rig.handler->counts().create_failed, std::uint64_t{1});
 }
 
 TEST_CASE("fixture point: a reply is written at once, and what arrives is told")

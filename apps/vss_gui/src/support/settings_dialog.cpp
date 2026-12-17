@@ -23,6 +23,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -30,6 +31,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QStackedWidget>
 #include <QStringList>
 #include <QTimer>
@@ -41,6 +43,36 @@ namespace vss::gui::support
 {
 namespace
 {
+
+/// The layout of a column that is never wider than `limit`. A parent layout
+/// asks a widget with a layout for its height by calling that layout at the
+/// width the parent has, and never looks at the widget's maximum width, so a
+/// hint that wraps to more lines at the width it really gets was given too
+/// few pixels and its text was cut at the top and the bottom. This layout
+/// answers for the width it will get.
+class WidthLimitedLayout final : public QVBoxLayout
+{
+public:
+    explicit WidthLimitedLayout(QWidget* column) : QVBoxLayout(column) {}
+
+    int heightForWidth(int width) const override
+    {
+        return QVBoxLayout::heightForWidth(std::min(width, limit()));
+    }
+
+    int minimumHeightForWidth(int width) const override
+    {
+        return QVBoxLayout::minimumHeightForWidth(std::min(width, limit()));
+    }
+
+private:
+    /// The maximum width of the widget the layout is on.
+    int limit() const
+    {
+        return parentWidget() != nullptr ? parentWidget()->maximumWidth()
+                                         : QWIDGETSIZE_MAX;
+    }
+};
 
 QLabel* section_title(const QString& text, QWidget* parent)
 {
@@ -222,7 +254,7 @@ void SettingsDialog::build()
     // keeps its first entry.
     auto* baud_holder = new QWidget(general);
     baud_holder->setMaximumWidth(320);
-    auto* baud_layout = new QVBoxLayout(baud_holder);
+    auto* baud_layout = new WidthLimitedLayout(baud_holder);
     baud_layout->setContentsMargins(0, 0, 0, 0);
     baud_layout->setSpacing(4);
     baud_ = new QComboBox(baud_holder);
@@ -439,7 +471,7 @@ void SettingsDialog::build()
             });
     auto* density_holder = new QWidget(appearance);
     density_holder->setMaximumWidth(320);
-    auto* density_layout = new QVBoxLayout(density_holder);
+    auto* density_layout = new WidthLimitedLayout(density_holder);
     density_layout->setContentsMargins(0, 0, 0, 0);
     density_layout->addWidget(density_);
     appearance_layout->addWidget(density_holder);
@@ -465,7 +497,7 @@ void SettingsDialog::build()
             });
     auto* links_holder = new QWidget(appearance);
     links_holder->setMaximumWidth(320);
-    auto* links_layout = new QVBoxLayout(links_holder);
+    auto* links_layout = new WidthLimitedLayout(links_holder);
     links_layout->setContentsMargins(0, 0, 0, 0);
     links_layout->addWidget(link_style_);
     appearance_layout->addWidget(links_holder);
@@ -514,7 +546,7 @@ void SettingsDialog::build()
     // both start from the saved setting.
     auto* refresh_holder = new QWidget(performance);
     refresh_holder->setMaximumWidth(460);
-    auto* refresh_layout = new QVBoxLayout(refresh_holder);
+    auto* refresh_layout = new WidthLimitedLayout(refresh_holder);
     refresh_layout->setContentsMargins(0, 0, 0, 0);
     refresh_layout->setSpacing(4);
     auto* refresh_heading = new QHBoxLayout();
@@ -560,6 +592,59 @@ void SettingsDialog::build()
         refresh_holder));
     performance_layout->addWidget(refresh_holder);
 
+    // -- Monitor history ---------------------------------------------------
+    // How much the Monitor keeps. The oldest rows go first when either limit
+    // is full.
+    performance_layout->addWidget(section_title(
+        QCoreApplication::translate("Settings", "Monitor history"),
+        performance));
+    auto* history_holder = new QWidget(performance);
+    history_holder->setMaximumWidth(460);
+    auto* history_form = new QGridLayout(history_holder);
+    history_form->setContentsMargins(0, 0, 0, 0);
+    history_form->setHorizontalSpacing(12);
+    history_form->setVerticalSpacing(8);
+    const auto add_history_row = [&](int row, const QString& text,
+                                     const QString& object_name, int minimum,
+                                     int maximum, int step, int value,
+                                     const QString& suffix)
+    {
+        auto* label = new QLabel(text, history_holder);
+        label->setFont(theme_bold);
+        auto* spin = new QSpinBox(history_holder);
+        spin->setObjectName(object_name);
+        spin->setAccessibleName(text);
+        spin->setRange(minimum, maximum);
+        spin->setSingleStep(step);
+        spin->setSuffix(suffix);
+        spin->setGroupSeparatorShown(true);
+        spin->setValue(value);
+        spin->setMinimumHeight(28);
+        label->setBuddy(spin);
+        history_form->addWidget(label, row, 0);
+        history_form->addWidget(spin, row, 1);
+        return spin;
+    };
+    monitor_rows_ = add_history_row(
+        0, QCoreApplication::translate("Settings", "Rows kept"),
+        QStringLiteral("monitorRowsSpin"), kMonitorRowsMin, kMonitorRowsMax,
+        10'000, settings_.monitor_rows, QString());
+    monitor_payload_ = add_history_row(
+        1, QCoreApplication::translate("Settings", "Payload kept"),
+        QStringLiteral("monitorPayloadSpin"), kMonitorPayloadMbMin,
+        kMonitorPayloadMbMax, 8, settings_.monitor_payload_mb,
+        QCoreApplication::translate("Settings", " MB"));
+    history_form->setColumnStretch(2, 1);
+    performance_layout->addWidget(history_holder);
+    performance_layout->addWidget(hint_label(
+        QCoreApplication::translate(
+            "Settings",
+            "The Monitor keeps this many rows. It also keeps the bytes of "
+            "each row for Export capture, up to this many megabytes. When "
+            "either limit is reached the oldest rows go first. A higher "
+            "limit uses more memory."),
+        performance));
+
     // -- Rendering ---------------------------------------------------------
     // How the canvas is drawn. The choice is read at start-up, so a change
     // only takes effect after a restart.
@@ -567,7 +652,7 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Rendering"), performance));
     auto* render_holder = new QWidget(performance);
     render_holder->setMaximumWidth(460);
-    auto* render_layout = new QVBoxLayout(render_holder);
+    auto* render_layout = new WidthLimitedLayout(render_holder);
     render_layout->setContentsMargins(0, 0, 0, 0);
     render_layout->setSpacing(8);
     render_ = new SegmentedControl(render_holder);
@@ -608,7 +693,7 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Profiling"), performance));
     auto* profiling_holder = new QWidget(performance);
     profiling_holder->setMaximumWidth(460);
-    auto* profiling_layout = new QVBoxLayout(profiling_holder);
+    auto* profiling_layout = new WidthLimitedLayout(profiling_holder);
     profiling_layout->setContentsMargins(0, 0, 0, 0);
     profiling_layout->setSpacing(8);
     // Two switches and a status line. The initial state is not set here:
@@ -643,7 +728,7 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Debug access"), performance));
     auto* debug_holder = new QWidget(performance);
     debug_holder->setMaximumWidth(460);
-    auto* debug_layout = new QVBoxLayout(debug_holder);
+    auto* debug_layout = new WidthLimitedLayout(debug_holder);
     debug_layout->setContentsMargins(0, 0, 0, 0);
     debug_layout->setSpacing(8);
     debug_access_ = new Switch(
@@ -669,7 +754,16 @@ void SettingsDialog::build()
         QCoreApplication::translate("Settings", "Disconnect all programs"),
         "quiet", debug_holder);
     debug_disconnect_->setObjectName(QStringLiteral("debugAccessDisconnect"));
-    debug_layout->addWidget(debug_disconnect_, 0, Qt::AlignLeft);
+    debug_tab_ = make_dialog_button(
+        QCoreApplication::translate("Settings", "Show the Debug access tab"),
+        "quiet", debug_holder);
+    debug_tab_->setObjectName(QStringLiteral("debugAccessShowTab"));
+    auto* debug_buttons = new QHBoxLayout();
+    debug_buttons->setSpacing(8);
+    debug_buttons->addWidget(debug_disconnect_);
+    debug_buttons->addWidget(debug_tab_);
+    debug_buttons->addStretch(1);
+    debug_layout->addLayout(debug_buttons);
     debug_layout->addWidget(hint_label(
         QCoreApplication::translate(
             "Settings",
@@ -742,6 +836,18 @@ void SettingsDialog::build()
                 settings_.refresh_ms = value;
                 apply_refresh();
             });
+    connect(monitor_rows_, &QSpinBox::valueChanged, this,
+            [this](int value)
+            {
+                settings_.monitor_rows = value;
+                persist();
+            });
+    connect(monitor_payload_, &QSpinBox::valueChanged, this,
+            [this](int value)
+            {
+                settings_.monitor_payload_mb = value;
+                persist();
+            });
     apply_refresh();
 
     // Profiling is owned by a process-wide controller. The switch asks it to
@@ -784,6 +890,16 @@ void SettingsDialog::build()
             [](bool on) { DebugAccess::instance().set_traffic(on); });
     connect(debug_disconnect_, &QPushButton::clicked, this,
             [] { DebugAccess::instance().disconnect_all(); });
+    // The tab lists the programs and has the controls for each one. It is a
+    // tab of Advanced mode, so the button needs that, and this dialog closes
+    // so it is not in the way of the tab.
+    connect(advanced_, &Switch::toggled, this, [this] { sync_debug_access(); });
+    connect(debug_tab_, &QPushButton::clicked, this,
+            [this]
+            {
+                DebugAccess::instance().request_tab();
+                accept();
+            });
     connect(&debug_access, &DebugAccess::changed, this,
             [this] { sync_debug_access(); });
     sync_debug_access();
@@ -899,6 +1015,13 @@ void SettingsDialog::sync_debug_access()
     debug_traffic_->setEnabled(access.enabled());
     debug_disconnect_->setEnabled(access.enabled() &&
                                   !access.clients().isEmpty());
+    debug_tab_->setEnabled(access.enabled() && advanced_->isChecked());
+    debug_tab_->setToolTip(
+        access.enabled() && !advanced_->isChecked()
+            ? QCoreApplication::translate(
+                  "Settings", "The tab is in Advanced mode. Turn that on in "
+                              "General.")
+            : QString());
     if (!access.available())
         debug_access_->setToolTip(QCoreApplication::translate(
             "Settings", "Not available in this build"));
@@ -1013,6 +1136,10 @@ void SettingsDialog::reset_to_defaults()
         close_background_->setChecked(settings_.keep_running_on_close);
         close_quit_->setChecked(!settings_.keep_running_on_close);
         refresh_->setValue(settings_.refresh_ms);
+        const QSignalBlocker block_rows(monitor_rows_);
+        const QSignalBlocker block_payload(monitor_payload_);
+        monitor_rows_->setValue(settings_.monitor_rows);
+        monitor_payload_->setValue(settings_.monitor_payload_mb);
         const QSignalBlocker block_density(density_);
         density_->set_current(0);
         const QSignalBlocker block_links(link_style_);

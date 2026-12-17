@@ -19,12 +19,14 @@
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/service.hpp>
 #include <vss/plugin/manifest.hpp>
+#include <vss/plugin/panel_view.hpp>
 #include <vss/plugin/policy.hpp>
 #include <vss/plugin/trust_store.hpp>
 #include <vss/plugin/verify.hpp>
 
 #include <chrono>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,6 +62,10 @@ map_service_snapshot(const vss::plugin::host::service_snapshot& snapshot,
 void fill_view_from_manifest(plugin_view& view,
                              const vss::plugin::manifest& declared);
 
+/// A panel's view as the page draws it. The plugin's words are kept as they
+/// were given; the page cleans them.
+plugin_panel_view map_panel_view(const vss::plugin::panel_view& view);
+
 /// The rows of the page's table of what a decoder found, newest first, from a
 /// window of its store. The plugin's words are kept as they were given.
 plugin_found_ptr
@@ -70,6 +76,20 @@ map_decode_snapshot(const vss::plugin::host::decode_snapshot& window);
 plugin_frames map_decoded_frames(
     const vss::plugin::host::decode_since<vss::plugin::host::decoded_frame>&
         since);
+
+/// The ports and links an instance's settings name (a JSON object), trimmed
+/// and without repeats: the settings that `declared` has as a port, a link or
+/// a place, whatever their ids, and the keys `places`, `place` and `port`. The
+/// Inspector uses it to say which decoder reads a port.
+std::vector<std::string>
+place_names_of(const std::string& params,
+               std::span<const vss::plugin::parameter> declared = {});
+
+/// The settings that the manifest declares for the extension point of an
+/// instance, or none when it has no such point.
+std::span<const vss::plugin::parameter>
+declared_parameters(const std::vector<vss::plugin::extension_point>& points,
+                    vss::plugin::extension_kind kind, std::string_view type);
 
 /// The section ids of a support bundle that a plugin may use besides its own
 /// (docs/plugins.md, section 19.5): `traffic` and `notes` for Diagnostics and

@@ -15,6 +15,7 @@
 
 #include "backend/plugin_view.hpp"
 
+#include <QJsonValue>
 #include <QList>
 #include <QMap>
 #include <QObject>
@@ -105,6 +106,14 @@ public:
     /// The names of the ports and links of the setup, for a setting that
     /// names one. On the GUI thread.
     virtual QStringList place_names() const { return {}; }
+    /// The names of the ports, or of the links, or of both, for a setting
+    /// that may name only those. A backend that cannot tell the kinds apart
+    /// gives all the names.
+    virtual QStringList place_names_for(plugin_place_kind kind) const
+    {
+        static_cast<void>(kind);
+        return place_names();
+    }
     /// Takes the instance with this number away.
     virtual void remove_instance(const QString& plugin_id, quint64 number) = 0;
     /// Takes away the instance of this plugin's extension point `type_id`
@@ -120,6 +129,41 @@ public:
         static_cast<void>(type_id);
         static_cast<void>(place);
     }
+    // -- panels (docs/plugin-api-reference.md, "Panels"). The declared panels
+    // of a plugin and the latest view of each are in the snapshot
+    // (`plugin_view::panels`); a new view arrives as `snapshot_changed`. A
+    // backend without panels leaves these as they are and declares none.
+
+    /// The user opened the panel: the plugin is sent `panel.open` and answers
+    /// with its view. Opening an open panel sends nothing more.
+    virtual void open_panel(const QString& plugin_id, const QString& panel_id)
+    {
+        static_cast<void>(plugin_id);
+        static_cast<void>(panel_id);
+    }
+    /// The user closed the panel (`panel.close`). Instances the panel made
+    /// keep running.
+    virtual void close_panel(const QString& plugin_id, const QString& panel_id)
+    {
+        static_cast<void>(plugin_id);
+        static_cast<void>(panel_id);
+    }
+    /// Sends what the user did (`panel.event`). `value` is a JSON boolean,
+    /// number, text or list of text, or undefined for none; `row` is the id of
+    /// a row, or empty. Studio changes no value itself: the plugin answers
+    /// with a new view.
+    virtual void panel_event(const QString& plugin_id, const QString& panel_id,
+                             plugin_panel_event_kind kind, const QString& id,
+                             const QJsonValue& value, const QString& row)
+    {
+        static_cast<void>(plugin_id);
+        static_cast<void>(panel_id);
+        static_cast<void>(kind);
+        static_cast<void>(id);
+        static_cast<void>(value);
+        static_cast<void>(row);
+    }
+
     /// The user's answer to a `secret_requested`: `seen` when the code was on
     /// the screen, false when it could not be shown. Answer each request
     /// once.

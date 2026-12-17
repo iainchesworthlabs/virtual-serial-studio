@@ -52,6 +52,10 @@ struct traffic_row
     /// A dropped row of a bus: a bus has no owner, so its bytes were not
     /// carried (RTS low, or too far ahead of the line rate).
     bool bus = false;
+    /// A dropped row of a port's own counter: the port refused or discarded
+    /// bytes written to it (its queue was full, or no program has it open).
+    /// A link's drops are never this: those bytes were not given to the port.
+    bool port_write = false;
     /// A break: a row of its own between the data rows, with no bytes.
     bool is_break = false;
     vss::break_phase phase = vss::break_phase::complete;
@@ -61,6 +65,10 @@ struct traffic_row
     /// frame's length and #decoded its words; it holds no data of its own.
     bool is_frame = false;
     QString decoded;
+    /// Where the row came in the order rows were added, over raw rows and
+    /// frames alike.  The two rings are merged by it, so the table keeps the
+    /// order of time.
+    std::uint64_t order = 0;
 
     /// The bytes the table shows: the first 256.  Valid while the row is.
     QByteArrayView preview() const noexcept;
@@ -98,12 +106,14 @@ public:
         bytes_role
     };
 
-    /// The design's named cap: 10,000 rows.
-    static constexpr int kMaxRows = 10'000;
+    /// How many rows the table keeps until it is told otherwise. The design's
+    /// first cap was 10,000; at the traffic of a fixture with breaks that was
+    /// full within minutes and the oldest rows left under a reader.
+    static constexpr int kDefaultMaxRows = 100'000;
     static constexpr int kPreviewBytes = 256;
     /// Rows also keep their whole payload for the capture export, so the
     /// payloads kept are bounded as well: the oldest rows go first.
-    static constexpr qint64 kMaxRetainedBytes = qint64{32} * 1024 * 1024;
+    static constexpr qint64 kDefaultMaxRetainedBytes = qint64{32} * 1024 * 1024;
 
     explicit MonitorModel(QObject* parent = nullptr);
 
@@ -120,6 +130,10 @@ public:
     /// `bus` says the link is a shared bus, whose drops are not owner drops.
     void append_drop(const QString& port, std::uint64_t bytes,
                      bool bus = false);
+    /// A drop row of the port's own writes: `endpoint` is the port, so the
+    /// port filter and the selection find the row.
+    void append_port_drop(vss::endpoint_id endpoint, const QString& port,
+                          std::uint64_t bytes);
     void clear();
     /// Adds a row for each frame a decoder found.  Nothing is taken while
     /// paused.
@@ -129,6 +143,16 @@ public:
     void set_decoded_view(bool decoded);
     bool decoded_view() const noexcept { return decoded_view_; }
     void set_decoded_ports(const QSet<vss::endpoint_id>& ports);
+    /// The most rows kept in each of the two rings, the raw rows (with breaks
+    /// and drops) and the decoded frames; the oldest go first.  The rings are
+    /// separate: raw rows that the decoded view hides never push a frame out,
+    /// and frames never push a raw row out.  Lowering it drops rows at once.
+    int max_rows() const noexcept { return max_rows_; }
+    void set_max_rows(int rows);
+    /// The most payload bytes kept for the capture export; the oldest rows go
+    /// first, and the newest row stays however big it is.
+    qint64 max_retained_bytes() const noexcept { return max_retained_bytes_; }
+    void set_max_retained_bytes(qint64 bytes);
     void set_paused(bool paused);
     bool paused() const noexcept { return paused_; }
     void set_hex(bool hex);
@@ -147,7 +171,11 @@ public:
 
     vss::endpoint_id port_at(int row) const;
     const traffic_row* row_at(int row) const;
-    int total_rows() const noexcept { return static_cast<int>(rows_.size()); }
+    /// The rows held, hidden or not: both rings.
+    int total_rows() const noexcept
+    {
+        return static_cast<int>(raw_.rows.size() + frames_.rows.size());
+    }
     QString export_text() const;
     /// The rows that pass the filters, with every byte and the engine's event
     /// time, as capture records.  Offsets run from the first of those rows.
@@ -157,7 +185,47 @@ public:
     static QString hex_preview(QByteArrayView data);
 
 private:
-    void append_row(traffic_row row);
+    /// A bounded run of rows, oldest first.  `first` counts the rows that have
+    /// left the front, so a row keeps its number (`first` plus its place) while
+    /// the rows before it go, and nothing that holds a number is renumbered.
+    struct ring
+    {
+        std::deque<traffic_row> rows;
+        std::uint64_t first = 0;
+
+        std::uint64_t end() const noexcept { return first + rows.size(); }
+    };
+    /// How many rows each ring lost in a trim.
+    struct trimmed
+    {
+        std::size_t raw = 0;
+        std::size_t frames = 0;
+    };
+    /// A shown row: the number of the row in its ring, and in the lowest bit
+    /// which ring that is.
+    using entry = std::uint64_t;
+    static entry make_entry(bool frame, std::uint64_t number) noexcept
+    {
+        return (number << 1) | (frame ? 1U : 0U);
+    }
+    static bool is_frame_entry(entry value) noexcept
+    {
+        return (value & 1U) != 0;
+    }
+    static std::uint64_t number_of(entry value) noexcept { return value >> 1; }
+
+    ring& ring_of(bool frames) noexcept { return frames ? frames_ : raw_; }
+    const ring& ring_of(bool frames) const noexcept
+    {
+        return frames ? frames_ : raw_;
+    }
+    const traffic_row& row_for(entry value) const
+    {
+        const ring& from = ring_of(is_frame_entry(value));
+        return from
+            .rows[static_cast<std::size_t>(number_of(value) - from.first)];
+    }
+
     void rebuild_visible();
     bool matches(const traffic_row& row) const
     {
@@ -166,18 +234,31 @@ private:
     /// Whether the filters pass `row` in the raw or in the decoded view.
     bool matches(const traffic_row& row, bool decoded) const;
     QString preview_for(const traffic_row& row) const;
-    /// Drops the oldest rows beyond the caps and returns how many went.
-    std::size_t trim();
-    /// Tells the views about rows pushed onto `rows_` since it had `before`
-    /// rows: the oldest rows that were trimmed leave, the new rows that pass
-    /// the filters arrive.  No reset, so a view keeps its scroll position and
-    /// does not lay out 10,000 rows again for every batch.
-    void commit_appended(std::size_t before);
+    /// Drops the oldest rows of each ring beyond its cap (and, in the raw
+    /// ring, beyond the payload limit) and returns how many went.
+    trimmed trim();
+    /// Trims, and tells the views which shown rows left.  They leave as
+    /// removals, in as few runs as the order of time allows, so a view keeps
+    /// its scroll position.
+    void drop_trimmed();
+    /// Does `drop_trimmed`, then tells the views about the rows that were
+    /// pushed onto a ring since it ended at `first_new`: the new rows that
+    /// pass the filters arrive.  No reset, so a view keeps its scroll
+    /// position and does not lay out the whole history again for every batch.
+    void commit_appended(bool frames, std::uint64_t first_new);
+    /// Adds a drop row to the raw rows. Nothing is added while paused.
+    void add_drop_row(traffic_row row);
 
-    std::deque<traffic_row> rows_;
+    /// The raw rows, breaks and drops; and the decoded frames.
+    ring raw_;
+    ring frames_;
+    std::uint64_t next_order_ = 0;
     std::vector<traffic_row> queued_;
+    int max_rows_ = kDefaultMaxRows;
+    qint64 max_retained_bytes_ = kDefaultMaxRetainedBytes;
     qint64 retained_bytes_ = 0;
-    QVector<int> visible_;
+    /// The rows the table shows, in the order of time.
+    QVector<entry> visible_;
     vss::endpoint_id port_filter_ = 0;
     vss::endpoint_id selected_ = 0;
     QString search_;

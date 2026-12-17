@@ -78,6 +78,10 @@ public:
     static constexpr int kCommitIntervalMs = 33;
     /// Changes that time. Rows that are waiting wait for the new time.
     void set_commit_interval(int milliseconds);
+    /// The most rows the table keeps. See `MonitorModel::set_max_rows`.
+    void set_history_rows(int rows);
+    /// The most payload bytes kept for Export capture.
+    void set_history_bytes(qint64 bytes);
 
     /// Lets the Advanced controls share the pane's title row. They sit there
     /// while the row is wide enough for all of them, and drop to a row of
@@ -202,6 +206,8 @@ private:
     QLabel* json_ = nullptr;
     QLabel* all_ports_ = nullptr;
     QHash<vss::link_id, std::uint64_t> previous_drops_;
+    /// What each port's own dropped counter was at the last look.
+    QHash<vss::endpoint_id, std::uint64_t> previous_port_drops_;
     bool advanced_ = false;
     /// Whether the view follows the newest rows. Set only by `set_follow`.
     bool follow_enabled_ = true;

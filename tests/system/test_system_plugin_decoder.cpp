@@ -270,12 +270,13 @@ struct rig
 
     /// An instance of the given kind is wanted and running.
     void run_instance(std::uint64_t number, extension_kind kind,
-                      std::string_view type)
+                      std::string_view type, std::string_view params = "{}")
     {
         instance_spec spec;
         spec.instance = number;
         spec.kind = kind;
         spec.type = std::string(type);
+        spec.params = std::string(params);
         wanted.push_back(spec);
         instances->want(wanted);
         if (!instances_ready)
@@ -620,6 +621,44 @@ TEST_CASE("plugin decoder: decoder.create names the places and their "
     // Asked for once, not on every refresh.
     fixture.handler->refresh();
     REQUIRE_EQ(fixture.requests.size(), std::size_t{1});
+}
+
+TEST_CASE("plugin decoder: a setting with a fraction in it is sent in the "
+          "form the codec reads")
+{
+    // The settings of an instance come from a form or a file, and a program
+    // writes 0.5 as `0.5`; the codec reads and writes it as `5E-1`.  The
+    // plugin is asked with the same numbers, not left without its decoder.
+    rig fixture;
+    fixture.bound = true;
+    fixture.places = {std::string(port_name)};
+    fixture.run_instance(first_instance, extension_kind::decoder, "modbus",
+                         R"({"gain":0.5, "timeout" : 0.25,"step":0.1,)"
+                         R"("count":30,"name":"a b"})");
+    fixture.handler->refresh();
+    REQUIRE_EQ(fixture.requests.size(), std::size_t{1});
+    const auto create =
+        decode_as<decoder_create_message>(fixture.requests[0].message);
+    REQUIRE(create.has_value());
+    REQUIRE_EQ(create.value().params,
+               std::string(R"({"gain":5E-1,"timeout":2.5E-1,"step":1E-1,)"
+                           R"("count":30,"name":"a b"})"));
+}
+
+TEST_CASE("plugin decoder: settings that are not one JSON object stop the "
+          "start")
+{
+    for (const std::string_view params :
+         {"not json", "[0.5]", R"({"a":1e400})", R"({"a":1,"a":2})"})
+    {
+        rig fixture;
+        fixture.bound = true;
+        fixture.places = {std::string(port_name)};
+        fixture.run_instance(first_instance, extension_kind::decoder, "modbus",
+                             params);
+        fixture.handler->refresh();
+        REQUIRE(fixture.requests.empty());
+    }
 }
 
 TEST_CASE("plugin decoder: nothing is sent until the plugin has taken the "

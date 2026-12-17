@@ -7,12 +7,14 @@
 #pragma once
 
 #include "backend/capabilities.hpp"
+#include "backend/plugin_view.hpp"
 #include "backend/studio_backend.hpp"
 #include "backend/view_types.hpp"
 
 #include <vss/config/document.hpp>
 #include <vss/core/serial_settings.hpp>
 
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -67,8 +69,29 @@ struct bundle_slot
     QString plugin_id{};
     QString plugin_name{};
     QString type_id{};
+    /// For a plugin fixture: the settings the sheet asked, besides the one
+    /// that names the port, as the text of one JSON object, or empty for
+    /// none. A setup records them in the port's binding, so that opening
+    /// the setup again asks the plugin for the same instance.
+    QString params_json{};
 
     friend bool operator==(const bundle_slot&, const bundle_slot&) = default;
+};
+
+/// One setting of a fixture type besides the one that names the port: what the
+/// Add sheet asks for.
+struct plugin_fixture_setting
+{
+    plugin_setting_view setting;
+    /// It has no default and the plugin does not say it may be left out: the
+    /// sheet will not add until it has a value.
+    bool required = false;
+    /// For a `path` setting that the plugin is not allowed to use, because
+    /// the person turned down its `fs.read` or `fs.write`: the sentence the
+    /// sheet says once a path is chosen. The plugin will turn the path down
+    /// when it makes its instance, and the sheet does not stop the add. Empty
+    /// for any other setting, and when the plugin may use paths.
+    QString denied_note{};
 };
 
 /// A fixture type of a plugin the canvas can place: what the Add sheet shows,
@@ -88,6 +111,8 @@ struct plugin_fixture_choice
     QString place_setting{};
     /// "Provided by the plugin <name> (<trust line>)."
     QString provided_by{};
+    /// The other settings the sheet asks, the ones with no default first.
+    std::vector<plugin_fixture_setting> settings{};
 };
 
 /// A request to add a tile's ports and link in one step.
@@ -158,6 +183,12 @@ QString slot_name_base(const bundle_slot& slot);
 /// type's id.
 vss::config::plugin_binding binding_for(const bundle_slot& slot);
 
+/// The settings of a binding's `params` (or of the sheet's), as the text an
+/// instance is asked with: a check box as `true` or `false`, a number as its
+/// digits, a text as it is, and a list of names as a JSON array. Empty when
+/// `json` is not an object.
+QMap<QString, QString> instance_values_from_params(const QString& json);
+
 /// A name no port uses and `taken` does not hold: `base-N`, counting from 1.
 QString next_free_name(const std::vector<port_view>& ports, const QString& base,
                        const QStringList& taken = {});
@@ -171,6 +202,27 @@ bundle_request default_request(canvas_item item,
 /// already made are undone, so the setup is as it was.
 vss::result<bundle_made> build_bundle(StudioBackend& backend,
                                       const bundle_request& request);
+
+/// A bus a monitor can watch.  The hub has no monitor of a whole bus.  A
+/// monitor of one member copies what the member's own device sends and what
+/// every other member sends to it, which is every byte on the bus, so Studio
+/// hangs the monitor off the first member and the bus is watched as a whole.
+struct bus_watch
+{
+    vss::link_id bus = 0;
+    /// The member the monitor is made from: the first one the bus lists.
+    vss::endpoint_id port = 0;
+    /// "Bus of a, b, c", with the first three members named.
+    QString label;
+};
+
+/// The bus `bus` as a monitor sees it, or nothing when `bus` is not a bus or
+/// its first member is not a port.
+std::optional<bus_watch> bus_watch_of(const StudioBackend& backend,
+                                      vss::link_id bus);
+
+/// Every bus in the setup, in the order the links are listed.
+std::vector<bus_watch> watchable_buses(const StudioBackend& backend);
 
 /// The link a canvas wire makes.
 enum class wire_kind

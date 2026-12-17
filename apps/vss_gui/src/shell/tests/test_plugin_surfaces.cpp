@@ -32,13 +32,20 @@
 #include "widgets/notes.hpp"
 
 #include <QAction>
+#include <QDockWidget>
+#include <QFile>
+#include <QJsonArray>
 #include <QApplication>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMimeData>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -1281,6 +1288,104 @@ TEST_CASE("plugin fixtures: undoing the placement takes the port, the part "
     REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
 }
 
+TEST_CASE("plugin fixtures: a tile dragged onto the canvas adds the port and "
+          "the instance at the drop point, with one undo step")
+{
+    // The canvas is on show only at the Advanced level.
+    QSettings settings;
+    settings.clear();
+    settings.setValue(QStringLiteral("ui/advanced"), true);
+    FakeStudioBackend backend;
+    capabilities caps = canvas_caps();
+    caps.undo = true;
+    backend.set_capabilities(caps);
+    // A port already stands there, so the canvas keeps its view while the new
+    // node is placed.
+    REQUIRE(backend.create_mock_port(QStringLiteral("first"), {},
+                                     QStringLiteral("scripted")));
+    const plugin_view host = placeable_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+
+    auto* canvas = window.findChild<CanvasController*>();
+    auto* view = window.findChild<topology::TopologyView*>();
+    auto* toolbox =
+        window.findChild<topology::Toolbox*>(QStringLiteral("canvasToolbox"));
+    REQUIRE(canvas != nullptr);
+    REQUIRE(view != nullptr);
+    REQUIRE(toolbox != nullptr);
+    const auto choice =
+        canvas->placeable_fixture_type(host.id, QStringLiteral("meter"));
+    REQUIRE(choice.has_value());
+    REQUIRE(toolbox->plugin_tile_enabled(host.id, QStringLiteral("meter")));
+    canvas->set_sheet(
+        [&](canvas_item item, const CanvasController::attempt_function& attempt)
+        {
+            bundle_request request;
+            request.item = item;
+            bundle_slot slot;
+            slot.kind = slot_kind::plugin_fixture;
+            slot.name = QStringLiteral("meter-1");
+            slot.plugin_id = choice->plugin_id;
+            slot.plugin_name = choice->plugin_name;
+            slot.type_id = choice->type_id;
+            request.slots = {slot};
+            return attempt(request).isEmpty();
+        });
+
+    // What the drag of the tile carries, dropped on the canvas.
+    view->set_editing(true);
+    QMimeData data;
+    data.setData(topology::plugin_tile_mime_type(),
+                 topology::plugin_tile_payload(
+                     {choice->plugin_id, choice->type_id}));
+    const QPointF where(300.0, 200.0);
+    const QPointF dropped = view->mapToScene(where.toPoint());
+    QDragEnterEvent enter(where, Qt::CopyAction, &data, Qt::LeftButton,
+                          Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &enter);
+    REQUIRE(enter.isAccepted());
+    QDropEvent drop(where, Qt::CopyAction, &data, Qt::LeftButton,
+                    Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &drop);
+    settle();
+
+    REQUIRE_EQ(backend.ports().size(), std::size_t{2});
+    REQUIRE_EQ(provided_at(backend, QStringLiteral("meter-1")).size(),
+               std::size_t{1});
+    const auto asked = instance_ask(backend);
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->plugin_id, host.id);
+    REQUIRE_EQ(asked->values.value(QStringLiteral("places")),
+               QStringLiteral("meter-1"));
+    // The node stands near the drop point.
+    std::optional<vss::endpoint_id> made;
+    for (const auto& port : backend.ports())
+    {
+        if (port.name == QStringLiteral("meter-1"))
+            made = port.id;
+    }
+    REQUIRE(made.has_value());
+    const QRectF rect = view->node_rect(*made);
+    REQUIRE(std::abs(rect.left() - dropped.x()) < 80.0);
+    REQUIRE(std::abs(rect.top() - dropped.y()) < 120.0);
+
+    // One undo step takes the port, the part and the instance back.
+    QAction* undo = window.findChild<QAction*>(QStringLiteral("edit.undo"));
+    REQUIRE(undo != nullptr);
+    REQUIRE(undo->isEnabled());
+    undo->trigger();
+    settle();
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    REQUIRE(instance_removal(backend).has_value());
+    REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
+    REQUIRE(!undo->isEnabled());
+    settings.clear();
+}
+
 TEST_CASE("plugin fixtures: redo of the placement asks the plugin for one "
           "instance again")
 {
@@ -1362,4 +1467,474 @@ TEST_CASE("plugin fixtures: deleting the port from the canvas leaves the "
     // does not take that away unasked: Plugins is where the instance goes.
     REQUIRE(!instance_removal(backend).has_value());
     REQUIRE(plugin_holds(backend, host.id, QStringLiteral("meter")));
+}
+
+// -- a fixture type with settings besides its port ----------------------------
+
+namespace
+{
+
+/// A plugin whose fixture type plays a recording: the port, a file that must
+/// be given, a choice and a number that have defaults.
+plugin_view replay_sample(const QString& file_kind = {})
+{
+    static_cast<void>(file_kind);
+    plugin_view view = sample_of("com.virtualserialstudio.modbus");
+    view.id = QStringLiteral("com.virtualserialstudio.recorder");
+    view.name = QStringLiteral("Diagnostics and replay");
+    view.adds.resize(1);
+    plugin_addition& point = view.adds[0];
+    point.type_id = QStringLiteral("replay");
+    point.type_name = QStringLiteral("Recorded device");
+    point.kind = plugin_addition_kind::fixture;
+    point.max_instances = 4;
+    plugin_parameter_ask port;
+    port.id = QStringLiteral("port");
+    port.label = QStringLiteral("Port");
+    port.place_name = true;
+    plugin_parameter_ask file;
+    file.id = QStringLiteral("recording");
+    file.label = QStringLiteral("Recording to play");
+    file.has_typed = true;
+    file.typed.id = file.id;
+    file.typed.label = file.label;
+    file.typed.type = plugin_setting_type::path;
+    point.asks = {port, file};
+    plugin_setting_view timing;
+    timing.id = QStringLiteral("timing");
+    timing.label = QStringLiteral("Timing");
+    timing.type = plugin_setting_type::choice;
+    timing.choices = {{QStringLiteral("recorded"), QStringLiteral("As recorded")},
+                      {QStringLiteral("fast"), QStringLiteral("As fast")}};
+    timing.default_text = QStringLiteral("recorded");
+    plugin_setting_view speed;
+    speed.id = QStringLiteral("speed");
+    speed.label = QStringLiteral("Speed");
+    speed.type = plugin_setting_type::number;
+    speed.default_number = 1;
+    point.options = {timing, speed};
+    return view;
+}
+
+} // namespace
+
+TEST_CASE("plugin fixtures: a type that needs its port and other settings is "
+          "placeable, with the other settings listed for the sheet")
+{
+    plugin_snapshot snapshot;
+    snapshot.plugins.push_back(replay_sample());
+    const auto choices = plugin_fixture_choices(snapshot);
+    REQUIRE_EQ(choices.size(), std::size_t{1});
+    REQUIRE_EQ(choices[0].place_setting, QStringLiteral("port"));
+    // The setting with no default first, then the ones that have one.
+    REQUIRE_EQ(choices[0].settings.size(), std::size_t{3});
+    REQUIRE_EQ(choices[0].settings[0].setting.id, QStringLiteral("recording"));
+    REQUIRE(choices[0].settings[0].required);
+    REQUIRE(choices[0].settings[0].setting.type == plugin_setting_type::path);
+    REQUIRE_EQ(choices[0].settings[1].setting.id, QStringLiteral("timing"));
+    REQUIRE(!choices[0].settings[1].required);
+    REQUIRE_EQ(choices[0].settings[2].setting.id, QStringLiteral("speed"));
+
+    // A type that a panel manages is not a tile, and not placed.
+    plugin_snapshot managed;
+    plugin_view by_panel = replay_sample();
+    by_panel.adds[0].panel_id = QStringLiteral("recorder");
+    managed.plugins.push_back(by_panel);
+    REQUIRE(plugin_fixture_choices(managed).empty());
+    REQUIRE(plugin_toolbox_tiles(managed).empty());
+}
+
+TEST_CASE("plugin fixtures: an optional setting is listed after the ones that "
+          "must be given, and is not required")
+{
+    plugin_view view = replay_sample();
+    plugin_setting_view scenario;
+    scenario.id = QStringLiteral("scenario");
+    scenario.label = QStringLiteral("Scenario file");
+    scenario.type = plugin_setting_type::path;
+    scenario.optional = true;
+    // The mapping puts it among the options in the manifest's order, here
+    // between the choice and the number.
+    view.adds[0].options.insert(view.adds[0].options.begin() + 1, scenario);
+    plugin_snapshot snapshot;
+    snapshot.plugins.push_back(view);
+    const auto choices = plugin_fixture_choices(snapshot);
+    REQUIRE_EQ(choices.size(), std::size_t{1});
+    REQUIRE_EQ(choices[0].settings.size(), std::size_t{4});
+    REQUIRE_EQ(choices[0].settings[0].setting.id, QStringLiteral("recording"));
+    REQUIRE(choices[0].settings[0].required);
+    REQUIRE_EQ(choices[0].settings[1].setting.id, QStringLiteral("timing"));
+    REQUIRE_EQ(choices[0].settings[2].setting.id, QStringLiteral("scenario"));
+    REQUIRE(!choices[0].settings[2].required);
+    REQUIRE(choices[0].settings[2].setting.optional);
+    REQUIRE(choices[0].settings[2].denied_note.isEmpty());
+    REQUIRE_EQ(choices[0].settings[3].setting.id, QStringLiteral("speed"));
+
+    // A type whose only other setting is an optional one still gets a sheet
+    // form, so the person can give it.
+    plugin_view only = replay_sample();
+    only.adds[0].asks.erase(only.adds[0].asks.begin() + 1);
+    only.adds[0].options = {scenario};
+    plugin_snapshot alone;
+    alone.plugins.push_back(only);
+    const auto one_choice = plugin_fixture_choices(alone);
+    REQUIRE_EQ(one_choice.size(), std::size_t{1});
+    REQUIRE_EQ(one_choice[0].settings.size(), std::size_t{1});
+    REQUIRE_EQ(one_choice[0].settings[0].setting.id,
+               QStringLiteral("scenario"));
+}
+
+TEST_CASE("plugin fixtures: a path setting says so when the person turned down "
+          "the permission that lets the plugin use it")
+{
+    plugin_view view = replay_sample();
+    plugin_setting_view reads;
+    reads.id = QStringLiteral("scenario");
+    reads.label = QStringLiteral("Scenario file");
+    reads.type = plugin_setting_type::path;
+    reads.optional = true;
+    plugin_setting_view writes;
+    writes.id = QStringLiteral("log");
+    writes.label = QStringLiteral("Log folder");
+    writes.type = plugin_setting_type::path;
+    writes.path_kind = plugin_path_kind::directory;
+    writes.path_access = plugin_path_access::write;
+    writes.optional = true;
+    view.adds[0].options = {reads, writes};
+    plugin_permission_view read_permission;
+    read_permission.id = QStringLiteral("fs.read");
+    read_permission.required = false;
+    plugin_permission_view write_permission;
+    write_permission.id = QStringLiteral("fs.write");
+    write_permission.required = false;
+    view.permissions = {read_permission, write_permission};
+
+    // Both allowed: nothing to say, for the required file as for the others.
+    plugin_snapshot allowed;
+    allowed.plugins.push_back(view);
+    // The choices are kept in a variable: a range-for over a member of an
+    // element of a temporary reads memory that is already freed.
+    const auto allowed_choices = plugin_fixture_choices(allowed);
+    for (const auto& each : allowed_choices.front().settings)
+        REQUIRE(each.denied_note.isEmpty());
+
+    // Reading turned down: the file settings say so, the folder it writes to
+    // does not, and the plugin's name and the way to change it are in the
+    // sentence.
+    view.permissions[0].turned_down = true;
+    plugin_snapshot no_reading;
+    no_reading.plugins.push_back(view);
+    const auto settings = plugin_fixture_choices(no_reading).front().settings;
+    REQUIRE_EQ(settings.size(), std::size_t{3});
+    REQUIRE_EQ(settings[0].setting.id, QStringLiteral("recording"));
+    REQUIRE(settings[0].denied_note.contains(
+        QStringLiteral("is not allowed to read files")));
+    REQUIRE(settings[0].denied_note.contains(view.name));
+    REQUIRE(settings[0].denied_note.contains(
+        QStringLiteral("Change what it may do...")));
+    REQUIRE_EQ(settings[1].setting.id, QStringLiteral("scenario"));
+    REQUIRE(settings[1].denied_note.contains(
+        QStringLiteral("is not allowed to read files")));
+    REQUIRE_EQ(settings[2].setting.id, QStringLiteral("log"));
+    REQUIRE(settings[2].denied_note.isEmpty());
+
+    // Writing turned down: only the setting that writes says so.
+    view.permissions[0].turned_down = false;
+    view.permissions[1].turned_down = true;
+    plugin_snapshot no_writing;
+    no_writing.plugins.push_back(view);
+    const auto others = plugin_fixture_choices(no_writing).front().settings;
+    REQUIRE(others[0].denied_note.isEmpty());
+    REQUIRE(others[1].denied_note.isEmpty());
+    REQUIRE(others[2].denied_note.contains(
+        QStringLiteral("is not allowed to write files")));
+}
+
+TEST_CASE("plugin fixtures: the settings chosen go to the binding and to the "
+          "instance, and a saved setup asks for the same instance")
+{
+    FakeStudioBackend backend;
+    backend.set_capabilities(canvas_caps());
+    const plugin_view host = replay_sample();
+    backend.fake_plugins().set_plugins({host});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+    auto* canvas = window.findChild<CanvasController*>();
+    auto* toolbox =
+        window.findChild<topology::Toolbox*>(QStringLiteral("canvasToolbox"));
+    REQUIRE(canvas != nullptr);
+    REQUIRE(toolbox != nullptr);
+
+    canvas->set_sheet(
+        [&](canvas_item item, const CanvasController::attempt_function& attempt)
+        {
+            bundle_request request;
+            request.item = item;
+            bundle_slot slot;
+            slot.kind = slot_kind::plugin_fixture;
+            slot.name = QStringLiteral("replay-1");
+            slot.plugin_id = host.id;
+            slot.plugin_name = host.name;
+            slot.type_id = QStringLiteral("replay");
+            slot.params_json = QStringLiteral(
+                "{\"recording\":\"C:/rec/one.vssrec\",\"speed\":2,"
+                "\"timing\":\"fast\"}");
+            request.slots = {slot};
+            return attempt(request).isEmpty();
+        });
+    Q_EMIT toolbox->plugin_add_requested(host.id, QStringLiteral("replay"));
+    settle();
+
+    // The binding keeps what was chosen, without the port.
+    const auto recorded = provided_at(backend, QStringLiteral("replay-1"));
+    REQUIRE_EQ(recorded.size(), std::size_t{1});
+    REQUIRE(recorded[0].params.find("C:/rec/one.vssrec") != std::string::npos);
+    REQUIRE(recorded[0].params.find("port") == std::string::npos);
+    // The instance is asked with the port and the chosen settings.
+    const auto asked = instance_ask(backend);
+    REQUIRE(asked.has_value());
+    REQUIRE_EQ(asked->values.value(QStringLiteral("port")),
+               QStringLiteral("replay-1"));
+    REQUIRE_EQ(asked->values.value(QStringLiteral("recording")),
+               QStringLiteral("C:/rec/one.vssrec"));
+    REQUIRE_EQ(asked->values.value(QStringLiteral("timing")),
+               QStringLiteral("fast"));
+    REQUIRE_EQ(asked->values.value(QStringLiteral("speed")),
+               QStringLiteral("2"));
+
+    // Opening the setup again asks for the same instance.
+    backend.fake_plugins().clear_requests();
+    plugin_snapshot snapshot = *backend.fake_plugins().snapshot();
+    snapshot.plugins[0].instances.clear();
+    backend.fake_plugins().set_snapshot(snapshot);
+    backend.fake_plugins().flush();
+    ask_fixture_instances(*backend.plugin_backend(),
+                          *backend.fake_plugins().snapshot(),
+                          backend.snapshot().ports);
+    const auto again = instance_ask(backend);
+    REQUIRE(again.has_value());
+    REQUIRE_EQ(again->values.value(QStringLiteral("recording")),
+               QStringLiteral("C:/rec/one.vssrec"));
+    REQUIRE_EQ(again->values.value(QStringLiteral("port")),
+               QStringLiteral("replay-1"));
+}
+
+TEST_CASE("plugin fixtures: a missing file leaves the port with a note, not a "
+          "crash")
+{
+    const plugin_view host = replay_sample();
+    plugin_snapshot snapshot;
+    snapshot.plugins.push_back(host);
+    vss::config::port_entry entry;
+    entry.name = "replay-1";
+    entry.kind = "mock";
+    vss::config::plugin_binding binding;
+    binding.id = host.id.toStdString();
+    binding.kind = "fixture";
+    binding.type = "replay";
+    binding.name = host.name.toStdString();
+    binding.params = "{\"recording\":\"Z:/no/such/file.vssrec\"}";
+    entry.plugins.push_back(binding);
+    vss::config::document setup;
+    setup.ports.push_back(entry);
+    port_view port;
+    port.id = 7;
+    port.name = QStringLiteral("replay-1");
+    const auto parts = describe_port_parts({port}, setup, snapshot);
+    REQUIRE_EQ(parts.size(), 1);
+    const part_description& note = parts.value(7);
+    REQUIRE(!note.running);
+    REQUIRE(note.note_shown);
+    REQUIRE_EQ(note.badge, QStringLiteral("File missing"));
+    REQUIRE(note.note.contains(QStringLiteral("Z:/no/such/file.vssrec")));
+    REQUIRE(note.tone == part_tone::warn);
+
+    // A file that is there leaves the part running with nothing said.
+    QTemporaryDir directory;
+    REQUIRE(directory.isValid());
+    const QString file = directory.filePath(QStringLiteral("one.vssrec"));
+    {
+        QFile made(file);
+        REQUIRE(made.open(QIODevice::WriteOnly));
+        made.write("x");
+    }
+    setup.ports[0].plugins[0].params =
+        "{\"recording\":\"" + file.toStdString() + "\"}";
+    const auto fine = describe_port_parts({port}, setup, snapshot);
+    REQUIRE(fine.value(7).running);
+    REQUIRE(!fine.value(7).note_shown);
+}
+
+// -- panels: the chip and the menus -------------------------------------------
+
+TEST_CASE("plugin chip: a panel that records or plays is named, and its chip "
+          "opens the panel")
+{
+    // The readers: what the host says, and one for each panel at work.
+    plugin_snapshot snapshot;
+    plugin_view recorder = fake_recorder_plugin();
+    snapshot.plugins.push_back(recorder);
+    REQUIRE(plugin_readers(snapshot).empty());
+    REQUIRE(!traffic_chip(plugin_readers(snapshot)).shown);
+
+    snapshot.plugins[0].panels[0].has_view = true;
+    snapshot.plugins[0].panels[0].view.activity =
+        plugin_panel_activity::recording;
+    traffic_chip_text chip = traffic_chip(plugin_readers(snapshot));
+    REQUIRE(chip.shown);
+    REQUIRE(chip.recording);
+    REQUIRE_EQ(chip.text, QStringLiteral("Recording"));
+    REQUIRE_EQ(chip.panel_plugin_id, recorder.id);
+    REQUIRE_EQ(chip.panel_id, QStringLiteral("recorder"));
+    REQUIRE_EQ(chip.accessible_name,
+               QStringLiteral("Diagnostics and replay is recording. Open its "
+                              "panel."));
+    snapshot.plugins[0].panels[0].view.activity = plugin_panel_activity::playing;
+    chip = traffic_chip(plugin_readers(snapshot));
+    REQUIRE_EQ(chip.text, QStringLiteral("Playing"));
+    REQUIRE(!chip.recording);
+    REQUIRE(chip.playing);
+    REQUIRE_EQ(chip.accessible_name,
+               QStringLiteral("Diagnostics and replay is playing a recording. "
+                              "Open its panel."));
+    // A plugin that is not running says nothing, whatever its last view said.
+    snapshot.plugins[0].state = plugin_state::stopped;
+    REQUIRE(plugin_readers(snapshot).empty());
+    // A reader the host reports has no panel, and the chip opens Plugins.
+    snapshot.plugins[0].state = plugin_state::available;
+    snapshot.plugins[0].panels[0].view.activity = plugin_panel_activity::idle;
+    plugin_reader host_reader;
+    host_reader.plugin_name = QStringLiteral("Wire tap");
+    host_reader.port_count = 2;
+    snapshot.readers = {host_reader};
+    chip = traffic_chip(plugin_readers(snapshot));
+    REQUIRE(chip.panel_id.isEmpty());
+
+    // In the window.
+    FakeStudioBackend backend;
+    capabilities caps;
+    caps.plugins = true;
+    backend.set_capabilities(caps);
+    backend.fake_plugins().set_plugins({recorder});
+    backend.fake_plugins().flush();
+    ShellWindow window(backend);
+    window.show();
+    settle();
+    auto* bar = window.findChild<StatusBar*>();
+    REQUIRE(bar != nullptr);
+    REQUIRE(!bar->plugin_chip()->isVisibleTo(&window));
+
+    plugin_panel_view view;
+    view.activity = plugin_panel_activity::recording;
+    view.status = QStringLiteral("Recording");
+    backend.fake_plugins().set_panel_view(recorder.id, QStringLiteral("recorder"),
+                                          view);
+    backend.fake_plugins().flush();
+    settle();
+    REQUIRE(bar->plugin_chip()->isVisibleTo(&window));
+    REQUIRE_EQ(bar->plugin_chip()->chip()->text(), QStringLiteral("Recording"));
+    REQUIRE(bar->plugin_chip()->accessibleName().contains(
+        QStringLiteral("Diagnostics and replay")));
+    REQUIRE(bar->plugin_chip()->minimumSizeHint().height() >= 24);
+
+    // Pressing it opens the panel's tab, not the Plugins page.
+    QDockWidget* dock = window.plugin_panel_dock(recorder.id,
+                                                 QStringLiteral("recorder"));
+    REQUIRE(dock != nullptr);
+    REQUIRE(!dock->isVisible());
+    bar->plugin_chip()->click();
+    settle();
+    REQUIRE(dock->isVisible());
+    REQUIRE(backend.fake_plugins().panel_open(recorder.id,
+                                              QStringLiteral("recorder")));
+
+    // Playing, then idle: the chip says so and goes.
+    view.activity = plugin_panel_activity::playing;
+    backend.fake_plugins().set_panel_view(recorder.id, QStringLiteral("recorder"),
+                                          view);
+    backend.fake_plugins().flush();
+    settle();
+    REQUIRE_EQ(bar->plugin_chip()->chip()->text(), QStringLiteral("Playing"));
+    view.activity = plugin_panel_activity::idle;
+    backend.fake_plugins().set_panel_view(recorder.id, QStringLiteral("recorder"),
+                                          view);
+    backend.fake_plugins().flush();
+    settle();
+    REQUIRE(!bar->plugin_chip()->isVisibleTo(&window));
+}
+
+TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
+          "filtered by kind, and choosing one opens the panel and sends place")
+{
+    FakeStudioBackend backend;
+    capabilities caps;
+    caps.plugins = true;
+    backend.set_capabilities(caps);
+    const plugin_view recorder = fake_recorder_plugin();
+    backend.fake_plugins().set_plugins({recorder});
+    backend.fake_plugins().flush();
+    const auto left = backend.create_mock_port(QStringLiteral("left"), {},
+                                               QStringLiteral("scripted"));
+    const auto right = backend.create_mock_port(QStringLiteral("right"), {},
+                                                QStringLiteral("scripted"));
+    REQUIRE(left.has_value());
+    REQUIRE(right.has_value());
+    REQUIRE(backend.connect_ports(*left, *right, {}));
+
+    ShellWindow window(backend);
+    window.show();
+    auto* advanced = window.findChild<QAction*>(QStringLiteral("view.advanced"));
+    REQUIRE(advanced != nullptr);
+    if (!advanced->isChecked())
+        advanced->trigger();
+    settle();
+
+    // A port takes both entries (one is for any place, one for a port), a link
+    // only the first.
+    const auto for_port = window.panel_menu_entries(false);
+    REQUIRE_EQ(for_port.size(), std::size_t{2});
+    REQUIRE_EQ(for_port[0].label, QStringLiteral("Record this"));
+    REQUIRE_EQ(for_port[1].label, QStringLiteral("Play a recording here"));
+    const auto for_link = window.panel_menu_entries(true);
+    REQUIRE_EQ(for_link.size(), std::size_t{1});
+    REQUIRE_EQ(for_link[0].action_id, QStringLiteral("record-place"));
+
+    auto* view = window.findChild<topology::TopologyView*>();
+    REQUIRE(view != nullptr);
+    REQUIRE(view->node_menu_labels(*left).contains(
+        QStringLiteral("Play a recording here")));
+    const vss::link_id link = backend.links().front().id;
+    REQUIRE(view->link_menu_labels(link).contains(QStringLiteral("Record this")));
+    REQUIRE(!view->link_menu_labels(link).contains(
+        QStringLiteral("Play a recording here")));
+    // In edit mode too.
+    view->set_editing(true);
+    REQUIRE(view->link_menu_labels(link).contains(QStringLiteral("Record this")));
+    REQUIRE(view->node_menu_labels(*left).contains(QStringLiteral("Record this")));
+    view->set_editing(false);
+
+    // Choosing the entry of a port opens the panel and sends the place.
+    backend.fake_plugins().clear_panel_requests();
+    window.run_panel_place(for_port[0], QStringLiteral("left"));
+    settle();
+    const auto events = backend.fake_plugins().panel_events();
+    REQUIRE_EQ(events.size(), std::size_t{1});
+    REQUIRE(events[0].event == plugin_panel_event_kind::place);
+    REQUIRE_EQ(events[0].id, QStringLiteral("record-place"));
+    REQUIRE(events[0].value.isArray());
+    REQUIRE_EQ(events[0].value.toArray().at(0).toString(),
+               QStringLiteral("left"));
+    // The open came first.
+    REQUIRE(backend.fake_plugins().panel_requests().front().kind ==
+            fake_panel_request::kind_of::open);
+    REQUIRE(backend.fake_plugins().panel_open(recorder.id,
+                                              QStringLiteral("recorder")));
+
+    // In Simple mode there are none: the panels are an Advanced tool.
+    advanced->trigger();
+    settle();
+    REQUIRE(!advanced->isChecked());
+    REQUIRE(window.panel_menu_entries(false).empty());
 }

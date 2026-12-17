@@ -23,6 +23,7 @@
 #include <iterator>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace vss::gui;
@@ -446,12 +447,181 @@ TEST_CASE("service mapping: a setting that may be left out is not asked for "
     REQUIRE(view.adds[0].decoder);
     REQUIRE(!view.adds[0].needs_settings);
     REQUIRE(view.adds[0].asks.empty());
-    // A path that must be given still cannot be asked for here.
-    REQUIRE(view.adds[1].needs_settings);
+    // A decoder is not placed on a sheet that draws its settings, so its
+    // optional setting is not offered anywhere: not as an ask and not as an
+    // option. The trigger rules file of the Protocol decoding plugin is one.
+    REQUIRE(view.adds[0].options.empty());
+    // A path that must be given is asked for, with a file picker.
+    REQUIRE(!view.adds[1].needs_settings);
+    REQUIRE_EQ(view.adds[1].asks.size(), std::size_t{1});
+    REQUIRE(view.adds[1].asks[0].has_typed);
+    REQUIRE(view.adds[1].asks[0].typed.type == plugin_setting_type::path);
+    REQUIRE(view.adds[1].options.empty());
+}
+
+TEST_CASE("service mapping: the sheet of a fixture type offers a setting that "
+          "may be left out and has no default, as an empty optional field")
+{
+    // The shape of the settings of the Advanced fixture: the port, a preset
+    // with a default, a scenario file that may be left out, and a number.
+    const auto setting_of = [](const char* id, plug::parameter_type type)
+    {
+        plug::parameter each;
+        each.id = id;
+        each.type = type;
+        each.label.entries.push_back({"", id});
+        return each;
+    };
+    plug::extension_point point;
+    point.kind = plug::extension_kind::fixture;
+    point.id = "advanced";
+    point.name.entries.push_back({"", "Advanced fixture"});
+    point.parameters.push_back(
+        setting_of("place", plug::parameter_type::string));
+    plug::parameter preset = setting_of("preset", plug::parameter_type::choice);
+    preset.choices.push_back({"echo", {}});
+    preset.choices.push_back({"modem", {}});
+    preset.default_value = std::string("echo");
+    point.parameters.push_back(preset);
+    plug::parameter scenario =
+        setting_of("scenario", plug::parameter_type::path);
+    scenario.required = false;
+    scenario.kind = plug::path_kind::file;
+    scenario.access = plug::path_access::read;
+    scenario.help.entries.push_back({"", "A JSON scenario."});
+    point.parameters.push_back(scenario);
+    plug::parameter seed = setting_of("seed", plug::parameter_type::integer);
+    seed.default_value = std::int64_t{1};
+    point.parameters.push_back(seed);
+
+    host::service_plugin plugin = make_entry("org.example.advanced");
+    plug::manifest declared;
+    declared.id = "org.example.advanced";
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{1});
+    const plugin_addition& added = view.adds[0];
+    // Nothing is asked for in a dialog and nothing stops the point: the port
+    // is the only setting with no default that must be given.
+    REQUIRE(!added.needs_settings);
+    REQUIRE_EQ(added.asks.size(), std::size_t{1});
+    REQUIRE_EQ(added.asks[0].id, QStringLiteral("place"));
+    // The sheet lists the preset, the scenario and the seed, in the order the
+    // manifest declares them.
+    REQUIRE_EQ(added.options.size(), std::size_t{3});
+    REQUIRE_EQ(added.options[0].id, QStringLiteral("preset"));
+    REQUIRE(!added.options[0].optional);
+    const plugin_setting_view& file = added.options[1];
+    REQUIRE_EQ(file.id, QStringLiteral("scenario"));
+    REQUIRE(file.type == plugin_setting_type::path);
+    REQUIRE(file.path_kind == plugin_path_kind::file);
+    REQUIRE(file.path_access == plugin_path_access::read);
+    REQUIRE(file.optional);
+    REQUIRE(file.default_text.isEmpty());
+    REQUIRE_EQ(file.help, QStringLiteral("A JSON scenario."));
+    REQUIRE_EQ(added.options[2].id, QStringLiteral("seed"));
+    REQUIRE(!added.options[2].optional);
+
+    // The same setting that must be given stays an ask, and is not an option.
+    declared.extension_points[0].parameters[2].required = true;
+    plugin.declared = declared;
+    const plugin_view required_view = one(plugin);
+    const plugin_addition& needed = required_view.adds[0];
+    REQUIRE_EQ(needed.asks.size(), std::size_t{2});
+    REQUIRE_EQ(needed.asks[1].id, QStringLiteral("scenario"));
+    REQUIRE(!needed.asks[1].typed.optional);
+    REQUIRE_EQ(needed.options.size(), std::size_t{2});
+}
+
+TEST_CASE("service mapping: only the optional settings a form can leave empty "
+          "are offered, and only for a fixture type")
+{
+    const auto optional_of = [](const char* id, plug::parameter_type type)
+    {
+        plug::parameter each;
+        each.id = id;
+        each.type = type;
+        each.required = false;
+        each.label.entries.push_back({"", id});
+        if (type == plug::parameter_type::choice)
+        {
+            each.choices.push_back({"one", {}});
+            each.choices.push_back({"two", {}});
+        }
+        return each;
+    };
+    const auto point_of = [&](plug::extension_kind kind, const char* id)
+    {
+        plug::extension_point point;
+        point.kind = kind;
+        point.id = id;
+        point.name.entries.push_back({"", id});
+        const std::vector<std::pair<const char*, plug::parameter_type>> kinds{
+            {"file", plug::parameter_type::path},
+            {"note", plug::parameter_type::string},
+            {"marker", plug::parameter_type::bytes},
+            {"peer", plug::parameter_type::port},
+            {"line", plug::parameter_type::link},
+            {"spot", plug::parameter_type::place},
+            {"flag", plug::parameter_type::boolean},
+            {"count", plug::parameter_type::integer},
+            {"ratio", plug::parameter_type::number},
+            {"mode", plug::parameter_type::choice},
+            {"wait", plug::parameter_type::duration},
+            {"key", plug::parameter_type::secret}};
+        for (const auto& [name, type] : kinds)
+            point.parameters.push_back(optional_of(name, type));
+        return point;
+    };
+    host::service_plugin plugin = make_entry("org.example.optional");
+    plug::manifest declared;
+    declared.id = "org.example.optional";
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::fixture, "fixture"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::decoder, "decoder"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::modifier, "modifier"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::generator, "generator"));
+    declared.extension_points.push_back(
+        point_of(plug::extension_kind::adapter, "adapter"));
+    plugin.declared = declared;
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{5});
+    // None of them is asked for, and an optional secret, which cannot be
+    // asked for yet, does not stop a point either.
+    for (const plugin_addition& each : view.adds)
+    {
+        REQUIRE(each.asks.empty());
+        REQUIRE(!each.needs_settings);
+    }
+    // A fixture type draws what a form leaves out when it is empty: a path,
+    // text, bytes, a port, a link and a place. A check box, a number and a
+    // choice always send a value, and a duration and a secret are not drawn.
+    const plugin_addition& fixture = view.adds[0];
+    REQUIRE_EQ(fixture.options.size(), std::size_t{6});
+    REQUIRE(fixture.options[0].type == plugin_setting_type::path);
+    REQUIRE(fixture.options[1].type == plugin_setting_type::text);
+    REQUIRE(fixture.options[2].type == plugin_setting_type::bytes);
+    REQUIRE(fixture.options[3].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[3].place_kind == plugin_place_kind::port);
+    REQUIRE(fixture.options[4].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[4].place_kind == plugin_place_kind::link);
+    REQUIRE(fixture.options[5].type == plugin_setting_type::place);
+    REQUIRE(fixture.options[5].place_kind == plugin_place_kind::any);
+    for (const plugin_setting_view& each : fixture.options)
+        REQUIRE(each.optional);
+    // The other kinds of point have no sheet that draws them.
+    for (std::size_t at = 1; at < view.adds.size(); ++at)
+        REQUIRE(view.adds[at].options.empty());
 }
 
 TEST_CASE("service mapping: a setting with no default is asked for by its type, "
-          "and only a path or a secret blocks the point")
+          "and only a secret blocks the point")
 {
     const auto parameter_of = [](const char* id, plug::parameter_type type)
     {
@@ -502,11 +672,137 @@ TEST_CASE("service mapping: a setting with no default is asked for by its type, 
     REQUIRE(!added.asks[4].has_typed);
     REQUIRE(!added.asks[5].has_typed);
 
-    // A path or a secret cannot be asked for yet.
+    // A path is asked for, with its kind and access; a secret cannot be asked
+    // for yet.
+    plug::parameter rules = parameter_of("rules", plug::parameter_type::path);
+    rules.kind = plug::path_kind::directory;
+    rules.access = plug::path_access::write;
+    declared.extension_points[0].parameters.push_back(rules);
+    plugin.declared = declared;
+    const plugin_view with_path = one(plugin);
+    REQUIRE(!with_path.adds[0].needs_settings);
+    REQUIRE_EQ(with_path.adds[0].asks.size(), std::size_t{7});
+    const plugin_setting_view& drawn = with_path.adds[0].asks[6].typed;
+    REQUIRE(drawn.type == plugin_setting_type::path);
+    REQUIRE(drawn.path_kind == plugin_path_kind::directory);
+    REQUIRE(drawn.path_access == plugin_path_access::write);
     declared.extension_points[0].parameters.push_back(
-        parameter_of("rules", plug::parameter_type::path));
+        parameter_of("key", plug::parameter_type::secret));
     plugin.declared = declared;
     REQUIRE(one(plugin).adds[0].needs_settings);
+}
+
+namespace
+{
+
+/// A plugin with one extension point that has one setting with no default.
+plugin_view one_with_setting(const plug::parameter& setting)
+{
+    host::service_plugin plugin = make_entry("org.example.places");
+    plug::manifest declared;
+    declared.id = "org.example.places";
+    plug::extension_point point;
+    point.kind = plug::extension_kind::adapter;
+    point.id = "recording";
+    point.name.entries.push_back({"", "Recording"});
+    point.parameters.push_back(setting);
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+    return one(plugin);
+}
+
+plug::parameter names_setting(std::string id, plug::parameter_type type,
+                              bool multiple)
+{
+    plug::parameter names;
+    names.id = std::move(id);
+    names.type = type;
+    names.multiple = multiple;
+    names.label.entries.push_back({"", "Ports and links"});
+    return names;
+}
+
+} // namespace
+
+TEST_CASE("service mapping: a setting that is multiple is a list to tick, "
+          "whatever its id")
+{
+    for (const plug::parameter_type type :
+         {plug::parameter_type::port, plug::parameter_type::link,
+          plug::parameter_type::place})
+    {
+        for (const char* id : {"places", "ports", "wires"})
+        {
+            plug::parameter names = names_setting(id, type, true);
+            names.max_items = 12;
+            const plugin_view view = one_with_setting(names);
+            REQUIRE_EQ(view.adds.size(), std::size_t{1});
+            REQUIRE(!view.adds[0].needs_settings);
+            REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
+            const plugin_parameter_ask& ask = view.adds[0].asks[0];
+            REQUIRE(ask.multiple);
+            REQUIRE(ask.place_name);
+            REQUIRE(ask.has_typed);
+            REQUIRE(ask.typed.type == plugin_setting_type::places);
+            REQUIRE_EQ(ask.typed.max_items, 12);
+            REQUIRE(ask.typed.place_kind ==
+                    (type == plug::parameter_type::port
+                         ? plugin_place_kind::port
+                         : (type == plug::parameter_type::link
+                                ? plugin_place_kind::link
+                                : plugin_place_kind::any)));
+        }
+    }
+}
+
+TEST_CASE("service mapping: a port, a link or a place that is not multiple "
+          "names one place")
+{
+    for (const plug::parameter_type type :
+         {plug::parameter_type::port, plug::parameter_type::link,
+          plug::parameter_type::place})
+    {
+        // Not even when it is called places.
+        const plugin_view view =
+            one_with_setting(names_setting("places", type, false));
+        REQUIRE_EQ(view.adds[0].asks.size(), std::size_t{1});
+        const plugin_parameter_ask& ask = view.adds[0].asks[0];
+        REQUIRE(!ask.multiple);
+        REQUIRE(ask.place_name);
+        REQUIRE(!ask.has_typed);
+    }
+    // A place setting that has a default of its own is drawn as one place.
+    plug::parameter shown = names_setting("where", plug::parameter_type::place,
+                                          false);
+    shown.default_value = std::string("COM3");
+    const plugin_view view = one_with_setting(shown);
+    REQUIRE_EQ(view.adds[0].options.size(), std::size_t{1});
+    REQUIRE(view.adds[0].options[0].type == plugin_setting_type::place);
+    REQUIRE(view.adds[0].options[0].place_kind == plugin_place_kind::any);
+}
+
+TEST_CASE("service mapping: only the type says that a setting names places")
+{
+    // A text setting called places is text, as any other.
+    const plugin_view text = one_with_setting(
+        names_setting("places", plug::parameter_type::string, false));
+    REQUIRE_EQ(text.adds[0].asks.size(), std::size_t{1});
+    REQUIRE(!text.adds[0].asks[0].place_name);
+    REQUIRE(!text.adds[0].asks[0].multiple);
+    REQUIRE(!text.adds[0].asks[0].has_typed);
+    // A text setting called place or port still names one place, as it did
+    // for a plugin that was made before the type place.
+    for (const char* id : {"place", "port"})
+    {
+        const plugin_view legacy = one_with_setting(
+            names_setting(id, plug::parameter_type::string, false));
+        REQUIRE(legacy.adds[0].asks[0].place_name);
+        REQUIRE(!legacy.adds[0].asks[0].multiple);
+    }
+    // A setting of another type called port does not.
+    const plugin_view number = one_with_setting(
+        names_setting("port", plug::parameter_type::integer, false));
+    REQUIRE(!number.adds[0].asks[0].place_name);
 }
 
 TEST_CASE("service mapping: a shadowed copy names the copy that is used, and a "
@@ -875,4 +1171,199 @@ TEST_CASE("service mapping: the sections a plugin adds to a bundle, their "
         std::string("triggers"));
     REQUIRE_EQ(bundle_section_id("com.example.served", false, "traffic"),
                std::string("com.example.served.traffic"));
+}
+
+TEST_CASE("service mapping: a bytes default is drawn as hexadecimal text, not as "
+          "the bytes")
+{
+    // The parsed default of a `bytes` setting holds the bytes themselves. The
+    // field is a hexadecimal edit, so the default `00` has to reach it as `00`
+    // and not as a NUL character, which the plugin refuses.
+    plug::parameter filler;
+    filler.id = "blank";
+    filler.type = plug::parameter_type::bytes;
+    filler.max_length = 64;
+    filler.default_value = std::string(1, '\0');
+    plug::parameter several;
+    several.id = "marker";
+    several.type = plug::parameter_type::bytes;
+    several.default_value = std::string("\x02\x31\xff\x03", 4);
+    plug::parameter plain;
+    plain.id = "note";
+    plain.type = plug::parameter_type::string;
+    plain.default_value = std::string("00");
+    plug::parameter none;
+    none.id = "empty";
+    none.type = plug::parameter_type::bytes;
+    none.default_value = std::string();
+    plug::bundle_section traffic;
+    traffic.id = "traffic";
+    traffic.title.entries = {{"en", "Recorded traffic"}};
+    traffic.parameters = {filler, several, plain, none};
+
+    plug::manifest declared;
+    declared.id = "com.example.served";
+    declared.bundle_sections = {traffic};
+    host::service_plugin entry = make_entry("com.example.served");
+    entry.declared = declared;
+    entry.granted = {plug::permission::bundle_section};
+    entry.run = run_in(plug::run_state::ready);
+    const plugin_view view = one(entry);
+    REQUIRE_EQ(view.bundle_sections.size(), std::size_t{1});
+    const std::vector<plugin_setting_view>& settings =
+        view.bundle_sections[0].settings;
+    REQUIRE_EQ(settings.size(), std::size_t{4});
+    REQUIRE(settings[0].type == plugin_setting_type::bytes);
+    REQUIRE_EQ(settings[0].default_text, QStringLiteral("00"));
+    REQUIRE_EQ(settings[1].default_text, QStringLiteral("02 31 ff 03"));
+    // Text stays as it was written, and an empty default stays empty.
+    REQUIRE(settings[2].type == plugin_setting_type::text);
+    REQUIRE_EQ(settings[2].default_text, QStringLiteral("00"));
+    REQUIRE(settings[3].default_text.isEmpty());
+}
+
+TEST_CASE("service mapping: a manifest's panels, the points they manage and the "
+          "instances they made")
+{
+    host::service_plugin plugin = make_entry("org.example.recorder");
+    plug::manifest declared;
+    declared.id = "org.example.recorder";
+    plug::panel_spec panel;
+    panel.id = "recorder";
+    panel.title.entries.push_back({"", "Recorder"});
+    panel.description.entries.push_back({"", "Record and play."});
+    plug::panel_place_action place;
+    place.id = "record-place";
+    place.label.entries.push_back({"", "Record this"});
+    place.kinds = plug::panel_place_kind::link;
+    panel.place_actions.push_back(place);
+    declared.panels.push_back(panel);
+    plug::extension_point point;
+    point.kind = plug::extension_kind::decoder;
+    point.id = "recording";
+    point.name.entries.push_back({"", "Recording"});
+    point.panel = "recorder";
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+    host::instance_view made;
+    made.spec.instance = host::transient_instance_base;
+    made.spec.type = "recording";
+    made.spec.kind = plug::extension_kind::decoder;
+    made.spec.transient = true;
+    made.state = host::instance_state::running;
+    plugin.instances.push_back(made);
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.panels.size(), std::size_t{1});
+    REQUIRE_EQ(view.panels[0].id, QStringLiteral("recorder"));
+    REQUIRE_EQ(view.panels[0].title, QStringLiteral("Recorder"));
+    REQUIRE_EQ(view.panels[0].place_actions.size(), std::size_t{1});
+    REQUIRE_EQ(view.panels[0].place_actions[0].label,
+               QStringLiteral("Record this"));
+    REQUIRE(view.panels[0].place_actions[0].kinds == plugin_place_kind::link);
+    REQUIRE_EQ(view.adds[0].panel_id, QStringLiteral("recorder"));
+    REQUIRE_EQ(view.instances.size(), std::size_t{1});
+    REQUIRE(view.instances[0].transient);
+}
+
+TEST_CASE("service mapping: a panel's view keeps every item and its values")
+{
+    plug::panel_view view;
+    view.status = "Recording";
+    view.activity = plug::panel_activity::recording;
+    view.progress = 0.5;
+    plug::panel_control rate;
+    rate.id = "rate";
+    rate.label = "Rate";
+    rate.type = plug::panel_control_type::integer;
+    rate.value = std::int64_t{9600};
+    rate.min = 1;
+    rate.unit = "baud";
+    view.controls.push_back(rate);
+    plug::panel_control ports;
+    ports.id = "ports";
+    ports.label = "Ports";
+    ports.type = plug::panel_control_type::places;
+    ports.value = std::vector<std::string>{"COM3", "COM4"};
+    ports.kinds = plug::panel_place_kind::port;
+    view.controls.push_back(ports);
+    plug::panel_control folder;
+    folder.id = "folder";
+    folder.label = "Folder";
+    folder.type = plug::panel_control_type::path;
+    folder.value = std::string("C:/rec");
+    folder.kind = plug::path_kind::directory;
+    folder.access = plug::path_access::write;
+    view.controls.push_back(folder);
+    plug::panel_list list;
+    list.id = "files";
+    list.label = "Files";
+    list.columns.push_back({"name", "Name"});
+    list.rows.push_back({"a", {"first"}});
+    list.selected = "a";
+    view.lists.push_back(list);
+    plug::panel_action act;
+    act.id = "play";
+    act.label = "Play";
+    act.role = plug::panel_action_role::danger;
+    act.row_list = "files";
+    act.confirm = "Sure?";
+    plug::panel_ask ask;
+    ask.type = plug::panel_ask_type::path;
+    ask.label = "Where";
+    act.ask = ask;
+    view.actions.push_back(act);
+
+    const plugin_panel_view mapped = map_panel_view(view);
+    REQUIRE_EQ(mapped.status, QStringLiteral("Recording"));
+    REQUIRE(mapped.activity == plugin_panel_activity::recording);
+    REQUIRE(mapped.has_progress);
+    REQUIRE_EQ(mapped.controls.size(), std::size_t{3});
+    REQUIRE(mapped.controls[0].type == plugin_setting_type::integer);
+    REQUIRE_EQ(mapped.controls[0].number, 9600.0);
+    REQUIRE(mapped.controls[0].has_minimum);
+    REQUIRE(mapped.controls[1].type == plugin_setting_type::places);
+    REQUIRE_EQ(mapped.controls[1].list,
+               (QStringList{QStringLiteral("COM3"), QStringLiteral("COM4")}));
+    REQUIRE(mapped.controls[1].place_kind == plugin_place_kind::port);
+    REQUIRE_EQ(mapped.controls[2].text, QStringLiteral("C:/rec"));
+    REQUIRE(mapped.controls[2].path_kind == plugin_path_kind::directory);
+    REQUIRE(mapped.controls[2].path_access == plugin_path_access::write);
+    REQUIRE_EQ(mapped.lists[0].rows[0].cells.front(), QStringLiteral("first"));
+    REQUIRE_EQ(mapped.lists[0].selected, QStringLiteral("a"));
+    REQUIRE(mapped.actions[0].role == plugin_action_role::danger);
+    REQUIRE(mapped.actions[0].has_ask);
+    REQUIRE(mapped.actions[0].ask.type == plugin_setting_type::path);
+    REQUIRE_EQ(mapped.actions[0].row_list, QStringLiteral("files"));
+}
+
+TEST_CASE("service mapping: the places an instance's settings name")
+{
+    // The settings a decoder is given by "Decode as...".
+    REQUIRE(place_names_of(R"({"place":"bus"})") ==
+            std::vector<std::string>{"bus"});
+    // A port setting, a list of places, trimmed and without repeats.
+    REQUIRE(place_names_of(R"({"port":" COM3 ","places":["a","COM3","b"]})") ==
+            (std::vector<std::string>{"a", "COM3", "b"}));
+    // Other settings are not places, and no settings name none.
+    REQUIRE(place_names_of(R"({"baud":9600,"name":"bus"})").empty());
+    REQUIRE(place_names_of("").empty());
+}
+
+TEST_CASE("service mapping: the places of a setting that the manifest "
+          "declares as a place, whatever its id")
+{
+    std::vector<plug::parameter> declared;
+    declared.push_back(names_setting("wires", plug::parameter_type::place, true));
+    declared.push_back(names_setting("one", plug::parameter_type::port, false));
+    declared.push_back(names_setting("text", plug::parameter_type::string, false));
+    REQUIRE(place_names_of(
+                R"({"wires":["a,b"," c "],"one":"d","text":"e","place":"f"})",
+                declared) ==
+            (std::vector<std::string>{"a,b", "c", "d", "f"}));
+    // A name with a comma in it stays whole.
+    REQUIRE(place_names_of(R"({"wires":["Wire, A to B"]})", declared) ==
+            std::vector<std::string>{"Wire, A to B"});
+    // Without the manifest only the keys places, place and port are read.
+    REQUIRE(place_names_of(R"({"wires":["a"]})").empty());
 }

@@ -34,6 +34,11 @@ class FormRow;
 class NoteBanner;
 }
 
+namespace vss::gui::support
+{
+class BundleSettingsForm;
+}
+
 namespace vss::gui::topology
 {
 
@@ -85,10 +90,27 @@ public:
     /// plugin provides it.  Call it after the choices are set.
     void set_plugin_fixture_placed(const QString& plugin_id,
                                    const QString& type_id);
+    /// Offers the buses of the setup as what a monitor watches: the first row
+    /// of a Monitor sheet gets one entry per bus, "Bus of a, b, c".  Choosing
+    /// one makes the monitor from the first member of the bus (see
+    /// `bus_watch`), so the request names that port.  Other tiles ignore it.
+    void set_bus_choices(std::vector<bus_watch> buses);
+    /// Chooses the entry of `bus` in slot `index`, when the sheet has one.
+    void set_slot_bus(int index, vss::link_id bus);
     /// For the tests: what the kind chooser of a row offers, and the muted
     /// line naming the plugin (empty when there is none).
     QStringList slot_kind_entries(int index) const;
     QString plugin_note_text() const;
+    /// What the sheet says when a path is chosen for a setting that the plugin
+    /// is not allowed to use; empty when it says nothing.
+    QString files_note_text() const;
+    /// The form that asks the other settings of the plugin's fixture type
+    /// (a file to play, a choice, a number), or null while the sheet adds
+    /// nothing that has any. The port is the slot's, so it is not in it.
+    support::BundleSettingsForm* plugin_settings_form() const noexcept
+    {
+        return extras_form_;
+    }
     FormRow* com_number_row() const noexcept { return com_row_; }
     /// The COM number typed or chosen; 0 for Automatic or text that is not one.
     unsigned com_number() const;
@@ -119,6 +141,11 @@ Q_SIGNALS:
     /// sheet closes first, so the two dialogs do not stack.
     void driver_setup_requested();
 
+protected:
+    /// The rows are measured with the theme applied only once the sheet is
+    /// shown, so the height is fitted to them then.
+    void showEvent(QShowEvent* event) override;
+
 private:
     struct row
     {
@@ -136,6 +163,22 @@ private:
     void apply_choice(bundle_slot& slot, int which) const;
     /// Which of `fixtures_` a slot that names a plugin type refers to.
     int choice_row(const bundle_slot& slot) const;
+    /// The type among `fixtures_` that has settings to ask and that a row of
+    /// this sheet names, or -1.
+    int asked_choice() const;
+    /// Draws the form for `asked_choice()`, again when it changed.
+    void sync_extras();
+    /// Every setting with no default that must be given has a value.
+    bool extras_ready() const;
+    /// Shows or hides the line about a plugin that may not use the path the
+    /// person chose.
+    void update_files_note();
+    /// Sizes the sheet to its content: `adjustSize()`, then the height that
+    /// the rows need at this width when the screen has room for it.
+    void fit_to_content();
+    /// The name of the port a row names when it is an existing port or a bus,
+    /// and empty when it is a new one.  A bus is named by its first member.
+    QString existing_name(const row& line) const;
     /// A monitor runs at the speed of the port it watches: with an existing
     /// port as the watched end, the fields show that port's settings and
     /// cannot be changed. Without one they are the user's to set.
@@ -146,10 +189,16 @@ private:
     /// The fixture types of plugins on offer, as `plugin_fixture_choices`
     /// made them.  Empty when the build cannot place one.
     std::vector<plugin_fixture_choice> fixtures_;
+    /// The buses a monitor can watch, as `watchable_buses` made them.
+    std::vector<bus_watch> buses_;
     /// The one type this sheet adds, when a plugin's tile opened it, or -1.
     int placed_ = -1;
     QLabel* heading_ = nullptr;
     QLabel* plugin_note_ = nullptr;
+    QWidget* extras_host_ = nullptr;
+    support::BundleSettingsForm* extras_form_ = nullptr;
+    QLabel* files_note_ = nullptr;
+    int extras_for_ = -1;
     QVector<row> rows_;
     QGridLayout* grid_ = nullptr;
     QWidget* rows_host_ = nullptr;

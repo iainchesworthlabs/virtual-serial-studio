@@ -30,9 +30,11 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <mutex>
 #include <random>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace dbg = vss::debug;
@@ -128,7 +130,13 @@ struct rig
             last_program = request.program;
             last_wanted = request.wanted;
             if (!person_answers.load())
+            {
+                // The person is thinking: the answer is kept until the test
+                // gives it.
+                const std::lock_guard lock(held_mutex);
+                held = answer;
                 return;
+            }
             dbg::approval reply;
             reply.granted = granted.load();
             reply.remember = remember.load();
@@ -165,6 +173,8 @@ struct rig
     std::string last_name;
     std::string last_program;
     dbg::scope_set last_wanted = 0;
+    std::mutex held_mutex;
+    std::function<void(dbg::approval)> held;
 };
 
 json::object parse_object(const std::string& text)
@@ -201,7 +211,13 @@ TEST_CASE("debug server: a refused client gets nothing and the audit says so")
     REQUIRE(!refused.has_value());
     REQUIRE_EQ(refused.error(),
                vss::make_error_code(vss::errc::permission_denied));
-    REQUIRE(world.server->clients().empty());
+    // The server writes the audit record, tells the client no, and only then
+    // closes the connection and drops it from its list, all on its own thread.
+    // The client can have the answer before the list has changed, so the list
+    // is waited for. The audit record is already written when the client has
+    // its answer, and is read at once.
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return world.server->clients().empty(); }, 5s));
 
     const std::string audit = read_directory(world.scratch.path() / "audit");
     REQUIRE(contains(audit, "debug.session.denied"));
@@ -838,4 +854,164 @@ TEST_CASE("debug server: the engine's own events reach the recorder")
             return false;
         },
         5s));
+}
+
+TEST_CASE("debug server: a client is listed with what it has asked")
+{
+    rig world;
+    auto session = world.connect();
+    REQUIRE(session->call("debug.status")->ok);
+    REQUIRE(session->call("debug.snapshot")->ok);
+    // A request the client was not given is counted as well, and marked.
+    REQUIRE(!session->call("debug.run", "{}")->ok);
+    const auto listed = world.server->clients();
+    REQUIRE_EQ(listed.size(), std::size_t{1});
+    REQUIRE(!listed[0].waiting);
+    REQUIRE_EQ(listed[0].requests, std::uint64_t{3});
+    REQUIRE_EQ(listed[0].last_operation, std::string("debug.run"));
+    REQUIRE(!listed[0].last_ok);
+    REQUIRE(listed[0].last_at.time_since_epoch().count() != 0);
+    REQUIRE(listed[0].last_at >= listed[0].since);
+}
+
+TEST_CASE("debug server: a program waiting for the person is listed as waiting")
+{
+    rig world;
+    world.person_answers = false;
+    std::atomic<bool> connected{false};
+    std::atomic<bool> finished{false};
+    std::atomic<bool> release{false};
+    std::thread worker(
+        [&]
+        {
+            dbg::client_options options;
+            options.instance = world.server->instance();
+            options.timeout = 10s;
+            auto made = dbg::client::connect(options);
+            connected = made.has_value();
+            finished = true;
+            // The client stays connected while the test looks at the list.
+            while (!release.load())
+                std::this_thread::sleep_for(10ms);
+        });
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return !world.server->clients().empty(); }, 5s));
+    auto listed = world.server->clients();
+    REQUIRE_EQ(listed.size(), std::size_t{1});
+    REQUIRE(listed[0].waiting);
+    REQUIRE_EQ(listed[0].granted, dbg::scope_set{0});
+    REQUIRE_EQ(listed[0].requests, std::uint64_t{0});
+
+    {
+        const std::lock_guard lock(world.held_mutex);
+        REQUIRE(static_cast<bool>(world.held));
+        dbg::approval reply;
+        reply.granted = dbg::bit(dbg::scope::read);
+        world.held(reply);
+    }
+    REQUIRE(vss::testkit::wait_until([&] { return finished.load(); }, 5s));
+    REQUIRE(connected.load());
+    listed = world.server->clients();
+    release = true;
+    worker.join();
+    REQUIRE_EQ(listed.size(), std::size_t{1});
+    REQUIRE(!listed[0].waiting);
+    REQUIRE_EQ(listed[0].granted, dbg::bit(dbg::scope::read));
+}
+
+TEST_CASE("debug server: disconnecting one client leaves the others")
+{
+    rig world;
+    auto first = world.connect();
+    auto second = world.connect();
+    REQUIRE(first->call("debug.status")->ok);
+    REQUIRE(second->call("debug.status")->ok);
+    auto listed = world.server->clients();
+    REQUIRE_EQ(listed.size(), std::size_t{2});
+    const auto victim = listed[0].id;
+
+    REQUIRE(world.server->disconnect(victim));
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return world.server->clients().size() == 1; }, 5s));
+    REQUIRE(world.server->clients()[0].id != victim);
+    // One of the two sessions is closed and the other still answers.
+    const bool first_answers = first->call("debug.status").has_value();
+    const bool second_answers = second->call("debug.status").has_value();
+    REQUIRE(first_answers != second_answers);
+    // A client that has gone cannot be disconnected again.
+    REQUIRE(!world.server->disconnect(victim));
+    const auto audit = read_directory(world.scratch.path() / "audit");
+    REQUIRE(contains(audit, "disconnected_by_user"));
+}
+
+TEST_CASE("debug server: disconnecting a client takes back what was allowed")
+{
+    rig world;
+    world.remember = true;
+    auto session = world.connect();
+    REQUIRE(session->call("debug.status")->ok);
+    if (world.last_program.empty())
+        VSS_SKIP("this system does not say which program connected");
+    REQUIRE_EQ(world.server->approved().size(), std::size_t{1});
+    REQUIRE_EQ(world.server->approved()[0].program, world.last_program);
+    REQUIRE_EQ(world.server->approved()[0].name, std::string("vss_cli"));
+    REQUIRE_EQ(world.server->approved()[0].granted, dbg::bit(dbg::scope::read));
+
+    const int before = world.asked.load();
+    REQUIRE(world.server->disconnect(world.server->clients()[0].id));
+    REQUIRE(world.server->approved().empty());
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return world.server->clients().empty(); }, 5s));
+    // The program is asked again.
+    auto again = world.connect();
+    REQUIRE_EQ(world.asked.load(), before + 1);
+}
+
+TEST_CASE("debug server: an approval can be withdrawn while nothing is "
+          "connected")
+{
+    rig world;
+    world.remember = true;
+    {
+        auto session = world.connect();
+        REQUIRE(session->call("debug.status")->ok);
+    }
+    if (world.last_program.empty())
+        VSS_SKIP("this system does not say which program connected");
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return world.server->clients().empty(); }, 5s));
+    REQUIRE_EQ(world.server->approved().size(), std::size_t{1});
+
+    REQUIRE(world.server->withdraw(world.last_program));
+    REQUIRE(world.server->approved().empty());
+    // Nothing is left to withdraw.
+    REQUIRE(!world.server->withdraw(world.last_program));
+    const auto audit = read_directory(world.scratch.path() / "audit");
+    REQUIRE(contains(audit, "debug.approval.withdrawn"));
+}
+
+TEST_CASE("debug server: withdrawing a program closes its connection")
+{
+    rig world;
+    world.remember = true;
+    auto session = world.connect();
+    REQUIRE(session->call("debug.status")->ok);
+    if (world.last_program.empty())
+        VSS_SKIP("this system does not say which program connected");
+    REQUIRE(world.server->withdraw(world.last_program));
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return world.server->clients().empty(); }, 5s));
+    REQUIRE(!session->call("debug.status").has_value());
+}
+
+TEST_CASE("debug server: the traffic switch says how long it has left")
+{
+    rig world;
+    REQUIRE_EQ(world.server->traffic_remaining().count(), std::int64_t{0});
+    world.server->set_traffic(true);
+    const auto left = world.server->traffic_remaining();
+    REQUIRE(left > 9min);
+    REQUIRE(left <= 10min);
+    world.server->set_traffic(false);
+    REQUIRE_EQ(world.server->traffic_remaining().count(), std::int64_t{0});
 }

@@ -7,6 +7,7 @@
 #include "backend/service_plugin_backend.hpp"
 
 #include "backend/plugin_mapping.hpp"
+#include "backend/service_mapping.hpp"
 
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/api_capture.hpp>
@@ -258,6 +259,26 @@ plugin_bundle_result read_prepared(quint64 request,
     return result;
 }
 
+/// The names that the Add dialog gave for a setting that names several
+/// places: the text of a JSON array of names. Text that is not an array is
+/// one name, so a caller that has one name does not have to write an array,
+/// and a name with a comma in it stays whole.
+std::vector<std::string> names_of_value(const QString& text)
+{
+    std::vector<std::string> names;
+    const QJsonDocument parsed = QJsonDocument::fromJson(text.toUtf8());
+    if (parsed.isArray())
+    {
+        for (const QJsonValue item : parsed.array())
+            names.push_back(item.toString().toStdString());
+        return names;
+    }
+    const QString one = text.trimmed();
+    if (!one.isEmpty())
+        names.push_back(one.toStdString());
+    return names;
+}
+
 } // namespace
 
 /// The bundle handler of each running plugin, by plugin id. Touched on the
@@ -374,34 +395,6 @@ service_plugin_options default_service_plugin_options()
 
 namespace
 {
-
-std::vector<std::string> place_names_of(const std::string& params)
-{
-    const QJsonObject settings =
-        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
-    std::vector<std::string> places;
-    const auto add = [&places](const QString& name)
-    {
-        const std::string text = name.trimmed().toStdString();
-        if (!text.empty() &&
-            std::find(places.begin(), places.end(), text) == places.end())
-            places.push_back(text);
-    };
-    const QStringList keys{QStringLiteral("places"), QStringLiteral("place"),
-                           QStringLiteral("port")};
-    for (const QString& key : keys)
-    {
-        const QJsonValue value = settings.value(key);
-        if (value.isString())
-            add(value.toString());
-        else if (value.isArray())
-        {
-            for (const QJsonValue item : value.toArray())
-                add(item.toString());
-        }
-    }
-    return places;
-}
 
 /// An engine error as the plain code the handler turns into an answer.
 template <class T> error_code error_of(const result<T>& outcome)
@@ -1043,6 +1036,34 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
         service.plan.capabilities.push_back(
             std::string(plug::events_break_capability));
     }
+    // Panels: what a plugin sends is kept as the page draws it, and the page
+    // is told. The sink runs on the service's strand and takes no long.
+    {
+        host::panel_sink sink;
+        sink.view = [this](const std::string& plugin_id,
+                           const std::string& panel_id,
+                           const plug::panel_view& view)
+        {
+            plugin_panel_view mapped = map_panel_view(view);
+            {
+                const std::scoped_lock lock(mutex_);
+                panel_views_[plugin_id][panel_id] = std::move(mapped);
+                ++panel_version_;
+            }
+            notify_snapshot_changed();
+        };
+        sink.gone = [this](const std::string& plugin_id)
+        {
+            {
+                const std::scoped_lock lock(mutex_);
+                if (panel_views_.erase(plugin_id) == 0)
+                    return;
+                ++panel_version_;
+            }
+            notify_snapshot_changed();
+        };
+        panels_ = host::panel_hub::create(std::move(sink));
+    }
     // The host takes `remote.call` and `remote.event` for the Remote plugin.
     service.plan.capabilities.push_back(std::string(host::remote_capability));
     // The engine operations that this program can do for a plugin.
@@ -1097,6 +1118,10 @@ void ServicePluginBackend::shut_down()
 {
     if (down_.exchange(true))
         return;
+    // The hub outlives this object in a handler that is still running, so it
+    // is told to say nothing more.
+    if (panels_)
+        panels_->set_sink({});
     // A dialog nobody has answered is answered no: nothing waits on one.
     answer_all_prompts_no();
     // Every plugin is asked to stop and then ended. The service bounds this
@@ -1163,6 +1188,42 @@ void ServicePluginBackend::load_instances()
             kept.list.push_back(std::move(spec));
         }
         instances_.emplace(plugin.key().toStdString(), std::move(kept));
+    }
+}
+
+void ServicePluginBackend::upgrade_saved_instances()
+{
+    // A setting that names several places was kept as one text of the names
+    // joined by commas, before the manifest could say `multiple`. Once the
+    // manifest is known, the text is split into the list, which is what is
+    // written from then on.
+    const auto now = service_->snapshot();
+    if (!now)
+        return;
+    for (const host::service_plugin& plugin : now->plugins)
+    {
+        if (!plugin.declared.has_value())
+            continue;
+        const plug::manifest& declared = *plugin.declared;
+        const auto kept = instances_.find(plugin.id);
+        if (kept == instances_.end())
+            continue;
+        bool changed = false;
+        for (host::instance_spec& spec : kept->second.list)
+        {
+            std::string upgraded = plug::upgrade_parameters(
+                declared_parameters(declared.extension_points, spec.kind,
+                                    spec.type),
+                spec.params);
+            if (upgraded == spec.params)
+                continue;
+            spec.params = std::move(upgraded);
+            changed = true;
+        }
+        if (!changed)
+            continue;
+        save_instances();
+        service_->set_instances(plugin.id, kept->second.list);
     }
 }
 
@@ -1385,6 +1446,15 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
                             raw.value = real;
                         break;
                     }
+                    case plug::parameter_type::port:
+                    case plug::parameter_type::link:
+                    case plug::parameter_type::place:
+                        // A setting that names several places is a list: the
+                        // dialog gives the text of a JSON array of the names,
+                        // and a text that is not one is one name.
+                        if (declared.multiple)
+                            raw.value = names_of_value(each.value());
+                        break;
                     default:
                         break;
                     }
@@ -1413,6 +1483,29 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
                     QJsonDocument(settings).toJson(QJsonDocument::Compact)
                         .toStdString();
             }
+            // A fixture stands in for the device at one port. A setup that
+            // names a fixture asks for it each time it opens, and the
+            // instance the last run kept is that fixture: asking again must
+            // not make a second one that answers at the same port.
+            if (spec.kind == plug::extension_kind::fixture)
+            {
+                const std::vector<std::string> wanted =
+                    place_names_of(spec.params, point->parameters);
+                if (!wanted.empty() &&
+                    std::any_of(kept.list.begin(), kept.list.end(),
+                                [&](const host::instance_spec& each)
+                                {
+                                    return each.kind == spec.kind &&
+                                           each.type == spec.type &&
+                                           place_names_of(each.params,
+                                                          point->parameters) ==
+                                               wanted;
+                                }))
+                {
+                    --kept.next;
+                    return;
+                }
+            }
             kept.list.push_back(std::move(spec));
             save_instances();
             service_->set_instances(id, kept.list);
@@ -1422,6 +1515,13 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
 void ServicePluginBackend::remove_instance(const QString& plugin_id,
                                            quint64 number)
 {
+    // An instance that a panel made is the service's own, never in the list
+    // that is saved: it is stopped there.
+    if (number >= host::transient_instance_base)
+    {
+        service_->remove_transient_instance(plugin_id.toStdString(), number);
+        return;
+    }
     boost::asio::post(slow_,
                       [this, plugin_id, number]
                       {
@@ -1502,8 +1602,14 @@ void ServicePluginBackend::drop_instance(const QString& plugin_id,
 void ServicePluginBackend::set_writable_ports(
     std::shared_ptr<const plugin_endpoint_table> ports)
 {
-    const std::scoped_lock lock(mutex_);
-    writable_ = std::move(ports);
+    {
+        const std::scoped_lock lock(mutex_);
+        writable_ = std::move(ports);
+    }
+    // A fixture that was made before its port was (a setup is opening) asks
+    // for the port again now that it may be there.
+    if (service_)
+        service_->places_changed();
 }
 
 void ServicePluginBackend::set_places(
@@ -1527,7 +1633,8 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
         handlers.push_back(host::make_decoder_point(
             context, *options_.hub,
             [this](std::string_view name) { return find_place(name); },
-            [this, id = context.plugin_id, instances = context.instances](
+            [this, id = context.plugin_id, instances = context.instances,
+             points = context.declared_points](
                 std::uint64_t number) -> std::optional<host::decoder_target>
             {
                 if (!instances)
@@ -1536,7 +1643,10 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
                 if (!view.has_value())
                     return std::nullopt;
                 host::decoder_target target;
-                target.places = place_names_of(view->spec.params);
+                target.places = place_names_of(
+                    view->spec.params,
+                    declared_parameters(points, view->spec.kind,
+                                        view->spec.type));
                 if (target.places.empty() || target.places.size() > 64)
                     return std::nullopt;
                 target.store = store_for(id, number, true);
@@ -1582,12 +1692,18 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
             return host::feed_timing::async;
         };
         // Replay of a recording onto a port (`timeline.load`) writes to the
-        // same ports a generator does.
+        // same ports a generator does.  An instance of a fixture plays
+        // through the fixture's own write, so the bytes arrive at its mock
+        // port as the device sent them.
         handlers.push_back(host::make_timeline_point(
-            context, owner.find_port, slow_.get_executor()));
+            context, owner.find_port, slow_.get_executor(),
+            make_fixture_owner(context.instances)));
         handlers.push_back(
             host::make_generator_point(context, std::move(owner)));
     }
+    // The panels of the plugin: `panel.state` in, `panel.event` out, and the
+    // instances a panel makes.
+    handlers.push_back(panels_->make_point(context));
     // A section of the support bundle: the support bundle dialog asks for one
     // through `prepare_bundle_section`, which finds this handler by plugin id.
     handlers.push_back(std::make_unique<tracked_bundle_point>(
@@ -2125,6 +2241,7 @@ void ServicePluginBackend::after_change()
         [this]
         {
             refresh_extras();
+            upgrade_saved_instances();
             process_removals();
             process_replacements();
             delete_data_of_gone_plugins();
@@ -2228,19 +2345,109 @@ plugin_snapshot_ptr ServicePluginBackend::snapshot() const
         service_->snapshot();
     const std::scoped_lock lock(mutex_);
     if (cached_ && found && cached_revision_ == found->revision &&
-        cached_extras_ == extras_version_)
+        cached_extras_ == extras_version_ && cached_panels_ == panel_version_)
         return cached_;
     service_mapping_inputs fallback;
     const service_mapping_inputs& inputs = extras_ ? *extras_ : fallback;
     plugin_snapshot mapped =
         found ? map_service_snapshot(*found, inputs) : plugin_snapshot{};
+    // The latest view of each panel a plugin declares.
+    for (plugin_view& plugin : mapped.plugins)
+    {
+        const auto views = panel_views_.find(plugin.id.toStdString());
+        if (views == panel_views_.end())
+            continue;
+        for (plugin_panel_decl& panel : plugin.panels)
+        {
+            const auto view = views->second.find(panel.id.toStdString());
+            if (view == views->second.end())
+                continue;
+            panel.view = view->second;
+            panel.has_view = true;
+        }
+    }
     cached_ = std::make_shared<const plugin_snapshot>(std::move(mapped));
     cached_revision_ = found ? found->revision : 0;
     cached_extras_ = extras_version_;
+    cached_panels_ = panel_version_;
     return cached_;
 }
 
 // -- requests -----------------------------------------------------------------
+
+void ServicePluginBackend::open_panel(const QString& plugin_id,
+                                      const QString& panel_id)
+{
+    if (panels_)
+        panels_->open(plugin_id.toStdString(), panel_id.toStdString());
+}
+
+void ServicePluginBackend::close_panel(const QString& plugin_id,
+                                       const QString& panel_id)
+{
+    if (panels_)
+        panels_->close(plugin_id.toStdString(), panel_id.toStdString());
+}
+
+namespace
+{
+
+/// One JSON value as the compact text that `panel.event` carries: a boolean,
+/// a number, a text or a list of text.
+std::string event_value_text(const QJsonValue& value)
+{
+    if (value.isUndefined() || value.isNull())
+        return {};
+    if (value.isArray())
+        return QJsonDocument(value.toArray())
+            .toJson(QJsonDocument::Compact)
+            .toStdString();
+    if (value.isBool())
+        return value.toBool() ? "true" : "false";
+    if (value.isDouble())
+        return QString::number(value.toDouble(), 'g', 17).toStdString();
+    // A text: the array of one is `["..."]`, so what is inside is the text
+    // quoted and escaped.
+    const std::string wrapped =
+        QJsonDocument(QJsonArray{value.toString()})
+            .toJson(QJsonDocument::Compact)
+            .toStdString();
+    return wrapped.substr(1, wrapped.size() - 2);
+}
+
+} // namespace
+
+void ServicePluginBackend::panel_event(const QString& plugin_id,
+                                       const QString& panel_id,
+                                       plugin_panel_event_kind kind,
+                                       const QString& id,
+                                       const QJsonValue& value,
+                                       const QString& row)
+{
+    if (!panels_)
+        return;
+    plug::panel_event_message event;
+    event.panel = panel_id.toStdString();
+    switch (kind)
+    {
+    case plugin_panel_event_kind::change:
+        event.kind = plug::panel_event_kind::change;
+        break;
+    case plugin_panel_event_kind::action:
+        event.kind = plug::panel_event_kind::action;
+        break;
+    case plugin_panel_event_kind::select:
+        event.kind = plug::panel_event_kind::select;
+        break;
+    case plugin_panel_event_kind::place:
+        event.kind = plug::panel_event_kind::place;
+        break;
+    }
+    event.item = id.toStdString();
+    event.value = event_value_text(value);
+    event.row = row.toStdString();
+    panels_->send_event(plugin_id.toStdString(), std::move(event));
+}
 
 void ServicePluginBackend::decide(const plugin_decision_request& request)
 {

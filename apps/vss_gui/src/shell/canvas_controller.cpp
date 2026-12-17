@@ -61,6 +61,9 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
         // What a slot can take from a plugin.  Without the capability the
         // answer is empty, so the sheet has no such entry to lie about.
         sheet.set_plugin_fixture_choices(placeable_fixture_types());
+        // A monitor can watch a bus as a whole.
+        if (item == canvas_item::monitor)
+            sheet.set_bus_choices(watchable_buses(backend_));
         if (placed_choice_)
         {
             sheet.set_plugin_fixture_placed(placed_choice_->plugin_id,
@@ -98,6 +101,22 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
                 add_item(item, at_point ? std::optional<QPointF>(point)
                                         : std::nullopt);
             });
+    // A plugin's tile dropped on the canvas goes where it was dropped, as any
+    // tile does.  A type that cannot be placed now says so and adds nothing.
+    connect(view_, &topology::TopologyView::plugin_fixture_requested, this,
+            [this](const QString& plugin_id, const QString& type_id,
+                   const QPointF& point)
+            {
+                const auto choice = placeable_fixture_type(plugin_id, type_id);
+                if (!choice.has_value())
+                {
+                    Q_EMIT message(
+                        tr("%1 is not available now, so nothing was added.")
+                            .arg(plugin_id));
+                    return;
+                }
+                add_plugin_fixture(*choice, point);
+            });
     connect(view_, &topology::TopologyView::wire_requested, this,
             [this](vss::endpoint_id from, vss::endpoint_id to, wire_kind kind)
             { wire(from, to, kind); });
@@ -113,6 +132,8 @@ CanvasController::CanvasController(StudioBackend& backend, UndoService& undo,
             { remove_bus_member(port, bus); });
     connect(view_, &topology::TopologyView::bus_with_requested, this,
             &CanvasController::bus_with_requested);
+    connect(view_, &topology::TopologyView::bus_watch_requested, this,
+            &CanvasController::bus_watch_requested);
     connect(view_, &topology::TopologyView::network_requested, this,
             &CanvasController::network_requested);
     connect(view_, &topology::TopologyView::settings_requested, this,
@@ -297,8 +318,10 @@ void CanvasController::place_plugin_instances(const bundle_request& request,
         if (choice == choices.end())
             continue;
         // The same values the Plugins page gives: the setting that names the
-        // port, with the port's name.  The rest are the plugin's own defaults.
-        QMap<QString, QString> values;
+        // port, with the port's name, and what the sheet asked for the rest.
+        // What is left is the plugin's own defaults.
+        QMap<QString, QString> values =
+            instance_values_from_params(slot.params_json);
         values.insert(choice->place_setting, name);
         host->add_instance(choice->plugin_id, choice->type_id, values);
     }

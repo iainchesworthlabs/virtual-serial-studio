@@ -20,6 +20,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -175,6 +176,234 @@ TEST_CASE("endpoint: a full write queue rejects new data")
     REQUIRE(outcome.wait_for(2000ms) == std::future_status::ready);
     REQUIRE_EQ(outcome.get(), make_error_code(errc::queue_full));
     REQUIRE_EQ(port.stats().dropped, std::uint64_t{4});
+}
+
+namespace {
+
+/// A transport whose writes wait until the test lets them go, the way a driver
+/// port waits for a program to read, and which can say that nothing is
+/// attached to take what is written.  Breaks complete at once.
+class gated_transport final : public vss::transport
+{
+public:
+    explicit gated_transport(const executor_type& executor)
+        : executor_(executor)
+    {
+    }
+
+    std::string describe() const override { return "gated transport"; }
+    bool is_open() const override { return open_; }
+
+    void async_read_some(boost::asio::mutable_buffer, io_handler handler) override
+    {
+        boost::asio::post(executor_, [handler] {
+            handler(boost::asio::error::operation_aborted, 0);
+        });
+    }
+
+    void async_write_some(boost::asio::const_buffer buffer,
+                          io_handler handler) override
+    {
+        const std::lock_guard lock(mutex_);
+        const std::string text(static_cast<const char*>(buffer.data()),
+                               buffer.size());
+        if (stalled_)
+        {
+            held_ = held{text, std::move(handler)};
+            return;
+        }
+        written_ += text;
+        boost::asio::post(executor_, [handler, size = text.size()] {
+            handler({}, size);
+        });
+    }
+
+    bool can_deliver_break() const noexcept override { return true; }
+
+    void async_write_break(const vss::line_break&, io_handler handler) override
+    {
+        boost::asio::post(executor_, [handler] { handler({}, 0); });
+    }
+
+    bool discards_writes() const noexcept override { return discarding_; }
+
+    void close() override { open_ = false; }
+    void cancel() override {}
+
+    /// Lets the write that waits go, and every one after it.
+    void release()
+    {
+        const std::lock_guard lock(mutex_);
+        stalled_ = false;
+        if (!held_)
+            return;
+        written_ += held_->text;
+        boost::asio::post(executor_, [handler = held_->handler,
+                                      size = held_->text.size()] {
+            handler({}, size);
+        });
+        held_.reset();
+    }
+
+    void discard(bool on) { discarding_ = on; }
+
+    std::string written() const
+    {
+        const std::lock_guard lock(mutex_);
+        return written_;
+    }
+
+private:
+    struct held
+    {
+        std::string text;
+        io_handler handler;
+    };
+
+    executor_type executor_;
+    std::atomic<bool> open_{true};
+    std::atomic<bool> discarding_{false};
+    mutable std::mutex mutex_;
+    bool stalled_ = true;
+    std::optional<held> held_;
+    std::string written_;
+};
+
+} // namespace
+
+TEST_CASE("endpoint: a stalled transport bounds the queue, counts the loss and drains when it wakes")
+{
+    auto hub = start_hub();
+
+    endpoint_options options = test_options();
+    options.max_write_queue_bytes = 100;
+    options.capture_traffic = false;
+
+    auto transport = std::make_shared<gated_transport>(hub->executor());
+    auto added = hub->add_endpoint("gated", endpoint_kind::mock, transport, options);
+    REQUIRE(added);
+    endpoint& port = **added;
+
+    event_recorder recorder;
+    hub->subscribe({}, [recorder](const endpoint_event& event) { recorder.record(event); });
+
+    // 20 chunks of 10 bytes against a bound of 100: ten are kept, ten refused.
+    for (int index = 0; index < 20; ++index)
+        port.write(byte_buffer(10, static_cast<std::uint8_t>('a' + index)));
+
+    const auto waiting = port.write_queue();
+    REQUIRE_EQ(waiting.pending, std::size_t{10});
+    REQUIRE_EQ(waiting.bytes, std::size_t{100});
+    REQUIRE(waiting.writing);
+    REQUIRE_EQ(port.stats().dropped, std::uint64_t{100});
+
+    // The loss is said once, not once for each chunk.
+    REQUIRE(wait_until([&] { return recorder.count(event_kind::error) >= 1; }, 2000ms));
+    std::this_thread::sleep_for(100ms);
+    REQUIRE_EQ(recorder.count(event_kind::error), std::size_t{1});
+
+    // Still full, and still counted.
+    port.write(byte_buffer(10, 'z'));
+    REQUIRE_EQ(port.stats().dropped, std::uint64_t{110});
+    REQUIRE_EQ(port.write_queue().bytes, std::size_t{100});
+
+    transport->release();
+    REQUIRE(wait_until([&] { return port.write_queue().pending == 0; }, 2000ms));
+    REQUIRE_EQ(port.write_queue().bytes, std::size_t{0});
+    REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{100});
+    REQUIRE_EQ(transport->written().size(), std::size_t{100});
+    REQUIRE_EQ(transport->written().substr(0, 10), std::string(10, 'a'));
+    REQUIRE_EQ(transport->written().substr(90, 10), std::string(10, 'j'));
+
+    // Normal writes resume, and the count stays where it was.
+    port.write(as_bytes("again"));
+    REQUIRE(wait_until([&] { return transport->written().size() == 105; }, 2000ms));
+    REQUIRE_EQ(port.stats().dropped, std::uint64_t{110});
+}
+
+TEST_CASE("endpoint: a stalled transport takes only so many breaks")
+{
+    auto hub = start_hub();
+
+    endpoint_options options = test_options();
+    options.max_write_queue_bytes = 10 * break_queue_cost;
+    options.capture_traffic = false;
+
+    auto transport = std::make_shared<gated_transport>(hub->executor());
+    auto added = hub->add_endpoint("gated", endpoint_kind::mock, transport, options);
+    REQUIRE(added);
+    endpoint& port = **added;
+
+    // A write that never finishes holds everything behind it, breaks included.
+    port.write(as_bytes("x"));
+    REQUIRE(wait_until([&] { return port.write_queue().writing; }, 2000ms));
+
+    line_break item;
+    item.phase = break_phase::complete;
+    for (int index = 0; index < 1000; ++index)
+        port.write_break(item);
+
+    const auto waiting = port.write_queue();
+    // The byte of "x" leaves room for nine breaks.
+    REQUIRE_EQ(waiting.breaks, std::size_t{9});
+    REQUIRE_EQ(waiting.pending, std::size_t{10});
+    REQUIRE_EQ(port.stats().dropped, std::uint64_t{991});
+
+    transport->release();
+    REQUIRE(wait_until([&] { return port.write_queue().pending == 0; }, 2000ms));
+    REQUIRE_EQ(port.write_queue().breaks, std::size_t{0});
+    REQUIRE_EQ(port.stats().breaks_tx, std::uint64_t{9});
+}
+
+TEST_CASE("endpoint: a transport with nothing attached has its writes dropped and counted")
+{
+    auto hub = start_hub();
+
+    endpoint_options options = test_options();
+    options.capture_traffic = false;
+
+    auto transport = std::make_shared<gated_transport>(hub->executor());
+    transport->discard(true);
+    auto added = hub->add_endpoint("gated", endpoint_kind::mock, transport, options);
+    REQUIRE(added);
+    endpoint& port = **added;
+
+    event_recorder recorder;
+    hub->subscribe({}, [recorder](const endpoint_event& event) { recorder.record(event); });
+
+    std::promise<boost::system::error_code> result;
+    auto outcome = result.get_future();
+    port.write(as_bytes("hello"), [&result](boost::system::error_code ec, std::size_t) {
+        result.set_value(ec);
+    });
+    for (int index = 0; index < 100; ++index)
+        port.write(as_bytes("0123456789"));
+
+    REQUIRE(wait_until([&] { return port.stats().dropped == 1005; }, 2000ms));
+    REQUIRE(outcome.wait_for(2000ms) == std::future_status::ready);
+    REQUIRE_EQ(outcome.get(), make_error_code(errc::not_open));
+    REQUIRE_EQ(port.write_queue().pending, std::size_t{0});
+    REQUIRE_EQ(port.write_queue().bytes, std::size_t{0});
+    // The count is raised before the endpoint has gone back to idle, so the
+    // flag is waited for and not read at once.
+    REQUIRE(wait_until([&] { return !port.write_queue().writing; }, 2000ms));
+    REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{0});
+    REQUIRE_EQ(transport->written().size(), std::size_t{0});
+
+    // The log says so once, however many writes it dropped.
+    REQUIRE(wait_until([&] { return recorder.count(event_kind::log_message) >= 1; }, 2000ms));
+    std::this_thread::sleep_for(100ms);
+    REQUIRE_EQ(recorder.count(event_kind::log_message), std::size_t{1});
+
+    // A program opens the port: writes go to the transport again.
+    transport->discard(false);
+    transport->release();
+    port.write(as_bytes("hi"));
+    REQUIRE(wait_until([&] { return transport->written() == "hi"; }, 2000ms));
+    // The transport has the bytes before the endpoint has counted them.
+    REQUIRE(wait_until([&] { return port.stats().bytes_tx == 2; }, 2000ms));
+    REQUIRE_EQ(port.stats().dropped, std::uint64_t{1005});
+    REQUIRE_EQ(port.stats().bytes_tx, std::uint64_t{2});
 }
 
 TEST_CASE("endpoint: empty writes without a handler are no-ops")

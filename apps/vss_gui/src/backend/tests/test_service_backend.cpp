@@ -818,6 +818,169 @@ TEST_CASE(
     REQUIRE(kept.find("Alpha") != std::string::npos);
 }
 
+TEST_CASE("service backend: a setting that is multiple is given as a list of "
+          "names, and a name with a comma stays whole")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {}, {},
+                R"(, "max_instances": 8, "parameters": [ { "id": "wires", )"
+                R"("type": "place", "multiple": true, "max_items": 3, )"
+                R"("label": "Wires" } ])");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(backend, id);
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+    const plugin_view view = *find_view(backend.snapshot(), id);
+    REQUIRE_EQ(view.adds.front().asks.size(), std::size_t{1});
+    const plugin_parameter_ask& ask = view.adds.front().asks.front();
+    REQUIRE_EQ(ask.id, QStringLiteral("wires"));
+    REQUIRE(ask.multiple);
+    REQUIRE(ask.place_name);
+    REQUIRE(ask.typed.type == plugin_setting_type::places);
+    REQUIRE_EQ(ask.typed.max_items, 3);
+
+    // Refused: no name, a name twice, and more than max_items. Made: a list,
+    // and one name that is not a list.
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("wires"), QStringLiteral("[]")}});
+    backend.add_instance(
+        id, QStringLiteral("pulse"),
+        {{QStringLiteral("wires"), QStringLiteral("[\"a\",\"a\"]")}});
+    backend.add_instance(
+        id, QStringLiteral("pulse"),
+        {{QStringLiteral("wires"),
+          QStringLiteral("[\"a\",\"b\",\"c\",\"d\"]")}});
+    backend.add_instance(
+        id, QStringLiteral("pulse"),
+        {{QStringLiteral("wires"), QStringLiteral("[\"Alpha\",\"Be,ta\"]")}});
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("wires"), QStringLiteral("Ga,mma")}});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            return now != nullptr && now->instances.size() == 2;
+        },
+        60000));
+    const plugin_view* now = find_view(backend.snapshot(), id);
+    REQUIRE(now != nullptr);
+    REQUIRE_EQ(now->instances.size(), std::size_t{2});
+    REQUIRE((now->instances[0].places ==
+             QStringList{QStringLiteral("Alpha"), QStringLiteral("Be,ta")}));
+    REQUIRE((now->instances[1].places == QStringList{QStringLiteral("Ga,mma")}));
+    backend.shut_down();
+    const std::string kept = read_file(root / "settings" / "instances.json");
+    REQUIRE(kept.find(R"(\"wires\":[\"Alpha\",\"Be,ta\"])") !=
+            std::string::npos);
+    REQUIRE(kept.find(R"(\"wires\":[\"Ga,mma\"])") != std::string::npos);
+}
+
+TEST_CASE("service backend: names that an older Studio kept as one text are "
+          "read as a list and written as one")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {}, {},
+                R"(, "max_instances": 8, "parameters": [ { "id": "places", )"
+                R"("type": "place", "multiple": true, "label": "Places" }, )"
+                R"({ "id": "note", "type": "string", "label": "Note", )"
+                R"("required": false } ])");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    fs::create_directories(root / "settings");
+    // The list of instances as beta.8 wrote it: the names joined by commas.
+    write_file(options.instances_file,
+               R"({"org.example.served":{"next":2,"list":[{"instance":1,)"
+               R"("kind":"generator","type":"pulse","params":)"
+               R"("{\"places\":\"COM3, COM4,,COM3\",\"note\":\"a,b\"}"}]}})");
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(backend, id);
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   view->instances.size() == 1;
+        },
+        60000));
+    const plugin_view* now = find_view(backend.snapshot(), id);
+    REQUIRE(now != nullptr);
+    REQUIRE((now->instances[0].places ==
+             QStringList{QStringLiteral("COM3"), QStringLiteral("COM4")}));
+    // The file holds the list from then on, and a text setting is untouched.
+    const fs::path file = root / "settings" / "instances.json";
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            return read_file(file).find(R"(\"places\":[\"COM3\",\"COM4\"])") !=
+                   std::string::npos;
+        },
+        60000));
+    backend.shut_down();
+    const std::string kept = read_file(file);
+    REQUIRE(kept.find(R"(\"places\":\"COM3)") == std::string::npos);
+    REQUIRE(kept.find(R"(\"note\":\"a,b\")") != std::string::npos);
+}
+
+TEST_CASE("service backend: a fixture asked for again at the same port is not "
+          "made twice, and one at another port is")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {}, {},
+                R"(, "max_instances": 4, "parameters": [ )"
+                R"({ "id": "port", "type": "port", "label": "Port" } ])",
+                "1.2.0", {}, "fixture");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(backend, id);
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+    // A setup names the fixture each time it opens: the second ask finds the
+    // instance of the first and makes nothing.
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("port"), QStringLiteral("Alpha")}});
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("port"), QStringLiteral("Alpha")}});
+    backend.add_instance(id, QStringLiteral("pulse"),
+                         {{QStringLiteral("port"), QStringLiteral("Beta")}});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            return now != nullptr && now->instances.size() == 2;
+        },
+        60000));
+    const plugin_view* now = find_view(backend.snapshot(), id);
+    REQUIRE(now != nullptr);
+    REQUIRE_EQ(now->instances.size(), std::size_t{2});
+    REQUIRE_EQ(now->instances[0].number, quint64{1});
+    REQUIRE_EQ(now->instances[1].number, quint64{2});
+    backend.shut_down();
+}
+
 TEST_CASE("service backend: the same plugin installed for everyone and for the "
           "user shows both copies, names what an add refuses, and removing "
           "the user's copy leaves the other one")

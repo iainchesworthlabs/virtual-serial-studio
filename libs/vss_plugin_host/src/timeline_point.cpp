@@ -14,6 +14,7 @@
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/host/extension.hpp>
+#include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/recording.hpp>
 #include <vss/plugin/manifest.hpp>
 #include <vss/plugin/protocol.hpp>
@@ -169,7 +170,8 @@ struct opened
 /// that is to be played and reads the first block.  Runs on the slow
 /// executor and touches no shared state.
 opened open_timeline(const std::filesystem::path& folder,
-                     const std::string& place, bool include_sent)
+                     const std::string& place, const std::string& source_place,
+                     bool include_sent)
 {
     opened out;
     std::string detail;
@@ -181,17 +183,20 @@ opened open_timeline(const std::filesystem::path& folder,
         return out;
     }
     const recording_index& index = found->index;
+    // The plugin may name the place of the recording to play.  Otherwise it
+    // is the one that is named like the port, or else the only one.
+    const std::string& wanted = source_place.empty() ? place : source_place;
     std::optional<std::size_t> chosen;
     for (std::size_t i = 0; i < index.places.size(); ++i)
     {
-        if (index.places[i].name == place)
+        if (index.places[i].name == wanted)
             chosen = i;
     }
-    if (!chosen && index.places.size() == 1)
+    if (!chosen && source_place.empty() && index.places.size() == 1)
         chosen = 0;
     if (!chosen)
     {
-        out.problem = "the recording has no place named " + place;
+        out.problem = "the recording has no place named " + wanted;
         return out;
     }
     auto reader = found->open_place(*chosen);
@@ -214,9 +219,10 @@ class timeline_handler final : public timeline_point
 {
 public:
     timeline_handler(extension_context context, generator_port_finder find,
-                     boost::asio::any_io_executor slow)
+                     boost::asio::any_io_executor slow, fixture_owner fixture)
         : context_(std::move(context)), find_(std::move(find)),
-          slow_(std::move(slow)), alive_(std::make_shared<bool>(true))
+          slow_(std::move(slow)), fixture_(std::move(fixture)),
+          alive_(std::make_shared<bool>(true))
     {
     }
 
@@ -265,19 +271,33 @@ public:
     std::size_t playing() const override { return runs_.size(); }
 
 private:
+    /// Where a replay plays: an endpoint, or the port of a fixture.
+    struct target
+    {
+        std::shared_ptr<endpoint> port;
+        std::string fixture_place;
+    };
+
     /// One replay.
     struct run
     {
-        run(const boost::asio::any_io_executor& executor,
-            std::shared_ptr<endpoint> port_in, std::shared_ptr<source> from_in,
-            double scale_in, std::uint64_t id_in)
-            : timer(executor), port(std::move(port_in)),
+        run(const boost::asio::any_io_executor& executor, target where_in,
+            std::shared_ptr<source> from_in, double scale_in,
+            std::uint64_t id_in)
+            : timer(executor), port(std::move(where_in.port)),
+              fixture_place(std::move(where_in.fixture_place)),
               from(std::move(from_in)), scale(scale_in), id(id_in)
         {
         }
 
+        bool plays_at_fixture() const noexcept { return port == nullptr; }
+
         boost::asio::steady_timer timer;
+        /// The endpoint that is written to; null for a fixture.
         std::shared_ptr<endpoint> port;
+        /// The port of a fixture, which is played through the fixture's
+        /// own functions; empty for any other instance.
+        std::string fixture_place;
         std::shared_ptr<source> from;
         double scale;
         std::uint64_t id;
@@ -285,6 +305,8 @@ private:
         std::deque<item> queue;
         std::uint64_t queued_bytes = 0;
         bool at_end = false;
+        /// A read failed part way, so the replay ends as `failed`.
+        bool read_failed = false;
         bool reading = false;
         bool follows_lines = false;
         bool waiting_for_data = false;
@@ -344,15 +366,50 @@ private:
                    "the instance is playing a recording already");
             return;
         }
-        std::shared_ptr<endpoint> port;
-        if (find_)
-            port = find_(asked->place);
-        if (!port)
+        target where;
+        if (found->spec.kind == extension_kind::fixture)
         {
-            refuse(message.id, api_errc::refused,
-                   "there is no port named " + asked->place +
-                       " that the plugin may write to");
-            return;
+            // A fixture is the device at one of the program's own ports.  What
+            // a replay plays arrives at that port as the device sent it, which
+            // is what the fixture's own write does; `endpoint::write` would
+            // hand the bytes to the device, and a mock only records them.
+            if (!fixture_.place_of || !fixture_.write || !fixture_.may_act)
+            {
+                refuse(message.id, api_errc::unsupported,
+                       "this program cannot play a recording at a fixture");
+                return;
+            }
+            const std::optional<std::string> own =
+                fixture_.place_of(asked->instance);
+            if (!own || *own != asked->place ||
+                !fixture_.may_act(asked->instance, *own))
+            {
+                refuse(message.id, api_errc::refused,
+                       "a fixture plays at its own port, and the plugin may "
+                       "not act on " +
+                           asked->place);
+                return;
+            }
+            if (asked->include_sent)
+            {
+                refuse(message.id, api_errc::refused,
+                       "include_sent has no meaning for a fixture: it is the "
+                       "device, and the program's bytes are not its to play");
+                return;
+            }
+            where.fixture_place = *own;
+        }
+        else
+        {
+            if (find_)
+                where.port = find_(asked->place);
+            if (!where.port)
+            {
+                refuse(message.id, api_errc::refused,
+                       "there is no port named " + asked->place +
+                           " that the plugin may write to");
+                return;
+            }
         }
         loading_.insert(asked->instance);
         const std::filesystem::path folder =
@@ -362,13 +419,15 @@ private:
             [alive = alive_, this, executor = context_.executor,
              id = message.id, instance = asked->instance,
              scale = asked->time_scale, folder, place = asked->place,
+             source_place = asked->source_place,
              include_sent = asked->include_sent,
-             port = std::move(port)]() mutable
+             where = std::move(where)]() mutable
             {
                 opened result;
                 try
                 {
-                    result = open_timeline(folder, place, include_sent);
+                    result = open_timeline(folder, place, source_place,
+                                           include_sent);
                 }
                 catch (...)
                 {
@@ -377,19 +436,19 @@ private:
                 }
                 boost::asio::post(
                     executor,
-                    [alive, this, id, instance, scale, port = std::move(port),
+                    [alive, this, id, instance, scale, where = std::move(where),
                      result = std::move(result)]() mutable
                     {
                         if (!*alive)
                             return;
-                        loaded(id, instance, scale, std::move(port),
+                        loaded(id, instance, scale, std::move(where),
                                std::move(result));
                     });
             });
     }
 
     void loaded(std::uint64_t id, std::uint64_t instance, double scale,
-                std::shared_ptr<endpoint> port, opened result)
+                target where, opened result)
     {
         loading_.erase(instance);
         if (!context_.instances || !context_.instances->running(instance))
@@ -403,11 +462,15 @@ private:
             refuse(id, api_errc::refused, result.problem);
             return;
         }
-        auto made = std::make_unique<run>(context_.executor, std::move(port),
+        auto made = std::make_unique<run>(context_.executor, std::move(where),
                                           std::move(result.from), scale,
                                           ++numbers_);
         run* const current = made.get();
-        current->follows_lines = current->port->info().supports_control_lines;
+        // The control lines that the device drove are the fixture's own
+        // outputs, which this does not set: they are counted as skipped.
+        current->follows_lines =
+            !current->plays_at_fixture() &&
+            current->port->info().supports_control_lines;
         runs_.emplace(instance, std::move(made));
         ++counts_.started;
         take_batch(*current, std::move(result.first));
@@ -471,6 +534,7 @@ private:
             // The file changed or failed part way: what was queued is played,
             // and nothing more.
             ++counts_.read_errors;
+            current.read_failed = true;
             current.at_end = true;
             got = batch{};
             got.at_end = true;
@@ -501,10 +565,26 @@ private:
         }
     }
 
+    /// The replay played what it could and ends here.  This is the only end
+    /// that is not a stop, so it is the one place that tells the plugin: once
+    /// for a replay, and not for an instance that has stopped, which the
+    /// plugin knows.  A stop, a removal and the plugin going away erase the
+    /// run elsewhere and tell nothing.
     void finish(std::uint64_t instance)
     {
         ++counts_.finished;
+        const auto found = runs_.find(instance);
+        const bool failed = found != runs_.end() && found->second->read_failed;
         runs_.erase(instance);
+        if (!context_.instances || !context_.instances->running(instance))
+            return;
+        timeline_done_message done;
+        done.instance = instance;
+        done.outcome =
+            failed ? timeline_outcome::failed : timeline_outcome::finished;
+        auto encoded = encode_as(done);
+        if (encoded)
+            context_.link.notify(std::move(*encoded));
     }
 
     /// Plays every item that is due, then waits for the next.
@@ -543,6 +623,7 @@ private:
                 return;
             }
             if (!next.is_lines && !next.is_break &&
+                !current.plays_at_fixture() &&
                 current.outstanding >= max_timeline_window)
             {
                 // The port has not taken what it was given: the chunk goes
@@ -558,8 +639,11 @@ private:
             current.queue.pop_front();
             if (played.is_break)
             {
-                play_break(*current.port, current.origin, current.scale,
-                           played);
+                if (current.plays_at_fixture())
+                    play_fixture_break(current, played);
+                else
+                    play_break(*current.port, current.origin, current.scale,
+                               played);
                 continue;
             }
             if (played.is_lines)
@@ -581,6 +665,14 @@ private:
             counts_.bytes += played.bytes.size();
             if (played.bytes.empty())
                 continue;
+            if (current.plays_at_fixture())
+            {
+                // Handed over at once: the program queues it.
+                if (fixture_.write(current.fixture_place,
+                                   std::move(played.bytes)))
+                    ++counts_.write_errors;
+                continue;
+            }
             current.outstanding += played.bytes.size();
             const std::size_t count = played.bytes.size();
             current.port->write(
@@ -601,6 +693,29 @@ private:
                 });
         }
         finish(instance);
+    }
+
+    /// A break at a fixture's port.  The fixture's own function begins it at
+    /// once and ends it after its length, which is the recorded one at the
+    /// speed of the replay.  A length that was not measured is the one
+    /// character time that the recording gives.
+    void play_fixture_break(const run& current, const item& played)
+    {
+        ++counts_.breaks;
+        if (!fixture_.serial_break)
+        {
+            ++counts_.breaks_not_played;
+            return;
+        }
+        const auto scaled = std::floor(static_cast<double>(played.break_ns) *
+                                       current.scale / 1000.0);
+        // The message `fixture.break` holds a break to 1 us up to 10 s.
+        const auto length = static_cast<std::uint64_t>(
+            std::clamp(scaled, 1.0, 10'000'000.0));
+        const error_code failed =
+            fixture_.serial_break(current.fixture_place, length);
+        if (failed)
+            ++counts_.breaks_not_played;
     }
 
     /// One character of the port's format: the least a break lasts when its
@@ -678,6 +793,7 @@ private:
     extension_context context_;
     generator_port_finder find_;
     boost::asio::any_io_executor slow_;
+    fixture_owner fixture_;
     std::shared_ptr<bool> alive_;
     std::map<std::uint64_t, std::unique_ptr<run>> runs_;
     std::set<std::uint64_t> loading_;
@@ -690,10 +806,11 @@ private:
 std::unique_ptr<timeline_point>
 make_timeline_point(const extension_context& context,
                     generator_port_finder find_port,
-                    boost::asio::any_io_executor slow)
+                    boost::asio::any_io_executor slow, fixture_owner fixture)
 {
     return std::make_unique<timeline_handler>(context, std::move(find_port),
-                                              std::move(slow));
+                                              std::move(slow),
+                                              std::move(fixture));
 }
 
 } // namespace vss::plugin::host

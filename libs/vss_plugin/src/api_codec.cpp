@@ -548,4 +548,14 @@ result<api_message> close_message(std::string_view op, api_role role,
 
 } // namespace detail
 
+std::string json_as_written(std::string_view text)
+{
+    std::string what;
+    const std::optional<boost::json::value> value = detail::parse_strict(
+        text, max_header_depth - 1, what, /*exact_numbers=*/true);
+    if (!value || !detail::all_finite(*value))
+        return std::string(text);
+    return boost::json::serialize(*value);
+}
+
 } // namespace vss::plugin

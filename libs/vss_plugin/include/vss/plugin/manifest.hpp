@@ -62,8 +62,15 @@ inline constexpr std::size_t max_permissions = 32;
 inline constexpr std::size_t max_scopes = 16;
 inline constexpr std::size_t max_extension_points = 32;
 inline constexpr std::size_t max_bundle_sections = 8;
+/// Panels a plugin declares (`contributes.panels`), and the menu entries of
+/// one panel for a port or a link (`place_actions`).
+inline constexpr std::size_t max_panels = 4;
+inline constexpr std::size_t max_place_actions = 4;
 inline constexpr std::size_t max_parameters = 64;
 inline constexpr std::size_t max_choices = 64;
+/// The most names a `multiple` port, link or place setting holds, and what
+/// `max_items` is when the setting does not say.
+inline constexpr std::uint32_t max_multiple_items = 128;
 inline constexpr std::size_t max_files = 4096;
 
 /// How many instances an extension point gets when it does not say.
@@ -231,6 +238,8 @@ enum class parameter_type
     duration,
     port,
     link,
+    /// A port or a link: one name, checked as a `port` or a `link` is.
+    place,
     path,
     secret
 };
@@ -240,9 +249,12 @@ std::string_view to_string(parameter_type value) noexcept;
 /// The value of a parameter.  A boolean is `bool`; an integer `int64_t`; a
 /// number `double`; a duration `int64_t` nanoseconds; a choice its value; a
 /// string its text; bytes are the bytes themselves in a string.  A port, a
-/// link, a path and a secret have no value in a manifest.
+/// link, a place, a path and a secret have no value in a manifest.  The list
+/// of names is the value of a `multiple` port, link or place that was given
+/// to an instance; no manifest holds one.
 using parameter_value =
-    std::variant<std::monostate, bool, std::int64_t, double, std::string>;
+    std::variant<std::monostate, bool, std::int64_t, double, std::string,
+                 std::vector<std::string>>;
 
 struct parameter_choice
 {
@@ -280,6 +292,13 @@ struct parameter
     std::vector<parameter_choice> choices;
     /// String and secret in characters' bytes, bytes in bytes.
     std::uint32_t max_length = 0;
+    /// Port, link and place: the value is a list of names and not one name.
+    /// The list has 1 to `max_items` names, none twice (see `max_items`).  A
+    /// setting that is not `required` may have an empty list.
+    bool multiple = false;
+    /// Port, link and place with `multiple`: the most names, 1 to
+    /// `max_multiple_items`.
+    std::uint32_t max_items = max_multiple_items;
     /// Path.
     path_kind kind = path_kind::file;
     path_access access = path_access::read;
@@ -331,9 +350,45 @@ struct extension_point
     timing_spec timing;
     std::uint32_t max_instances = default_instances;
     std::vector<parameter> parameters;
+    /// The `id` of a panel of the same manifest that manages this type, or
+    /// empty.  A managed type is not offered in the Add menu: the panel makes
+    /// and stops its instances (`panel.instance`), and they are not saved in
+    /// the setup.  docs/plugins.md, section 7.10.
+    std::string panel;
 
     friend bool operator==(const extension_point&,
                            const extension_point&) = default;
+};
+
+/// What a menu entry of a panel acts on.
+enum class panel_place_kind { any, port, link };
+
+std::string_view to_string(panel_place_kind value) noexcept;
+
+/// An entry that a panel adds to the menu of a port or a link.  When the user
+/// chooses it, Studio opens the panel and sends `panel.event` of the kind
+/// `place` with this `id`.
+struct panel_place_action
+{
+    /// A local id (at most 64 bytes), so that it is also a token of the API.
+    std::string id;
+    localized_text label;
+    panel_place_kind kinds = panel_place_kind::any;
+
+    friend bool operator==(const panel_place_action&,
+                           const panel_place_action&) = default;
+};
+
+/// A panel the plugin declares: a tab that Studio draws and the plugin fills
+/// with `panel.state`.  docs/plugins.md, section 7.10.
+struct panel_spec
+{
+    std::string id;
+    localized_text title;
+    localized_text description;
+    std::vector<panel_place_action> place_actions;
+
+    friend bool operator==(const panel_spec&, const panel_spec&) = default;
 };
 
 /// A section the plugin can add to a support bundle.
@@ -378,6 +433,8 @@ struct manifest
     std::vector<permission_request> permissions;
     std::vector<extension_point> extension_points;
     std::vector<bundle_section> bundle_sections;
+    /// `contributes.panels`.
+    std::vector<panel_spec> panels;
     /// Empty for a plugin that does not list its files; such a plugin cannot
     /// be signed.
     std::vector<file_entry> files;

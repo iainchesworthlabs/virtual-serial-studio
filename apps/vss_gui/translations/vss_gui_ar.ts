@@ -3286,6 +3286,46 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>، أخطاء: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>عدد TX هو ما كتبه Studio إلى جهاز المحاكاة هذا. لم يرسله جهاز المحاكاة.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>لا يوجد ارتباط ينتهي هنا، لذلك كتبه برنامج أو مكوّن إضافي.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>وصل عبر ارتباط من %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>فك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>لا يُفكّ ترميز بيانات هذا المنفذ.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>إيقاف فك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>تغيير مفكك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>فك الترميز بصيغة</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -4626,6 +4666,11 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_model.cpp" line="412" />
             <source>Break, %1</source>
             <translation>Break، %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>لم يقبل المنفذ الكتابة</translation>
         </message>
     </context>
     <context>
@@ -7587,6 +7632,39 @@ Networks: %5</source>
         <message>
             <source>%1 (process %2): %3</source>
             <translation>%1 (العملية %2): %3</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Monitor history</source>
+            <translation>سجل المراقبة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Rows kept</source>
+            <translation>الصفوف المحفوظة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>Payload kept</source>
+            <translation>البيانات المحفوظة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source> MB</source>
+            <translation> ميغابايت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1" />
+            <source>The Monitor keeps this many rows. It also keeps the bytes of each row for Export capture, up to this many megabytes. When either limit is reached the oldest rows go first. A higher limit uses more memory.</source>
+            <translation>تحتفظ المراقبة بهذا العدد من الصفوف. وتحتفظ أيضًا ببايتات كل صف من أجل تصدير الالتقاط، حتى هذا العدد من الميغابايت. عند الوصول إلى أحد الحدين تُحذف الصفوف الأقدم أولًا. الحد الأعلى يستخدم ذاكرة أكثر.</translation>
+        </message>
+        <message>
+            <source>Show the Debug access tab</source>
+            <translation>إظهار تبويب الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <source>The tab is in Advanced mode. Turn that on in General.</source>
+            <translation>التبويب موجود في الوضع المتقدم. فعّله من «عام».</translation>
         </message>
     </context>
     <context>
@@ -10588,6 +10666,25 @@ Networks: %5</source>
             <source>remote control watch pair seat other computer plugin</source>
             <translation>بعيد تحكم مراقبة اقتران مقعد حاسوب آخر إضافة</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3752" />
+            <source>panel plugin %1</source>
+            <translation>لوحة ملحق %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3768" />
+            <source>%1, a panel of the plugin %2</source>
+            <translation>%1، لوحة الملحق %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3882" />
+            <source>That panel is not available. Its plugin has to be on and running.</source>
+            <translation>هذه اللوحة غير متاحة. يجب أن يكون ملحقها مشغّلًا وقيد التشغيل.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10832,8 +10929,8 @@ Networks: %5</source>
             <translation>افتح الأدوات ثم فحص الإعداد لمعرفة التفاصيل.</translation>
         </message>
         <message>
-            <source>Press to turn it off.</source>
-            <translation>اضغط لإيقافه.</translation>
+            <source>Press to see which programs are using it.</source>
+            <translation>اضغط لمعرفة البرامج التي تستخدمه.</translation>
         </message>
     </context>
     <context>
@@ -12358,6 +12455,11 @@ Networks: %5</source>
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>تعذر على Studio إنشاء ارتباط المراقبة للقراءة فقط. لم يتغير شيء.</translation>
         </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>الرصد لا يغيّر أبداً ما تسمعه المنافذ على الناقل. الراصد نسخة للقراءة فقط من كل البيانات المارّة على الناقل، ولا يتحكم أبداً في خطوط المودم.</translation>
+        </message>
     </context>
     <context>
         <name>WireDiagram</name>
@@ -12986,6 +13088,11 @@ Networks: %5</source>
             <source>Creating</source>
             <translation>جارٍ الإنشاء</translation>
         </message>
+        <message>
+            <location filename="../src/flows/add_port_dialog.cpp" line="767" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>إعداد Virtual Serial Studio</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::AttachDialog</name>
@@ -13559,6 +13666,37 @@ Networks: %5</source>
             <location filename="../src/flows/com_number_dialog.cpp" line="153" />
             <source>Could not change the COM number</source>
             <translation>تعذر تغيير رقم COM</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="66" />
+            <source>Windows restarts the port to change its number, so no program may have it open. The list holds free numbers. You can type another.</source>
+            <translation>يعيد Windows تشغيل المنفذ لتغيير رقمه، لذلك يجب ألا يكون أي برنامج قد فتحه. تحتوي القائمة على الأرقام الحرة. يمكنك كتابة رقم آخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="72" />
+            <location filename="../src/flows/com_number_dialog.cpp" line="79" />
+            <source>Numbers in use</source>
+            <translation>الأرقام المستخدمة</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="141" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="146" />
+            <source>%1: this port now</source>
+            <translation>%1: هذا المنفذ الآن</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="183" />
+            <source>Choose a number from 1 to 255.</source>
+            <translation>اختر رقمًا من 1 إلى 255.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/com_number_dialog.cpp" line="188" />
+            <source>%1 is used by %2. Choose a free number.</source>
+            <translation>الرقم %1 مستخدم من %2. اختر رقمًا حرًا.</translation>
         </message>
     </context>
     <context>
@@ -14157,6 +14295,99 @@ Networks: %5</source>
             <source>Studio</source>
             <translation>Studio</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="161" />
+            <source>Filter by port</source>
+            <translation>تصفية حسب المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="162" />
+            <location filename="../src/advanced/event_log.cpp" line="501" />
+            <source>All ports</source>
+            <translation>كل المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="167" />
+            <source>Events</source>
+            <translation>الأحداث</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="168" />
+            <source>Event kinds</source>
+            <translation>أنواع الأحداث</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="169" />
+            <source>Choose which kinds of event are shown.</source>
+            <translation>اختر أنواع الأحداث التي تُعرض.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="175" />
+            <source>Errors</source>
+            <translation>الأخطاء</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="176" />
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Started</source>
+            <translation>بدأ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="177" />
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Stopped</source>
+            <translation>متوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="178" />
+            <source>Other</source>
+            <translation>أخرى</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="187" />
+            <source>Search events</source>
+            <translation>ابحث في الأحداث</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Control lines</source>
+            <translation>خطوط التحكم</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="412" />
+            <source>Error</source>
+            <translation>خطأ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Counters</source>
+            <translation>العدادات</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Message</source>
+            <translation>الرسالة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Traffic</source>
+            <translation>حركة البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="413" />
+            <source>Bus</source>
+            <translation>ناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="414" />
+            <source>Break</source>
+            <translation>Break</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/event_log.cpp" line="553" />
+            <source>No events match the filters.</source>
+            <translation>لا توجد أحداث تطابق عوامل التصفية.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::ExportCommandDialog</name>
@@ -14581,6 +14812,236 @@ Networks: %5</source>
             <source>, errors: %1</source>
             <translation>، أخطاء: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>The TX count is what Studio wrote to this fixture. The fixture did not send it.</source>
+            <translation>عدد TX هو ما كتبه Studio إلى جهاز المحاكاة هذا. لم يرسله جهاز المحاكاة.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>No link ends here, so a program or a plugin wrote it.</source>
+            <translation>لا يوجد ارتباط ينتهي هنا، لذلك كتبه برنامج أو مكوّن إضافي.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1" />
+            <source>It came over a link from %1.</source>
+            <translation>وصل عبر ارتباط من %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="518" />
+            <source>Decoding</source>
+            <translation>فك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="809" />
+            <source>This port's traffic is not decoded.</source>
+            <translation>لا يُفكّ ترميز بيانات هذا المنفذ.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="793" />
+            <source>Stop decoding</source>
+            <translation>إيقاف فك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="783" />
+            <source>Change decoder</source>
+            <translation>تغيير مفكك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="814" />
+            <source>Decode as</source>
+            <translation>فك الترميز بصيغة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="187" />
+            <source>Provided by</source>
+            <translation>مقدَّم من</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="202" />
+            <source>Show in Plugins</source>
+            <translation>إظهار في الإضافات</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="227" />
+            <source>These settings are kept. They apply again when the plugin is available.</source>
+            <translation>هذه الإعدادات محفوظة. تُطبَّق مجدداً عندما تتوفر الإضافة.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="268" />
+            <location filename="../src/panes/inspector_panel.cpp" line="290" />
+            <source>Direction</source>
+            <translation>الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="286" />
+            <source>The monitor's direction could not be changed.</source>
+            <translation>تعذّر تغيير اتجاه المراقب.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="323" />
+            <source>Connection</source>
+            <translation>الاتصال</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="328" />
+            <location filename="../src/panes/inspector_panel.cpp" line="836" />
+            <source>Pause</source>
+            <translation>إيقاف مؤقت</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="339" />
+            <location filename="../src/panes/inspector_panel.cpp" line="829" />
+            <source>Stop</source>
+            <translation>أوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="433" />
+            <source>Remote</source>
+            <translation>البعيد</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="434" />
+            <source>Local</source>
+            <translation>محلي</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="435" />
+            <source>Connected at</source>
+            <translation>وقت الاتصال</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="436" />
+            <source>Last error</source>
+            <translation>آخر خطأ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="437" />
+            <source>Next try</source>
+            <translation>المحاولة التالية</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="438" />
+            <source>Received</source>
+            <translation>المُستلَم</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="439" />
+            <source>Sent</source>
+            <translation>المُرسَل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="440" />
+            <source>Reconnects</source>
+            <translation>مرات إعادة الاتصال</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="441" />
+            <source>Recent events</source>
+            <translation>الأحداث الأخيرة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="694" />
+            <source>%1, port %2</source>
+            <translation>%1، المنفذ %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="700" />
+            <source>Not reported</source>
+            <translation>غير مُبلَّغ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="703" />
+            <location filename="../src/panes/inspector_panel.cpp" line="742" />
+            <location filename="../src/panes/inspector_panel.cpp" line="743" />
+            <source>Not connected</source>
+            <translation>غير متصل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="705" />
+            <source>None</source>
+            <translation>بلا</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="712" />
+            <source>None planned</source>
+            <translation>لا شيء مخطط</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="716" />
+            <source>%1  %2</source>
+            <translation>%1  %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="719" />
+            <source>None yet</source>
+            <translation>لا شيء بعد</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="728" />
+            <source>%1 in %n read(s)</source>
+            <translation>
+                <numerusform>%1، القراءات: %n</numerusform>
+                <numerusform>%1، القراءات: %n</numerusform>
+                <numerusform>%1، القراءات: %n</numerusform>
+                <numerusform>%1، القراءات: %n</numerusform>
+                <numerusform>%1، القراءات: %n</numerusform>
+                <numerusform>%1، القراءات: %n</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="734" />
+            <source>%1 in %n write(s)</source>
+            <translation>
+                <numerusform>%1، عمليات الكتابة: %n</numerusform>
+                <numerusform>%1، عمليات الكتابة: %n</numerusform>
+                <numerusform>%1، عمليات الكتابة: %n</numerusform>
+                <numerusform>%1، عمليات الكتابة: %n</numerusform>
+                <numerusform>%1، عمليات الكتابة: %n</numerusform>
+                <numerusform>%1، عمليات الكتابة: %n</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="773" />
+            <source>This port is a monitor. It receives a copy of the traffic on %1, and what is written to it does not reach %1.</source>
+            <translation>هذا المنفذ مراقب. يتلقى نسخة من حركة البيانات على %1، وما يُكتب فيه لا يصل إلى %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="784" />
+            <location filename="../src/panes/inspector_panel.cpp" line="786" />
+            <source>Open %1 in the Monitor</source>
+            <translation>فتح %1 في المراقب</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="829" />
+            <source>Start</source>
+            <translation>ابدأ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="832" />
+            <source>Start %1</source>
+            <translation>ابدأ %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="833" />
+            <source>Stop %1</source>
+            <translation>أوقف %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="836" />
+            <source>Resume</source>
+            <translation>استئناف</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="838" />
+            <source>Resume %1</source>
+            <translation>استئناف %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="839" />
+            <source>Pause %1</source>
+            <translation>إيقاف %1 مؤقتًا</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -14740,6 +15201,16 @@ Networks: %5</source>
             <location filename="../src/shell/launcher.cpp" line="361" />
             <source>Saved setup</source>
             <translation>إعداد محفوظ</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/launcher.cpp" line="357" />
+            <source>Update the driver</source>
+            <translation>تحديث برنامج التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/launcher.cpp" line="358" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>إعداد Virtual Serial Studio</translation>
         </message>
     </context>
     <context>
@@ -15032,6 +15503,31 @@ Networks: %5</source>
             <source>not the owner, not forwarded</source>
             <translation>ليس المالك، لم يُمرَّر</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="404" />
+            <source>Not carried by the bus.</source>
+            <translation>لم ينقله الناقل.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="415" />
+            <source>%1, %2, %3, %4</source>
+            <translation>%1، %2، %3، %4</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="477" />
+            <source>Break, %1</source>
+            <translation>Break، %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="481" />
+            <source>not carried by the bus</source>
+            <translation>لم ينقله الناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="576" />
+            <source>port did not take the write</source>
+            <translation>لم يقبل المنفذ الكتابة</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::MonitorPanel</name>
@@ -15213,6 +15709,22 @@ Networks: %5</source>
         <message>
             <source>Decoded</source>
             <translation>مفكوك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="925" />
+            <source>%1 column is %2 px wide.</source>
+            <translation>عرض العمود %1 هو %2 بكسل.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1296" />
+            <source>No traffic on %1 yet. %2.</source>
+            <translation>لا توجد حركة بيانات على %1 بعد. %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_monitor.cpp" line="735" />
+            <location filename="../src/panes/monitor_panel.cpp" line="412" />
+            <source>Traffic table columns</source>
+            <translation>أعمدة جدول حركة البيانات</translation>
         </message>
     </context>
     <context>
@@ -15457,6 +15969,84 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>تعذر على المنفذ قبول هذه الإعدادات</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="174" />
+            <source>Port to share</source>
+            <translation>المنفذ المراد مشاركته</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="175" />
+            <source>A network port is one end of a link. The other end is a port that programs open, so choose a port that is in Studio, a real device, or let Studio make a new port.</source>
+            <translation>المنفذ الشبكي هو أحد طرفي الرابط. الطرف الآخر منفذ تفتحه البرامج، لذا اختر منفذًا موجودًا في Studio أو جهازًا حقيقيًا، أو دع Studio ينشئ منفذًا جديدًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="440" />
+            <location filename="../src/dialogs/network_endpoint.cpp" line="443" />
+            <source>Create anyway and keep trying</source>
+            <translation>إنشاء على أي حال ومواصلة المحاولة</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="445" />
+            <source>Makes the port now. It waits, and connects when the other computer answers.</source>
+            <translation>ينشئ المنفذ الآن. ينتظر ويتصل عندما يرد الكمبيوتر الآخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="588" />
+            <source>%1, %2 (in Studio)</source>
+            <translation>%1، %2 (في Studio)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="597" />
+            <source>A new port in Studio</source>
+            <translation>منفذ جديد في Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="784" />
+            <source>the port</source>
+            <translation>المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="788" />
+            <source>a new port in Studio</source>
+            <translation>منفذ جديد في Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="917" />
+            <source>Network port settings</source>
+            <translation>إعدادات المنفذ الشبكي</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="925" />
+            <location filename="../src/dialogs/network_endpoint.cpp" line="926" />
+            <source>Apply anyway and keep trying</source>
+            <translation>تطبيق على أي حال ومواصلة المحاولة</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="927" />
+            <location filename="../src/dialogs/network_endpoint.cpp" line="928" />
+            <source>Apply</source>
+            <translation>تطبيق</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1111" />
+            <source>Port %1 is in use by another program. Choose another port, or stop that program.</source>
+            <translation>المنفذ %1 قيد الاستخدام من برنامج آخر. اختر منفذًا آخر أو أوقف ذلك البرنامج.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1120" />
+            <source>Port %1 is already used by another port in this setup. Choose another port.</source>
+            <translation>المنفذ %1 مستخدم بالفعل من منفذ آخر في هذا الإعداد. اختر منفذًا آخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1229" />
+            <source>Could not connect</source>
+            <translation>تعذر الاتصال</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="1230" />
+            <source>The other computer did not answer or refused the connection. You can create the port anyway. It waits, and connects when the other computer answers.</source>
+            <translation>لم يرد الكمبيوتر الآخر أو رفض الاتصال. يمكنك إنشاء المنفذ على أي حال. ينتظر ويتصل عندما يرد الكمبيوتر الآخر.</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::NoteBanner</name>
@@ -15496,6 +16086,11 @@ Networks: %5</source>
         <message>
             <source>Creating</source>
             <translation>جارٍ الإنشاء</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/pair_dialog.cpp" line="99" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>إعداد Virtual Serial Studio</translation>
         </message>
     </context>
     <context>
@@ -15890,6 +16485,117 @@ Networks: %5</source>
             <source>Virtual port</source>
             <translation>منفذ افتراضي</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="654" />
+            <source>Network client (UDP)</source>
+            <translation>عميل شبكة (UDP)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="656" />
+            <source>Network client (RFC 2217)</source>
+            <translation>عميل شبكة (RFC 2217)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="698" />
+            <source>Odd</source>
+            <translation>فردي</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="700" />
+            <source>Even</source>
+            <translation>زوجي</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="702" />
+            <source>Mark</source>
+            <translation>العلامة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="704" />
+            <source>Space</source>
+            <translation>الفراغ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="729" />
+            <source>XON/XOFF</source>
+            <translation>XON/XOFF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="484" />
+            <source>Kind</source>
+            <translation>النوع</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="486" />
+            <source>Address</source>
+            <translation>العنوان</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="488" />
+            <source>Settings</source>
+            <translation>التفضيلات</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="490" />
+            <source>Baud rate</source>
+            <translation>معدل الباود</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="492" />
+            <source>Data bits</source>
+            <translation>بتات البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="494" />
+            <source>Parity</source>
+            <translation>التكافؤ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="496" />
+            <source>Stop bits</source>
+            <translation>بتات التوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="498" />
+            <source>Flow control</source>
+            <translation>التحكم في التدفق</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="500" />
+            <source>Errors</source>
+            <translation>الأخطاء</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
+            <location filename="../src/panes/port_model.cpp" line="648" />
+            <source>Serial port</source>
+            <translation>منفذ تسلسلي</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1211" />
+            <location filename="../src/panes/port_model.cpp" line="696" />
+            <location filename="../src/panes/port_model.cpp" line="727" />
+            <source>None</source>
+            <translation>بلا</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1215" />
+            <location filename="../src/panes/port_model.cpp" line="731" />
+            <source>RTS/CTS</source>
+            <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1251" />
+            <location filename="../src/panes/port_model.cpp" line="652" />
+            <source>Network client (TCP)</source>
+            <translation>عميل شبكة (TCP)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/tests/test_panes.cpp" line="1254" />
+            <location filename="../src/panes/port_model.cpp" line="651" />
+            <source>Network server (TCP)</source>
+            <translation>خادم شبكة (TCP)</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::PortReadyDialog</name>
@@ -16141,6 +16847,47 @@ Networks: %5</source>
             <location filename="../src/panes/ports_panel.cpp" line="341" />
             <source>Copied %1.</source>
             <translation>تم نسخ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="177" />
+            <source>Ports table columns</source>
+            <translation>أعمدة جدول المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="403" />
+            <source>Ports are not sorted.</source>
+            <translation>المنافذ غير مرتبة.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="407" />
+            <source>Sorted by %1, first to last.</source>
+            <translation>مرتبة حسب %1، من الأول إلى الأخير.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="408" />
+            <source>Sorted by %1, last to first.</source>
+            <translation>مرتبة حسب %1، من الأخير إلى الأول.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="455" />
+            <source>%1 column moved.</source>
+            <translation>تم نقل العمود %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="463" />
+            <source>Columns</source>
+            <translation>الأعمدة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="480" />
+            <source>Reset columns</source>
+            <translation>إعادة ضبط الأعمدة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/ports_panel.cpp" line="491" />
+            <location filename="../src/panes/ports_panel.cpp" line="508" />
+            <source>%1 column is %2 px wide.</source>
+            <translation>عرض العمود %1 هو %2 بكسل.</translation>
         </message>
     </context>
     <context>
@@ -18192,6 +18939,348 @@ Networks: %5</source>
             <source>Support bundle</source>
             <translation>حزمة الدعم</translation>
         </message>
+        <message>
+            <source>Debug access</source>
+            <translation>الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="455" />
+            <source>canvas new port</source>
+            <translation>لوحة منفذ جديد</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="462" />
+            <source>Add fixture</source>
+            <translation>إضافة جهاز محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="463" />
+            <source>canvas new mock fixture</source>
+            <translation>لوحة جهاز محاكاة جديد</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="470" />
+            <source>Add pair</source>
+            <translation>إضافة زوج</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="471" />
+            <source>canvas bundle two ports null modem</source>
+            <translation>لوحة حزمة منفذين null-modem</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="479" />
+            <source>Duplicate</source>
+            <translation>تكرار</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="480" />
+            <source>copy ports canvas</source>
+            <translation>نسخ منافذ لوحة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="494" />
+            <source>Show toolbox</source>
+            <translation>إظهار صندوق الأدوات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="495" />
+            <source>canvas tiles palette</source>
+            <translation>لوحة بلاطات صندوق الأدوات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="515" />
+            <source>Plugins...</source>
+            <translation>الإضافات...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="516" />
+            <source>plugin plugins extension fixture generator trust</source>
+            <translation>إضافة إضافات امتداد تجهيزة مولّد ثقة plugin plugins</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="520" />
+            <source>Decoded traffic...</source>
+            <translation>البيانات المفكوكة الترميز…</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="521" />
+            <source>decode decoder frames triggers protocol plugin</source>
+            <translation>فك ترميز مفكك إطارات مشغّلات بروتوكول ملحق</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="525" />
+            <source>Remote computer...</source>
+            <translation>الحاسوب البعيد...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="526" />
+            <source>remote control watch pair seat other computer plugin</source>
+            <translation>بعيد تحكم مراقبة اقتران مقعد حاسوب آخر إضافة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="553" />
+            <source>ports list</source>
+            <translation>المنافذ قائمة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="556" />
+            <source>port settings</source>
+            <translation>المنفذ إعدادات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="559" />
+            <source>send bytes</source>
+            <translation>إرسال بايتات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="627" />
+            <source>Next pane</source>
+            <translation>اللوحة التالية</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="628" />
+            <location filename="../src/shell/shell_window.cpp" line="636" />
+            <source>panes switch cycle monitor log</source>
+            <translation>اللوحات تبديل تنقل المراقب السجل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="635" />
+            <source>Previous pane</source>
+            <translation>اللوحة السابقة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4774" />
+            <source>Keep the ports running?</source>
+            <translation>إبقاء المنافذ تعمل؟</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4775" />
+            <source>This desktop has no notification area to keep Studio in. Minimise the window to keep the ports running, or stop them and quit.</source>
+            <translation>لا تحتوي سطح المكتب هذا على منطقة إشعارات لإبقاء Studio فيها. صغّر النافذة لإبقاء المنافذ تعمل، أو أوقفها وأنهِ البرنامج.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4782" />
+            <source>Minimise instead</source>
+            <translation>تصغير بدلاً من ذلك</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4864" />
+            <source>Could not change start at sign-in</source>
+            <translation>تعذر تغيير البدء عند تسجيل الدخول</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4865" />
+            <source>Studio could not write the sign-in entry. Nothing was changed.</source>
+            <translation>تعذر على Studio كتابة إدخال تسجيل الدخول. لم يتغير شيء.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4887" />
+            <source>The ports from last time could not be read, so Studio started without them.</source>
+            <translation>تعذرت قراءة المنافذ من المرة السابقة، لذا بدأ Studio بدونها.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4968" />
+            <source>Could not start the ports from last time: %1</source>
+            <translation>تعذر تشغيل المنافذ من المرة السابقة: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4974" />
+            <source>Could not start the ports from last time</source>
+            <translation>تعذر تشغيل المنافذ من المرة السابقة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4975" />
+            <source>Open Studio to see why and start them again.</source>
+            <translation>افتح Studio لمعرفة السبب وتشغيلها مجدداً.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4993" />
+            <source>Started the ports that were running before: %1 ports, %2 links.</source>
+            <translation>تم تشغيل المنافذ التي كانت تعمل سابقاً: %1 منفذاً، %2 ارتباطاً.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4997" />
+            <source>Started the ports again: %1 ports, %2 links.</source>
+            <translation>تم تشغيل المنافذ مجدداً: %1 منفذاً، %2 ارتباطاً.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5026" />
+            <source>When you last quit, %1 ports and %2 links were running.</source>
+            <translation>عند آخر إنهاء كان %1 منفذاً و%2 ارتباطاً قيد التشغيل.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5041" />
+            <source>Some COM ports were lost</source>
+            <translation>فُقدت بعض منافذ COM</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5042" />
+            <source>Open Studio to recreate them.</source>
+            <translation>افتح Studio لإعادة إنشائها.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5056" />
+            <source>Studio is still running your ports</source>
+            <translation>لا يزال Studio يشغّل منافذك</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5058" />
+            <source>Open it again from this icon, or quit it there to stop the ports. To have them back after a restart, choose Start when I sign in in the same menu.</source>
+            <translation>افتحه مجدداً من هذه الأيقونة، أو أنهِه من هناك لإيقاف المنافذ. لاستعادتها بعد إعادة التشغيل، اختر «البدء عند تسجيل الدخول» في القائمة نفسها.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5061" />
+            <source>Open it again from this icon, or quit it there to stop the ports.</source>
+            <translation>افتحه مجدداً من هذه الأيقونة، أو أنهِه من هناك لإيقاف المنافذ.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="815" />
+            <source>Panes</source>
+            <translation>اللوحات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="934" />
+            <source>Start again</source>
+            <translation>البدء مجدداً</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="1420" />
+            <source>The canvas is drawn on the processor: %1</source>
+            <translation>تُرسم اللوحة على المعالج: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="1606" />
+            <source>Started again.</source>
+            <translation>بدأ التشغيل مجدداً.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2539" />
+            <location filename="../src/shell/shell_window.cpp" line="4265" />
+            <source>Not everything that was running could be put back, so the setup is marked as changed.</source>
+            <translation>تعذّرت إعادة كل ما كان يعمل، لذلك تم وضع علامة على الإعداد بأنه تغيّر.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2542" />
+            <source>The setup needs a device or network endpoint that is not available on this PC. Check the device, then try again.</source>
+            <translation>يحتاج الإعداد إلى جهاز أو نقطة نهاية شبكية غير متاحة على هذا الحاسوب. تحقق من الجهاز ثم أعد المحاولة.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2714" />
+            <source>The Monitor shows only %1. Choose All ports in its port filter to see every port.</source>
+            <translation>يعرض المراقب %1 فقط. اختر «كل المنافذ» في مرشح المنافذ لرؤية كل المنافذ.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2717" />
+            <source>The Monitor shows %1.</source>
+            <translation>يعرض المراقب %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2738" />
+            <source>Decoding %1 as %2. The Monitor shows the frames in its Decoded view.</source>
+            <translation>جارٍ فك ترميز %1 على أنه %2. تعرض المراقبة الإطارات في عرض «مفكوك الترميز».</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3408" />
+            <source>Could not start %1.</source>
+            <translation>تعذّر بدء %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3409" />
+            <source>Could not stop %1.</source>
+            <translation>تعذّر إيقاف %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3412" />
+            <source>Started %1.</source>
+            <translation>بدأ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3413" />
+            <source>Stopped %1.</source>
+            <translation>أُوقف %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3428" />
+            <source>Could not pause %1.</source>
+            <translation>تعذّر إيقاف %1 مؤقتًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3429" />
+            <source>Could not resume %1.</source>
+            <translation>تعذّر استئناف %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3432" />
+            <source>Paused %1.</source>
+            <translation>أُوقف %1 مؤقتًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3433" />
+            <source>Resumed %1.</source>
+            <translation>استُؤنف %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3752" />
+            <source>panel plugin %1</source>
+            <translation>لوحة ملحق %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3768" />
+            <source>%1, a panel of the plugin %2</source>
+            <translation>%1، لوحة الملحق %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3882" />
+            <source>That panel is not available. Its plugin has to be on and running.</source>
+            <translation>هذه اللوحة غير متاحة. يجب أن يكون ملحقها مشغّلًا وقيد التشغيل.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3959" />
+            <source>Virtual Serial Studio is set up. New ports can be opened by other programs.</source>
+            <translation>تم إعداد Virtual Serial Studio. يمكن للبرامج الأخرى فتح المنافذ الجديدة.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4021" />
+            <source>Update checks are turned off by your administrator.</source>
+            <translation>تم إيقاف التحقق من التحديثات بواسطة المسؤول لديك.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4022" />
+            <source>This build cannot check for updates.</source>
+            <translation>لا يمكن لهذا البناء التحقق من التحديثات.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4723" />
+            <source>This stops %1 ports and %2 links. Studio offers to start them again the next time it opens.</source>
+            <translation>يوقف هذا %1 منفذاً و%2 ارتباطاً. يعرض Studio تشغيلها مجدداً عند فتحه في المرة التالية.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4727" />
+            <source>Stop the ports and quit?</source>
+            <translation>إيقاف المنافذ والإنهاء؟</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4728" />
+            <location filename="../src/shell/shell_window.cpp" line="4780" />
+            <source>Stop the ports and quit</source>
+            <translation>إيقاف المنافذ والإنهاء</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4729" />
+            <source>Keep running</source>
+            <translation>إبقاء التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="667" />
+            <source>Check for updates...</source>
+            <translation>التحقق من التحديثات...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="668" />
+            <source>update version new release download</source>
+            <translation>تحديث الإصدار جديد نسخة تنزيل</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::StatusBar</name>
@@ -18285,6 +19374,10 @@ Networks: %5</source>
             <location filename="../src/shell/status_bar.cpp" line="171" />
             <source>Open Tools, Setup check for the details.</source>
             <translation>افتح الأدوات ثم فحص الإعداد لمعرفة التفاصيل.</translation>
+        </message>
+        <message>
+            <source>Press to see which programs are using it.</source>
+            <translation>اضغط لمعرفة البرامج التي تستخدمه.</translation>
         </message>
     </context>
     <context>
@@ -18783,6 +19876,11 @@ Networks: %5</source>
             <location filename="../src/flows/watch_dialog.cpp" line="289" />
             <source>Studio could not create the read-only monitor link. Nothing was changed.</source>
             <translation>تعذر على Studio إنشاء ارتباط المراقبة للقراءة فقط. لم يتغير شيء.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/watch_dialog.cpp" line="285" />
+            <source>Watching never changes what the ports on the bus hear. The watcher is a read-only copy of all the traffic on the bus, and it never drives modem lines.</source>
+            <translation>الرصد لا يغيّر أبداً ما تسمعه المنافذ على الناقل. الراصد نسخة للقراءة فقط من كل البيانات المارّة على الناقل، ولا يتحكم أبداً في خطوط المودم.</translation>
         </message>
     </context>
     <context>
@@ -19421,6 +20519,16 @@ Networks: %5</source>
             <source>Setting up progress</source>
             <translation>تقدم الإعداد</translation>
         </message>
+        <message>
+            <location filename="../src/simple/job_form.cpp" line="1621" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>إعداد Virtual Serial Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_form.cpp" line="1627" />
+            <source>Copy details</source>
+            <translation>نسخ التفاصيل</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::simple::JobGrid</name>
@@ -19510,6 +20618,16 @@ Networks: %5</source>
             <location filename="../src/simple/job_grid.cpp" line="349" />
             <source>Open setup check</source>
             <translation>فتح فحص الإعداد</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="379" />
+            <source>Update the driver</source>
+            <translation>تحديث برنامج التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="380" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>إعداد Virtual Serial Studio</translation>
         </message>
     </context>
     <context>
@@ -20553,6 +21671,16 @@ Networks: %5</source>
             <source>A program that opens a fixed name such as COM3 needs the same number every time. Automatic picks a free one.</source>
             <translation>يحتاج البرنامج الذي يفتح اسمًا ثابتًا مثل COM3 إلى الرقم نفسه في كل مرة. يختار الوضع التلقائي رقمًا حرًا.</translation>
         </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="607" />
+            <source>Settings</source>
+            <translation>التفضيلات</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="613" />
+            <source>These words come from the plugin.</source>
+            <translation>هذه الكلمات من الإضافة.</translation>
+        </message>
     </context>
     <context>
         <name>HalfDuplexFields</name>
@@ -20648,6 +21776,250 @@ Networks: %5</source>
             <location filename="../src/topology/topology_view.cpp" line="181" />
             <source>Zoom in</source>
             <translation>تكبير</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>إضافة راصد إلى الناقل...</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/topology/topology_view.cpp" line="1063" />
+            <source>%n selected: %1</source>
+            <translation>
+                <numerusform>لا شيء محدد: %1</numerusform>
+                <numerusform>محدد واحد: %1</numerusform>
+                <numerusform>محددان: %1</numerusform>
+                <numerusform>%n محددة: %1</numerusform>
+                <numerusform>%n محدداً: %1</numerusform>
+                <numerusform>%n محدد: %1</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2624" />
+            <source>Drag a port or bundle from the toolbox, or press Enter on one.</source>
+            <translation>اسحب منفذاً أو حزمة من صندوق الأدوات، أو اضغط Enter على أحدها.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2833" />
+            <source>Choose the port to link %1 to, then press Enter. Esc cancels.</source>
+            <translation>اختر المنفذ المراد ربط %1 به، ثم اضغط Enter. يلغي Esc العملية.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2978" />
+            <location filename="../src/topology/topology_view.cpp" line="3110" />
+            <location filename="../src/topology/topology_view.cpp" line="3320" />
+            <source>Two-way</source>
+            <translation>ثنائي الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2979" />
+            <source>One way, from %1 to %2</source>
+            <translation>في اتجاه واحد، من %1 إلى %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="2980" />
+            <source>Monitor %1 on %2</source>
+            <translation>مراقبة %1 على %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3034" />
+            <source>Link %1 and %2</source>
+            <translation>ربط %1 و%2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3064" />
+            <location filename="../src/topology/topology_view.cpp" line="3071" />
+            <source>Add %1 to the bus with %2</source>
+            <translation>إضافة %1 إلى الناقل مع %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3078" />
+            <source>Shared bus for %1 and %2</source>
+            <translation>ناقل مشترك لـ %1 و%2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3101" />
+            <location filename="../src/topology/topology_view.cpp" line="3103" />
+            <source>New port here</source>
+            <translation>منفذ جديد هنا</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3104" />
+            <source>New fixture here</source>
+            <translation>جهاز محاكاة جديد هنا</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3105" />
+            <source>New loopback here</source>
+            <translation>حلقة عودة جديدة هنا</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3111" />
+            <source>One way, to the new port</source>
+            <translation>في اتجاه واحد، إلى المنفذ الجديد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3112" />
+            <source>Monitor on the new port</source>
+            <translation>مراقبة على المنفذ الجديد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3124" />
+            <source>Share %1 over the network...</source>
+            <translation>مشاركة %1 عبر الشبكة...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3128" />
+            <location filename="../src/topology/topology_view.cpp" line="3201" />
+            <location filename="../src/topology/topology_view.cpp" line="3232" />
+            <location filename="../src/topology/topology_view.cpp" line="3241" />
+            <location filename="../src/topology/topology_view.cpp" line="3271" />
+            <source>Not available in this build</source>
+            <translation>غير متاح في هذا الإصدار</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3129" />
+            <source>Connect %1 to a server...</source>
+            <translation>توصيل %1 بخادم...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3195" />
+            <location filename="../src/topology/topology_view.cpp" line="3362" />
+            <source>Settings...</source>
+            <translation>الإعدادات...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3210" />
+            <location filename="../src/topology/topology_view.cpp" line="3343" />
+            <source>Duplicate</source>
+            <translation>تكرار</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3216" />
+            <location filename="../src/topology/topology_view.cpp" line="3347" />
+            <source>This port can only be opened once.</source>
+            <translation>يمكن فتح هذا المنفذ مرة واحدة فقط.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3228" />
+            <source>Share over the network...</source>
+            <translation>المشاركة عبر الشبكة...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3233" />
+            <source>Connect to a server...</source>
+            <translation>الاتصال بخادم...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3237" />
+            <source>Make a bus with...</source>
+            <translation>إنشاء ناقل مع...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3257" />
+            <source>Add to a bus</source>
+            <translation>إضافة إلى ناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3262" />
+            <source>Add to the bus with %1</source>
+            <translation>إضافة إلى الناقل مع %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3273" />
+            <location filename="../src/topology/topology_view.cpp" line="3446" />
+            <source>A bus takes at most %1 ports.</source>
+            <translation>يتسع الناقل لما لا يزيد على %1 منفذًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3285" />
+            <location filename="../src/topology/topology_view.cpp" line="3430" />
+            <source>Take %1 off the bus</source>
+            <translation>إزالة %1 من الناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3298" />
+            <location filename="../src/topology/topology_view.cpp" line="3352" />
+            <location filename="../src/topology/topology_view.cpp" line="3451" />
+            <source>Delete</source>
+            <translation>Delete</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3306" />
+            <source>Link selected</source>
+            <translation>ربط المحدد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3322" />
+            <source>Select exactly two ports.</source>
+            <translation>حدد منفذين بالضبط.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3323" />
+            <source>Split from %1</source>
+            <translation>فصل من %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3324" />
+            <source>Join into %1</source>
+            <translation>ضم إلى %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3325" />
+            <source>Bus</source>
+            <translation>ناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3326" />
+            <source>Switch on %1</source>
+            <translation>مبدّل على %1</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/topology/topology_view.cpp" line="3349" />
+            <source>Settings for %n ports...</source>
+            <translation>
+                <numerusform>إعدادات %n منفذ...</numerusform>
+                <numerusform>إعدادات منفذ واحد...</numerusform>
+                <numerusform>إعدادات منفذين...</numerusform>
+                <numerusform>إعدادات %n منافذ...</numerusform>
+                <numerusform>إعدادات %n منفذاً...</numerusform>
+                <numerusform>إعدادات %n منفذ...</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3402" />
+            <source>Reverse direction</source>
+            <translation>عكس الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3438" />
+            <source>Add %1 to the bus</source>
+            <translation>إضافة %1 إلى الناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3474" />
+            <source>Add port</source>
+            <translation>إضافة منفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3475" />
+            <source>Add fixture</source>
+            <translation>إضافة جهاز محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3476" />
+            <source>Add loopback</source>
+            <translation>إضافة حلقة عودة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3477" />
+            <source>Add bundle</source>
+            <translation>إضافة حزمة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="3484" />
+            <source>Select all</source>
+            <translation>تحديد الكل</translation>
         </message>
     </context>
     <context>
@@ -21562,6 +22934,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="2966" />
             <source>Make a bus with...</source>
             <translation>إنشاء ناقل مع...</translation>
+        </message>
+        <message>
+            <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
+            <source>Add a monitor to the bus...</source>
+            <translation>إضافة راصد إلى الناقل...</translation>
         </message>
     </context>
     <context>
@@ -23358,6 +24735,27 @@ Networks: %5</source>
             <source>This fixture needs the plugin %1, which is not installed on this computer. The port stays open and sends nothing.</source>
             <translation>جهاز المحاكاة هذا يحتاج إلى الإضافة %1، وهي غير مثبتة على هذا الكمبيوتر. يبقى المنفذ مفتوحاً ولا يرسل شيئاً.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="366" />
+            <location filename="../src/support/plugin_parts.cpp" line="371" />
+            <source>File missing</source>
+            <translation>الملف مفقود</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="368" />
+            <source>%1, %2, file missing</source>
+            <translation>%1، %2، الملف مفقود</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="377" />
+            <source>The folder %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another folder.</source>
+            <translation>المجلد %1 الذي يحتاجه هذا الجهاز مفقود أو لا يمكن قراءته. يبقى المنفذ مفتوحًا ولا يرسل شيئًا حتى يصبح ذلك ممكنًا. أزل المنفذ وأضف الجهاز مرة أخرى لاختيار مجلد آخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="384" />
+            <source>The file %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another file.</source>
+            <translation>الملف %1 الذي يحتاجه هذا الجهاز مفقود أو لا يمكن قراءته. يبقى المنفذ مفتوحًا ولا يرسل شيئًا حتى يصبح ذلك ممكنًا. أزل المنفذ وأضف الجهاز مرة أخرى لاختيار ملف آخر.</translation>
+        </message>
     </context>
     <context>
         <name>PluginsDialog</name>
@@ -24614,6 +26012,51 @@ Networks: %5</source>
             <source>Studio could not start it. The details say why.</source>
             <translation>تعذّر على Studio بدء تشغيلها. التفاصيل تذكر السبب.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1610" />
+            <source>Open %1 to set it up.</source>
+            <translation>افتح %1 لإعداده.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1635" />
+            <source>Stop</source>
+            <translation>أوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1640" />
+            <source>Stop %1</source>
+            <translation>أوقف %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1667" />
+            <source>Started from a panel. It is not saved with the setup.</source>
+            <translation>بدأ من لوحة. لا يُحفظ مع الإعداد.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1671" />
+            <source>Started from the panel %1. It is not saved with the setup.</source>
+            <translation>بدأ من اللوحة %1. لا يُحفظ مع الإعداد.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1807" />
+            <source>Nothing can be added from here yet. Everything this plugin adds needs a secret, and Studio cannot ask for that yet.</source>
+            <translation>لا يمكن إضافة شيء من هنا بعد. كل ما يضيفه هذا الملحق يحتاج إلى سرّ، ولا يستطيع Studio طلبه بعد.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1825" />
+            <source>Panels</source>
+            <translation>اللوحات</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1834" />
+            <source>Open %1</source>
+            <translation>فتح %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1842" />
+            <source>Switch the plugin on to open its panel.</source>
+            <translation>شغّل الملحق لفتح لوحته.</translation>
+        </message>
     </context>
     <context>
         <name>PluginToolbox</name>
@@ -24660,6 +26103,16 @@ From the plugin %2
             <location filename="../src/support/plugin_parts.cpp" line="466" />
             <source>%1 needs settings that are set in Plugins.</source>
             <translation>يحتاج %1 إلى إعدادات تُضبط في الملحقات.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="328" />
+            <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>لا يُسمح لـ%1 بكتابة الملفات، لذلك سيرفض ما تختاره هنا. لتغيير ذلك، افتح الإضافات واختر %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="334" />
+            <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
+            <translation>لا يُسمح لـ%1 بقراءة الملفات، لذلك سيرفض ما تختاره هنا. لتغيير ذلك، افتح الإضافات واختر %2.</translation>
         </message>
     </context>
     <context>
@@ -24719,6 +26172,21 @@ From the plugin %2
                 <numerusform>%1 تقرأ البيانات على %n منفذاً. افتح الإضافات.</numerusform>
                 <numerusform>%1 تقرأ البيانات على %n منفذ. افتح الإضافات.</numerusform>
             </translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="835" />
+            <source>Playing</source>
+            <translation>قيد التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="855" />
+            <source>%1 is recording. Open its panel.</source>
+            <translation>%1 يسجّل. افتح لوحته.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="859" />
+            <source>%1 is playing a recording. Open its panel.</source>
+            <translation>%1 يشغّل تسجيلًا. افتح لوحته.</translation>
         </message>
     </context>
     <context>
@@ -25406,6 +26874,11 @@ From the plugin %2
             <source>Decode as...</source>
             <translation>فك الترميز بصيغة…</translation>
         </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="88" />
+            <source>From the plugin %1</source>
+            <translation>من الملحق %1</translation>
+        </message>
     </context>
     <context>
         <name>WireTimingFields</name>
@@ -26003,6 +27476,2055 @@ Program: %4</source>
             <location filename="../src/support/remote_model.cpp" line="262" />
             <source>sessions: %1</source>
             <translation>الجلسات: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DebugAccessPanel</name>
+        <message>
+            <source>just now</source>
+            <translation>الآن</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>قبل %1 ث</translation>
+        </message>
+        <message>
+            <source>%1 min ago</source>
+            <translation>قبل %1 د</translation>
+        </message>
+        <message>
+            <source>%1 h ago</source>
+            <translation>قبل %1 س</translation>
+        </message>
+        <message>
+            <source>Debug access</source>
+            <translation>الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <source>Turn off debug access</source>
+            <translation>إيقاف الوصول للتصحيح</translation>
+        </message>
+        <message>
+            <source>Disconnect all programs</source>
+            <translation>فصل جميع البرامج</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>فتح التفضيلات</translation>
+        </message>
+        <message>
+            <source>Opens the Debug access section of Settings.</source>
+            <translation>يفتح قسم الوصول للتصحيح في التفضيلات.</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>البرامج</translation>
+        </message>
+        <message>
+            <source>No program is connected or allowed. A program that wants to use debug access asks you first. It is listed here while it waits for your answer and for as long as it is connected.</source>
+            <translation>لا يوجد أي برنامج متصل أو مسموح له. البرنامج الذي يريد استخدام الوصول للتصحيح يسألك أولاً. يظهر هنا أثناء انتظار ردك وطالما هو متصل.</translation>
+        </message>
+        <message>
+            <source>Disconnect closes the connection and forgets that you allowed the program, so it asks you again. Turn off debug access to remove the pipe for every program. Each use is written to a log in Studio's data folder.</source>
+            <translation>يغلق «فصل» الاتصال وينسى أنك سمحت للبرنامج، فيسألك مرة أخرى. أوقف الوصول للتصحيح لإزالة الأنبوب لجميع البرامج. يُسجَّل كل استخدام في سجل داخل مجلد بيانات Studio.</translation>
+        </message>
+        <message>
+            <source>A program</source>
+            <translation>برنامج</translation>
+        </message>
+        <message>
+            <source>Waiting for you</source>
+            <translation>بانتظار ردك</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>متصل</translation>
+        </message>
+        <message>
+            <source>Allowed, not connected</source>
+            <translation>مسموح، غير متصل</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>فصل الجهاز</translation>
+        </message>
+        <message>
+            <source>Disconnect %1 (process %2)</source>
+            <translation>فصل %1 (العملية %2)</translation>
+        </message>
+        <message>
+            <source>Closes the connection and forgets that you allowed this program, so it asks you again.</source>
+            <translation>يغلق الاتصال وينسى أنك سمحت لهذا البرنامج، فيسألك مرة أخرى.</translation>
+        </message>
+        <message>
+            <source>Withdraw approval</source>
+            <translation>سحب الموافقة</translation>
+        </message>
+        <message>
+            <source>Withdraw approval for %1</source>
+            <translation>سحب الموافقة عن %1</translation>
+        </message>
+        <message>
+            <source>Forgets that you allowed this program, so it asks you again.</source>
+            <translation>ينسى أنك سمحت لهذا البرنامج، فيسألك مرة أخرى.</translation>
+        </message>
+        <message>
+            <source>The program is not known.</source>
+            <translation>البرنامج غير معروف.</translation>
+        </message>
+        <message>
+            <source>Process %1</source>
+            <translation>العملية %1</translation>
+        </message>
+        <message>
+            <source>Allowed to: %1</source>
+            <translation>مسموح له: %1</translation>
+        </message>
+        <message>
+            <source>Studio is asking you whether to allow this program. Nothing is served until you answer.</source>
+            <translation>يسألك Studio إن كنت تريد السماح لهذا البرنامج. لا يُقدَّم له أي شيء حتى تجيب.</translation>
+        </message>
+        <message>
+            <source>Allowed until Studio quits. It is not connected now, and it is not asked again when it connects.</source>
+            <translation>مسموح حتى إغلاق Studio. هو غير متصل الآن، ولن يُسأل مرة أخرى عند اتصاله.</translation>
+        </message>
+        <message>
+            <source>Connected since %1.</source>
+            <translation>متصل منذ %1.</translation>
+        </message>
+        <message>
+            <source>Requests: %1.</source>
+            <translation>الطلبات: %1.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, %2.</source>
+            <translation>آخر طلب: %1، %2.</translation>
+        </message>
+        <message>
+            <source>Last request: %1, refused, %2.</source>
+            <translation>آخر طلب: %1، مرفوض، %2.</translation>
+        </message>
+        <message>
+            <source>Cannot read the bytes of traffic.</source>
+            <translation>لا يستطيع قراءة بايتات حركة البيانات.</translation>
+        </message>
+        <message>
+            <source>Can read the bytes of traffic now.</source>
+            <translation>يستطيع قراءة بايتات حركة البيانات الآن.</translation>
+        </message>
+        <message>
+            <source>Allowed to read the bytes of traffic, but the traffic switch is off.</source>
+            <translation>مسموح له بقراءة بايتات حركة البيانات، لكن مفتاح حركة البيانات متوقف.</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1، %2</translation>
+        </message>
+        <message>
+            <source>On. It turns itself off in %1.</source>
+            <translation>قيد التشغيل. يتوقف تلقائياً بعد %1.</translation>
+        </message>
+        <message>
+            <source>Off. A program cannot read the bytes your ports carry.</source>
+            <translation>متوقف. لا يستطيع أي برنامج قراءة البايتات التي تنقلها منافذك.</translation>
+        </message>
+        <message>
+            <source>Debug access is off, so no program can connect.</source>
+            <translation>الوصول للتصحيح متوقف، لذا لا يستطيع أي برنامج الاتصال.</translation>
+        </message>
+        <message>
+            <source>Let them read the bytes of traffic for ten minutes</source>
+            <translation>السماح لها بقراءة بايتات حركة البيانات لمدة عشر دقائق</translation>
+        </message>
+    </context>
+    <context>
+        <name>BusWatch</name>
+        <message>
+            <location filename="../src/backend/canvas_edit.cpp" line="586" />
+            <source>Bus of %1</source>
+            <translation>ناقل يضم %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>Any</name>
+        <message>
+            <location filename="../src/language/tests/test_language_choice.cpp" line="162" />
+            <location filename="../src/language/tests/test_language_choice.cpp" line="171" />
+            <source>Add a port</source>
+            <translation>إضافة منفذ</translation>
+        </message>
+    </context>
+    <context>
+        <name>BundleSettingsForm</name>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="228" />
+            <source>A folder</source>
+            <translation>مجلد</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="230" />
+            <source>A file</source>
+            <translation>ملف</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="236" />
+            <source>Browse...</source>
+            <translation>استعراض...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="241" />
+            <source>Browse for %1</source>
+            <translation>استعراض %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="53" />
+            <source>%1 (optional)</source>
+            <translation>%1 (اختياري)</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPanel</name>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="182" />
+            <source>Progress</source>
+            <translation>التقدم</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="232" />
+            <source>From %1</source>
+            <translation>من %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="236" />
+            <source>From the plugin %1</source>
+            <translation>من الملحق %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="242" />
+            <source>%1, panel of the plugin %2</source>
+            <translation>%1، لوحة الملحق %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="278" />
+            <source>This panel is not available. Its plugin is not installed or does not declare it.</source>
+            <translation>هذه اللوحة غير متاحة. ملحقها غير مثبت أو لا يعلن عنها.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="284" />
+            <source>%1 is not running, so this panel is off. Open Plugins to start it.</source>
+            <translation>%1 لا يعمل، لذا هذه اللوحة متوقفة. افتح الملحقات لتشغيله.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="292" />
+            <source>Waiting for %1 to show this panel.</source>
+            <translation>في انتظار أن يعرض %1 هذه اللوحة.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="303" />
+            <source>Plugins</source>
+            <translation>الإضافات</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="609" />
+            <source>Browse...</source>
+            <translation>استعراض...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="889" />
+            <source>Not chosen</source>
+            <translation>لم يُختر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="926" />
+            <source>A folder</source>
+            <translation>مجلد</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="927" />
+            <source>A file</source>
+            <translation>ملف</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="929" />
+            <source>Browse for %1</source>
+            <translation>استعراض %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="1033" />
+            <source>Note</source>
+            <translation>ملاحظة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="1066" />
+            <source>Choose a row of the list first.</source>
+            <translation>اختر صفًا من القائمة أولًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="1211" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::CanvasController</name>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="83" />
+            <source>Delete</source>
+            <translation>Delete</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="83" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="264" />
+            <source>%1 is not available now, so nothing was added.</source>
+            <translation>%1 غير متاحة الآن، لذلك لم يُضَف شيء.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="357" />
+            <location filename="../src/shell/canvas_controller.cpp" line="439" />
+            <source>Nothing was added: %1</source>
+            <translation>لم تتم إضافة شيء: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="363" />
+            <location filename="../src/shell/canvas_controller.cpp" line="443" />
+            <location filename="../src/shell/canvas_controller.cpp" line="693" />
+            <source>Add %1</source>
+            <translation>إضافة %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="367" />
+            <location filename="../src/shell/canvas_controller.cpp" line="729" />
+            <source>Added %1.</source>
+            <translation>تمت إضافة %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="462" />
+            <source>Could not add %1 to the bus: %2</source>
+            <translation>تعذرت إضافة %1 إلى الناقل: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="495" />
+            <source>Add to bus</source>
+            <translation>إضافة إلى الناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="517" />
+            <source>Put %1 on the bus with %2.</source>
+            <translation>وضع %1 على الناقل مع %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="548" />
+            <source>Could not take %1 off the bus: %2</source>
+            <translation>تعذرت إزالة %1 من الناقل: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="579" />
+            <source>Take off bus</source>
+            <translation>إزالة من الناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="601" />
+            <source>Took %1 off the bus.</source>
+            <translation>تمت إزالة %1 من الناقل.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="614" />
+            <location filename="../src/shell/canvas_controller.cpp" line="853" />
+            <source>Could not link the ports: %1</source>
+            <translation>تعذر ربط المنافذ: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="621" />
+            <source>Connect ports</source>
+            <translation>ربط المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="640" />
+            <source>Linked %1.</source>
+            <translation>تم ربط %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="690" />
+            <source>Could not add and link a new port.</source>
+            <translation>تعذرت إضافة منفذ جديد وربطه.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="722" />
+            <source>This port can only be opened once.</source>
+            <translation>يمكن فتح هذا المنفذ مرة واحدة فقط.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="723" />
+            <source>Could not duplicate: %1</source>
+            <translation>تعذر التكرار: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="726" />
+            <source>Duplicate</source>
+            <translation>تكرار</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="747" />
+            <location filename="../src/shell/canvas_controller.cpp" line="755" />
+            <source>%1 and %2</source>
+            <translation>%1 و%2</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/shell/canvas_controller.cpp" line="753" />
+            <source>%n link(s)</source>
+            <translation>
+                <numerusform>لا ارتباطات</numerusform>
+                <numerusform>ارتباط واحد</numerusform>
+                <numerusform>ارتباطان</numerusform>
+                <numerusform>%n ارتباطات</numerusform>
+                <numerusform>%n ارتباطاً</numerusform>
+                <numerusform>%n ارتباط</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="774" />
+            <source>Delete %1 and the links on them? Undo brings them back.</source>
+            <translation>حذف %1 والارتباطات الموجودة عليها؟ يعيدها التراجع.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="776" />
+            <source>Delete %1? Undo brings it back.</source>
+            <translation>حذف %1؟ يعيده التراجع.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="777" />
+            <source>Delete %1?</source>
+            <translation>حذف %1؟</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="784" />
+            <source>Could not delete: %1</source>
+            <translation>تعذر الحذف: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="790" />
+            <source>link</source>
+            <translation>ارتباط</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="792" />
+            <source>%1 ports</source>
+            <translation>%1 من المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="799" />
+            <source>Delete %1</source>
+            <translation>حذف %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="810" />
+            <source>Recreated %1 as %2 (it was %3).</source>
+            <translation>أُعيد إنشاء %1 باسم %2 (كان %3).</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="822" />
+            <source>Deleted %1.</source>
+            <translation>تم حذف %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="862" />
+            <source>Link selected</source>
+            <translation>ربط المحدد</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="892" />
+            <source>Could not change the link: %1</source>
+            <translation>تعذر تغيير الارتباط: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="926" />
+            <source>Link settings</source>
+            <translation>إعدادات الارتباط</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="958" />
+            <source>Could not reverse the link.</source>
+            <translation>تعذر عكس الارتباط.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="961" />
+            <source>Reverse direction</source>
+            <translation>عكس الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="991" />
+            <source>Settings for %1</source>
+            <translation>إعدادات %1</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/shell/canvas_controller.cpp" line="992" />
+            <source>Settings for %n ports</source>
+            <translation>
+                <numerusform>إعدادات %n منفذ</numerusform>
+                <numerusform>إعدادات منفذ واحد</numerusform>
+                <numerusform>إعدادات منفذين</numerusform>
+                <numerusform>إعدادات %n منافذ</numerusform>
+                <numerusform>إعدادات %n منفذاً</numerusform>
+                <numerusform>إعدادات %n منفذ</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1015" />
+            <source>Network port changed.</source>
+            <translation>تم تغيير المنفذ الشبكي.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1020" />
+            <source>The address of %1 is not known, so its settings cannot be shown.</source>
+            <translation>عنوان %1 غير معروف، لذلك لا يمكن عرض إعداداته.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1046" />
+            <source>Settings changed.</source>
+            <translation>تم تغيير الإعدادات.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="1062" />
+            <source>Link settings changed.</source>
+            <translation>تم تغيير إعدادات الارتباط.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DecodeDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="26" />
+            <source>Decode %1</source>
+            <translation>فك ترميز %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="27" />
+            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
+            <translation>يعرض البيانات على %1 كرسائل لبروتوكول ويبلغ عمّا لا يتوافق. فك الترميز يقرأ فقط، ولا يغيّر البيانات أو يؤخرها أبدًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="41" />
+            <location filename="../src/flows/decode_dialog.cpp" line="68" />
+            <source>Protocol</source>
+            <translation>البروتوكول</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="83" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="86" />
+            <source>Start decoding</source>
+            <translation>بدء فك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="110" />
+            <source>From the plugin %1.</source>
+            <translation>من الملحق %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="112" />
+            <source>%1 will read the data that passes through %2.</source>
+            <translation>سيقرأ %1 البيانات التي تمر عبر %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="124" />
+            <source>Not available in this build</source>
+            <translation>غير متاح في هذا الإصدار</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DeviceSettingsCard</name>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="42" />
+            <source>Device settings</source>
+            <translation>إعدادات الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="51" />
+            <source>Change</source>
+            <translation>تغيير</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="55" />
+            <source>Change device settings</source>
+            <translation>تغيير إعدادات الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="79" />
+            <location filename="../src/dialogs/device_settings_card.cpp" line="92" />
+            <source>None</source>
+            <translation>بلا</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="80" />
+            <source>Odd</source>
+            <translation>فردي</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="81" />
+            <source>Even</source>
+            <translation>زوجي</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="82" />
+            <source>Mark</source>
+            <translation>العلامة</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="83" />
+            <source>Space</source>
+            <translation>الفراغ</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="93" />
+            <source>Hardware (RTS and CTS)</source>
+            <translation>عتادي (RTS وCTS)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="95" />
+            <source>Software (XON and XOFF)</source>
+            <translation>برمجي (XON وXOFF)</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="97" />
+            <source>Baud rate</source>
+            <translation>معدل الباود</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="98" />
+            <source>Data bits</source>
+            <translation>بتات البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="99" />
+            <source>Parity</source>
+            <translation>التكافؤ</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="100" />
+            <source>Stop bits</source>
+            <translation>بتات التوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/device_settings_card.cpp" line="101" />
+            <source>Flow control</source>
+            <translation>التحكم في التدفق</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DockDropOverlay</name>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="252" />
+            <source>Drop guides</source>
+            <translation>أدلة الإفلات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="254" />
+            <source>Shows where the pane will go. Use the pane menu to move a pane without the mouse.</source>
+            <translation>يعرض المكان الذي ستنتقل إليه اللوحة. استخدم قائمة اللوحة لنقلها دون الفأرة.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DockPanes</name>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="422" />
+            <source>Dock</source>
+            <translation>إرساء</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="422" />
+            <source>Float</source>
+            <translation>عائم</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="431" />
+            <source>Move to the window edge</source>
+            <translation>انقل إلى حافة النافذة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="436" />
+            <source>Left</source>
+            <translation>يسار</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="437" />
+            <source>Right</source>
+            <translation>يمين</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="438" />
+            <source>Top</source>
+            <translation>أعلى</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="439" />
+            <source>Bottom</source>
+            <translation>أسفل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="453" />
+            <source>Beside %1</source>
+            <translation>بجانب %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="454" />
+            <source>Tab with %1</source>
+            <translation>علامة تبويب مع %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="462" />
+            <source>Left of %1</source>
+            <translation>يسار %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="463" />
+            <source>Right of %1</source>
+            <translation>يمين %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="464" />
+            <source>Above %1</source>
+            <translation>فوق %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="465" />
+            <source>Below %1</source>
+            <translation>تحت %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="476" />
+            <source>Close</source>
+            <translation>إغلاق</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DockTitleBar</name>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="78" />
+            <location filename="../src/shell/dock_panes.cpp" line="120" />
+            <source>%1 title bar</source>
+            <translation>شريط عنوان %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="80" />
+            <source>Drag to move the pane. The menu has every move command.</source>
+            <translation>اسحب لنقل اللوحة. تحتوي القائمة على كل أوامر النقل.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="94" />
+            <source>Pane menu</source>
+            <translation>قائمة اللوحة</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="96" />
+            <location filename="../src/shell/dock_panes.cpp" line="121" />
+            <source>%1 pane menu</source>
+            <translation>قائمة لوحة %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="108" />
+            <source>Close</source>
+            <translation>إغلاق</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="109" />
+            <location filename="../src/shell/dock_panes.cpp" line="122" />
+            <source>Close %1</source>
+            <translation>إغلاق %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::HalfDuplexFields</name>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="48" />
+            <source>One port sends at a time, as on a two-wire RS-485 line. Studio reports when two send at once.</source>
+            <translation>يرسل منفذ واحد في كل مرة، كما في خط RS-485 ذي السلكين. يبلّغ Studio عندما يرسل منفذان في الوقت نفسه.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="50" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="52" />
+            <source>Half-duplex line</source>
+            <translation>خط نصف مزدوج</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="69" />
+            <source> bit/s</source>
+            <translation> بت/ث</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="71" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="73" />
+            <source>Line rate</source>
+            <translation>معدل الخط</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="74" />
+            <source>A byte takes as many bits as the sender's framing gives it, ten for 8N1. The others hear a message when its last byte has left the line.</source>
+            <translation>يستغرق البايت عدد البتات الذي يحدده تنسيق المرسِل، وهو عشرة في 8N1. يسمع الآخرون رسالة عندما يغادر بايتها الأخير الخط.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="82" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="83" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="85" />
+            <source>Turn-around</source>
+            <translation>زمن التحويل</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="86" />
+            <source>The line stays taken this long after a port stops sending. An answer that starts inside it is reported.</source>
+            <translation>يبقى الخط مشغولًا هذه المدة بعد أن يتوقف منفذ عن الإرسال. يُبلَّغ عن أي رد يبدأ خلالها.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="92" />
+            <source>Report it</source>
+            <translation>الإبلاغ عنه</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="94" />
+            <source>Report it and garble the bytes</source>
+            <translation>الإبلاغ عنه وتشويه البايتات</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="97" />
+            <source>If two send at once</source>
+            <translation>إذا أرسل منفذان في الوقت نفسه</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="100" />
+            <source>For ports whose RTS Studio can follow. In this build that is a loopback port. Every other port always sends.</source>
+            <translation>للمنافذ التي يستطيع Studio تتبّع RTS فيها. في هذا الإصدار هو منفذ حلقة عودة. أما كل منفذ آخر فيرسل دائمًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="102" />
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="104" />
+            <source>Send only while RTS is high</source>
+            <translation>الإرسال فقط عندما يكون RTS مرتفعًا</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/half_duplex_fields.cpp" line="170" />
+            <source>Not available in this build</source>
+            <translation>غير متاح في هذا الإصدار</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::LinkSettingsDialog</name>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="38" />
+            <source>Settings for %1</source>
+            <translation>إعدادات %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="55" />
+            <source>Applying changes the link where it is and keeps its ports. Bytes it still holds for its delay are discarded when the delay changes.</source>
+            <translation>يؤدي التطبيق إلى تغيير الارتباط في مكانه مع الإبقاء على منافذه. تُهمَل البايتات التي لا يزال يحتجزها بسبب التأخير عند تغيير التأخير.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="68" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="72" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="77" />
+            <source>Delay</source>
+            <translation>التأخير</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="74" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="79" />
+            <source>Jitter</source>
+            <translation>التذبذب</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="77" />
+            <source>Every byte arrives this much later.</source>
+            <translation>يصل كل بايت متأخراً بهذا القدر.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="80" />
+            <source>Each delay varies by up to this much. No more than the delay.</source>
+            <translation>يتفاوت كل تأخير بما يصل إلى هذا القدر، ولا يزيد على التأخير.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="100" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="103" />
+            <source>Direction</source>
+            <translation>الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="126" />
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="134" />
+            <source>If two write at once</source>
+            <translation>إذا كتب اثنان في وقت واحد</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="127" />
+            <source>Mix them</source>
+            <translation>دمجهما</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="129" />
+            <source>One owner at a time</source>
+            <translation>مالك واحد في كل مرة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="139" />
+            <source>Emulate modem lines</source>
+            <translation>محاكاة خطوط المودم</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="165" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="168" />
+            <source>Apply</source>
+            <translation>تطبيق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/link_settings_dialog.cpp" line="252" />
+            <source>The jitter can be no more than the delay.</source>
+            <translation>يجب ألا يزيد التذبذب على التأخير.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::PaneHeader</name>
+        <message numerus="yes">
+            <location filename="../src/widgets/surfaces.cpp" line="100" />
+            <source>%n item(s)</source>
+            <translation>
+                <numerusform>لا عناصر</numerusform>
+                <numerusform>عنصر واحد</numerusform>
+                <numerusform>عنصران</numerusform>
+                <numerusform>%n عناصر</numerusform>
+                <numerusform>%n عنصراً</numerusform>
+                <numerusform>%n عنصر</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::PortSettingsDialog</name>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="64" />
+            <source>no flow control</source>
+            <translation>بلا تحكم في التدفق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="66" />
+            <source>hardware flow control</source>
+            <translation>تحكم عتادي في التدفق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="68" />
+            <source>software flow control</source>
+            <translation>تحكم برمجي في التدفق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="149" />
+            <source>Settings for %1</source>
+            <translation>إعدادات %1</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="150" />
+            <source>Settings for %n ports</source>
+            <translation>
+                <numerusform>إعدادات %n منفذ</numerusform>
+                <numerusform>إعدادات منفذ واحد</numerusform>
+                <numerusform>إعدادات منفذين</numerusform>
+                <numerusform>إعدادات %n منافذ</numerusform>
+                <numerusform>إعدادات %n منفذاً</numerusform>
+                <numerusform>إعدادات %n منفذ</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="171" />
+            <source>Studio opens the device with these settings.</source>
+            <translation>يفتح Studio الجهاز بهذه الإعدادات.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="174" />
+            <source>Studio asks the remote device to use these settings.</source>
+            <translation>يطلب Studio من الجهاز البعيد استخدام هذه الإعدادات.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="177" />
+            <source>A program that connects sets its own speed. These are the values the port starts with, and the ones the port linked to it uses until then. Applying restarts the server.</source>
+            <translation>البرنامج الذي يتصل يحدد سرعته بنفسه. هذه هي القيم التي يبدأ بها المنفذ، وهي التي يستخدمها المنفذ المرتبط به حتى ذلك الحين. يؤدي التطبيق إلى إعادة تشغيل الخادم.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="182" />
+            <source>The fixture behaves as a device set to these values.</source>
+            <translation>يتصرف جهاز المحاكاة كجهاز مضبوط على هذه القيم.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="185" />
+            <source>A program that opens this port sets its own speed. These are the values saved with the setup.</source>
+            <translation>البرنامج الذي يفتح هذا المنفذ يحدد سرعته بنفسه. هذه هي القيم المحفوظة مع الإعداد.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="195" />
+            <source>Program set %1.</source>
+            <translation>ضبط البرنامج %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="202" />
+            <source>A loopback has no line speed. These values are saved with the setup.</source>
+            <translation>لا سرعة خط لحلقة العودة. هذه القيم محفوظة مع الإعداد.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="206" />
+            <source>A network port has no line settings.</source>
+            <translation>لا تملك المنافذ الشبكية إعدادات خط.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="220" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="227" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="271" />
+            <source>Baud rate</source>
+            <translation>معدل الباود</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="229" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="272" />
+            <source>Data bits</source>
+            <translation>بتات البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="233" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="273" />
+            <source>Parity</source>
+            <translation>التكافؤ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="234" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="249" />
+            <source>None</source>
+            <translation>بلا</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="235" />
+            <source>Odd</source>
+            <translation>فردي</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="236" />
+            <source>Even</source>
+            <translation>زوجي</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="237" />
+            <source>Mark</source>
+            <translation>العلامة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="238" />
+            <source>Space</source>
+            <translation>الفراغ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="240" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="274" />
+            <source>Stop bits</source>
+            <translation>بتات التوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="248" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="275" />
+            <source>Flow control</source>
+            <translation>التحكم في التدفق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="250" />
+            <source>Hardware (RTS/CTS)</source>
+            <translation>عتادي (RTS/CTS)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="252" />
+            <source>Software (XON/XOFF)</source>
+            <translation>برمجي (XON/XOFF)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="262" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="263" />
+            <source>Wait</source>
+            <translation>انتظار</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="266" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="276" />
+            <source>Read timeout</source>
+            <translation>مهلة القراءة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="267" />
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="277" />
+            <source>Write timeout</source>
+            <translation>مهلة الكتابة</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>Use these settings for the %n port(s) linked to this one</source>
+            <translation>
+                <numerusform>استخدام هذه الإعدادات لعدد %n من المنافذ المرتبطة بهذا المنفذ</numerusform>
+                <numerusform>استخدام هذه الإعدادات لعدد %n من المنافذ المرتبطة بهذا المنفذ</numerusform>
+                <numerusform>استخدام هذه الإعدادات لعدد %n من المنافذ المرتبطة بهذا المنفذ</numerusform>
+                <numerusform>استخدام هذه الإعدادات لعدد %n من المنافذ المرتبطة بهذا المنفذ</numerusform>
+                <numerusform>استخدام هذه الإعدادات لعدد %n من المنافذ المرتبطة بهذا المنفذ</numerusform>
+                <numerusform>استخدام هذه الإعدادات لعدد %n من المنافذ المرتبطة بهذا المنفذ</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="323" />
+            <source>Restarting the port drops bytes that are in flight. Programs that have it open keep their handle.</source>
+            <translation>تؤدي إعادة تشغيل المنفذ إلى فقدان البايتات قيد النقل. تحتفظ البرامج التي تفتحه بمقبضها.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="353" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="356" />
+            <source>Apply and restart</source>
+            <translation>تطبيق وإعادة التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="357" />
+            <source>Apply</source>
+            <translation>تطبيق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="443" />
+            <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
+            <translation>مأخوذة من %1. يعمل المراقب بسرعة المنفذ الذي يراقبه.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="455" />
+            <source>%1, %2</source>
+            <translation>%1، %2</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="457" />
+            <source>The baud rate must be a whole number from %1 to %2.</source>
+            <translation>يجب أن يكون معدل الباود عدداً صحيحاً من %1 إلى %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="547" />
+            <source>The port could not take these settings: %1</source>
+            <translation>تعذر على المنفذ قبول هذه الإعدادات: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="554" />
+            <source>Another program may have the port open. Close that program, then try again.</source>
+            <translation>قد يكون برنامج آخر قد فتح المنفذ. أغلق ذلك البرنامج ثم حاول مرة أخرى.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::StudioTray</name>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="25" />
+            <source>Open Studio</source>
+            <translation>فتح Studio</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="32" />
+            <source>Start when I sign in</source>
+            <translation>البدء عند تسجيل الدخول</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="37" />
+            <source>Stop the ports and quit</source>
+            <translation>إيقاف المنافذ والإنهاء</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="83" />
+            <source>%1 ports, %2 links running</source>
+            <translation>%1 منفذ، %2 ارتباط قيد التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="85" />
+            <source>Virtual Serial Studio: %1</source>
+            <translation>Virtual Serial Studio: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/studio_tray.cpp" line="104" />
+            <source>Not available in this build</source>
+            <translation>غير متاح في هذا الإصدار</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::WireTimingFields</name>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="52" />
+            <source>Bytes and breaks arrive as slowly as a serial line would carry them. A long write takes as long as it would on a wire, and a break holds back what follows it. Gaps under a millisecond use a little more of the processor.</source>
+            <translation>تصل البايتات وإشارات الانقطاع ببطء كما كان الخط التسلسلي سينقلها. تستغرق الكتابة الطويلة الوقت نفسه الذي تستغرقه على سلك حقيقي، ويؤخر الانقطاع ما يليه. تستخدم الفواصل الأقصر من ميلي ثانية جزءاً أكبر قليلاً من المعالج.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="56" />
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="58" />
+            <source>Wire timing</source>
+            <translation>توقيت الخط</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="75" />
+            <source> bit/s</source>
+            <translation> بت/ث</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="76" />
+            <source>From the port</source>
+            <translation>من المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="79" />
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="81" />
+            <source>Bit rate</source>
+            <translation>معدل البت</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="82" />
+            <source>Used when the sending port has no rate of its own. The rate the program set on the port is used first. With neither, the link is not paced.</source>
+            <translation>يُستخدم عندما لا يكون للمنفذ المرسِل معدل خاص به. يُستخدم أولاً المعدل الذي ضبطه البرنامج على المنفذ. وإذا لم يتوفر أي منهما فلا يُضبط توقيت الوصلة.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="97" />
+            <source>Data bits</source>
+            <translation>بتات البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="105" />
+            <source>Parity</source>
+            <translation>التكافؤ</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="106" />
+            <source>None</source>
+            <translation>بلا</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="107" />
+            <source>Odd</source>
+            <translation>فردي</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="108" />
+            <source>Even</source>
+            <translation>زوجي</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="109" />
+            <source>Mark</source>
+            <translation>العلامة</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="110" />
+            <source>Space</source>
+            <translation>الفراغ</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="114" />
+            <source>Stop bits</source>
+            <translation>بتات التوقف</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="126" />
+            <source>Framing</source>
+            <translation>التأطير</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/wire_timing_fields.cpp" line="127" />
+            <source>Data bits, parity and stop bits, used with the bit rate.</source>
+            <translation>بتات البيانات والتكافؤ وبتات التوقف، وتُستخدم مع معدل البت.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::DecodedDialog</name>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="41" />
+            <location filename="../src/support/decoded_dialog.cpp" line="77" />
+            <source>Decoded traffic</source>
+            <translation>البيانات المفكوكة الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="53" />
+            <source>What the decoders found on your ports. Decoding only reads. The words in the table come from the plugin.</source>
+            <translation>ما وجدته أدوات فك الترميز على منافذك. فك الترميز يقرأ فقط. الكلمات في الجدول تأتي من الملحق.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="61" />
+            <location filename="../src/support/decoded_dialog.cpp" line="63" />
+            <source>Triggers only</source>
+            <translation>المشغّلات فقط</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="73" />
+            <source>Time</source>
+            <translation>الوقت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="73" />
+            <source>Place</source>
+            <translation>المكان</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="73" />
+            <source>Direction</source>
+            <translation>الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="74" />
+            <source>Type</source>
+            <translation>النوع</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="74" />
+            <source>Message</source>
+            <translation>الرسالة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="74" />
+            <source>What</source>
+            <translation>الوصف</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="92" />
+            <location filename="../src/support/decoded_dialog.cpp" line="93" />
+            <source>Close</source>
+            <translation>إغلاق</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="167" />
+            <source>%1 s</source>
+            <translation>%1 ث</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="169" />
+            <source>Received</source>
+            <translation>المُستلَم</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="169" />
+            <source>Sent</source>
+            <translation>المُرسَل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="170" />
+            <source>Trigger</source>
+            <translation>مشغّل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="170" />
+            <source>Frame</source>
+            <translation>إطار</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="181" />
+            <source>Nothing is being decoded. Choose Decode as... in the menu of a port to start.</source>
+            <translation>لا يُفكّ ترميز أي شيء. اختر «فك الترميز كـ…» من قائمة منفذ للبدء.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="185" />
+            <source>No triggers. Everything decoded so far has fitted the protocol.</source>
+            <translation>لا توجد مشغّلات. كل ما فُكّ ترميزه حتى الآن يتوافق مع البروتوكول.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="188" />
+            <source>Nothing found yet.</source>
+            <translation>لم يُعثر على شيء بعد.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="192" />
+            <source>Showing the newest %1 of %2.</source>
+            <translation>عرض أحدث %1 من %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/decoded_dialog.cpp" line="194" />
+            <source>%1 left out to stay within the limits.</source>
+            <translation>تم تجاهل %1 للبقاء ضمن الحدود.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::RemoteDialog</name>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="89" />
+            <source>Remote computer</source>
+            <translation>الحاسوب البعيد</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="99" />
+            <location filename="../src/support/remote_dialog.cpp" line="184" />
+            <source>Remove port</source>
+            <translation>إزالة المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="100" />
+            <source>Remove %1 on the other computer? Anything linked to it stops.</source>
+            <translation>هل تريد إزالة %1 على الحاسوب الآخر؟ سيتوقف كل ما هو مرتبط به.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="110" />
+            <source>Watch or control Studio on the other computer of your seat. Pair the two computers with the Remote plugin first. What you may do there is decided on that computer.</source>
+            <translation>راقب Studio أو تحكم به على الحاسوب الآخر الخاص بمقعدك. اقرن الحاسوبين أولاً بإضافة Remote. ما يمكنك فعله هناك يُحدَّد على ذلك الحاسوب.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="119" />
+            <source>This computer</source>
+            <translation>هذا الحاسوب</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="123" />
+            <source>Plugins...</source>
+            <translation>الإضافات...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="125" />
+            <source>Opens the Plugins page on the Remote plugin, where you pair the computers and set what the other one may do</source>
+            <translation>يفتح صفحة الإضافات عند إضافة Remote، حيث تقرن الحاسوبين وتحدد ما يُسمح للآخر بفعله</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="136" />
+            <source>Other computer</source>
+            <translation>الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="140" />
+            <location filename="../src/support/remote_dialog.cpp" line="334" />
+            <source>Connect</source>
+            <translation>ربط</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="148" />
+            <source>Result of the last request</source>
+            <translation>نتيجة الطلب الأخير</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>Port</source>
+            <translation>المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>Kind</source>
+            <translation>النوع</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>State</source>
+            <translation>الحالة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>Received</source>
+            <translation>المُستلَم</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="156" />
+            <source>Sent</source>
+            <translation>المُرسَل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="158" />
+            <source>Ports on the other computer</source>
+            <translation>المنافذ على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="166" />
+            <source>Bytes to send, in hexadecimal</source>
+            <translation>البايتات المراد إرسالها، بالنظام الست عشري</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="167" />
+            <source>48 65 6C 6C 6F</source>
+            <translation>48 65 6C 6C 6F</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="170" />
+            <source>Send</source>
+            <translation>إرسال</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="172" />
+            <source>Sends the bytes to the selected port on the other computer</source>
+            <translation>يرسل البايتات إلى المنفذ المحدد على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="176" />
+            <location filename="../src/support/remote_dialog.cpp" line="177" />
+            <source>Name of a new port</source>
+            <translation>اسم منفذ جديد</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="181" />
+            <source>Make port</source>
+            <translation>إنشاء منفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="186" />
+            <source>Link ports</source>
+            <translation>ربط المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="188" />
+            <source>Links the two selected ports on the other computer</source>
+            <translation>يربط المنفذين المحددين على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="193" />
+            <source>Record on the other computer</source>
+            <translation>التسجيل على الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="197" />
+            <location filename="../src/support/remote_dialog.cpp" line="198" />
+            <location filename="../src/support/remote_dialog.cpp" line="344" />
+            <location filename="../src/support/remote_dialog.cpp" line="349" />
+            <source>Not available in this build</source>
+            <translation>غير متاح في هذا الإصدار</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="200" />
+            <location filename="../src/support/remote_dialog.cpp" line="202" />
+            <source>Show the bytes of the traffic</source>
+            <translation>إظهار بايتات حركة البيانات</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>Time</source>
+            <translation>الوقت</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>Event</source>
+            <translation>الحدث</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="210" />
+            <source>What</source>
+            <translation>الوصف</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="212" />
+            <source>What the other computer reports</source>
+            <translation>ما يبلغ عنه الحاسوب الآخر</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="220" />
+            <location filename="../src/support/remote_dialog.cpp" line="221" />
+            <source>Close</source>
+            <translation>إغلاق</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="288" />
+            <location filename="../src/support/remote_dialog.cpp" line="390" />
+            <source>Not available in this build.</source>
+            <translation>غير متاح في هذا الإصدار.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="290" />
+            <source>The Remote plugin is not installed. It is part of the Pro edition.</source>
+            <translation>إضافة Remote غير مثبّتة. إنها جزء من طبعة Pro.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="294" />
+            <source>Remote plugin: %1.</source>
+            <translation>إضافة Remote: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="299" />
+            <source>This computer waits for the other one at %1.</source>
+            <translation>هذا الحاسوب ينتظر الحاسوب الآخر عند %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="303" />
+            <source>This computer is not waiting for the other one.</source>
+            <translation>هذا الحاسوب لا ينتظر الحاسوب الآخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="308" />
+            <source>The plugin says: %1</source>
+            <translation>تقول الإضافة: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="311" />
+            <source>It is not running, so this window cannot reach the other computer. Switch it on in Plugins.</source>
+            <translation>إنه لا يعمل، لذلك لا تستطيع هذه النافذة الوصول إلى الحاسوب الآخر. شغّله من الإضافات.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="321" />
+            <location filename="../src/support/remote_dialog.cpp" line="325" />
+            <location filename="../src/support/remote_dialog.cpp" line="434" />
+            <location filename="../src/support/remote_dialog.cpp" line="453" />
+            <location filename="../src/support/remote_dialog.cpp" line="482" />
+            <source>Not connected.</source>
+            <translation>غير مرتبط.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="334" />
+            <source>Disconnect</source>
+            <translation>فصل الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="345" />
+            <source>Connect to the other computer first</source>
+            <translation>اربط الحاسوب الآخر أولاً</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="351" />
+            <source>The Remote plugin is not running</source>
+            <translation>إضافة Remote لا تعمل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="415" />
+            <source>Connecting...</source>
+            <translation>جارٍ الربط...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="435" />
+            <source>Disconnected.</source>
+            <translation>تم الفصل.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="483" />
+            <location filename="../src/support/remote_dialog.cpp" line="501" />
+            <source>The other computer sent something Studio does not understand.</source>
+            <translation>أرسل الحاسوب الآخر شيئاً لا يفهمه Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="508" />
+            <source>Connected. What the other computer reports is listed below.</source>
+            <translation>تم الربط. ما يبلغ عنه الحاسوب الآخر مدرج أدناه.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="511" />
+            <source>Sent %1 bytes to %2.</source>
+            <translation>تم إرسال %1 بايت إلى %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="516" />
+            <source>Made the port %1.</source>
+            <translation>تم إنشاء المنفذ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="520" />
+            <source>Removed %1.</source>
+            <translation>تمت إزالة %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="524" />
+            <source>Linked %1.</source>
+            <translation>تم ربط %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="528" />
+            <source>Showing the bytes of the traffic.</source>
+            <translation>يتم إظهار بايتات حركة البيانات.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="609" />
+            <source>%1 reports were left out to keep up.</source>
+            <translation>تم تخطي %1 تقريراً لمواكبة التدفق.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/remote_dialog.cpp" line="657" />
+            <source>%1 and %2</source>
+            <translation>%1 و%2</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::topology::AddSheet</name>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="91" />
+            <source>End A</source>
+            <translation>الطرف A</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="91" />
+            <source>End B</source>
+            <translation>الطرف B</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="93" />
+            <source>Source</source>
+            <translation>المصدر</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="94" />
+            <source>Target %1</source>
+            <translation>الهدف %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="96" />
+            <source>Target</source>
+            <translation>الهدف</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="97" />
+            <source>Source %1</source>
+            <translation>المصدر %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="99" />
+            <source>Device</source>
+            <translation>الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="100" />
+            <source>Program %1</source>
+            <translation>البرنامج %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="102" />
+            <source>Member %1</source>
+            <translation>العضو %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="104" />
+            <source>From</source>
+            <translation>من</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="104" />
+            <source>To</source>
+            <translation>إلى</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="106" />
+            <source>Watched</source>
+            <translation>المراقَب</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="106" />
+            <source>Copy</source>
+            <translation>نسخ</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="108" />
+            <source>Fixture %1</source>
+            <translation>جهاز المحاكاة %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="109" />
+            <source>Port %1</source>
+            <translation>المنفذ %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="118" />
+            <source>Name</source>
+            <translation>الاسم</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="119" />
+            <source>Name %1</source>
+            <translation>الاسم %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="128" />
+            <location filename="../src/topology/add_sheet.cpp" line="836" />
+            <source>Add %1</source>
+            <translation>إضافة %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="164" />
+            <location filename="../src/topology/add_sheet.cpp" line="167" />
+            <source>How many</source>
+            <translation>العدد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="206" />
+            <location filename="../src/topology/add_sheet.cpp" line="211" />
+            <source>COM number</source>
+            <translation>رقم COM</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="221" />
+            <source>More settings</source>
+            <translation>إعدادات إضافية</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="231" />
+            <location filename="../src/topology/add_sheet.cpp" line="243" />
+            <source>Baud rate</source>
+            <translation>معدل الباود</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="240" />
+            <location filename="../src/topology/add_sheet.cpp" line="244" />
+            <source>Framing</source>
+            <translation>التأطير</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="270" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="274" />
+            <source>Add</source>
+            <translation>إضافة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="328" />
+            <source>%1 kind</source>
+            <translation>نوع %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="329" />
+            <source>New port</source>
+            <translation>منفذ جديد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="330" />
+            <source>New fixture</source>
+            <translation>جهاز محاكاة جديد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="331" />
+            <source>Loopback</source>
+            <translation>حلقة عودة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="338" />
+            <source>%1 (plugin)</source>
+            <translation>%1 (إضافة)</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="345" />
+            <source>%1 name</source>
+            <translation>اسم %1</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="437" />
+            <location filename="../src/topology/add_sheet.cpp" line="532" />
+            <source>Automatic</source>
+            <translation>تلقائي</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="443" />
+            <source>A program that opens a fixed name such as COM3 needs the same number every time. Automatic picks a free one.</source>
+            <translation>يحتاج البرنامج الذي يفتح اسمًا ثابتًا مثل COM3 إلى الرقم نفسه في كل مرة. يختار الوضع التلقائي رقمًا حرًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="537" />
+            <source>Choose a number from 1 to 255, or Automatic.</source>
+            <translation>اختر رقمًا من 1 إلى 255، أو تلقائي.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="540" />
+            <source>COM%1 is used by %2. Choose a free number.</source>
+            <translation>COM%1 مستخدم من %2. اختر رقمًا حرًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="607" />
+            <source>Settings</source>
+            <translation>التفضيلات</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="613" />
+            <source>These words come from the plugin.</source>
+            <translation>هذه الكلمات من الإضافة.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="683" />
+            <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
+            <translation>مأخوذة من %1. يعمل المراقب بسرعة المنفذ الذي يراقبه.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/add_sheet.cpp" line="927" />
+            <source>Set up Virtual Serial Studio</source>
+            <translation>إعداد Virtual Serial Studio</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::topology::Toolbox</name>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="92" />
+            <source>Port</source>
+            <translation>المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="94" />
+            <source>Fixture</source>
+            <translation>جهاز محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="96" />
+            <source>Loopback</source>
+            <translation>حلقة عودة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="98" />
+            <source>Device</source>
+            <translation>الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="100" />
+            <source>Network</source>
+            <translation>الشبكة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="102" />
+            <source>Pair</source>
+            <translation>زوج</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="104" />
+            <source>Split</source>
+            <translation>تقسيم</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="106" />
+            <source>Join</source>
+            <translation>دمج</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="108" />
+            <source>Bus</source>
+            <translation>ناقل</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="110" />
+            <source>Switch</source>
+            <translation>مبدّل</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="112" />
+            <source>Redirect</source>
+            <translation>إعادة توجيه</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="114" />
+            <source>Monitor</source>
+            <translation>مراقبة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="116" />
+            <source>Share</source>
+            <translation>مشاركة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="118" />
+            <source>Bench</source>
+            <translation>قياس الأداء</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="128" />
+            <source>A virtual port of the best available kind</source>
+            <translation>منفذ افتراضي من أفضل نوع متاح</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="130" />
+            <source>A mock device</source>
+            <translation>جهاز محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="132" />
+            <source>A port that sends back everything it receives</source>
+            <translation>منفذ يعيد إرسال كل ما يستقبله</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="134" />
+            <source>A real serial device on this computer</source>
+            <translation>جهاز تسلسلي حقيقي على هذا الحاسوب</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="136" />
+            <source>A TCP, UDP or RFC 2217 endpoint</source>
+            <translation>نقطة نهاية TCP أو UDP أو RFC 2217</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="138" />
+            <source>Two ports linked both ways, like a null-modem cable</source>
+            <translation>منفذان مرتبطان في الاتجاهين، مثل كبل null-modem</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="141" />
+            <source>One port feeds several; their replies merge back</source>
+            <translation>منفذ واحد يغذي عدة منافذ؛ وتندمج ردودها عائدة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="143" />
+            <source>Several ports send into one, one way</source>
+            <translation>عدة منافذ ترسل إلى منفذ واحد، في اتجاه واحد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="145" />
+            <source>Several ports on one shared line; each hears all the others</source>
+            <translation>عدة منافذ على خط مشترك واحد؛ يسمع كل منها الآخرين</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="148" />
+            <source>Several programs send to one port, one owner at a time</source>
+            <translation>عدة برامج ترسل إلى منفذ واحد، بمالك واحد في كل مرة</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="151" />
+            <source>Bytes from one port go to another, one way</source>
+            <translation>تنتقل البايتات من منفذ إلى آخر في اتجاه واحد</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="153" />
+            <source>A passive copy of one port's traffic</source>
+            <translation>نسخة سلبية من حركة بيانات منفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="155" />
+            <source>A real device given to several programs</source>
+            <translation>جهاز حقيقي متاح لعدة برامج</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="157" />
+            <source>Several fixtures, each paired with its own port</source>
+            <translation>عدة أجهزة محاكاة، كل منها مقترن بمنفذه الخاص</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="201" />
+            <source>Toolbox</source>
+            <translation>صندوق الأدوات</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="203" />
+            <source>Drag a tile onto the canvas, or press Enter on it.</source>
+            <translation>اسحب بلاطة إلى اللوحة، أو اضغط Enter عليها.</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="232" />
+            <source>Show in Plugins</source>
+            <translation>إظهار في الإضافات</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="291" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="306" />
+            <source>Ports</source>
+            <translation>المنافذ</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="309" />
+            <source>Bundles</source>
+            <translation>الحزم</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/toolbox.cpp" line="316" />
+            <source>Plugins</source>
+            <translation>الإضافات</translation>
         </message>
     </context>
 </TS>

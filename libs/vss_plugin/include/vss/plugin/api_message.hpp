@@ -106,6 +106,26 @@ result<M> decode_as(const api_message& message, std::string* detail = nullptr);
 template <class M>
 result<api_message> encode_as(const M& body, std::uint64_t number = 0);
 
+/// `text`, one JSON document, written the way this library writes JSON: no
+/// white space, and a number as the JSON writer writes it (0.5 is `5E-1`, 1.5
+/// is `1.5E0`, and a whole number stays as it is).  Every number is read to
+/// the nearest double first, so the text of a double that was written with 17
+/// digits gives the double again.
+///
+/// `encode_as` writes a member that holds the text of JSON (`params`,
+/// `settings`, the `value` of a `panel.event`) only when its text is already
+/// in this form, because what is written is read back and must be what was
+/// given.  A program that makes such text, from a form or from a file, passes
+/// it through this function before it fills the member.  The result is the
+/// same JSON, so nothing is lost; a number that does not read back as itself
+/// is still refused by `encode_as`.
+///
+/// Text that is not one JSON document within the limits of a header (it is
+/// not JSON, it nests too deep, it gives a key twice in one object) or that
+/// holds a number JSON cannot write is returned as it is, and `encode_as`
+/// then refuses it.
+std::string json_as_written(std::string_view text);
+
 /// What the host and the tools know about one message of an extension point.
 struct api_op
 {

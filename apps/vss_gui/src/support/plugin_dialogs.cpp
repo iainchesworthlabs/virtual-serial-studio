@@ -25,6 +25,7 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -945,7 +946,7 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
     QFormLayout* form = make_form(this);
     for (const plugin_parameter_ask& ask : point.asks)
     {
-        if (ask.has_typed)
+        if (ask.has_typed && !ask.multiple)
         {
             // A check box, a spin box or a combo box, drawn by the form that
             // the bundle sections use. Its control already holds a value.
@@ -957,6 +958,8 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
                 delete drawn;
                 continue;
             }
+            connect(drawn, &BundleSettingsForm::changed, this,
+                    [this] { update_add(); });
             typed_.append({ask.id, drawn});
             fields_.append({ask.id, drawn->controls().first()});
             // A check box carries its own words; the others have a label.
@@ -969,6 +972,31 @@ PluginInstanceDialog::PluginInstanceDialog(const plugin_view& plugin,
             continue;
         }
         QWidget* field = nullptr;
+        if (ask.multiple)
+        {
+            // Several ports or links (`multiple` in the manifest): a list of
+            // the names to tick, drawn by the form that the bundle sections
+            // use.
+            plugin_setting_view many = ask.typed;
+            many.id = ask.id;
+            many.label = ask.label;
+            many.type = plugin_setting_type::places;
+            plugin_bundle_section_view one;
+            one.settings.push_back(many);
+            auto* drawn = new BundleSettingsForm(one, place_names, this);
+            connect(drawn, &BundleSettingsForm::changed, this,
+                    [this] { update_add(); });
+            typed_.append({ask.id, drawn});
+            fields_.append({ask.id, drawn->controls().first()});
+            // The form draws the label above the list.
+            form->addRow(QString(), drawn);
+            if (!ask.help.isEmpty())
+                form->addRow(
+                    QString(),
+                    make_muted_label(ask.help, this, text_style::caption,
+                                     true));
+            continue;
+        }
         if (ask.place_name)
         {
             auto* box = new QComboBox(this);
@@ -1044,7 +1072,16 @@ QMap<QString, QString> PluginInstanceDialog::values() const
                     .object();
             const QJsonValue value = json.value(each.first);
             QString text;
-            if (value.isBool())
+            if (value.isArray())
+            {
+                // Several places: the text of a JSON array of the names, so
+                // a name with a comma in it stays whole.
+                QStringList names;
+                for (const QJsonValue name : value.toArray())
+                    names << name.toString();
+                text = plugin_list_value(names);
+            }
+            else if (value.isBool())
                 text = value.toBool() ? QStringLiteral("true")
                                       : QStringLiteral("false");
             else if (value.isDouble())

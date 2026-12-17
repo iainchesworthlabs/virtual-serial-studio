@@ -52,9 +52,12 @@ inline constexpr std::int64_t max_parameter_duration_ns = 86'400'000'000'000;
 
 /// A value as the JSON carries it.  A `duration` is text such as `3ms` (units
 /// `ns`, `us`, `ms` and `s`), `bytes` are hexadecimal text such as `02 31 03`
-/// or `023103`, an `enum` is the option's value, a `port` or a `link` is the
-/// name it has in the setup, and a `path` is text.
-using raw_value = std::variant<bool, std::int64_t, double, std::string>;
+/// or `023103`, an `enum` is the option's value, a `port`, a `link` or a
+/// `place` is the name it has in the setup, and a `path` is text.  A `port`,
+/// `link` or `place` that is `multiple` is a list of those names, as a JSON
+/// array of text.
+using raw_value = std::variant<bool, std::int64_t, double, std::string,
+                               std::vector<std::string>>;
 
 struct raw_parameter
 {
@@ -89,9 +92,11 @@ struct path_scope
 
 /// One value that passed `validate`.  `value` holds, by `type`: `boolean` a
 /// `bool`; `integer` an `int64_t`; `number` a `double`; `duration`
-/// nanoseconds as an `int64_t`; `bytes` the bytes themselves; and a
-/// `choice`, `string`, `secret`, `port`, `link` or `path` its text (for a
-/// path, the normal form).  `value` is never empty (`std::monostate`).
+/// nanoseconds as an `int64_t`; `bytes` the bytes themselves; a
+/// `choice`, `string`, `secret`, `port`, `link`, `place` or `path` its text
+/// (for a path, the normal form); and a `multiple` `port`, `link` or `place`
+/// a `std::vector<std::string>` of names.  `value` is never empty
+/// (`std::monostate`).
 struct checked_parameter
 {
     std::string id;
@@ -192,8 +197,13 @@ struct validation
 /// - `enum`: the value of one of the options.
 /// - `string`: plain text of at most `max_length` bytes.
 /// - `bytes`: hexadecimal text of at most `max_length` bytes.
-/// - `port`, `link`: a name of 1 to `max_name_length` bytes of plain text.
-///   Whether such a port or link exists is for the host to check.
+/// - `port`, `link`, `place`: a name of 1 to `max_name_length` bytes of plain
+///   text.  Whether such a port or link exists is for the host to check.  With
+///   `multiple`: a list of such names, at most `max_items` of them, none
+///   twice, and at least one unless the setting is not `required`.  A list is
+///   a JSON array of text.  A setup written before the setting was a list may
+///   hold one text instead (`value_source::setup`): it is split at its commas,
+///   each part trimmed, and the parts that are empty or repeated are dropped.
 /// - `path`: see `path_scope`.  Both kinds of separator are read as the
 ///   system reads them.
 /// - `secret`: plain text of at most `max_length` bytes.
@@ -217,8 +227,9 @@ std::string to_json(std::span<const checked_parameter> values,
 /// Reads one JSON object of plain values: at most `max_parameters_json_size`
 /// bytes, `max_parameters_json_depth` deep, at most `max_parameters` members,
 /// no key twice, values that are a boolean, a number or text of at most
-/// `max_parameter_text_size` bytes.  Anything else is refused and `problem`
-/// says why, as the end of a sentence, without repeating what was sent.
+/// `max_parameter_text_size` bytes, or a list of at most `max_multiple_items`
+/// such texts.  Anything else is refused and `problem` says why, as the end of
+/// a sentence, without repeating what was sent.
 std::optional<raw_parameters> from_json(std::string_view text,
                                         std::string& problem);
 
@@ -227,6 +238,16 @@ std::optional<raw_parameters> from_json(std::string_view text,
 /// without settings is written.
 std::optional<raw_parameters> from_binding_params(std::string_view params,
                                                   std::string& problem);
+
+/// The text of a set of values with the old form of a list taken out.  Before
+/// a setting could be a list, a plugin kept the names of several ports in one
+/// text, joined by commas.  For each declared `multiple` port, link or place
+/// that holds text in `params`, the text is split at its commas, each part
+/// trimmed, and the empty and repeated parts are dropped, and the list takes
+/// its place.  What else `params` holds is kept as it is.  Text that is not one
+/// JSON object, or has nothing to change, is returned as given.
+std::string upgrade_parameters(std::span<const parameter> declared,
+                               std::string_view params);
 
 /// What to put in `plugin_binding::params`: `to_json` for a setup, and empty
 /// text when no value is left to write.

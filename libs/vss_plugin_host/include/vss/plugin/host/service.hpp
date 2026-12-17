@@ -192,6 +192,19 @@ public:
     void set_instances(std::string plugin_id,
                        std::vector<instance_spec> wanted);
 
+    /// The ports and links of the setup changed. Every running plugin that
+    /// is ready has its extension points told, as when its instances change,
+    /// so that an instance that waited for its port is asked again. Any
+    /// thread.
+    void places_changed();
+
+    /// Stops an instance that a panel of the plugin made (its number is from
+    /// `transient_instance_base`).  The owner's list is not touched.  The
+    /// user's "Stop" on the plugin's page is this.  Nothing happens for a
+    /// number that no panel made.
+    void remove_transient_instance(std::string plugin_id,
+                                   std::uint64_t instance);
+
     /// The user approves an author's key, or takes the approval back.
     /// Stored in the trust store by the service, in turn with its other
     /// writes, then the plugins are judged anew: a plugin signed with the

@@ -213,11 +213,65 @@ public:
     void set_instances(const std::string& plugin_id,
                        std::vector<instance_spec> wanted)
     {
-        const auto found = running_.find(plugin_id);
-        if (found != running_.end())
-            found->second.instances->want(wanted);
         wanted_[plugin_id] = std::move(wanted);
+        want_all(plugin_id);
         publish_soon();
+    }
+
+    /// What the plugin is to have: the owner's list, then the instances that
+    /// its panels made.
+    std::vector<instance_spec> wanted_with_transient(const std::string& id)
+    {
+        std::vector<instance_spec> out;
+        if (const auto found = wanted_.find(id); found != wanted_.end())
+            out = found->second;
+        if (const auto found = transient_.find(id); found != transient_.end())
+            out.insert(out.end(), found->second.begin(), found->second.end());
+        return out;
+    }
+
+    /// Tells the running plugin's instances what is wanted now.
+    void want_all(const std::string& id)
+    {
+        const auto found = running_.find(id);
+        if (found != running_.end())
+            found->second.instances->want(wanted_with_transient(id));
+    }
+
+    /// An instance that a panel of the plugin asked for.  Its number is from
+    /// a range above every number that an owner gives, so the two never meet.
+    std::uint64_t add_transient(const std::string& id, instance_spec spec)
+    {
+        spec.instance = next_transient_++;
+        spec.transient = true;
+        const std::uint64_t number = spec.instance;
+        transient_[id].push_back(std::move(spec));
+        want_all(id);
+        publish_soon();
+        return number;
+    }
+
+    void remove_transient(const std::string& id, std::uint64_t number)
+    {
+        const auto found = transient_.find(id);
+        if (found == transient_.end())
+            return;
+        const auto removed = std::erase_if(
+            found->second, [number](const instance_spec& spec)
+            { return spec.instance == number; });
+        if (removed == 0)
+            return;
+        want_all(id);
+        publish_soon();
+    }
+
+    /// The plugin ended, or is ending: what its panels made goes with it.
+    void forget_transient(const std::string& id)
+    {
+        const auto found = transient_.find(id);
+        if (found == transient_.end())
+            return;
+        transient_.erase(found);
     }
 
     void approve_key(approved_key key)
@@ -269,6 +323,18 @@ public:
         shut_down_deadline_ =
             std::chrono::steady_clock::now() + shut_down_limit;
         wait_for_stops();
+    }
+
+    /// The ports of the setup changed: every ready plugin is told as when
+    /// its instances change, so that what waited for a port is asked again.
+    void places_changed()
+    {
+        std::vector<std::string> ids;
+        ids.reserve(running_.size());
+        for (const auto& entry : running_)
+            ids.push_back(entry.first);
+        for (const std::string& id : ids)
+            instances_changed(id);
     }
 
 private:
@@ -483,6 +549,8 @@ private:
                 if (const auto wanted = wanted_.find(id);
                     wanted != wanted_.end())
                     entry.instances->want(wanted->second);
+                // What panels made in an earlier run of the plugin is gone.
+                forget_transient(id);
                 entry.handlers = std::make_shared<
                     std::vector<std::unique_ptr<extension_handler>>>();
                 if (options_.extensions)
@@ -493,8 +561,27 @@ private:
                     context.plugin_version = scanned.shown.version;
                     context.granted = scanned.shown.granted;
                     if (scanned.shown.declared.has_value())
+                    {
                         context.needs_capabilities =
                             scanned.shown.declared->needs.capabilities;
+                        context.declared_points =
+                            scanned.shown.declared->extension_points;
+                        context.declared_panels = scanned.shown.declared->panels;
+                    }
+                    context.add_transient_instance =
+                        [weak = weak_from_this(),
+                         id](instance_spec spec) -> std::uint64_t
+                    {
+                        const auto self = weak.lock();
+                        return self ? self->add_transient(id, std::move(spec))
+                                    : 0;
+                    };
+                    context.remove_transient_instance =
+                        [weak = weak_from_this(), id](std::uint64_t number)
+                    {
+                        if (const auto self = weak.lock())
+                            self->remove_transient(id, number);
+                    };
                     context.official =
                         scanned.shown.level == trust_level::official;
                     context.licence_reported = [weak = weak_from_this(),
@@ -567,6 +654,7 @@ private:
         for (auto& [id, entry] : running_)
         {
             entry.runner->stop("the plugin is no longer to run");
+            forget_transient(id);
             if (entry.ready_start != 0)
             {
                 entry.instances->plugin_gone();
@@ -649,9 +737,12 @@ private:
                 (!ready || now->starts != entry.ready_start))
             {
                 entry.ready_start = 0;
-                // A plugin that has gone listens on nothing.
+                // A plugin that has gone listens on nothing, and what its
+                // panels made goes with it.
                 entry.adapter.reset();
+                forget_transient(id);
                 entry.instances->plugin_gone();
+                entry.instances->want(wanted_with_transient(id));
                 for (const auto& handler : *entry.handlers)
                     handler->plugin_gone();
             }
@@ -771,6 +862,12 @@ private:
     std::vector<approved_key> approved_keys_;
     /// The instances wanted of each plugin, by its id.
     std::map<std::string, std::vector<instance_spec>> wanted_;
+    /// The instances that the panels of each plugin made: not the owner's,
+    /// and kept only while the plugin runs.
+    std::map<std::string, std::vector<instance_spec>> transient_;
+    /// The number of the next of those.  The range starts so high that an
+    /// owner's counter never gets there.
+    std::uint64_t next_transient_ = transient_instance_base;
     std::map<std::string, running_plugin> running_;
     /// Runners that were told to stop and have not yet.
     std::vector<std::shared_ptr<plugin_runner>> leaving_;
@@ -823,6 +920,11 @@ void plugin_service::rescan()
     impl_->post([](impl& self) { self.scan(store_change{}); });
 }
 
+void plugin_service::places_changed()
+{
+    impl_->post([](impl& self) { self.places_changed(); });
+}
+
 void plugin_service::set_enabled(std::string plugin_id, bool enabled)
 {
     impl_->post(
@@ -856,6 +958,14 @@ void plugin_service::set_instances(std::string plugin_id,
     impl_->post([plugin_id = std::move(plugin_id),
                  wanted = std::move(wanted)](impl& self) mutable
                 { self.set_instances(plugin_id, std::move(wanted)); });
+}
+
+void plugin_service::remove_transient_instance(std::string plugin_id,
+                                               std::uint64_t instance)
+{
+    impl_->post([plugin_id = std::move(plugin_id),
+                 instance](impl& self) mutable
+                { self.remove_transient(plugin_id, instance); });
 }
 
 void plugin_service::approve_key(approved_key key)

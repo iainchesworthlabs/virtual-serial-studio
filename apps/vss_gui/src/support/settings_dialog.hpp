@@ -19,6 +19,7 @@ class QComboBox;
 class QLabel;
 class QRadioButton;
 class QSlider;
+class QSpinBox;
 class QStackedWidget;
 
 namespace vss::gui::updates
@@ -89,6 +90,8 @@ private:
     Switch* sign_in_ = nullptr;
     QSlider* refresh_ = nullptr;
     QLabel* refresh_value_ = nullptr;
+    QSpinBox* monitor_rows_ = nullptr;
+    QSpinBox* monitor_payload_ = nullptr;
     SegmentedControl* render_ = nullptr;
     QLabel* render_status_ = nullptr;
     bool render_changed_ = false;
@@ -100,6 +103,7 @@ private:
     QLabel* debug_status_ = nullptr;
     QLabel* debug_clients_ = nullptr;
     QPushButton* debug_disconnect_ = nullptr;
+    QPushButton* debug_tab_ = nullptr;
     updates::UpdateService* updates_ = nullptr;
     QCheckBox* update_automatic_ = nullptr;
     QCheckBox* update_prerelease_ = nullptr;

@@ -489,6 +489,57 @@ TEST_CASE("plugin instances: ready creates every wanted instance in order")
     REQUIRE_EQ(run.plugin.count(), std::size_t{3});
 }
 
+// -- a setting that names several places ------------------------------------
+
+namespace
+{
+
+/// A recorder whose `places` setting is a list of ports and links.
+std::vector<extension_point> points_with_places()
+{
+    extension_point recorder =
+        point_for(extension_kind::adapter, "recorder", 4);
+    vss::plugin::parameter places;
+    places.id = "places";
+    places.type = vss::plugin::parameter_type::place;
+    places.multiple = true;
+    recorder.parameters.push_back(places);
+    vss::plugin::parameter note;
+    note.id = "note";
+    note.type = vss::plugin::parameter_type::string;
+    recorder.parameters.push_back(note);
+    return {recorder};
+}
+
+} // namespace
+
+TEST_CASE("plugin instances: names kept as one text with commas are sent as a "
+          "list")
+{
+    fake_plugin plugin;
+    plugin_instances instances(points_with_places(), plugin.sender());
+    // What beta.8 kept: the names joined by commas, and a text setting that
+    // happens to have a comma in it.
+    instances.want({recorder_spec(
+        6, R"({"places":"COM3, COM4,,COM3","note":"a,b"})")});
+    instances.plugin_ready();
+    REQUIRE_EQ(plugin.count(), std::size_t{1});
+    REQUIRE_EQ(plugin.at(0).params,
+               std::string(R"({"places":["COM3","COM4"],"note":"a,b"})"));
+    // The view holds the list too, so that it is written from then on.
+    REQUIRE_EQ(view_of(instances, 6).spec.params,
+               std::string(R"({"places":["COM3","COM4"],"note":"a,b"})"));
+
+    // A list is left as it is, a name with a comma in it whole.
+    instances.want({recorder_spec(6, R"({"places":["x, y"],"note":"a"})")});
+    REQUIRE_EQ(view_of(instances, 6).spec.params,
+               std::string(R"({"places":["x, y"],"note":"a"})"));
+    plugin.answer_ok(plugin.pending(create_op, 6));
+    REQUIRE_EQ(plugin.count_of(change_op, 6), std::size_t{1});
+    REQUIRE_EQ(plugin.at(plugin.pending(change_op, 6)).params,
+               std::string(R"({"places":["x, y"],"note":"a"})"));
+}
+
 // -- adding, removing and changing ------------------------------------------
 
 TEST_CASE("plugin instances: an added instance is created and a removed one "

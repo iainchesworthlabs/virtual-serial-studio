@@ -17,6 +17,9 @@
 
 #include <QCoreApplication>
 #include <QDate>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <algorithm>
 #include <cmath>
@@ -175,8 +178,50 @@ std::optional<double> number_of(const plug::parameter_value& value)
     return std::nullopt;
 }
 
-/// A bundle section's setting as the form draws it, or nothing for a kind the
-/// form cannot draw (a duration, a path or a secret).
+/// The bytes of a `bytes` default as the field shows them: two hexadecimal
+/// digits for each byte, with a space between bytes (`02 31 03`). The parsed
+/// default holds the bytes themselves, so showing them as text put a NUL
+/// character in the field for the default `00`.
+QString hex_of_bytes(std::string_view bytes)
+{
+    constexpr std::string_view kHexDigits = "0123456789abcdef";
+    QString text;
+    text.reserve(static_cast<qsizetype>(bytes.size()) * 3);
+    for (const char each : bytes)
+    {
+        const auto byte = static_cast<unsigned char>(each);
+        if (!text.isEmpty())
+            text += QLatin1Char(' ');
+        text += QLatin1Char(kHexDigits[byte >> 4]);
+        text += QLatin1Char(kHexDigits[byte & 0x0f]);
+    }
+    return text;
+}
+
+/// What a port, a link or a place setting may name.
+plugin_place_kind place_kind_of_setting(plug::parameter_type type)
+{
+    switch (type)
+    {
+    case plug::parameter_type::port:
+        return plugin_place_kind::port;
+    case plug::parameter_type::link:
+        return plugin_place_kind::link;
+    default:
+        return plugin_place_kind::any;
+    }
+}
+
+/// Whether a setting names a port, a link or either, by its type.
+bool names_places(const plug::parameter& setting)
+{
+    return setting.type == plug::parameter_type::port ||
+           setting.type == plug::parameter_type::link ||
+           setting.type == plug::parameter_type::place;
+}
+
+/// A setting as the form draws it, or nothing for a kind the form cannot draw
+/// (a duration or a secret).
 std::optional<plugin_setting_view>
 setting_view_of(const plug::parameter& setting)
 {
@@ -229,27 +274,322 @@ setting_view_of(const plug::parameter& setting)
             view.default_text = from_std(*text);
         break;
     case plug::parameter_type::string:
-    case plug::parameter_type::bytes:
-        view.type = setting.type == plug::parameter_type::string
-                        ? plugin_setting_type::text
-                        : plugin_setting_type::bytes;
+        view.type = plugin_setting_type::text;
         if (const auto* text = std::get_if<std::string>(&setting.default_value))
             view.default_text = from_std(*text);
         break;
+    case plug::parameter_type::bytes:
+        view.type = plugin_setting_type::bytes;
+        if (const auto* text = std::get_if<std::string>(&setting.default_value))
+            view.default_text = hex_of_bytes(*text);
+        break;
     case plug::parameter_type::port:
     case plug::parameter_type::link:
-        view.type = plugin_setting_type::place;
+    case plug::parameter_type::place:
+        // A setting the manifest declares `multiple` names several ports or
+        // links, and is drawn as a list to tick. Its value leaves the form as
+        // a list of the names.
+        view.type = setting.multiple ? plugin_setting_type::places
+                                     : plugin_setting_type::place;
+        view.max_items = static_cast<int>(setting.max_items);
+        view.place_kind = place_kind_of_setting(setting.type);
+        break;
+    case plug::parameter_type::path:
+        view.type = plugin_setting_type::path;
+        view.path_kind = setting.kind == plug::path_kind::directory
+                             ? plugin_path_kind::directory
+                             : plugin_path_kind::file;
+        view.path_access = setting.access == plug::path_access::write
+                               ? plugin_path_access::write
+                               : plugin_path_access::read;
         break;
     case plug::parameter_type::duration:
-    case plug::parameter_type::path:
     case plug::parameter_type::secret:
         return std::nullopt;
     }
     return view;
 }
 
+/// A setting that has no default and may be left out, as the sheet of a
+/// fixture type draws it, or nothing when the form cannot draw it that way.
+/// The form can leave a file or folder, text, bytes, a port, a link or a place empty,
+/// and then sends no value for it. A check box, a number or a choice always
+/// holds a value, so drawn here it would send one the person never chose, and
+/// a duration or a secret is not drawn at all.
+std::optional<plugin_setting_view>
+optional_setting_view_of(const plug::parameter& setting)
+{
+    switch (setting.type)
+    {
+    case plug::parameter_type::path:
+    case plug::parameter_type::string:
+    case plug::parameter_type::bytes:
+    case plug::parameter_type::port:
+    case plug::parameter_type::link:
+    case plug::parameter_type::place:
+        break;
+    case plug::parameter_type::boolean:
+    case plug::parameter_type::integer:
+    case plug::parameter_type::number:
+    case plug::parameter_type::choice:
+    case plug::parameter_type::duration:
+    case plug::parameter_type::secret:
+        return std::nullopt;
+    }
+    std::optional<plugin_setting_view> shown = setting_view_of(setting);
+    if (shown)
+        shown->optional = true;
+    return shown;
+}
+
+namespace
+{
+
+plugin_place_kind place_kind_of(plug::panel_place_kind kind)
+{
+    switch (kind)
+    {
+    case plug::panel_place_kind::port:
+        return plugin_place_kind::port;
+    case plug::panel_place_kind::link:
+        return plugin_place_kind::link;
+    case plug::panel_place_kind::any:
+        break;
+    }
+    return plugin_place_kind::any;
+}
+
+plugin_path_kind path_kind_of(plug::path_kind kind)
+{
+    return kind == plug::path_kind::directory ? plugin_path_kind::directory
+                                              : plugin_path_kind::file;
+}
+
+plugin_path_access path_access_of(plug::path_access access)
+{
+    return access == plug::path_access::write ? plugin_path_access::write
+                                              : plugin_path_access::read;
+}
+
+QStringList list_of(const std::vector<std::string>& values)
+{
+    QStringList out;
+    for (const std::string& each : values)
+        out << from_std(each);
+    return out;
+}
+
+// The helpers below turn one part of a panel view into the GUI type, so
+// that `panel_view_of` reads as a list of the four kinds of part.
+
+plugin_panel_activity activity_of(plug::panel_activity activity)
+{
+    switch (activity)
+    {
+    case plug::panel_activity::idle:
+        return plugin_panel_activity::idle;
+    case plug::panel_activity::recording:
+        return plugin_panel_activity::recording;
+    case plug::panel_activity::playing:
+        return plugin_panel_activity::playing;
+    }
+    return plugin_panel_activity::idle;
+}
+
+// The type of a control decides which member of the value the GUI keeps:
+// a switch keeps `on`, a number keeps `number`, a list of places keeps
+// `list`, and text, a choice, a place and a path keep their text below.
+void set_control_type(plugin_panel_control& made,
+                      const plug::panel_control& each)
+{
+    switch (each.type)
+    {
+    case plug::panel_control_type::boolean:
+        made.type = plugin_setting_type::boolean;
+        if (const auto* value = std::get_if<bool>(&each.value))
+            made.on = *value;
+        break;
+    case plug::panel_control_type::integer:
+        made.type = plugin_setting_type::integer;
+        if (const auto* value = std::get_if<std::int64_t>(&each.value))
+            made.number = static_cast<double>(*value);
+        break;
+    case plug::panel_control_type::number:
+        made.type = plugin_setting_type::number;
+        if (const auto* value = std::get_if<double>(&each.value))
+            made.number = *value;
+        break;
+    case plug::panel_control_type::text:
+        made.type = plugin_setting_type::text;
+        break;
+    case plug::panel_control_type::choice:
+        made.type = plugin_setting_type::choice;
+        break;
+    case plug::panel_control_type::place:
+        made.type = plugin_setting_type::place;
+        break;
+    case plug::panel_control_type::places:
+        made.type = plugin_setting_type::places;
+        if (const auto* value =
+                std::get_if<std::vector<std::string>>(&each.value))
+            made.list = list_of(*value);
+        break;
+    case plug::panel_control_type::path:
+        made.type = plugin_setting_type::path;
+        break;
+    }
+}
+
+plugin_panel_control control_of(const plug::panel_control& each)
+{
+    plugin_panel_control made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.help = from_std(each.help);
+    made.unit = from_std(each.unit);
+    made.enabled = each.enabled;
+    set_control_type(made, each);
+    if (const auto* value = std::get_if<std::string>(&each.value))
+        made.text = from_std(*value);
+    if (each.min.has_value())
+    {
+        made.has_minimum = true;
+        made.minimum = *each.min;
+    }
+    if (each.max.has_value())
+    {
+        made.has_maximum = true;
+        made.maximum = *each.max;
+    }
+    if (each.step.has_value() && *each.step > 0)
+        made.step = *each.step;
+    // A text limit above one mebibyte is cut to it, so a plugin cannot make
+    // the editor promise more than it can hold.
+    if (each.max_length.has_value())
+        made.max_length = static_cast<int>(
+            std::min<std::uint32_t>(*each.max_length, 1u << 20));
+    for (const plug::panel_option& option : each.options)
+        made.options.push_back(
+            {from_std(option.value), from_std(option.label)});
+    made.place_kind = place_kind_of(each.kinds);
+    made.path_kind = path_kind_of(each.kind);
+    made.path_access = path_access_of(each.access);
+    return made;
+}
+
+plugin_panel_list panel_list_of(const plug::panel_list& each)
+{
+    plugin_panel_list made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.selected = from_std(each.selected);
+    made.empty_text = from_std(each.empty);
+    for (const plug::panel_column& column : each.columns)
+        made.columns.push_back({from_std(column.id), from_std(column.label)});
+    for (const plug::panel_row& row : each.rows)
+        made.rows.push_back({from_std(row.id), list_of(row.cells)});
+    return made;
+}
+
+plugin_panel_note note_of(const plug::panel_note& each)
+{
+    plugin_panel_note made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.text = from_std(each.text);
+    made.mono = each.mono;
+    return made;
+}
+
+plugin_action_role action_role_of(plug::panel_action_role role)
+{
+    switch (role)
+    {
+    case plug::panel_action_role::standard:
+        return plugin_action_role::normal;
+    case plug::panel_action_role::primary:
+        return plugin_action_role::primary;
+    case plug::panel_action_role::quiet:
+        return plugin_action_role::quiet;
+    case plug::panel_action_role::danger:
+        return plugin_action_role::danger;
+    }
+    return plugin_action_role::normal;
+}
+
+plugin_panel_action action_of(const plug::panel_action& each)
+{
+    plugin_panel_action made;
+    made.id = from_std(each.id);
+    made.label = from_std(each.label);
+    made.group = from_std(each.group);
+    made.enabled = each.enabled;
+    made.row_list = from_std(each.row_list);
+    made.confirm = from_std(each.confirm);
+    made.role = action_role_of(each.role);
+    // An action may ask for one value first, a path or some text.
+    if (each.ask.has_value())
+    {
+        made.has_ask = true;
+        made.ask.type = each.ask->type == plug::panel_ask_type::path
+                            ? plugin_setting_type::path
+                            : plugin_setting_type::text;
+        made.ask.label = from_std(each.ask->label);
+        made.ask.value = from_std(each.ask->value);
+        made.ask.path_kind = path_kind_of(each.ask->kind);
+        made.ask.path_access = path_access_of(each.ask->access);
+    }
+    return made;
+}
+
+} // namespace
+
+plugin_panel_view panel_view_of(const plug::panel_view& view)
+{
+    plugin_panel_view out;
+    out.status = from_std(view.status);
+    out.activity = activity_of(view.activity);
+    if (view.progress.has_value())
+    {
+        out.has_progress = true;
+        out.progress = *view.progress;
+    }
+    // The four kinds of part keep the order the plugin gave them.
+    for (const plug::panel_control& each : view.controls)
+        out.controls.push_back(control_of(each));
+    for (const plug::panel_list& each : view.lists)
+        out.lists.push_back(panel_list_of(each));
+    for (const plug::panel_note& each : view.notes)
+        out.notes.push_back(note_of(each));
+    for (const plug::panel_action& each : view.actions)
+        out.actions.push_back(action_of(each));
+    return out;
+}
+
 void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
 {
+    for (const plug::panel_spec& each : declared.panels)
+    {
+        plugin_panel_decl panel;
+        panel.id = from_std(each.id);
+        const std::string_view title = each.title.best("");
+        panel.title = from_std(title.empty() ? each.id : std::string(title));
+        panel.description = from_std(std::string(each.description.best("")));
+        for (const plug::panel_place_action& entry : each.place_actions)
+        {
+            plugin_place_action action;
+            action.id = from_std(entry.id);
+            const std::string_view words = entry.label.best("");
+            action.label =
+                from_std(words.empty() ? entry.id : std::string(words));
+            action.kinds = place_kind_of(entry.kinds);
+            panel.place_actions.push_back(std::move(action));
+        }
+        view.panels.push_back(std::move(panel));
+    }
     view.description = from_std(declared.description);
     if (declared.not_after.has_value())
         view.expires = date_of(*declared.not_after);
@@ -265,28 +605,48 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         addition.type_id = from_std(point.id);
         addition.max_instances = static_cast<int>(point.max_instances);
         addition.decoder = point.kind == plug::extension_kind::decoder;
+        addition.panel_id = from_std(point.panel);
         // A setting with no default must be given. Studio asks for it in a
         // small dialog: a line of text for text, a port, a link, a duration
-        // or bytes, and a check box, a number or a choice for those types. A
-        // path or a secret cannot be asked for yet, so a point with one
-        // cannot be started from the page.
+        // or bytes, a check box, a number or a choice for those types, and a
+        // file or folder picker for a path. A secret cannot be asked for yet,
+        // so a point with one cannot be started from the page.
         for (const plug::parameter& setting : point.parameters)
         {
             if (!std::holds_alternative<std::monostate>(setting.default_value))
+            {
+                // A setting with a default is not asked for, but the sheet
+                // of a fixture type lets the person change it.
+                if (auto shown = setting_view_of(setting))
+                    addition.options.push_back(std::move(*shown));
                 continue;
-            // A setting that may be left out is neither asked for nor a
-            // reason the point cannot be started.
+            }
+            // A setting that may be left out is not asked for, and is not a
+            // reason the point cannot be started. The sheet of a fixture type
+            // offers it as an optional field, so that the person can give it
+            // (the scenario file of the Advanced fixture, for one). It is
+            // offered for no other kind of point: a decoder, a modifier, a
+            // generator and an adapter have no sheet that draws their
+            // settings, so an optional setting such as the trigger rules file
+            // of the Protocol decoding plugin stays out of sight.
             if (!setting.required)
+            {
+                if (point.kind == plug::extension_kind::fixture)
+                {
+                    if (auto shown = optional_setting_view_of(setting))
+                        addition.options.push_back(std::move(*shown));
+                }
                 continue;
+            }
             const bool text = setting.type == plug::parameter_type::string ||
-                              setting.type == plug::parameter_type::port ||
-                              setting.type == plug::parameter_type::link ||
+                              names_places(setting) ||
                               setting.type == plug::parameter_type::duration ||
                               setting.type == plug::parameter_type::bytes;
             const bool typed = setting.type == plug::parameter_type::boolean ||
                                setting.type == plug::parameter_type::integer ||
                                setting.type == plug::parameter_type::number ||
-                               setting.type == plug::parameter_type::choice;
+                               setting.type == plug::parameter_type::choice ||
+                               setting.type == plug::parameter_type::path;
             if (!text && !typed)
             {
                 addition.needs_settings = true;
@@ -298,9 +658,15 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             ask.label =
                 from_std(label.empty() ? setting.id : std::string(label));
             ask.help = from_std(std::string(setting.help.best("")));
-            ask.place_name = setting.id == "port" || setting.id == "place" ||
-                             setting.id == "places";
-            if (typed)
+            // A port, a link or a place names one. A text setting called
+            // `port` or `place` is read the same way: plugins that were made
+            // before the types of settings had a `place` declared it so.
+            const bool multiple = names_places(setting) && setting.multiple;
+            ask.place_name = names_places(setting) ||
+                             (setting.type == plug::parameter_type::string &&
+                              (setting.id == "port" || setting.id == "place"));
+            ask.multiple = multiple;
+            if (typed || multiple)
             {
                 if (auto drawn = setting_view_of(setting))
                 {
@@ -374,6 +740,11 @@ QString limit_from(const std::string& detail)
 }
 
 } // namespace
+
+plugin_panel_view map_panel_view(const plug::panel_view& view)
+{
+    return panel_view_of(view);
+}
 
 void fill_view_from_manifest(plugin_view& view, const plug::manifest& declared)
 {
@@ -612,6 +983,16 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
                 }
                 made.settings_pending = each.params_pending;
                 made.decoder = each.spec.kind == plug::extension_kind::decoder;
+                made.transient = each.spec.transient;
+                const std::span<const plug::parameter> declared_settings =
+                    plugin.declared.has_value()
+                        ? declared_parameters(
+                              plugin.declared->extension_points,
+                              each.spec.kind, each.spec.type)
+                        : std::span<const plug::parameter>{};
+                for (const std::string& place :
+                     place_names_of(each.spec.params, declared_settings))
+                    made.places << from_std(place);
                 if (!alive)
                 {
                     made.state = plugin_instance_state::not_running;
@@ -1024,6 +1405,59 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
                     window.triggers->next_sequence + out->dropped +
                     out->refused + out->over_budget;
     return out;
+}
+
+
+std::span<const plug::parameter>
+declared_parameters(const std::vector<plug::extension_point>& points,
+                    plug::extension_kind kind, std::string_view type)
+{
+    for (const plug::extension_point& each : points)
+    {
+        if (each.kind == kind && each.id == type)
+            return each.parameters;
+    }
+    return {};
+}
+
+/// The places an instance's settings name, trimmed and without repeats: first
+/// those of the settings that the manifest declares as a port, a link or a
+/// place (one name, or a list when `multiple`), then those of the keys
+/// `places`, `place` and `port`, which a host reads for a setting that is not
+/// declared, such as the `place` that Studio adds to a decoder.
+std::vector<std::string> place_names_of(const std::string& params,
+                                        std::span<const plug::parameter> declared)
+{
+    const QJsonObject settings =
+        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
+    std::vector<std::string> places;
+    const auto add = [&places](const QString& name)
+    {
+        const std::string text = name.trimmed().toStdString();
+        if (!text.empty() &&
+            std::find(places.begin(), places.end(), text) == places.end())
+            places.push_back(text);
+    };
+    QStringList keys;
+    for (const plug::parameter& each : declared)
+    {
+        if (names_places(each))
+            keys << from_std(each.id);
+    }
+    keys << QStringLiteral("places") << QStringLiteral("place")
+         << QStringLiteral("port");
+    for (const QString& key : keys)
+    {
+        const QJsonValue value = settings.value(key);
+        if (value.isString())
+            add(value.toString());
+        else if (value.isArray())
+        {
+            for (const QJsonValue item : value.toArray())
+                add(item.toString());
+        }
+    }
+    return places;
 }
 
 } // namespace vss::gui

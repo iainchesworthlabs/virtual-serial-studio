@@ -53,6 +53,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSlider>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QTabBar>
 #include <QTabWidget>
@@ -1020,6 +1021,35 @@ TEST_CASE("support: settings persist and apply immediately")
     REQUIRE_EQ(setting("ui/refreshMs"), QStringLiteral("500"));
     REQUIRE_EQ(backend.refresh_interval_ms(), 500);
 
+    // The Monitor keeps 100,000 rows and 32 MB of payload until told
+    // otherwise; both are set at once, saved, and clamped when read.
+    REQUIRE_EQ(dialog.settings().monitor_rows, 100'000);
+    REQUIRE_EQ(dialog.settings().monitor_payload_mb, 32);
+    auto* rows_spin =
+        dialog.findChild<QSpinBox*>(QStringLiteral("monitorRowsSpin"));
+    auto* payload_spin =
+        dialog.findChild<QSpinBox*>(QStringLiteral("monitorPayloadSpin"));
+    REQUIRE(rows_spin != nullptr);
+    REQUIRE(payload_spin != nullptr);
+    REQUIRE(!rows_spin->accessibleName().isEmpty());
+    REQUIRE(!payload_spin->accessibleName().isEmpty());
+    int signalled_rows = 0;
+    int signalled_payload = 0;
+    QObject::connect(&dialog, &support::SettingsDialog::settings_changed,
+                     [&](const support::ui_settings& changed)
+                     {
+                         signalled_rows = changed.monitor_rows;
+                         signalled_payload = changed.monitor_payload_mb;
+                     });
+    rows_spin->setValue(250'000);
+    payload_spin->setValue(128);
+    REQUIRE_EQ(signalled_rows, 250'000);
+    REQUIRE_EQ(signalled_payload, 128);
+    REQUIRE_EQ(setting("ui/monitorRows"), QStringLiteral("250000"));
+    REQUIRE_EQ(setting("ui/monitorPayloadMb"), QStringLiteral("128"));
+    REQUIRE_EQ(rows_spin->maximum(), support::kMonitorRowsMax);
+    REQUIRE_EQ(rows_spin->minimum(), support::kMonitorRowsMin);
+
     auto* baud = dialog.findChild<QComboBox*>(QStringLiteral("baudCombo"));
     REQUIRE(baud != nullptr);
     baud->setCurrentText(QStringLiteral("9600"));
@@ -1037,6 +1067,8 @@ TEST_CASE("support: settings persist and apply immediately")
     REQUIRE_EQ(saved.density, density_mode::compact);
     REQUIRE_EQ(saved.links, vss::gui::link_style::elbow);
     REQUIRE_EQ(saved.refresh_ms, 500);
+    REQUIRE_EQ(saved.monitor_rows, 250'000);
+    REQUIRE_EQ(saved.monitor_payload_mb, 128);
     REQUIRE_EQ(saved.default_baud, 9600);
     REQUIRE(!saved.ask_on_discard);
 
@@ -1049,6 +1081,9 @@ TEST_CASE("support: settings persist and apply immediately")
     reopened.reset_to_defaults();
     REQUIRE_EQ(reopened.settings().advanced, false);
     REQUIRE_EQ(reopened.settings().refresh_ms, 250);
+    REQUIRE_EQ(reopened.settings().monitor_rows, 100'000);
+    REQUIRE_EQ(reopened.settings().monitor_payload_mb, 32);
+    REQUIRE_EQ(setting("ui/monitorRows"), QStringLiteral("100000"));
     REQUIRE_EQ(vss::gui::Theme::instance().mode(), theme_mode::system);
     REQUIRE_EQ(vss::gui::Theme::instance().density(),
                density_mode::comfortable);
@@ -1391,4 +1426,72 @@ TEST_CASE("support: help contents offers the support surfaces")
     REQUIRE(first != nullptr);
     first->click();
     REQUIRE_EQ(chooser.requested(), support::help_topic::setup_check);
+}
+
+TEST_CASE("settings: Monitor limits out of range are clamped when read")
+{
+    QSettings store;
+    store.setValue(QStringLiteral("ui/monitorRows"), 5);
+    store.setValue(QStringLiteral("ui/monitorPayloadMb"), 99'999);
+    support::ui_settings loaded = support::load_ui_settings();
+    REQUIRE_EQ(loaded.monitor_rows, support::kMonitorRowsMin);
+    REQUIRE_EQ(loaded.monitor_payload_mb, support::kMonitorPayloadMbMax);
+
+    store.setValue(QStringLiteral("ui/monitorRows"), 50'000'000);
+    store.setValue(QStringLiteral("ui/monitorPayloadMb"), 0);
+    loaded = support::load_ui_settings();
+    REQUIRE_EQ(loaded.monitor_rows, support::kMonitorRowsMax);
+    REQUIRE_EQ(loaded.monitor_payload_mb, support::kMonitorPayloadMbMin);
+
+    store.remove(QStringLiteral("ui/monitorRows"));
+    store.remove(QStringLiteral("ui/monitorPayloadMb"));
+    loaded = support::load_ui_settings();
+    REQUIRE_EQ(loaded.monitor_rows, support::kMonitorRowsDefault);
+    REQUIRE_EQ(loaded.monitor_payload_mb, support::kMonitorPayloadMbDefault);
+}
+
+TEST_CASE("settings: every wrapped hint on a page is shown whole")
+{
+    clear_settings();
+    FakeStudioBackend backend;
+    support::SettingsDialog dialog(backend, support::load_ui_settings());
+    dialog.show();
+    QApplication::processEvents();
+
+    std::string cut;
+    // At the width the dialog opens at, and narrower and wider than that.
+    for (const QSize size : {QSize(720, 560), QSize(560, 560), QSize(960, 700)})
+    {
+        dialog.resize(size);
+        for (QAbstractButton* button : dialog.findChildren<QAbstractButton*>())
+        {
+            const QString text = button->text();
+            if (text != QStringLiteral("General") &&
+                text != QStringLiteral("Running") &&
+                text != QStringLiteral("Appearance") &&
+                text != QStringLiteral("Performance"))
+                continue;
+            button->click();
+            QApplication::processEvents();
+            QApplication::processEvents();
+            for (QLabel* label : dialog.findChildren<QLabel*>())
+            {
+                if (!label->wordWrap() || !label->isVisibleTo(&dialog) ||
+                    label->text().isEmpty())
+                    continue;
+                const int needed = label->heightForWidth(label->width());
+                if (label->height() < needed)
+                {
+                    cut += "\n  " + text.toStdString() + " page, " +
+                           std::to_string(size.width()) + " wide: " +
+                           std::to_string(label->height()) + " px for " +
+                           std::to_string(needed) + " px of text, width " +
+                           std::to_string(label->width()) + ": " +
+                           label->text().left(40).toStdString();
+                }
+            }
+        }
+    }
+    if (!cut.empty())
+        throw vss_test::failure("hints are cut off:" + cut);
 }

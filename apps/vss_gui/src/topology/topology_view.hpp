@@ -141,6 +141,14 @@ public:
         menu_state_ = std::move(provider);
     }
 
+    /// The entries that the panels of plugins add to the menu of a link. Asked
+    /// each time a link's menu is made. Without one the menu has none.
+    void set_link_panel_provider(
+        std::function<std::vector<panel_menu_entry>()> provider)
+    {
+        link_panel_entries_ = std::move(provider);
+    }
+
     /// Mirrors the shared selection without emitting the selection signals.
     void set_selection(vss::endpoint_id port, vss::link_id link);
     vss::endpoint_id selected_port() const noexcept { return selected_port_; }
@@ -251,6 +259,9 @@ Q_SIGNALS:
     /// Send bytes, repeat, Open in monitor, and a fixture's generator and
     /// echo, chosen from a node's menu.
     void port_action_requested(vss::endpoint_id id, port_menu_action action);
+    /// An entry that a plugin's panel added to a link's menu was chosen.
+    void link_panel_requested(const vss::gui::panel_menu_entry& entry,
+                              vss::link_id id);
     void status_message(const QString& text);
 
     // -- Advanced canvas -------------------------------------------------
@@ -258,6 +269,10 @@ Q_SIGNALS:
     /// menu.  `at_point` is false when the tile should go to a free spot.
     void add_requested(vss::gui::canvas_item item, const QPointF& scene_point,
                        bool at_point);
+    /// A plugin's fixture tile dropped on the canvas, at the drop point.
+    void plugin_fixture_requested(const QString& plugin_id,
+                                  const QString& type_id,
+                                  const QPointF& scene_point);
     void wire_requested(vss::endpoint_id from, vss::endpoint_id to,
                         vss::gui::wire_kind kind);
     void wire_new_requested(vss::endpoint_id from, vss::gui::slot_kind kind,
@@ -286,6 +301,9 @@ Q_SIGNALS:
     /// link; a bus of two members offers nothing, because it has no member to
     /// spare.
     void bus_remove_requested(vss::endpoint_id port, vss::link_id bus);
+    /// A monitor is added to a bus, from the menu of the bus or of one of its
+    /// members.  The window opens Watch traffic with the bus chosen.
+    void bus_watch_requested(vss::link_id bus);
     /// "Make a bus with...": the Connect dialog on Shared bus, this port
     /// ticked.
     void bus_with_requested(vss::endpoint_id port);
@@ -366,6 +384,8 @@ private:
     void populate_node_menu(QMenu* menu, vss::endpoint_id id);
     void populate_selection_menu(QMenu* menu, vss::endpoint_id id);
     void populate_link_menu(QMenu* menu, vss::link_id id);
+    /// Adds the entries that the panels of plugins have for a link.
+    void add_link_panel_entries(QMenu* menu, vss::link_id id);
     void populate_canvas_menu(QMenu* menu, const QPointF& scene_point,
                               bool at_point);
     void add_link_selected_menu(QMenu* menu, vss::endpoint_id hub);
@@ -376,6 +396,8 @@ private:
     /// the nodes are listed.  A port can be on one bus only, so a member of a
     /// bus is never a candidate and a bus is never offered its own members.
     QVector<vss::endpoint_id> ports_on_no_bus() const;
+    /// "Add a monitor to the bus...", on the menu of the bus or of a member.
+    void add_bus_watch_action(QMenu* menu, vss::link_id bus);
     /// The buses `port` could join: every bus it is not already a member of, in
     /// the order the links are drawn.  A bus with no room left is in the list
     /// too, because the menu says why it refuses rather than hiding the row.
@@ -416,6 +438,7 @@ private:
     QHash<vss::endpoint_id, vss::gui::part_description> plugin_parts_;
 
     std::function<port_menu_state(vss::endpoint_id)> menu_state_;
+    std::function<std::vector<panel_menu_entry>()> link_panel_entries_;
     QLabel* empty_ = nullptr;
     QTimer* spin_timer_ = nullptr;
     QLabel* hint_ = nullptr;

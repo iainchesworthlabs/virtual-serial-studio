@@ -530,6 +530,13 @@ TEST_CASE("reconnect: a lost connection is opened again, and it says so")
     // And again: every loss starts a fresh sequence.
     server.drop();
     REQUIRE(wait_until([&] { return server.accepted() == 3; }, 5000ms));
+    // The server accepts the connection before the client has finished with
+    // it: the port is not open on the new connection until the client has
+    // swapped it in. A write before that is refused, so wait for the port.
+    // (It cannot be the old open state that is seen here: the third
+    // connection is made only after the loss was noticed.)
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
+    REQUIRE(wait_until([&] { return (*port)->is_open(); }, 5000ms));
     const auto written = (*port)->write_sync(as_bytes("alive"), 3000ms);
     REQUIRE(written);
     REQUIRE(wait_until([&] { return server.received() == "alive"; }, 5000ms));

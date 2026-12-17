@@ -63,6 +63,9 @@ public:
     virtual void on_written(endpoint_id, bytes_view, time_point) noexcept {}
 };
 
+/// What one queued break counts against `max_write_queue_bytes`.
+inline constexpr std::size_t break_queue_cost = 64;
+
 /// How much a single endpoint buffers and records.
 struct endpoint_options
 {
@@ -71,7 +74,9 @@ struct endpoint_options
     /// Read buffer handed to the transport per operation.
     std::size_t read_buffer_size = std::size_t{64} * 1024;
 
-    /// Outstanding bytes allowed before new writes are rejected.
+    /// Outstanding bytes allowed before new writes are rejected.  A queued
+    /// break counts as `break_queue_cost` bytes, so a stream of breaks behind a
+    /// write that never finishes is bounded too.
     std::size_t max_write_queue_bytes = std::size_t{8} * 1024 * 1024;
 
     /// Record traffic in the hub's ring buffer.
@@ -207,6 +212,8 @@ public:
         std::size_t pending = 0;
         /// The bytes of the queued writes that have not gone yet.
         std::size_t bytes = 0;
+        /// How many of `pending` are breaks.
+        std::size_t breaks = 0;
         /// A write is in progress on the transport.
         bool writing = false;
     };
@@ -258,6 +265,16 @@ private:
     /// returns the handlers the queue held, so each can be called once after
     /// the lock is released.  `write_mutex_` must be held.
     std::vector<write_handler> take_write_queue_locked();
+    /// Drops the data writes at the head of the queue, up to the first break,
+    /// for a transport that has nothing attached to take them
+    /// (#transport::discards_writes): counts the bytes in `stats().dropped`,
+    /// says so once in the log and calls the handlers with `not_open`.  Called
+    /// on the strand.
+    void discard_writes(std::uint64_t generation);
+    /// Answers a write or break that the full queue refused: counts
+    /// `dropped`, calls `handler` with `queue_full` and, once for each time
+    /// the queue fills, says so in the log.  Called without a lock.
+    void reject_write(std::size_t dropped, write_handler handler, bool log);
     /// Posts each of `handlers` to the strand with `ec` and no bytes.  Never
     /// called under a lock, and never runs a handler in the caller.
     void post_write_handlers(std::vector<write_handler> handlers,
@@ -343,6 +360,13 @@ private:
     mutable std::mutex write_mutex_;
     std::deque<std::shared_ptr<pending_write>> write_queue_;
     std::size_t write_queue_bytes_ = 0;
+    std::size_t write_queue_breaks_ = 0;
+    /// The log has said that the queue is full, and no write has been taken
+    /// since (under `write_mutex_`).
+    bool queue_full_logged_ = false;
+    /// The log has said that writes are being dropped for want of a program,
+    /// and none has gone to the transport since (on the strand only).
+    bool discard_logged_ = false;
     bool writing_ = false;
     std::atomic<bool> running_{false};
     std::atomic<endpoint_state> state_{endpoint_state::created};

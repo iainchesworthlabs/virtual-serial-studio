@@ -723,6 +723,42 @@ TEST_CASE("plugin api: timeline.load has defaults for what it leaves out")
     (void)round_trip(whole, 1);
 }
 
+TEST_CASE("plugin api: timeline.load names the place of the recording")
+{
+    const auto read = accepted<timeline_load_message>(
+        R"({"op":"timeline.load","id":1,"instance":4,"recording":"r.jsonl",)"
+        R"("place":"COM7","source_place":"device"})");
+    REQUIRE_EQ(read.source_place, std::string("device"));
+    (void)round_trip(read, 1);
+
+    // It is left out when it is empty, so a plugin of API 1.2 reads it as
+    // before.
+    timeline_load_message body;
+    body.instance = 4;
+    body.recording = "r.jsonl";
+    body.place = "COM7";
+    const auto written = encode_as(body, 1);
+    REQUIRE(written.has_value());
+    REQUIRE(std::get<other_message>(written.value().body)
+                .header.find("source_place") == std::string::npos);
+
+    body.source_place = std::string(max_api_name, 'a');
+    (void)round_trip(body, 1);
+    body.source_place += 'a';
+    require_not_written(body, 1);
+
+    using message_type = timeline_load_message;
+    const std::string head =
+        R"({"op":"timeline.load","id":1,"instance":1,"recording":"r",)"
+        R"("place":"p",)";
+    require_refused<message_type>(head + R"("source_place":""})",
+                                  "timeline.load.source_place: must not be empty");
+    require_refused<message_type>(head + R"("source_place":7})",
+                                  "timeline.load.source_place: must be a string");
+    require_refused<message_type>(head + R"("source_place":"a\nb"})",
+                                  "timeline.load.source_place: must be plain text");
+}
+
 TEST_CASE("plugin api: a time scale of timeline.load reads back as itself")
 {
     timeline_load_message body;
@@ -1404,5 +1440,58 @@ TEST_CASE("plugin api: bundle.cancel names the section")
     require_refused<message_type>(R"({"op":"bundle.cancel","section":"A b"})",
                                   "bundle.cancel.section");
     body.section.clear();
+    require_not_written(body, 0);
+}
+
+// -- timeline.done -----------------------------------------------------------
+
+TEST_CASE("plugin api: timeline.done says how a replay ended")
+{
+    timeline_done_message body;
+    body.instance = 5;
+    const auto finished = round_trip(body);
+    REQUIRE_EQ(finished.instance, std::uint64_t{5});
+    REQUIRE(finished.outcome == timeline_outcome::finished);
+    REQUIRE_EQ(header_of(encode_as(body).value()),
+               std::string(R"({"op":"timeline.done","instance":5,)"
+                           R"("outcome":"finished"})"));
+
+    body.outcome = timeline_outcome::failed;
+    const auto failed = round_trip(body);
+    REQUIRE(failed.outcome == timeline_outcome::failed);
+    REQUIRE_EQ(header_of(encode_as(body).value()),
+               std::string(R"({"op":"timeline.done","instance":5,)"
+                           R"("outcome":"failed"})"));
+    REQUIRE_EQ(to_string(timeline_outcome::finished), std::string("finished"));
+    REQUIRE_EQ(to_string(timeline_outcome::failed), std::string("failed"));
+
+    // It is the host's notification: it has no id.
+    REQUIRE(timeline_done_message::from() == api_side::host);
+    REQUIRE(timeline_done_message::role() == api_role::notification);
+    require_not_written(body, 1);
+
+    using message_type = timeline_done_message;
+    require_refused<message_type>(
+        R"({"op":"timeline.done","outcome":"finished"})",
+        "timeline.done.instance: is required");
+    require_refused<message_type>(
+        R"({"op":"timeline.done","instance":5})",
+        "timeline.done.outcome: is required");
+    require_refused<message_type>(
+        R"({"op":"timeline.done","instance":5,"outcome":"stopped"})",
+        "timeline.done.outcome: must be finished or failed");
+    require_refused<message_type>(
+        R"({"op":"timeline.done","instance":5,"outcome":3})",
+        "timeline.done.outcome: must be finished or failed");
+    require_refused<message_type>(
+        R"({"op":"timeline.done","instance":0,"outcome":"failed"})",
+        "timeline.done.instance");
+    require_refused<message_type>(
+        R"({"op":"timeline.done","instance":"5","outcome":"failed"})",
+        "timeline.done.instance");
+    require_refused<message_type>(
+        R"({"op":"timeline.done","id":1,"instance":5,"outcome":"failed"})",
+        "is a notification");
+    body.instance = 0;
     require_not_written(body, 0);
 }

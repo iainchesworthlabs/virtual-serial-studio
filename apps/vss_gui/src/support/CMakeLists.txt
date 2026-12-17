@@ -22,6 +22,8 @@ add_library(vss_gui_support STATIC
   console.hpp
   debug_access.cpp
   debug_access.hpp
+  debug_access_panel.cpp
+  debug_access_panel.hpp
   driver_setup_dialog.cpp
   driver_setup_dialog.hpp
   elevated_step.cpp
@@ -44,6 +46,8 @@ add_library(vss_gui_support STATIC
   decoded_dialog.hpp
   plugin_dialogs.cpp
   plugin_dialogs.hpp
+  plugin_panel.cpp
+  plugin_panel.hpp
   plugin_prompts.cpp
   plugin_prompts.hpp
   plugin_text.cpp

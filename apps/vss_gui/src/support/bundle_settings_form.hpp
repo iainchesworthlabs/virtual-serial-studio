@@ -19,8 +19,21 @@
 #include <QVector>
 #include <QWidget>
 
+#include <functional>
+
+class QPushButton;
+class QVBoxLayout;
+
 namespace vss::gui::support
 {
+
+/// How a setting that names several ports or links (`multiple` in the
+/// manifest) travels as the text of an instance's settings: a JSON array of
+/// the names, such as `["COM3","COM4"]`. A plain name that is not an array is
+/// one place, even when it has a comma in it. The backend that makes the
+/// instance reads it back the same way.
+QString encode_places(const QStringList& names);
+QStringList decode_places(const QString& text);
 
 class BundleSettingsForm final : public QWidget
 {
@@ -31,8 +44,19 @@ public:
     BundleSettingsForm(const plugin_bundle_section_view& section,
                        const QStringList& places, QWidget* parent = nullptr);
 
-    /// The values as one compact JSON object. A text, bytes or place setting
-    /// that is empty is left out; the others always hold a value.
+    /// Chooses a file or a folder for a `path` setting and returns its path;
+    /// empty when the person chose none. The default opens the native dialog.
+    using path_picker = std::function<QString(
+        const QString& title, plugin_path_kind kind, plugin_path_access access,
+        const QString& start)>;
+    void set_path_picker(path_picker picker) { picker_ = std::move(picker); }
+    /// The Browse button of a `path` setting, or null.
+    QPushButton* browse_button(const QString& id) const;
+
+    /// The values as one compact JSON object. A text, bytes, path or place
+    /// setting that is empty is left out, and so is a `places` setting with
+    /// none ticked; the others always hold a value. A `places` setting is an
+    /// array.
     QString settings_json() const;
 
     /// The controls, in the order the manifest declares them, for the keyboard
@@ -53,8 +77,22 @@ private:
         QString id;
         plugin_setting_type type = plugin_setting_type::text;
         QWidget* control = nullptr;
+        QPushButton* browse = nullptr;
     };
 
+    QString pick(const QString& title, plugin_path_kind kind,
+                 plugin_path_access access, const QString& start) const;
+
+    /// A list of check boxes, one for each place, for a `places` setting.
+    QWidget* make_places_list(const plugin_setting_view& setting,
+                              const QStringList& places);
+    /// A line and a Browse button for a `path` setting. It adds its own row
+    /// and help to `layout`, because the form reads the line, not the row.
+    void add_path_setting(QVBoxLayout* layout,
+                          const plugin_setting_view& setting,
+                          const QString& name);
+
+    path_picker picker_;
     QVector<field> fields_;
     QVector<QWidget*> controls_;
 };

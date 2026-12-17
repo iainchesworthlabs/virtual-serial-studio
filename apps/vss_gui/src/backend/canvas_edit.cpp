@@ -9,7 +9,11 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QCoreApplication>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -201,7 +205,38 @@ vss::config::plugin_binding binding_for(const bundle_slot& slot)
     binding.kind = "fixture";
     binding.type = slot.type_id.toStdString();
     binding.name = slot.plugin_name.toStdString();
+    // The settings that were chosen, for a setup that asks the plugin for
+    // the same instance when it is opened. An empty set is not written.
+    if (!slot.params_json.isEmpty() &&
+        !QJsonDocument::fromJson(slot.params_json.toUtf8()).object().isEmpty())
+        binding.params = slot.params_json.toStdString();
     return binding;
+}
+
+QMap<QString, QString> instance_values_from_params(const QString& json)
+{
+    QMap<QString, QString> out;
+    const QJsonDocument parsed = QJsonDocument::fromJson(json.toUtf8());
+    if (!parsed.isObject())
+        return out;
+    const QJsonObject object = parsed.object();
+    for (auto each = object.begin(); each != object.end(); ++each)
+    {
+        const QJsonValue value = each.value();
+        if (value.isBool())
+            out.insert(each.key(), value.toBool() ? QStringLiteral("true")
+                                                  : QStringLiteral("false"));
+        else if (value.isDouble())
+            out.insert(each.key(), QString::number(value.toDouble(), 'g', 17));
+        else if (value.isString())
+            out.insert(each.key(), value.toString());
+        else if (value.isArray())
+            out.insert(each.key(),
+                       QString::fromUtf8(
+                           QJsonDocument(value.toArray())
+                               .toJson(QJsonDocument::Compact)));
+    }
+    return out;
 }
 
 bool is_bundle(canvas_item item)
@@ -554,6 +589,50 @@ vss::result<bundle_made> build_bundle(StudioBackend& backend,
     }
     backend.refresh();
     return made;
+}
+
+std::optional<bus_watch> bus_watch_of(const StudioBackend& backend,
+                                      vss::link_id bus)
+{
+    const auto link = backend.link(bus);
+    if (!link || link->shape != link_shape::bus || link->sources.isEmpty())
+        return std::nullopt;
+
+    // Name the first few members, so a bus of eight does not make a label of
+    // eight names.
+    constexpr qsizetype kNamedMembers = 3;
+    QStringList names;
+    for (qsizetype index = 0;
+         index < link->sources.size() && index < kNamedMembers; ++index)
+    {
+        const auto member = backend.port(link->sources[index]);
+        if (!member)
+            return std::nullopt;
+        names.append(member->name);
+    }
+    QString list = names.join(QStringLiteral(", "));
+    if (link->sources.size() > kNamedMembers)
+        list += QStringLiteral(", ...");
+
+    bus_watch watch;
+    watch.bus = bus;
+    watch.port = link->sources.first();
+    watch.label =
+        QCoreApplication::translate("BusWatch", "Bus of %1").arg(list);
+    return watch;
+}
+
+std::vector<bus_watch> watchable_buses(const StudioBackend& backend)
+{
+    std::vector<bus_watch> out;
+    for (const link_view& link : backend.links())
+    {
+        if (link.shape != link_shape::bus)
+            continue;
+        if (const auto watch = bus_watch_of(backend, link.id))
+            out.push_back(*watch);
+    }
+    return out;
 }
 
 vss::result<vss::link_id> make_wire(StudioBackend& backend,

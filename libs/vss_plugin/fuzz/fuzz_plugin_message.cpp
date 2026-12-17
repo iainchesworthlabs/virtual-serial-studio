@@ -22,7 +22,9 @@
 #include <vss/plugin/api_fixture.hpp>
 #include <vss/plugin/api_message.hpp>
 #include <vss/plugin/api_modifier.hpp>
+#include <vss/plugin/api_panel.hpp>
 #include <vss/plugin/manifest.hpp>
+#include <vss/plugin/panel_view.hpp>
 #include <vss/plugin/protocol.hpp>
 
 #include <cstddef>
@@ -248,6 +250,86 @@ void check_accepted(const plugin::api_message& first, const agent::frame& frame)
     }
 }
 
+/// What a view that the host accepts promises: it is inside every limit, its
+/// ids are used once, and it is written as text that reads back as an equal
+/// view.
+void check_panel_view(const std::string& text)
+{
+    std::string detail = "left over";
+    const auto first = plugin::parse_panel_view(text, &detail);
+    if (!first.has_value())
+    {
+        require(first.error() == plugin::api_errc::bad_request);
+        require(!detail.empty());
+        for (const char c : detail)
+        {
+            require(c >= 0x20 && c <= 0x7e);
+        }
+        return;
+    }
+    require(detail.empty());
+    const plugin::panel_view& view = *first;
+    require(text.size() <= plugin::max_panel_view_bytes);
+    require(view.status.size() <= plugin::max_panel_status);
+    require(view.controls.size() <= plugin::max_panel_controls);
+    require(view.lists.size() <= plugin::max_panel_lists);
+    require(view.notes.size() <= plugin::max_panel_notes);
+    require(view.actions.size() <= plugin::max_panel_actions);
+    require(!view.progress || (*view.progress >= 0 && *view.progress <= 1));
+    std::vector<std::string> ids;
+    const auto once = [&ids](const std::string& id)
+    {
+        require_token(id, plugin::max_panel_id);
+        for (const std::string& other : ids)
+        {
+            require(other != id);
+        }
+        ids.push_back(id);
+    };
+    for (const plugin::panel_control& control : view.controls)
+    {
+        once(control.id);
+        require_plain(control.label, plugin::max_panel_label);
+        require(!control.label.empty());
+        require_plain(control.help, plugin::max_panel_help);
+        require(control.options.size() <= plugin::max_panel_options);
+    }
+    for (const plugin::panel_list& list : view.lists)
+    {
+        once(list.id);
+        require(!list.columns.empty());
+        require(list.columns.size() <= plugin::max_panel_columns);
+        require(list.rows.size() <= plugin::max_panel_rows);
+        bool selected = list.selected.empty();
+        for (const plugin::panel_row& row : list.rows)
+        {
+            require(row.cells.size() == list.columns.size());
+            selected = selected || row.id == list.selected;
+        }
+        require(selected);
+    }
+    for (const plugin::panel_note& note : view.notes)
+    {
+        once(note.id);
+        require(note.text.size() <= plugin::max_panel_note_text);
+    }
+    for (const plugin::panel_action& action : view.actions)
+    {
+        once(action.id);
+        bool found = action.row_list.empty();
+        for (const plugin::panel_list& list : view.lists)
+        {
+            found = found || list.id == action.row_list;
+        }
+        require(found);
+    }
+    const std::string written = plugin::to_json(view);
+    const auto again = plugin::parse_panel_view(written);
+    require(again.has_value());
+    require(*again == view);
+    require(plugin::to_json(*again) == written);
+}
+
 /// The two functions that the host runs on what a plugin sent: the answer to a
 /// rule set, which must be a message that can be written, and the bounds of a
 /// modifier's result, which must not wrap for any size of batch.
@@ -261,6 +343,14 @@ void check_host_functions(const plugin::api_message& message)
         const plugin::rules_result_message answer =
             plugin::check_rule_set(*typed);
         require(plugin::encode_as(answer, 1).has_value());
+    }
+    else if (message.op == plugin::panel_state_message::op())
+    {
+        const auto typed =
+            plugin::decode_as<plugin::panel_state_message>(message);
+        require(typed.has_value());
+        require(typed->view.size() <= plugin::max_panel_view_bytes);
+        check_panel_view(typed->view);
     }
     else if (message.op == plugin::modifier_result_message::op())
     {
@@ -401,5 +491,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     whole.header.assign(reinterpret_cast<const char*>(data), size);
     check_frame(whole);
+
+    // The same bytes as the text of a view.
+    check_panel_view(std::string(whole.header));
     return 0;
 }

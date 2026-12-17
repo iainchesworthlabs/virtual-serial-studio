@@ -250,7 +250,8 @@ MonitorPanel::MonitorPanel(StudioBackend& backend, QWidget* parent)
                 update_drop_rows();
                 refresh_ports();
             });
-    // Drops are counted per link, and they are what the counters change for.
+    // Drops are counted per link and per port, and they are what the counters
+    // change for.
     connect(&backend_, &StudioBackend::stats_changed, this,
             [this] { update_drop_rows(); });
     // The density is the user's choice in View, Density and Settings, and
@@ -258,6 +259,9 @@ MonitorPanel::MonitorPanel(StudioBackend& backend, QWidget* parent)
     connect(&Theme::instance(), &Theme::theme_changed, this,
             [this] { apply_metrics(); });
     refresh_ports();
+    // The counters as they are now are the baseline the first change is
+    // measured from.
+    update_drop_rows();
     update_actions();
     update_empty();
 }
@@ -1042,6 +1046,16 @@ void MonitorPanel::schedule_commit()
         commit_timer_->start(static_cast<int>(commit_interval_ms_ - since));
 }
 
+void MonitorPanel::set_history_rows(int rows)
+{
+    model_->set_max_rows(rows);
+}
+
+void MonitorPanel::set_history_bytes(qint64 bytes)
+{
+    model_->set_max_retained_bytes(bytes);
+}
+
 void MonitorPanel::set_commit_interval(int milliseconds)
 {
     commit_interval_ms_ = std::max(milliseconds, 0);
@@ -1341,6 +1355,27 @@ void MonitorPanel::update_drop_rows()
                             link.shape == link_shape::bus);
     }
     previous_drops_ = std::move(current);
+
+    // A port's own counter is the writes the port refused or discarded: its
+    // queue was full, or no program has the port open. Those bytes were
+    // routed by a link and handed to the port, so the link did not count them
+    // in its own `dropped` (the hub counts that only for bytes it does not
+    // hand on: a non-owner, or a bus that did not carry them). The two
+    // counters never grow for the same bytes, so a port row is never a second
+    // row for a link drop. A port seen for the first time sets its baseline.
+    QHash<vss::endpoint_id, std::uint64_t> current_ports;
+    for (const auto& port : ports)
+    {
+        current_ports.insert(port.id, port.stats.dropped);
+        const auto previous = previous_port_drops_.constFind(port.id);
+        if (previous == previous_port_drops_.constEnd())
+            continue;
+        if (port.stats.dropped <= *previous)
+            continue;
+        model_->append_port_drop(port.id, port.name,
+                                 port.stats.dropped - *previous);
+    }
+    previous_port_drops_ = std::move(current_ports);
 }
 
 void MonitorPanel::append_log(const gui_event& event)

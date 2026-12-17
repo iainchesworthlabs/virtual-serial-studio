@@ -14,6 +14,7 @@
 #include "test_framework.hpp"
 
 #include "backend/fake_plugin_backend.hpp"
+#include "support/bundle_settings_form.hpp"
 #include "support/decoded_dialog.hpp"
 #include "support/licence_text.hpp"
 #include "support/plugin_dialogs.hpp"
@@ -3302,4 +3303,225 @@ TEST_CASE("decoded traffic: frames and triggers of every decoder, newest "
     REQUIRE_EQ(dialog.row_count(), 0);
     REQUIRE(dialog.empty_label()->text().contains(
         QStringLiteral("Decode as...")));
+}
+
+// -- panels on the page of a plugin -------------------------------------------
+
+TEST_CASE("plugins page: a point that a panel manages is not offered in Add")
+{
+    plugin_view plugin = fake_recorder_plugin();
+    // One point is made by hand, the other by the panel.
+    plugin_addition by_hand;
+    by_hand.kind = plugin_addition_kind::generator;
+    by_hand.type_id = QStringLiteral("pulse");
+    by_hand.type_name = QStringLiteral("Pulse");
+    by_hand.max_instances = 2;
+    plugin.adds.push_back(by_hand);
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+    auto* add = dialog.detail()->findChild<QPushButton*>(
+        QStringLiteral("pluginInstanceAdd"));
+    REQUIRE(add != nullptr);
+    REQUIRE(add->isVisibleTo(dialog.detail()));
+    QMenu* menu = add->menu();
+    REQUIRE_EQ(menu->actions().size(), 1);
+    REQUIRE_EQ(menu->actions()[0]->text(), QStringLiteral("Pulse"));
+}
+
+TEST_CASE("plugins page: when a panel makes everything, there is no Add and "
+          "the page says where to go")
+{
+    const plugin_view plugin = fake_recorder_plugin();
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+    auto* add = dialog.detail()->findChild<QPushButton*>(
+        QStringLiteral("pluginInstanceAdd"));
+    REQUIRE(add != nullptr);
+    REQUIRE(!add->isVisibleTo(dialog.detail()));
+    auto* none = dialog.detail()->findChild<QLabel*>(
+        QStringLiteral("pluginDetailNoInstances"));
+    REQUIRE(none != nullptr);
+    REQUIRE_EQ(none->text(), QStringLiteral("Open Recorder to set it up."));
+    // No dead end that says nothing can be added.
+    REQUIRE(dialog.detail()->findChild<QLabel*>(
+                QStringLiteral("pluginInstanceAddWhy")) == nullptr);
+}
+
+TEST_CASE("plugins page: an instance that a panel made is shown, says so, and "
+          "is stopped with remove_instance")
+{
+    const plugin_view plugin = fake_recorder_plugin();
+    fixture env({plugin});
+    const quint64 number =
+        env.backend.add_panel_instance(plugin.id, QStringLiteral("recording"));
+    env.backend.flush();
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+    QWidget* detail = dialog.detail();
+    REQUIRE(detail->findChild<QLabel*>(
+                QStringLiteral("pluginDetailNoInstances")) == nullptr);
+    auto* from = detail->findChild<QLabel*>(
+        QStringLiteral("pluginInstanceFromPanel"));
+    REQUIRE(from != nullptr);
+    REQUIRE(from->text().contains(QStringLiteral("Recorder")));
+    auto* stop = detail->findChild<QPushButton*>(
+        QStringLiteral("pluginInstanceRemove"));
+    REQUIRE(stop != nullptr);
+    REQUIRE_EQ(stop->text(), QStringLiteral("Stop"));
+    REQUIRE_EQ(stop->accessibleName(), QStringLiteral("Stop Recording"));
+    env.backend.clear_requests();
+    stop->click();
+    REQUIRE_EQ(env.backend.requests().size(), std::size_t{1});
+    REQUIRE(env.backend.requests()[0].kind ==
+            plugin_request_kind::remove_instance);
+    REQUIRE_EQ(env.backend.requests()[0].number, number);
+}
+
+TEST_CASE("plugins page: Open <panel title> closes the page and asks for the "
+          "panel")
+{
+    plugin_view plugin = fake_recorder_plugin();
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+    auto* open = dialog.detail()->findChild<QPushButton*>(
+        QStringLiteral("pluginPanelOpen"));
+    REQUIRE(open != nullptr);
+    REQUIRE_EQ(open->text(), QStringLiteral("Open Recorder"));
+    REQUIRE(open->isEnabled());
+    QString asked_plugin;
+    QString asked_panel;
+    QObject::connect(&dialog, &PluginsDialog::panel_requested, &dialog,
+                     [&](const QString& id, const QString& panel)
+                     {
+                         asked_plugin = id;
+                         asked_panel = panel;
+                     });
+    open->click();
+    REQUIRE_EQ(asked_plugin, plugin.id);
+    REQUIRE_EQ(asked_panel, QStringLiteral("recorder"));
+    REQUIRE(!dialog.isVisible());
+
+    // A plugin that is not running has the button off, with the reason.
+    plugin.state = plugin_state::stopped;
+    fixture off({plugin});
+    PluginsDialog again(off.backend);
+    again.show();
+    settle();
+    again.select(plugin.id);
+    settle();
+    auto* shut = again.detail()->findChild<QPushButton*>(
+        QStringLiteral("pluginPanelOpen"));
+    REQUIRE(shut != nullptr);
+    REQUIRE(!shut->isEnabled());
+    REQUIRE(!shut->toolTip().isEmpty());
+}
+
+TEST_CASE("plugins page: an Add that asks for a file offers Browse and keeps "
+          "the path as text")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin_addition& point = plugin.adds.front();
+    plugin_parameter_ask file;
+    file.id = QStringLiteral("recording");
+    file.label = QStringLiteral("Recording to play");
+    file.has_typed = true;
+    file.typed.id = file.id;
+    file.typed.label = file.label;
+    file.typed.type = plugin_setting_type::path;
+    plugin_parameter_ask many;
+    many.id = QStringLiteral("places");
+    many.label = QStringLiteral("Play into");
+    many.place_name = true;
+    many.multiple = true;
+    point.asks = {file, many};
+    // Nothing that Studio cannot ask for is left.
+    point.needs_settings = false;
+    fixture env({plugin});
+    env.backend.set_place_names(
+        {QStringLiteral("COM20"), QStringLiteral("COM21")});
+    PluginInstanceDialog ask(plugin, point, env.backend.place_names());
+    ask.show();
+    settle();
+    REQUIRE(!ask.add_button()->isEnabled());
+    auto* path = qobject_cast<QLineEdit*>(ask.field(QStringLiteral("recording")));
+    REQUIRE(path != nullptr);
+    path->setText(QStringLiteral("C:/rec/one.vssrec"));
+    // The ports are a list to tick, and one must be ticked.
+    auto* ports = qobject_cast<QListWidget*>(ask.field(QStringLiteral("places")));
+    REQUIRE(ports != nullptr);
+    REQUIRE_EQ(ports->count(), 2);
+    REQUIRE(!ask.add_button()->isEnabled());
+    ports->item(0)->setCheckState(Qt::Checked);
+    ports->item(1)->setCheckState(Qt::Checked);
+    settle();
+    REQUIRE(ask.add_button()->isEnabled());
+    const QMap<QString, QString> values = ask.values();
+    REQUIRE_EQ(values.value(QStringLiteral("recording")),
+               QStringLiteral("C:/rec/one.vssrec"));
+    // The names leave as the text of a JSON array.
+    REQUIRE_EQ(values.value(QStringLiteral("places")),
+               QStringLiteral("[\"COM20\",\"COM21\"]"));
+    REQUIRE_EQ(decode_places(values.value(QStringLiteral("places"))),
+               (QStringList{QStringLiteral("COM20"), QStringLiteral("COM21")}));
+    REQUIRE_EQ(decode_places(QStringLiteral("COM9")),
+               QStringList{QStringLiteral("COM9")});
+    // A name with a comma in it stays whole.
+    REQUIRE_EQ(decode_places(QStringLiteral("Wire, A to B")),
+               QStringList{QStringLiteral("Wire, A to B")});
+    REQUIRE_EQ(decode_places(encode_places(
+                   {QStringLiteral("Wire, A"), QStringLiteral("COM9")})),
+               (QStringList{QStringLiteral("Wire, A"), QStringLiteral("COM9")}));
+}
+
+TEST_CASE("plugins page: an Add that asks for a list takes no more names than "
+          "max_items, and a name with a comma leaves whole")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin_addition& point = plugin.adds.front();
+    plugin_parameter_ask many;
+    // Whatever its id: it is the flag that makes it a list.
+    many.id = QStringLiteral("wires");
+    many.label = QStringLiteral("Wires");
+    many.place_name = true;
+    many.multiple = true;
+    many.has_typed = true;
+    many.typed.id = many.id;
+    many.typed.label = many.label;
+    many.typed.type = plugin_setting_type::places;
+    many.typed.max_items = 2;
+    point.asks = {many};
+    point.needs_settings = false;
+    PluginInstanceDialog ask(plugin, point,
+                             {QStringLiteral("Wire, A"), QStringLiteral("COM2"),
+                              QStringLiteral("COM3")});
+    ask.show();
+    settle();
+    auto* wires = qobject_cast<QListWidget*>(ask.field(QStringLiteral("wires")));
+    REQUIRE(wires != nullptr);
+    REQUIRE_EQ(wires->count(), 3);
+    REQUIRE(!ask.add_button()->isEnabled());
+    wires->item(0)->setCheckState(Qt::Checked);
+    wires->item(1)->setCheckState(Qt::Checked);
+    // The third is not kept.
+    wires->item(2)->setCheckState(Qt::Checked);
+    settle();
+    REQUIRE(wires->item(2)->checkState() == Qt::Unchecked);
+    REQUIRE(ask.add_button()->isEnabled());
+    REQUIRE_EQ(ask.values().value(QStringLiteral("wires")),
+               QStringLiteral("[\"Wire, A\",\"COM2\"]"));
 }
