@@ -46,8 +46,17 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <div>
 <h3>A test lab</h3>
 <p>You run the same setup every time. A saved setup comes back the same way on every run, and Studio records traffic and plays it back. Test automation shows how a test or a CI job uses it.</p>
-<ul class="vss-links"><li><a href="solutions/test-automation-and-ci/">Test automation</a></li></ul>
+<ul class="vss-links"><li><a href="solutions/test-automation-and-ci/">Test automation</a></li><li><a href="pro/">What Pro adds</a></li></ul>
 </div>
+</div>
+<div class="vss-row">
+<div>
+<h3>With Pro, find the faulty frame</h3>
+<p>Pro adds four official plugins to the whole of Studio. Protocol decoding reads a bus as frames, and marks the one that does not fit. Advanced fixture stands in for a device that fails on purpose.</p>
+<p>Diagnostics and replay records a problem and blanks out the private parts. Remote control and monitoring reaches a bench on another computer.</p>
+<ul class="vss-links"><li><a href="pro/">What Pro adds</a></li><li><a href="pro/protocol-decoding/">Protocol decoding</a></li><li><a href="pro/advanced-fixture/">Advanced fixture</a></li></ul>
+</div>
+<figure class="vss-shot"><picture><source srcset="images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row is a reply with a wrong CRC.</figcaption></figure>
 </div>
 </div></section>
 
@@ -58,7 +67,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 </div>
 <ul class="vss-plans">
 <li class="vss-plan"><h3>Community</h3><p class="vss-plan__price">Free<small>GPL-3.0-or-later</small></p><p class="vss-plan__for">Studio and the source, with help on GitHub.</p><a class="icl-button icl-button--ghost" href="downloads/">Download</a></li>
-<li class="vss-plan"><h3>Pro</h3><p class="vss-plan__price">$49.99 USD<small>per seat, per year</small></p><p class="vss-plan__for">A licence file and support, for labs that depend on Studio.</p><a class="icl-button icl-button--ghost" href="pricing/">See Pro</a></li>
+<li class="vss-plan"><h3>Pro</h3><p class="vss-plan__price">$49.99 USD<small>per seat, per year</small></p><p class="vss-plan__for">A licence file, support and four official plugins, for labs that depend on Studio.</p><a class="icl-button icl-button--ghost" href="pricing/">See Pro</a></li>
 <li class="vss-plan"><h3>Enterprise</h3><p class="vss-plan__price">Price on request</p><p class="vss-plan__for">Terms written for your organisation, with seats, computers and a support agreement.</p><a class="icl-button icl-button--ghost" href="pricing/">See Enterprise</a></li>
 </ul>
 <ul class="vss-links"><li><a href="pricing/">Compare the editions</a></li><li><a href="licensing/">Licensing</a></li></ul>
