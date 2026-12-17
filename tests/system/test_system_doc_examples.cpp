@@ -37,6 +37,7 @@
 #include "test_framework.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
@@ -63,7 +64,7 @@ constexpr std::chrono::milliseconds cli_limit{30000};
 /// The commands of `vss_cli` that read their own options, so the shared
 /// parser does not know them.  Their examples are checked for the command
 /// word only.
-const std::set<std::string, std::less<>> own_parser_commands{
+constexpr std::array<std::string_view, 6> own_parser_commands{
     "agent", "control", "debug", "licence", "permissions", "plugin"};
 
 /// One example taken from a page, with where it is.
@@ -302,7 +303,8 @@ std::optional<std::string> check_example(const doc_example& example)
     const auto* spec = vss_cli::find_command_spec(command);
     if (spec == nullptr)
     {
-        if (own_parser_commands.contains(command))
+        if (std::ranges::find(own_parser_commands, command) !=
+            own_parser_commands.end())
             return std::nullopt;
         return example.where + ": `" + example.text +
                "` names a command vss_cli does not have";
@@ -315,8 +317,13 @@ std::optional<std::string> check_example(const doc_example& example)
             const auto parsed =
                 vss_cli::parse_arguments(*spec, {command, name});
             if (starts_with(parsed.error, "unknown option"))
-                return example.where + ": `" + command + "` has no option " +
-                       name;
+            {
+                std::string problem = example.where;
+                problem.append(": `").append(command).append(
+                    "` has no option ");
+                problem.append(name);
+                return problem;
+            }
         }
         return std::nullopt;
     }
