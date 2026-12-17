@@ -96,12 +96,11 @@
 @media (min-width: 40rem) { .icl-grid.vss-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .icl-grid.vss-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* Status chips: In the packages, Built from source, Next Pro beta, Planned. Words carry the meaning; the look only repeats it. */
+/* Status chips: In the packages, Built from source, Planned. Words carry the meaning; the look only repeats it. */
 .vss-chip { display: inline-block; padding: 0.0625rem var(--icl-space-2); border: 1px solid var(--icl-border); border-radius: 999px; font-size: var(--icl-step--1); font-weight: 650; line-height: 1.5; max-width: 100%; }
 .vss-chip--ok { background: var(--app-primary); border-color: var(--app-primary); color: var(--app-on-primary); }
 .vss-chip--src { border-color: var(--app-link); color: var(--app-link); }
 .vss-chip--plan { border-style: dashed; border-color: var(--icl-fg-muted); color: var(--icl-fg-muted); }
-.vss-chip--next { border-color: var(--app-link); color: var(--app-link); }
 
 /* Steps */
 .vss-steps { display: grid; gap: var(--icl-space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin: 0; padding: 0; list-style: none; counter-reset: step; }
