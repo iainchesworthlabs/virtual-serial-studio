@@ -82,7 +82,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
 <ul class="vss-links"><li><a href="remote-control/">Remote control and monitoring</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code is a long line of letters and digits in large type. Under it, the dialog says Good for 4 min 58 s, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing code of a test computer. A code works once, and for five minutes. This one has 4 min 58 s left.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code box starts with vsspair1, and grey bars hide the rest of the code. Under it, the dialog says how long the code is good for, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing dialog of a test computer. The picture hides the code. A code works once, and for five minutes.</figcaption></figure>
 </div>
 </div></section>
 
