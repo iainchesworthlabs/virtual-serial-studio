@@ -309,6 +309,47 @@ private:
     bool another_ = false;
 };
 
+/// The line under the words of a row: the file the row adds, and "Off by
+/// default" when the row is amber. It sits under the words, not beside them,
+/// because the checklist is a narrow column and a name and a chip beside the
+/// words left them a few letters to a line.
+void add_tag_line(QVBoxLayout* column, QWidget* frame, const QString& tag,
+                  bool amber)
+{
+    if (tag.isEmpty() && !amber)
+        return;
+    auto* line = new QHBoxLayout();
+    line->setContentsMargins(0, 2, 0, 0);
+    line->setSpacing(8);
+    if (!tag.isEmpty())
+    {
+        auto* tag_label = new QLabel(frame);
+        tag_label->setTextFormat(Qt::PlainText);
+        tag_label->setText(wrappable_text(tag));
+        tag_label->setWordWrap(true);
+        tag_label->setFont(Theme::instance().font(text_style::data));
+        tag_label->setProperty("muted", true);
+        polish(tag_label);
+        line->addWidget(tag_label, 1, Qt::AlignVCenter);
+    }
+    else
+    {
+        line->addStretch(1);
+    }
+    if (amber)
+    {
+        // The amber row is never colour alone: it carries these words too.
+        auto* chip =
+            new StatusChip(QCoreApplication::translate("SupportBundleDialog",
+                                                       "Off by default"),
+                           StatusChip::kind::waiting, frame);
+        chip->set_small(true);
+        chip->setAccessibleName(chip->text());
+        line->addWidget(chip, 0, Qt::AlignVCenter);
+    }
+    column->addLayout(line);
+}
+
 } // namespace
 
 SupportBundleDialog::SupportBundleDialog(StudioBackend& backend,
@@ -381,27 +422,8 @@ QFrame* SupportBundleDialog::add_row(QWidget* parent,
         polish(detail);
     }
     column->addWidget(detail);
+    add_tag_line(column, frame, tag, amber);
     layout->addLayout(column, 1);
-
-    if (!tag.isEmpty())
-    {
-        auto* tag_label = new QLabel(tag, frame);
-        tag_label->setFont(Theme::instance().font(text_style::data));
-        tag_label->setProperty("muted", true);
-        polish(tag_label);
-        layout->addWidget(tag_label, 0, Qt::AlignTop);
-    }
-    if (amber)
-    {
-        // The amber row is never colour alone: it carries these words too.
-        auto* chip =
-            new StatusChip(QCoreApplication::translate("SupportBundleDialog",
-                                                       "Off by default"),
-                           StatusChip::kind::waiting, frame);
-        chip->set_small(true);
-        chip->setAccessibleName(chip->text());
-        layout->addWidget(chip, 0, Qt::AlignTop);
-    }
     polish(frame);
 
     rows_.push_back({check, member});
@@ -1123,6 +1145,8 @@ void SupportBundleDialog::add_plugin_rows(QWidget* list,
                 polish(detail);
             }
             column->addWidget(detail);
+            add_tag_line(column, frame, section.id + QLatin1Char('/'),
+                         section.sensitive);
 
             entry.status = new QLabel(frame);
             entry.status->setObjectName(QStringLiteral("bundlePluginStatus"));
@@ -1156,24 +1180,6 @@ void SupportBundleDialog::add_plugin_rows(QWidget* list,
                 column->addWidget(entry.form);
             }
             layout->addLayout(column, 1);
-
-            auto* tag_label = new QLabel(frame);
-            tag_label->setTextFormat(Qt::PlainText);
-            tag_label->setText(section.id + QLatin1Char('/'));
-            tag_label->setFont(Theme::instance().font(text_style::data));
-            tag_label->setProperty("muted", true);
-            polish(tag_label);
-            layout->addWidget(tag_label, 0, Qt::AlignTop);
-            if (section.sensitive)
-            {
-                auto* chip =
-                    new StatusChip(QCoreApplication::translate(
-                                       "SupportBundleDialog", "Off by default"),
-                                   StatusChip::kind::waiting, frame);
-                chip->set_small(true);
-                chip->setAccessibleName(chip->text());
-                layout->addWidget(chip, 0, Qt::AlignTop);
-            }
             polish(frame);
 
             entry.frame = frame;
