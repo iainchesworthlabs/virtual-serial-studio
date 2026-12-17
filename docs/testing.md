@@ -27,6 +27,12 @@ once. `--list` prints the name of every selected case.
   `VSS_REQUIRE_LOOPBACK=1` is set. CI sets it on Linux and macOS, so a missing pair fails the job. Without the setting,
   the job tests less and does not say so. Those jobs create the pair with `tools/pty_loopback.py`. The script prints the
   two device paths. The physical backend therefore runs there.
+* **Examples on the pages.** `test_system_doc_examples.cpp` reads the user guide, the scenario recipes and the pages
+  they link to for commands. Each `vss_cli` example goes through the command line parser of `vss_cli`, and each option
+  of a usage line must be an option of its command. Each command that `vss_cli --help` lists must be on the command
+  line page. Each JSON setup and `respond` script goes through the reader that the program uses. A block that holds
+  only a port or a link is read in a setup that the test makes around it. No port opens, so the examples that name
+  `COM3` or a network address are checked on every system.
 * **Half-duplex bus.** `test_bus_line.cpp` tests the model of the line with the times written in each case. The model
   has no clock. `test_hub_half_duplex.cpp` runs the model in a hub whose clock (`hub_options::clock`) the test moves by
   hand. A chunk leaves the wire when the test says. Neither file sleeps or depends on how fast the machine is. The two
