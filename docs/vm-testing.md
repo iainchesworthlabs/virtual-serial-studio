@@ -96,6 +96,33 @@ tools/vm/make-bundle.sh . /mnt/d/bundle-ubuntu
 
 The guest scripts install what the program needs on Ubuntu (cmake for `ctest`, the OpenGL, EGL and fontconfig libraries Qt loads, and Xvfb with the xcb libraries for T9). On Windows the bundle carries a Python, PowerShell 7 for the `vm_*` suites, the Visual C++ runtime and the Qt offscreen plugin. `tools/vm/test-guest-cell.ps1` checks the order of the `vmrun` calls with `-DryRun`.
 
+## Running the release acceptance
+
+The installers and the licence are what a customer meets first, and a hosted runner cannot run the Pro plugins' installer
+with a real licence. A Windows guest can. Give `guest-cell.ps1` the installers of a release, and the Pro licences when you
+have them:
+
+```powershell
+./tools/vm/guest-cell.ps1 -Guest windows11 -Installer D:\rc1\virtual-serial-studio-v1.0.0-rc.1-windows-x86_64.exe `
+    -ProInstaller D:\rc1\vss-pro-plugins-1.0.0-rc.1-windows-x64-setup.exe -Licences D:\rc1\licences
+```
+
+It copies them in with `tools/ci/check-windows-installer.ps1` and `tools/vm/guest/win-acceptance.ps1`, and runs the
+second. That script installs Studio with the check that the release workflow runs, and runs `vss_cli` from the install
+folder. Then it installs the Pro plugins and imports the licences: a tampered copy of `good.vsslic`, then
+`expired.vsslic`, `single.vsslic`, `revoked.vsslic` and `good.vsslic`. After each import it reads which plugins the
+licence covers with `vss_cli plugin list --json`. At the end it uninstalls the plugins and Studio and checks that
+nothing stays.
+
+The evidence comes back to `<Out>\<guest>\acceptance-out`. `result-acceptance.json` has one result for each step (S1
+to S4, P1 to P3, L1 to L5). The output of each program is beside it. The script names the case of the end-to-end test
+run that each step stands for.
+
+The licences are signed with the owner's key, because the shipped plugins refuse a test key. Issue them for the
+guest's computer name, or as a site licence. Leave out a file and its step is skipped. The run starts from `clean`.
+When you also give a cell or the driver tests, it runs after them, because it installs programs for every user of the
+guest.
+
 ## Running the driver update scenario
 
 `tools/vm/driver-update-cell.ps1` answers what happens to a PC that already has the user-mode driver when a newer package is set up, set up again, replaced by an older one, installed again with `-ReinstallDriver` and removed. Build the user-mode driver and the helper (`drivers/windows/build.ps1 -Driver umdf`, then `-Driver helper`), stage the packages (`drivers/windows/stage-package.ps1 -Out <old>`), run `python tools/ci/check_driver_version.py --bump`, build and stage again into `<new>`, and put the tree back (`git checkout`) before running:
