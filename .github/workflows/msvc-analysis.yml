@@ -105,7 +105,7 @@ jobs:
 
       - name: Report the failure
         if: ${{ failure() || (cancelled() && github.event_name == 'schedule') }}
-        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@89f16aeb04005ec4dd6a0117f8aab87ce5352bda # v0.1.36
+        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
         with:
           engine: PREfast
           detail: New PREfast alerts since the previous night, or the analysis itself failed. See the run log, then Security > Code scanning filtered to the develop branch and the tool PREfast.
