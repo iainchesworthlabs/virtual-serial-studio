@@ -65,8 +65,11 @@ Get-ChildItem "$root\src" -Recurse -Filter CTestTestfile.cmake | ForEach-Object 
 # first pass only. Stop Windows Update for the run (the next revert undoes it), then wait until
 # the servicing that already started has finished and the processors are quiet, so the tests
 # measure the software and not the guest's housekeeping. The wait is in the result.
-$busyNames = @('TiWorker', 'TrustedInstaller', 'MpCmdRun', 'MpSigStub', 'msiexec', 'wuauclt',
-    'MoUsoCoreWorker', 'OneDriveSetup', 'OneDriveStandaloneUpdater', 'MicrosoftEdgeUpdate')
+# Only processes that end when their work is done are waited for. MicrosoftEdgeUpdate stays
+# resident in a clean guest and MpCmdRun runs Defender's scheduled jobs, so waiting for either
+# never ends; the processor load covers what they do.
+$busyNames = @('TiWorker', 'TrustedInstaller', 'MpSigStub', 'msiexec', 'wuauclt',
+    'MoUsoCoreWorker', 'OneDriveSetup')
 foreach ($service in 'wuauserv', 'UsoSvc') {
     Stop-Service -Name $service -Force -ErrorAction SilentlyContinue
     Set-Service -Name $service -StartupType Disabled -ErrorAction SilentlyContinue
@@ -86,7 +89,9 @@ function Wait-GuestQuiet {
             }
         } else {
             $quietSince = $null
-            "waiting for a quiet guest: load $([int]$load) percent, busy: $($busy -join ', ')" | Out-Host
+            # Write-Host, not Out-Host: guest-cell.ps1 captures this script with *>, which takes
+            # the information stream but not what goes straight to the host.
+            Write-Host "waiting for a quiet guest: load $([int]$load) percent, busy: $($busy -join ', ')"
         }
     }
     return "the guest was still busy after $LimitSeconds s ($($busy -join ', ')); the tests ran anyway"
