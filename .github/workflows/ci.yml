@@ -312,8 +312,10 @@ jobs:
       - name: Install GUI system libraries
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
 
+      # VSS_UI_PRO_JOURNEYS builds the Pro plugin journeys too, so they are
+      # compiled on every change. Without VSS_UI_PRO_PLUGINS they skip.
       - name: Configure
-        run: cmake --preset linux-release-gui
+        run: cmake --preset linux-release-gui -DVSS_UI_PRO_JOURNEYS=ON
 
       - name: Build
         run: cmake --build --preset linux-release-gui
