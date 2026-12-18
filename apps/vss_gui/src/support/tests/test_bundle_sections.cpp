@@ -570,6 +570,17 @@ TEST_CASE("bundle sections: a section that fails says why on its row, is not "
         world.plugins().fail_bundle(
             world.plugins().bundle_requests().back().number, problem);
         deliver(world);
+        // A section with settings that the plugin could not prepare stays
+        // ticked, so the person can change the settings (the next test case).
+        if (problem == plugin_bundle_problem::not_prepared)
+        {
+            REQUIRE_EQ(
+                dialog.plugin_status(kDiagnostics, QStringLiteral("notes")),
+                QStringLiteral("Not added. ") + sentence);
+            REQUIRE(notes->isChecked());
+            notes->setChecked(false);
+            continue;
+        }
         REQUIRE_EQ(dialog.plugin_status(kDiagnostics, QStringLiteral("notes")),
                    QStringLiteral("Not added. ") + sentence);
         REQUIRE(!notes->isChecked());
@@ -578,6 +589,56 @@ TEST_CASE("bundle sections: a section that fails says why on its row, is not "
     notes->setChecked(true);
     REQUIRE_EQ(dialog.plugin_status(kDiagnostics, QStringLiteral("notes")),
                QStringLiteral("Waiting for the plugin."));
+}
+
+TEST_CASE("bundle sections: a section with settings that the plugin could not "
+          "prepare stays ticked with its settings open, and a change asks "
+          "again")
+{
+    // Diagnostics and replay refuses to prepare Your notes while the notes
+    // are empty. The Notes field has to stay, or no note can ever be added.
+    rig world({diagnostics_plugin()});
+    SupportBundleDialog dialog(world.backend, world.log);
+    QCheckBox* notes =
+        dialog.plugin_check(kDiagnostics, QStringLiteral("notes"));
+    notes->setChecked(true);
+    REQUIRE_EQ(world.plugins().bundle_requests().size(), std::size_t{1});
+    world.plugins().fail_bundle(
+        world.plugins().bundle_requests().front().number,
+        plugin_bundle_problem::not_prepared);
+    deliver(world);
+
+    REQUIRE(notes->isChecked());
+    REQUIRE_EQ(dialog.plugin_status(kDiagnostics, QStringLiteral("notes")),
+               QStringLiteral("Not added. The plugin could not prepare this "
+                              "section."));
+    REQUIRE(file_in(dialog, QStringLiteral("notes/notes.txt")) == nullptr);
+    REQUIRE(!dialog.preparing());
+    REQUIRE(dialog.save_button()->isEnabled());
+
+    support::BundleSettingsForm* form =
+        dialog.plugin_form(kDiagnostics, QStringLiteral("notes"));
+    REQUIRE(form != nullptr);
+    REQUIRE(form->isVisibleTo(&dialog));
+    auto* edit = qobject_cast<QLineEdit*>(form->controls().first());
+    REQUIRE(edit != nullptr);
+    edit->setText(QStringLiteral("Meter reply had a wrong CRC."));
+
+    REQUIRE(vss_test::wait_until(
+        [&world] { return world.plugins().bundle_requests().size() == 2; }));
+    const fake_bundle_request second = world.plugins().bundle_requests().back();
+    const QJsonObject settings =
+        QJsonDocument::fromJson(second.settings.toUtf8()).object();
+    REQUIRE_EQ(settings.value(QLatin1String("text")).toString(),
+               QStringLiteral("Meter reply had a wrong CRC."));
+    world.plugins().finish_bundle(
+        second.number,
+        one_file(QStringLiteral("notes.txt"), "Meter reply had a wrong CRC."));
+    deliver(world);
+    REQUIRE(notes->isChecked());
+    REQUIRE(file_in(dialog, QStringLiteral("notes/notes.txt")) != nullptr);
+    REQUIRE(
+        dialog.plugin_status(kDiagnostics, QStringLiteral("notes")).isEmpty());
 }
 
 TEST_CASE("bundle sections: changing a setting drops the old files and asks "
