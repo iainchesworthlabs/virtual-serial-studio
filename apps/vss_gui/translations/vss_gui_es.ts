@@ -27578,6 +27578,21 @@ Programa: %4</translation>
             <source>Cancel</source>
             <translation>Cancelar</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>Configurar</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>Abrir la configuración de %1 en Complementos</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>Configurar %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::CanvasController</name>

@@ -27530,6 +27530,21 @@ Program: %4</source>
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>在插件中打开%1的设置</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>配置%1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::CanvasController</name>
