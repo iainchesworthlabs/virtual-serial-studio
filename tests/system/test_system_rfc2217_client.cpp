@@ -347,8 +347,17 @@ TEST_CASE("system: a break the server reports is a break between the bytes "
     REQUIRE(wait_until([&] { return (*client)->stats().breaks_rx == 1; },
                        5000ms));
     REQUIRE(wait_for_rx(**client, 4, 5000ms));
-    REQUIRE_EQ(read_by(near_events.events, (*client)->id()),
-               std::string("ab[break]cd"));
+    // The counters move on the endpoint's strand and the events reach the
+    // recorder later, on the hub's dispatcher, so wait for the events too.
+    // In a busy Windows 10 guest the recorder was still empty when the
+    // counters were already right.
+    REQUIRE(wait_until(
+        [&]
+        {
+            return read_by(near_events.events, (*client)->id()) ==
+                   "ab[break]cd";
+        },
+        5000ms));
 
     for (const auto& event : near_events.events.snapshot())
     {
