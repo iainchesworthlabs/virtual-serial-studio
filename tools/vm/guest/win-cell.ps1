@@ -83,7 +83,10 @@ function Wait-GuestQuiet {
         $sample = Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 5 -MaxSamples 1 -ErrorAction SilentlyContinue
         $load = if ($sample) { $sample.CounterSamples[0].CookedValue } else { 0 } # no counter: go by the processes alone
         if ($busy.Count -eq 0 -and $load -lt $IdlePercent) {
-            if ($null -eq $quietSince) { $quietSince = $clock.Elapsed.TotalSeconds }
+            if ($null -eq $quietSince) {
+                $quietSince = $clock.Elapsed.TotalSeconds
+                Write-Host "$(Get-Date -Format HH:mm:ss) quiet from here: load $([int]$load) percent"
+            }
             if ($clock.Elapsed.TotalSeconds - $quietSince -ge $QuietSeconds) {
                 return "the guest was quiet after $([int]$clock.Elapsed.TotalSeconds) s"
             }
@@ -91,7 +94,7 @@ function Wait-GuestQuiet {
             $quietSince = $null
             # Write-Host, not Out-Host: guest-cell.ps1 captures this script with *>, which takes
             # the information stream but not what goes straight to the host.
-            Write-Host "waiting for a quiet guest: load $([int]$load) percent, busy: $($busy -join ', ')"
+            Write-Host "$(Get-Date -Format HH:mm:ss) waiting for a quiet guest: load $([int]$load) percent, busy: $($busy -join ', ')"
         }
     }
     return "the guest was still busy after $LimitSeconds s ($($busy -join ', ')); the tests ran anyway"
