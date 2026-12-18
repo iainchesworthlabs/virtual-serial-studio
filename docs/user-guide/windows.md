@@ -187,7 +187,10 @@ and stops.
   `driver-setup.log` in the install folder says what happened.
 
 To remove Studio, use Apps & features or `Uninstall.exe`. If Studio runs, the
-uninstaller asks first, because closing Studio stops its ports. The uninstaller
+uninstaller asks first, because closing Studio stops its ports. A silent
+uninstall (`Uninstall.exe /S`) returns at once and goes on in the background
+for a few minutes. To wait for it to finish, as a script must, start it
+as `Uninstall.exe /S _?=<install folder>`. The uninstaller
 removes these items:
 
 - the programs

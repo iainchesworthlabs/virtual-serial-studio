@@ -247,14 +247,21 @@ jobs:
         env:
           PRESET: ${{ matrix.preset }}
           NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           set -euo pipefail
+          # The version Apps & features shows (DisplayVersion) is the tag's, pre-release label included, as the Pro
+          # plugins' entry shows it; project(VERSION) holds only 1.0.0 for v1.0.0-rc.1. The registry key does not
+          # depend on it (CPACK_PACKAGE_INSTALL_REGISTRY_KEY), so an upgrade still finds the earlier install.
+          version_args=()
+          if [ -n "$TAG" ]; then version_args+=(-D "CPACK_PACKAGE_VERSION=${TAG#v}"); fi
           # CPACK_INSTALLED_DIRECTORIES packages the stage tree; the empty CPACK_INSTALL_CMAKE_PROJECTS keeps CPack from
           # installing unsigned copies of the programs over it (cmake/packaging/VssPackage-windows.cmake).
           cpack --config "build/$PRESET/CPackConfig.cmake" -G NSIS -B dist \
             -D "CPACK_INSTALLED_DIRECTORIES=$(cygpath -m "$PWD/stage");/" \
             -D "CPACK_INSTALL_CMAKE_PROJECTS=" \
-            -D "CPACK_PACKAGE_FILE_NAME=$NAME"
+            -D "CPACK_PACKAGE_FILE_NAME=$NAME" \
+            ${version_args[@]+"${version_args[@]}"}
           rm -rf dist/_CPack_Packages
           test -f "dist/$NAME.exe"
           echo "path=dist/$NAME.exe" >> "$GITHUB_OUTPUT"

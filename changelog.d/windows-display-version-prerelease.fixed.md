@@ -1,0 +1,1 @@
+**Apps & features shows the full version of a pre-release.** The Studio entry said "1.0.0" for v1.0.0-rc.1, next to "1.0.0-rc.1" for the Pro plugins. The installer of a tagged release now carries the tag's version. The Windows page also says how to make a silent uninstall wait for it to finish (`Uninstall.exe /S _?=<install folder>`).
