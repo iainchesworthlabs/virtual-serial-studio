@@ -100,9 +100,9 @@ plug::key_list test_official_keys()
     text += plugin_key_id;
     text += R"(", "public_key": ")";
     text += hex_of(lic::signing::public_key_of(lic::test_keys::private_key()));
-    text += R"(", "purpose": "plugin", "name": "Virtual Serial Studio (test key)",
+    text += R"json(", "purpose": "plugin", "name": "Virtual Serial Studio (test key)",
         "valid_from": "2026-01-01", "valid_to": "2099-12-31" } ],
-        "revoked": [] })";
+        "revoked": [] })json";
     std::string detail;
     auto parsed = plug::parse_key_list(text, &detail);
     if (!parsed.has_value())
