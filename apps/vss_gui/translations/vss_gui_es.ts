@@ -3980,6 +3980,11 @@ Redes: %5</translation>
             <translation>Este PC puede crear puertos que otros programas pueden abrir.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>Listo. Los puertos nuevos son pseudoterminales que otros programas pueden abrir.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>Otros programas no verán los puertos nuevos hasta que se instale un controlador.</translation>
@@ -20550,6 +20555,11 @@ Redes: %5</translation>
             <location filename="../src/simple/job_grid.cpp" line="339" />
             <source>This PC can make ports that other programs can open.</source>
             <translation>Este PC puede crear puertos que otros programas pueden abrir.</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>Listo. Los puertos nuevos son pseudoterminales que otros programas pueden abrir.</translation>
         </message>
         <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />

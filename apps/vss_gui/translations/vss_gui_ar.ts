@@ -3986,6 +3986,11 @@ Networks: %5</source>
             <translation>يستطيع هذا الكمبيوتر إنشاء منافذ تستطيع البرامج الأخرى فتحها.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>جاهز. المنافذ الجديدة طرفيات زائفة يمكن لبرامج أخرى فتحها.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>لا تستطيع البرامج الأخرى رؤية المنافذ الجديدة إلى أن يُثبَّت برنامج تشغيل.</translation>
@@ -20608,6 +20613,11 @@ Networks: %5</source>
             <location filename="../src/simple/job_grid.cpp" line="339" />
             <source>This PC can make ports that other programs can open.</source>
             <translation>يستطيع هذا الكمبيوتر إنشاء منافذ تستطيع البرامج الأخرى فتحها.</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>جاهز. المنافذ الجديدة طرفيات زائفة يمكن لبرامج أخرى فتحها.</translation>
         </message>
         <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />

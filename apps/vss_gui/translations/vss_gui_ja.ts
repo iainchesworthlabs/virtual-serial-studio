@@ -3977,6 +3977,11 @@ Networks: %5</source>
             <translation>このPCは、ほかのプログラムが開けるポートを作れます。</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>準備ができました。新しいポートは、他のプログラムが開ける疑似端末になります。</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>ドライバーをインストールするまで、ほかのプログラムには新しいポートが見えません。</translation>
@@ -20534,6 +20539,11 @@ Networks: %5</source>
             <location filename="../src/simple/job_grid.cpp" line="339" />
             <source>This PC can make ports that other programs can open.</source>
             <translation>このPCは、ほかのプログラムが開けるポートを作れます。</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>準備ができました。新しいポートは、他のプログラムが開ける疑似端末になります。</translation>
         </message>
         <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />

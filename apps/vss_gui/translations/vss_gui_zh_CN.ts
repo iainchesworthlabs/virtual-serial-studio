@@ -3977,6 +3977,11 @@ Networks: %5</source>
             <translation>此 PC 可以创建供其他程序打开的串口。</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>就绪。新串口为其他程序可以打开的伪终端。</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>安装驱动程序之前，其他程序看不到新串口。</translation>
@@ -20534,6 +20539,11 @@ Networks: %5</source>
             <location filename="../src/simple/job_grid.cpp" line="339" />
             <source>This PC can make ports that other programs can open.</source>
             <translation>此 PC 可以创建供其他程序打开的串口。</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>就绪。新串口为其他程序可以打开的伪终端。</translation>
         </message>
         <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
