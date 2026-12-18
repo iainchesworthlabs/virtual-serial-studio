@@ -333,6 +333,8 @@ const char* agent_usage() noexcept
            "      Work with the ports of this user's vss_agent, which keeps\n"
            "      them when this command has exited (start it with "
            "`vss_agent`).\n"
+           "      vss_agent is built from source and is not in the installers\n"
+           "      yet; docs/control-how-to.md says how to build it.\n"
            "      create-port makes a loopback port; connect links two "
            "ports\n"
            "      both ways, or from the first to the second only; watch\n"
@@ -358,7 +360,8 @@ int command_agent(const std::vector<std::string>& arguments)
     {
         if (connected.error() == vss::agent::protocol_errc::not_running)
         {
-            std::fputs("no agent is running for this user; start vss_agent\n",
+            std::fputs("no agent is running for this user; start vss_agent\n"
+                       "(built from source, not in the installers yet)\n",
                        stderr);
             return exit_not_running;
         }
