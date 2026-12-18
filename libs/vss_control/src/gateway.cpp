@@ -2355,6 +2355,11 @@ private:
     {
         if (client->closed)
             return;
+        // A session that is leaving already has its reason.  The client can
+        // hang up before the error is written, and the read or the write that
+        // then fails must not turn that reason into peer_closed.
+        if (client->leaving && !client->close_reason.empty())
+            reason = client->close_reason;
         client->closed = true;
         client->handshake_timer.cancel();
         client->poll_timer.cancel();
