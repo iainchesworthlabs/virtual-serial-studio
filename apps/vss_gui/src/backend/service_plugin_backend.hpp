@@ -37,6 +37,7 @@
 #include <vss/plugin/host/secret_point.hpp>
 #include <vss/plugin/host/service.hpp>
 #include <vss/plugin/host/trigger_log.hpp>
+#include <vss/plugin/install.hpp>
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -95,6 +96,14 @@ struct service_plugin_options
     /// can be handed to a plugin that checks the licence itself.
     std::filesystem::path licence_user_directory;
     std::filesystem::path licence_machine_directory;
+    /// Changes what the plugins are judged against, before any plugin is
+    /// checked: the service's own `change_context_for_tests`, applied also
+    /// where the Plugins page reads the context. Only the UI test program
+    /// sets it, to name a test key list as the official one. A program that
+    /// ships leaves it unset; setting it there would let it decide what
+    /// counts as official.
+    std::function<void(vss::plugin::inspect_context&)>
+        change_context_for_tests;
 };
 
 /// The licence file Studio is using, by name and folder.

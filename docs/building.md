@@ -53,11 +53,12 @@ The options are:
 - `VSS_INSTALL`
 - `VSS_PACKAGE`
 - `VSS_PACKAGE_PRERELEASE`
+- `VSS_UI_PRO_JOURNEYS` (the UI journeys of the Pro plugins; they trust the test key, see `docs/testing.md`)
 - `ICL_SANITIZERS` (a `-fsanitize=` list such as `address,undefined` or `thread`)
 - `ICL_ENABLE_FUZZING`
 
 CMake stops with an error if you combine `ICL_SANITIZERS` with `VSS_COVERAGE` or `VSS_TRACY`. It also stops if you
-combine `ICL_ENABLE_FUZZING` with any of the three. Use a separate build directory for
+combine `ICL_ENABLE_FUZZING` with any of the three, or `VSS_UI_PRO_JOURNEYS` with `VSS_PACKAGE`. Use a separate build directory for
 each. The presets below set the options.
 
 `CMakePresets.json` provides:

@@ -59,3 +59,26 @@ target_link_libraries(vss_gui_ui_tests PRIVATE
 target_compile_definitions(vss_gui_ui_tests PRIVATE
   VSS_UI_BUDGETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/perf_budgets.json")
 vss_set_warnings(vss_gui_ui_tests)
+
+# The `pro:` journeys (test_pro_journeys.cpp): the window on the real plugin
+# host with the Pro plugins built from source. They name the published test
+# key as the official plugin key and sign plugins and licences with it, so
+# they are built only when asked for and never in a build that is packaged.
+# VSS_UI_PRO_PLUGINS, at run time, names the folder of packaged plugins
+# (tools/package_plugin.py --allow-test-keys in the Pro repository, from a
+# build with VSSPRO_TRUST_TEST_KEYS=ON); without it the journeys skip.
+option(VSS_UI_PRO_JOURNEYS
+  "Build the UI journeys of the Pro plugins, which trust the test key" OFF)
+if(VSS_UI_PRO_JOURNEYS)
+  if(VSS_PACKAGE)
+    message(FATAL_ERROR
+      "VSS_UI_PRO_JOURNEYS trusts the test key and cannot be part of a "
+      "packaged build (VSS_PACKAGE=ON).")
+  endif()
+  message(WARNING
+    "VSS_UI_PRO_JOURNEYS=ON: the UI test program trusts the test key")
+  target_sources(vss_gui_ui_tests PRIVATE pro_rig.cpp test_pro_journeys.cpp)
+  target_include_directories(vss_gui_ui_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/tests/support)
+  target_link_libraries(vss_gui_ui_tests PRIVATE Vss::license_test_keys)
+endif()
