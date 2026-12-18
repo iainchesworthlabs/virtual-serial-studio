@@ -599,10 +599,9 @@ com.example.modbus-fixture  1.2.0  Modbus fixture
   `expired` or `sandbox_insufficient`. It says what Studio will decide. The
   command itself runs nothing. `plugin run` below runs a plugin.
 - **Licence** is `none needed`, `covered`, or `not covered` and why. `plugin
-  verify`, `plugin list` and `plugin install` do not read licence files, so for
-  an official plugin that needs an edition they say `not checked: this command
-  does not read licence files`. Studio does read the licence. See
-  [Licences](licences.md).
+  verify`, `plugin list` and `plugin install` read the licence of this computer,
+  as `vss_cli licence` and Studio do. So a script can see which plugins a
+  licence turns on. See [Licences](licences.md).
 - **Install** is `can be installed`, `cannot be installed` and the reason, or
   `cannot be installed unless you give --allow-unsigned`.
 - **Problem** is a line that appears only when the folder cannot be used as a
