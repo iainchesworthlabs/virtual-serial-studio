@@ -115,6 +115,13 @@ done
 # The GUI starts: loading the xcb platform plug-in is what needs the xcb libraries.
 xvfb-run -a vss_gui --version
 
+# The headless check runs from the package with no display: it asks for the offscreen platform
+# plug-in, which the deploy script does not copy by itself. The Wayland plug-in is there for a
+# Wayland session; its libraries are optional, so only the file is checked.
+test -f "$root/plugins/platforms/libqoffscreen.so"
+ls "$root"/plugins/platforms/libqwayland*.so
+env -u DISPLAY -u WAYLAND_DISPLAY vss_gui --selftest
+
 # The GUI can make a TLS connection, which the check for updates needs: Qt's TLS plug-in is in
 # the package and the OpenSSL 3 it loads came with the package's dependencies. ldd cannot show
 # this, because the plug-in loads OpenSSL when it is first used. No connection is made.
