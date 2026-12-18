@@ -263,7 +263,7 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
     }
     heading_->setText(wrappable_text(title_text_));
     from_->setText(
-        wrappable_text(QCoreApplication::translate("PluginPanel", "From %1.")
+        wrappable_text(QCoreApplication::translate("PluginPanel", "From %1")
                            .arg(plugin_name_)));
     from_->setVisible(!plugin_name_.isEmpty());
     from_->setAccessibleName(

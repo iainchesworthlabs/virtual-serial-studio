@@ -1868,6 +1868,8 @@ TEST_CASE("plugin chip: a panel that records or plays is named, and its chip "
 TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
           "filtered by kind, and choosing one opens the panel and sends place")
 {
+    // A panel that an earlier test closed would stay closed.
+    QSettings().clear();
     FakeStudioBackend backend;
     capabilities caps;
     caps.plugins = true;
