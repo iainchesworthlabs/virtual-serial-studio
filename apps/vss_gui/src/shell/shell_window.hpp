@@ -488,9 +488,10 @@ private:
     /// The View entries, kept for as long as the window lives: the registry
     /// has no way to take one away.
     QHash<QString, QAction*> plugin_panel_actions_;
-    /// The panels that the saved layout had open, for those whose plugin has
-    /// not been seen yet.
-    QStringList saved_open_panels_;
+    /// The panels that the user closed. Every other panel of a plugin that
+    /// can run is open: a panel shows when its plugin loads. The set keeps the
+    /// panels of plugins that are not here now, for when they come back.
+    QSet<QString> closed_panels_;
     /// The panels that were told they are open.
     QSet<QString> plugin_panels_told_open_;
     QMenu* panes_menu_ = nullptr;

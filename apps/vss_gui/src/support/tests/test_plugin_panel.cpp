@@ -484,3 +484,60 @@ TEST_CASE("plugin panel: no view yet says it is waiting")
     REQUIRE(panel.notice()->text().contains(
         QStringLiteral("Diagnostics and replay")));
 }
+
+TEST_CASE("plugin panel: the title is not repeated under the tab, and "
+          "Configure opens the plugin's page")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    // The dock's title bar names the panel; the page does not say it again.
+    REQUIRE(!panel.heading_label()->isVisibleTo(&panel));
+    REQUIRE(panel.plugin_label()->isVisibleTo(&panel));
+    QPushButton* configure = panel.configure_button();
+    REQUIRE(configure != nullptr);
+    REQUIRE(configure->isVisibleTo(&panel));
+    REQUIRE(configure->isEnabled());
+    REQUIRE(configure->accessibleName().contains(
+        QStringLiteral("Diagnostics and replay")));
+    QString asked;
+    QObject::connect(&panel, &PluginPanel::plugins_requested, &panel,
+                     [&asked](const QString& id) { asked = id; });
+    configure->click();
+    REQUIRE_EQ(asked, kPlugin);
+    // Pressing it sends nothing to the plugin.
+    REQUIRE(rig.events().empty());
+}
+
+TEST_CASE("plugin panel: the groups stand side by side in a wide, short tab "
+          "and one under another in a narrow one")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    // 520 pixels is not enough for a column each.
+    REQUIRE(!panel.in_columns());
+
+    // A bottom pane: wide and short.
+    panel.resize(1400, 260);
+    QApplication::processEvents();
+    REQUIRE(panel.in_columns());
+    const QWidget* name = panel.control(QStringLiteral("name"));
+    QTableWidget* table = panel.list_table(QStringLiteral("recordings"));
+    REQUIRE(name != nullptr);
+    REQUIRE(table != nullptr);
+    // The list's group is a column to the right of the first one, at the top.
+    const QPoint name_at = name->mapTo(&panel, QPoint(0, 0));
+    const QPoint table_at = table->mapTo(&panel, QPoint(0, 0));
+    REQUIRE(table_at.x() > name_at.x());
+    REQUIRE(table_at.y() < 200);
+
+    // A new view of another shape keeps the arrangement.
+    plugin_panel_view next = fake_recorder_view();
+    next.controls.erase(next.controls.begin() + 1);
+    rig.next(next);
+    REQUIRE(panel.in_columns());
+
+    // Narrow again: one under another.
+    panel.resize(520, 700);
+    QApplication::processEvents();
+    REQUIRE(!panel.in_columns());
+}

@@ -1915,7 +1915,10 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(view->node_menu_labels(*left).contains(QStringLiteral("Record this")));
     view->set_editing(false);
 
-    // Choosing the entry of a port opens the panel and sends the place.
+    // The panel opened when its plugin loaded. Choosing the entry of a port
+    // brings it forward and sends the place; it is not opened twice.
+    REQUIRE(backend.fake_plugins().panel_open(recorder.id,
+                                              QStringLiteral("recorder")));
     backend.fake_plugins().clear_panel_requests();
     window.run_panel_place(for_port[0], QStringLiteral("left"));
     settle();
@@ -1926,9 +1929,9 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(events[0].value.isArray());
     REQUIRE_EQ(events[0].value.toArray().at(0).toString(),
                QStringLiteral("left"));
-    // The open came first.
-    REQUIRE(backend.fake_plugins().panel_requests().front().kind ==
-            fake_panel_request::kind_of::open);
+    for (const fake_panel_request& each :
+         backend.fake_plugins().panel_requests())
+        REQUIRE(each.kind != fake_panel_request::kind_of::open);
     REQUIRE(backend.fake_plugins().panel_open(recorder.id,
                                               QStringLiteral("recorder")));
 

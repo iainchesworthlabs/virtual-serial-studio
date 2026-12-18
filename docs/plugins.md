@@ -991,8 +991,10 @@ menu, because the panel makes its instances (`panel.instance`). The key must nam
 
 **What happens.**
 
-1. The user opens the tab (View menu, the Recording chip, a `place_action`, or the **Open** button of the plugin's page).
-   Studio sends `panel.open`. The plugin answers with `panel.state`.
+1. Studio opens the tab when the plugin is available, as a tab behind the one in front, unless the user closed it
+   before (Studio remembers that, and **Reset layout** forgets it). The user opens a closed tab from the View menu, the
+   Recording chip, a `place_action`, or the **Open** button of the plugin's page. Studio sends `panel.open`. The
+   plugin answers with `panel.state`.
 2. The plugin sends a new `panel.state` whenever the view changes. Studio does not poll.
 3. The user edits a control, presses an action or chooses a row. Studio sends `panel.event`. The plugin changes its own
    state and sends the new view. Studio never changes a value on its own, so the plugin is the single owner of the state.
@@ -1010,8 +1012,14 @@ share, plus a list.
 5 views in one second for one panel. Text is plain text with control characters and direction marks removed, and a
 panel shows the plugin's name beside its title so a person knows who wrote the words.
 
-**Not in this release.** A panel cannot draw a chart, a picture or a custom widget. A plugin cannot open a panel on its
-own: only the user, or a menu entry the user chose, does.
+**How Studio draws it.** The dock's title names the panel, so the page starts with one line: the plugin's name, the
+panel's `description` and a **Configure** button that opens the plugin's page in Plugins. A plugin whose panel needs a
+setting before it can work says so in the view (a note and a disabled action), and the person goes to Configure. The
+groups of the view stand side by side as columns when the tab is wide enough for each (about 280 pixels, twice that for
+a group with a list), and one under another when it is not.
+
+**Not in this release.** A panel cannot draw a chart, a picture or a custom widget. A plugin cannot bring its panel to
+the front on its own: only the user, or a menu entry the user chose, does.
 
 ## 8. Trust, signing and verification
 

@@ -760,33 +760,38 @@ TEST_CASE("advanced: undo and redo a delete and a link")
     s.finish();
 }
 
-TEST_CASE("advanced: a plugin's panel opens from the View menu, takes the "
+TEST_CASE("advanced: a plugin's panel opens when its plugin loads, takes the "
           "changes of a person and shows the chip while it records")
 {
     capabilities caps = full_capabilities();
     caps.plugins = true;
-    Session s("advanced: a plugin's panel opens from the View menu",
+    Session s("advanced: a plugin's panel opens when its plugin loads",
               Session::mode::advanced, caps);
     const QString plugin_id = QStringLiteral("com.virtualserialstudio.recorder");
     const QString panel_id = QStringLiteral("recorder");
     FakePluginBackend& host = s.fake().fake_plugins();
+    s.step(QStringLiteral("the plugin loads"));
+    // The panel's page may draw a dozen controls, a list and a note at once.
+    Probe::instance().allow_bulk(12);
     host.set_plugins({fake_recorder_plugin()});
     host.set_place_names({QStringLiteral("COM20"), QStringLiteral("COM21")});
     host.set_panel_view(plugin_id, panel_id, fake_recorder_view());
     host.flush();
     s.settle();
 
-    s.step(QStringLiteral("the tab is not open to begin with"));
+    s.step(QStringLiteral("the tab is open, behind the Monitor"));
     QDockWidget* dock = s.window().plugin_panel_dock(plugin_id, panel_id);
     REQUIRE(dock != nullptr);
-    REQUIRE(!dock->isVisible());
-    s.step(QStringLiteral("open Recorder from View, Panes"));
-    // The page draws a dozen controls, a list and a note at once.
+    REQUIRE(dock->isVisible());
+    REQUIRE(dock->visibleRegion().isEmpty());
+    REQUIRE(host.panel_open(plugin_id, panel_id));
+    s.step(QStringLiteral("bring Recorder to the front from View, Panes"));
     Probe::instance().allow_bulk(12);
     choose_menu_path(s, {QStringLiteral("View"), QStringLiteral("Panes"),
                          QStringLiteral("Recorder")});
     s.settle();
     REQUIRE(dock->isVisible());
+    REQUIRE(!dock->visibleRegion().isEmpty());
     REQUIRE(host.panel_open(plugin_id, panel_id));
     support::PluginPanel* page = s.window().plugin_panel_page(plugin_id, panel_id);
     REQUIRE(page != nullptr);
