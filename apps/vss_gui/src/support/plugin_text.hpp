@@ -126,8 +126,13 @@ banner_text top_note_text(plugin_banner banner);
 
 QString dialog_title();
 QString dialog_sub();
-/// "<n> on" or "<n> need attention".
-QString header_chip_text(int on, int attention);
+/// "<n> need attention", "Needs a licence" when nothing runs only for want
+/// of a licence, or "<n> on" with the plugins that run.
+QString header_chip_text(int running, int attention, int needs_licence);
+/// True when the chip above is a warning rather than ok.
+bool header_chip_warns(int running, int attention, int needs_licence);
+/// Available or Starting: the plugin runs, or is about to.
+bool counts_as_running(plugin_state state);
 bool needs_attention(plugin_state state);
 
 QString copy_details_text(const plugin_view& plugin);

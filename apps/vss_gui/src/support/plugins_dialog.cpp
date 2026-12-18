@@ -498,18 +498,23 @@ void PluginsDialog::refresh_all()
 
 void PluginsDialog::refresh_header(const plugin_snapshot& snapshot)
 {
-    int on = 0;
+    int running = 0;
     int attention = 0;
+    int needs_licence = 0;
     for (const plugin_view& each : snapshot.plugins)
     {
-        if (switch_shown_on(each))
-            ++on;
+        if (counts_as_running(each.state))
+            ++running;
         if (needs_attention(each.state))
             ++attention;
+        if (each.state == plugin_state::needs_licence)
+            ++needs_licence;
     }
-    header_chip_->set_text(header_chip_text(on, attention));
-    header_chip_->set_kind(attention > 0 ? StatusChip::kind::waiting
-                                         : StatusChip::kind::healthy);
+    header_chip_->set_text(
+        header_chip_text(running, attention, needs_licence));
+    header_chip_->set_kind(header_chip_warns(running, attention, needs_licence)
+                               ? StatusChip::kind::waiting
+                               : StatusChip::kind::healthy);
 
     const banner_text banner = top_note_text(snapshot.banner);
     top_note_->setVisible(banner.shown);

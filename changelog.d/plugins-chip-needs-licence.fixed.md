@@ -1,0 +1,1 @@
+**The Plugins page no longer shows a green count of plugins that cannot run.** With the official plugins installed and no licence, the header chip said "4 on" in green while each plugin said Needs a licence. The chip now counts only the plugins that run, and says "Needs a licence" as a warning when nothing runs for want of one.
