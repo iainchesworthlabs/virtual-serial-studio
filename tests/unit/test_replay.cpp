@@ -10,6 +10,7 @@
 #include <vss/studio/replay.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <sstream>
 #include <thread>
 #include <vector>
@@ -276,11 +277,18 @@ TEST_CASE("replay: capture, replay, capture again and compare")
     capture_options options;
     options.format = capture_format::jsonl;
     options.ports = {"master"};
+    // The capture and the player each read the steady clock when they start.
+    // These readings bracket both, so the gaps can be checked against the
+    // player's own start rather than against the first byte read back.
+    const auto capture_before = clock_type::now();
     auto session = capture_session::start(*hub, out, options);
+    const auto capture_after = clock_type::now();
 
     replay_options replay;
     replay.from_port = "master";
+    const auto player_before = clock_type::now();
     auto player = replay_player::start(*hub, port, first, replay);
+    const auto player_after = clock_type::now();
     REQUIRE(player);
     REQUIRE(wait_until([&] { return (*player)->finished(); }, 3000ms));
     // Three writes, three bytes read back.
@@ -296,18 +304,34 @@ TEST_CASE("replay: capture, replay, capture again and compare")
     for (const auto& item : second->records)
         (item.direction == data_direction::rx ? received : written).push_back(item);
 
-    // The same bytes in the same order, both as written and as read back, and
-    // the gaps are those of the first run.
+    // The same bytes in the same order, both as written and as read back.
     REQUIRE_EQ(received.size(), first.size());
     REQUIRE_EQ(written.size(), first.size());
+
+    // Each byte comes back no sooner than the player was due to send it: a
+    // timer never fires early. Comparing one byte with the first byte instead
+    // failed in a VM guest, where the first write after the start ran late and
+    // made every later gap look short. Lateness depends on the host, so its
+    // bound is loose: it catches a player that waits far too long, and the
+    // lower bound catches one that ignores the gaps.
+    using std::chrono::duration_cast;
+    using std::chrono::milliseconds;
+    const auto start_min =
+        duration_cast<milliseconds>(player_before - capture_after).count();
+    const auto start_max =
+        duration_cast<milliseconds>(player_after - capture_before).count();
+    constexpr std::int64_t ROUNDING_MS = 1;
+    constexpr std::int64_t LATENESS_MS = 1000;
     for (std::size_t i = 0; i < first.size(); ++i)
     {
         REQUIRE(received[i].data == first[i].data);
         REQUIRE(written[i].data == first[i].data);
-        const auto expected = first[i].offset_ms - first[0].offset_ms;
-        const auto got = received[i].offset_ms - received[0].offset_ms;
-        REQUIRE(got >= expected - 5);
-        REQUIRE(got <= expected + 80);
+        const std::int64_t due = first[i].offset_ms;
+        const std::int64_t got = received[i].offset_ms;
+        REQUIRE(got >= start_min + due - ROUNDING_MS);
+        REQUIRE(got <= start_max + due + LATENESS_MS);
+        if (i > 0)
+            REQUIRE(got >= received[i - 1].offset_ms);
     }
 }
 
