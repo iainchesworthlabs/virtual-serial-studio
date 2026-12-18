@@ -211,6 +211,19 @@ if(VSS_INSTALL)
   # because the deploy script copies it for the Wayland shell plug-ins.
   # tools/ci/check_linux_packages.sh checks that the files are there and that
   # `vss_gui --selftest` runs from the installed package.
+  # Windows has the same gap: the deploy script copies qwindows.dll alone, and
+  # an installed vss_gui --selftest hung with no output looking for offscreen.
+  if(WIN32)
+    foreach(_vss_platform_plugin
+        Qt6::QOffscreenIntegrationPlugin
+        Qt6::QMinimalIntegrationPlugin)
+      if(TARGET ${_vss_platform_plugin})
+        install(FILES "$<TARGET_FILE:${_vss_platform_plugin}>"
+          DESTINATION plugins/platforms
+          COMPONENT runtime)
+      endif()
+    endforeach()
+  endif()
   if(UNIX AND NOT APPLE)
     find_package(Qt6 QUIET COMPONENTS WaylandClient)
     foreach(_vss_platform_plugin
