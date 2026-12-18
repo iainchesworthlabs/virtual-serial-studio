@@ -21,6 +21,7 @@
 #include "support/event_log.hpp"
 #include "support/support_bundle_dialog.hpp"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QDateTime>
 #include <QFile>
@@ -28,6 +29,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
@@ -651,6 +653,103 @@ TEST_CASE("bundle sections: the settings are drawn from the manifest and sent "
         REQUIRE(control->minimumHeight() >= 24);
         REQUIRE(control->focusPolicy() != Qt::NoFocus);
     }
+}
+
+TEST_CASE("bundle sections: a ticked row with settings has the room its words "
+          "need at every width the dialog opens at")
+{
+    plugin_setting_view places;
+    places.id = QStringLiteral("places");
+    places.label = QStringLiteral("Places to include");
+    places.type = plugin_setting_type::places;
+    places.max_items = 4;
+    places.help = QStringLiteral(
+        "Leave every place unticked to include the traffic of all of them.");
+    plugin_setting_view blank = text_setting(
+        QStringLiteral("ranges"), QStringLiteral("Time ranges to blank"), 1024);
+    blank.help = QStringLiteral(
+        "Ranges of the recording to leave out, as seconds from its start, "
+        "such as 12.5-30, 90-120.");
+    plugin_setting_view marker;
+    marker.id = QStringLiteral("markers");
+    marker.label = QStringLiteral("Keep the markers a person added");
+    marker.type = plugin_setting_type::boolean;
+    marker.default_bool = true;
+    marker.help = QStringLiteral(
+        "The notes a person put on the timeline while recording.");
+
+    plugin_view view = diagnostics_plugin();
+    view.bundle_sections.clear();
+    view.bundle_sections.push_back(section_of(
+        QStringLiteral("traffic"), QStringLiteral("Recorded traffic"), true,
+        {places, blank, marker}));
+    const QString long_id =
+        QStringLiteral("com.virtualserialstudio.advanced-fixture.results");
+    view.bundle_sections.push_back(
+        section_of(long_id, QStringLiteral("Advanced fixture results"), true,
+                   {blank, marker}));
+    const QStringList section_ids = {QStringLiteral("traffic"), long_id};
+
+    rig world({view});
+    SupportBundleDialog dialog(world.backend, world.log);
+    dialog.show();
+    QApplication::processEvents();
+
+    std::string cut;
+    for (const QSize size :
+         {QSize(860, 720), QSize(1040, 720), QSize(1400, 720)})
+    {
+        dialog.resize(size);
+        for (const QString& id : section_ids)
+            dialog.plugin_check(kDiagnostics, id)->setChecked(true);
+        QApplication::processEvents();
+        QApplication::processEvents();
+
+        for (const QString& id : section_ids)
+        {
+            const QWidget* row =
+                dialog.plugin_check(kDiagnostics, id)->parentWidget();
+            const std::string where = id.left(12).toStdString() + " at " +
+                                      std::to_string(size.width()) + " wide: ";
+            const int needed = row->layout()->totalHeightForWidth(row->width());
+            if (row->height() < needed)
+                cut += "\n  " + where + "row is " +
+                       std::to_string(row->height()) + " px for " +
+                       std::to_string(needed) + " px of content";
+            // The words keep most of the row: the file name and the chip are
+            // under them, not beside them.
+            const QLabel* heading = row->findChildren<QLabel*>().first();
+            if (heading->width() < row->width() / 2)
+                cut += "\n  " + where + "the title is " +
+                       std::to_string(heading->width()) + " px in a row " +
+                       std::to_string(row->width()) + " px wide";
+            for (QLabel* label : row->findChildren<QLabel*>())
+            {
+                if (!label->wordWrap() || !label->isVisibleTo(row) ||
+                    label->text().isEmpty())
+                    continue;
+                if (label->height() < label->heightForWidth(label->width()))
+                    cut +=
+                        "\n  " + where + "label '" +
+                        label->text().left(24).toStdString() + "' is " +
+                        std::to_string(label->height()) + " px for " +
+                        std::to_string(label->heightForWidth(label->width())) +
+                        " px";
+            }
+            // Nothing a row holds is drawn outside it.
+            for (QWidget* child : row->findChildren<QWidget*>())
+            {
+                if (!child->isVisibleTo(row) ||
+                    child->parentWidget() == nullptr)
+                    continue;
+                const QRect at(child->mapTo(row, QPoint(0, 0)), child->size());
+                if (!row->rect().contains(at))
+                    cut += "\n  " + where + child->metaObject()->className() +
+                           " reaches outside the row";
+            }
+        }
+    }
+    REQUIRE_EQ(cut, std::string());
 }
 
 TEST_CASE("settings form: a setting that may be left out says so, starts empty "

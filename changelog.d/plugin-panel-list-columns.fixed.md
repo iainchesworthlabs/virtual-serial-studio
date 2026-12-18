@@ -1,0 +1,1 @@
+**The columns of a list in a plugin's tab fit what they hold.** A list such as the Recordings list of Diagnostics and replay drew every column about 100 pixels wide, so a name and a time were cut short. The columns now take the width of their header and their cells, up to about 40 characters, and the last column takes the rest. A width that you drag stays while the list changes.

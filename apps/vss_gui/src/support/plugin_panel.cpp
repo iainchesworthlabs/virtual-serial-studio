@@ -1013,6 +1013,19 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
                 table->item(row, column)->setData(Qt::UserRole, entry.id);
             ++row;
         }
+        // Fit the columns to what they hold when the list has a new shape or
+        // was empty, so a name is not cut to a few letters. The last column
+        // takes the rest. Later views keep the widths a person has dragged.
+        if (each.columns_shown != list.columns || each.rows_shown.empty())
+        {
+            table->resizeColumnsToContents();
+            const int widest = table->fontMetrics().averageCharWidth() * 40;
+            for (int column = 0; column + 1 < table->columnCount(); ++column)
+            {
+                if (table->columnWidth(column) > widest)
+                    table->setColumnWidth(column, widest);
+            }
+        }
         table->setUpdatesEnabled(true);
         table->verticalScrollBar()->setValue(scroll_at);
         each.rows_shown = list.rows;
