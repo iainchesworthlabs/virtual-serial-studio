@@ -361,8 +361,14 @@ void JobGrid::refresh()
         report.ports_ready)
     {
         readiness_->set_kind(NoteBanner::kind::ok);
-        readiness_->set_text(
-            tr("This PC can make ports that other programs can open."));
+        // Linux and macOS make pseudo terminals, not COM ports: the strip
+        // says so there, as the launcher does (screen spec 01).
+        if (support::host_platform() == QLatin1String("windows"))
+            readiness_->set_text(
+                tr("This PC can make ports that other programs can open."));
+        else
+            readiness_->set_text(tr("Ready. New ports are pseudo terminals "
+                                    "that other programs can open."));
         if (readiness_->action_button() != nullptr)
             readiness_->action_button()->setText(tr("Details"));
     }
