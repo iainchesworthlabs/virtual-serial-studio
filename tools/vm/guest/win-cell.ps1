@@ -58,6 +58,42 @@ Get-ChildItem "$root\src" -Recurse -Filter CTestTestfile.cmake | ForEach-Object 
     Set-Content -Path $_.FullName -Value $text -NoNewline
 }
 
+# A guest reverted to "clean" starts Windows Update servicing (TiWorker, TrustedInstaller),
+# a Defender signature update and the Volume Shadow Copy service a few minutes after boot. On a
+# two-processor guest they hold the disk and the processors long enough to stall the GUI thread
+# of a UI test for seconds, and the rc.1 run failed ui_engine and ui_edge_200 that way on the
+# first pass only. Stop Windows Update for the run (the next revert undoes it), then wait until
+# the servicing that already started has finished and the processors are quiet, so the tests
+# measure the software and not the guest's housekeeping. The wait is in the result.
+$busyNames = @('TiWorker', 'TrustedInstaller', 'MpCmdRun', 'MpSigStub', 'msiexec', 'wuauclt',
+    'MoUsoCoreWorker', 'OneDriveSetup', 'OneDriveStandaloneUpdater', 'MicrosoftEdgeUpdate')
+foreach ($service in 'wuauserv', 'UsoSvc') {
+    Stop-Service -Name $service -Force -ErrorAction SilentlyContinue
+    Set-Service -Name $service -StartupType Disabled -ErrorAction SilentlyContinue
+}
+function Wait-GuestQuiet {
+    param([int] $QuietSeconds = 30, [int] $LimitSeconds = 1200, [double] $IdlePercent = 20)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $quietSince = $null
+    while ($clock.Elapsed.TotalSeconds -lt $LimitSeconds) {
+        $busy = @(Get-Process -Name $busyNames -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName } | Sort-Object -Unique)
+        $sample = Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 5 -MaxSamples 1 -ErrorAction SilentlyContinue
+        $load = if ($sample) { $sample.CounterSamples[0].CookedValue } else { 0 } # no counter: go by the processes alone
+        if ($busy.Count -eq 0 -and $load -lt $IdlePercent) {
+            if ($null -eq $quietSince) { $quietSince = $clock.Elapsed.TotalSeconds }
+            if ($clock.Elapsed.TotalSeconds - $quietSince -ge $QuietSeconds) {
+                return "the guest was quiet after $([int]$clock.Elapsed.TotalSeconds) s"
+            }
+        } else {
+            $quietSince = $null
+            "waiting for a quiet guest: load $([int]$load) percent, busy: $($busy -join ', ')" | Out-Host
+        }
+    }
+    return "the guest was still busy after $LimitSeconds s ($($busy -join ', ')); the tests ran anyway"
+}
+$quiet = Wait-GuestQuiet
+$quiet
+
 $src = $sourceRoot
 $buildDir = Join-Path $src $info.buildDir
 $env:QT_QPA_PLATFORM = 'offscreen'
@@ -84,6 +120,7 @@ if ($t1 -ne 0) {
     $t1 = $LASTEXITCODE
     $note = "first pass failed $($failed -join ', '); the rerun " + $(if ($t1 -eq 0) { 'passed' } else { 'failed too' })
 }
+$note = (@($quiet, $note) | Where-Object { $_ }) -join '; '
 
 Remove-Item "$root\cell-out" -Recurse -Force -ErrorAction SilentlyContinue
 $arguments = @(
