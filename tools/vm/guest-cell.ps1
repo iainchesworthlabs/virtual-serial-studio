@@ -43,6 +43,21 @@
 .PARAMETER DriverSuite
     Also run test-driver.ps1, the driver's own suite, before the 32-bit tests.
 
+.PARAMETER Installer
+    Optional, Windows guests only. The Studio installer (.exe) to accept: with it the guest also
+    runs tools/vm/guest/win-acceptance.ps1, which installs Studio and, with -ProInstaller, the Pro
+    plugins as a customer does, checks the licence and uninstalls both. It runs after the cell
+    and the driver tests, so they see a guest with nothing installed. The evidence comes back to
+    <Out>\<guest id>\acceptance-out.
+
+.PARAMETER ProInstaller
+    Optional, with -Installer. The Pro plugins installer (.exe).
+
+.PARAMETER Licences
+    Optional, with -ProInstaller. A folder with good.vsslic, single.vsslic, expired.vsslic and
+    revoked.vsslic (any of them may be left out), issued for the guest's computer name or as a
+    site licence. win-acceptance.ps1 says what each one is for.
+
 .PARAMETER Out
     Where the evidence goes: <Out>\<guest id>\cell-out.
 
@@ -53,6 +68,10 @@
 .EXAMPLE
     ./tools/vm/make-driver-bundle.ps1 -Repository . -Out D:\bundle-driver\driver-bundle.zip
     ./tools/vm/guest-cell.ps1 -Guest windows10 -DriverBundle D:\bundle-driver\driver-bundle.zip
+
+.EXAMPLE
+    ./tools/vm/guest-cell.ps1 -Guest windows11 -Installer D:\rc1\virtual-serial-studio-v1.0.0-rc.1-windows-x86_64.exe `
+        -ProInstaller D:\rc1\vss-pro-plugins-1.0.0-rc.1-windows-x64-setup.exe -Licences D:\rc1\licences
 #>
 
 [CmdletBinding()]
@@ -63,6 +82,9 @@ param(
     [string] $DriverBundle,
     [ValidateSet('kmdf', 'umdf')] [string[]] $DriverFlavour = @('kmdf', 'umdf'),
     [switch] $DriverSuite,
+    [string] $Installer,
+    [string] $ProInstaller,
+    [string] $Licences,
     [string] $Out = 'out/guest-cell',
     [string] $Commit = '',
     [switch] $Force,
@@ -80,8 +102,11 @@ $cell = $entry.name -replace ' - ', '-' -replace ' ', '-'
 $snapshot = $matrix.snapshot
 $windows = $entry.kind -eq 'windows'
 
-if (-not $Bundle -and -not $DriverBundle) { throw 'pass -Bundle, -DriverBundle or both' }
+if (-not $Bundle -and -not $DriverBundle -and -not $Installer) { throw 'pass -Bundle, -DriverBundle, -Installer or more than one' }
 if ($DriverBundle -and -not $windows) { throw '-DriverBundle is for the Windows guests: the driver is a Windows driver' }
+if ($Installer -and -not $windows) { throw '-Installer is for the Windows guests: the Linux packages are checked in containers by tools/ci/check_linux_packages.sh' }
+if ($ProInstaller -and -not $Installer) { throw '-ProInstaller needs -Installer: the plugins need Studio' }
+if ($Licences -and -not $ProInstaller) { throw '-Licences needs -ProInstaller: the licences are for the Pro plugins' }
 
 if (-not $DryRun) {
     if ($Bundle) {
@@ -91,6 +116,10 @@ if (-not $DryRun) {
         if ($absent) { throw "the bundle lacks $($absent -join ', ')" }
     }
     if ($DriverBundle -and -not (Test-Path -LiteralPath $DriverBundle)) { throw "no such driver bundle: $DriverBundle" }
+    foreach ($file in @($Installer, $ProInstaller) | Where-Object { $_ }) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "no such installer: $file" }
+    }
+    if ($Licences -and -not (Test-Path -LiteralPath $Licences -PathType Container)) { throw "no such licence folder: $Licences" }
     if (-not $env:VSS_VM_USER -or -not $env:VSS_VM_PASSWORD) { . (Join-Path $here 'credentials.ps1') | Out-Null }
     if (-not $Force -and ((& $vmrun status -Vm $vm) -eq 'running')) {
         throw "$($entry.name) is running, so another run may be using it; stop it first, or pass -Force"
@@ -106,6 +135,7 @@ $destination = Join-Path $Out $Guest
 New-Item -ItemType Directory -Force $destination | Out-Null
 $evidence = Join-Path $destination 'cell-out'
 $driverEvidence = Join-Path $destination 'driver-out'
+$acceptanceEvidence = Join-Path $destination 'acceptance-out'
 
 try {
     Step 'revert' @{ Name = $snapshot }
@@ -178,6 +208,29 @@ try {
             Expand-Archive -Path (Join-Path $destination 'driver-out.zip') -DestinationPath $destination -Force
         }
     }
+
+    # The acceptance run comes last: it installs and removes programs for everyone on the guest,
+    # and the cell and the driver tests expect a guest with nothing installed.
+    if ($Installer) {
+        Step 'copy-to' @{ Local = $Installer; Guest = "$folder\studio-setup.exe" }
+        Step 'copy-to' @{ Local = (Join-Path $here '..\ci\check-windows-installer.ps1'); Guest = "$folder\check-windows-installer.ps1" }
+        if ($ProInstaller) { Step 'copy-to' @{ Local = $ProInstaller; Guest = "$folder\pro-setup.exe" } }
+        if ($Licences) {
+            Step 'run' @{ CommandLine = "New-Item -ItemType Directory -Force $folder\licences | Out-Null" }
+            foreach ($name in 'good', 'single', 'expired', 'revoked') {
+                $file = Join-Path $Licences "$name.vsslic"
+                if ($DryRun -or (Test-Path -LiteralPath $file)) { Step 'copy-to' @{ Local = $file; Guest = "$folder\licences\$name.vsslic" } }
+            }
+        }
+        Step 'copy-to' @{ Local = (Join-Path $here 'guest\win-acceptance.ps1'); Guest = "$folder\win-acceptance.ps1" }
+        Step 'run' @{ CommandLine = "& $folder\win-acceptance.ps1 *> $folder\a.out" }
+        Step 'copy-from' @{ Guest = "$folder\a.out"; Local = (Join-Path $destination 'a.out') }
+        Step 'copy-from' @{ Guest = "$folder\acceptance-out.zip"; Local = (Join-Path $destination 'acceptance-out.zip') }
+        if (-not $DryRun) {
+            Remove-Item -Recurse -Force $acceptanceEvidence -ErrorAction SilentlyContinue
+            Expand-Archive -Path (Join-Path $destination 'acceptance-out.zip') -DestinationPath $destination -Force
+        }
+    }
 }
 finally {
     # Leave the guest off whatever happened: a running guest blocks the next cell.
@@ -226,6 +279,19 @@ if ($DriverBundle) {
         }
         Write-Host "driver tests: $failed failed; evidence in $driverEvidence"
         if ($failed -gt 0) { $exitCode = 1 }
+    }
+}
+if ($Installer) {
+    $resultFile = Join-Path $acceptanceEvidence 'result-acceptance.json'
+    if (-not (Test-Path -LiteralPath $resultFile)) {
+        Write-Host "no acceptance result came back; see $(Join-Path $destination 'a.out')"
+        $exitCode = 1
+    } else {
+        $data = Get-Content -LiteralPath $resultFile -Raw | ConvertFrom-Json
+        foreach ($item in $data.results) { '{0,-4} {1,-8} {2}' -f $item.id, $item.status, $item.detail }
+        $bad = @($data.results | Where-Object { $_.status -in 'fail', 'not_run' })
+        Write-Host "acceptance: $($bad.Count) of $($data.results.Count) steps failed or did not run; evidence in $acceptanceEvidence"
+        if ($bad.Count -gt 0) { $exitCode = 1 }
     }
 }
 exit $exitCode

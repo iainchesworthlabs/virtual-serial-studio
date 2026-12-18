@@ -78,7 +78,42 @@ Assert-That 'with both bundles the cell runs first, then the driver tests' ($cel
 $bad = & $pwsh -NoProfile -File $script -Guest ubuntu2604 -DriverBundle x.zip -DryRun 2>&1 | Out-String
 Assert-That 'a driver bundle for the Ubuntu guest is refused' ($LASTEXITCODE -ne 0)
 $bad = & $pwsh -NoProfile -File $script -Guest windows11 -DryRun 2>&1 | Out-String
-Assert-That 'a run with neither bundle is refused' ($LASTEXITCODE -ne 0)
+Assert-That 'a run with no bundle and no installer is refused' ($LASTEXITCODE -ne 0)
+
+# The acceptance run: a Windows guest installs Studio and the Pro plugins as a customer does.
+foreach ($guest in 'windows10', 'windows11') {
+    $r = Invoke-Cell @('-Guest', $guest, '-Installer', 'studio.exe', '-ProInstaller', 'pro.exe', '-Licences', 'licences')
+    $lines = @($r.Output -split "`r?`n" | Where-Object { $_ -match '^vmrun ' })
+    $verbs = @($lines | ForEach-Object { if ($_ -match ' (revertToSnapshot|start|listProcessesInGuest|copyFileFromHostToGuest|runProgramInGuest|copyFileFromGuestToHost|stop) ') { $Matches[1] } })
+    Assert-That "${guest}: an acceptance-only dry run succeeds" ($r.Code -eq 0) $r.Output
+    Assert-That "${guest}: an acceptance run reverts first and stops last" (
+        $verbs[0] -eq 'revertToSnapshot' -and $verbs[-1] -eq 'stop') ($verbs -join ' ')
+    Assert-That "${guest}: the installers go in under fixed names" (
+        $r.Output -match 'studio\.exe.*studio-setup\.exe' -and $r.Output -match 'pro\.exe.*pro-setup\.exe')
+    Assert-That "${guest}: the installer check and the acceptance script are copied in" (
+        $r.Output -match 'check-windows-installer\.ps1' -and $r.Output -match 'win-acceptance\.ps1')
+    Assert-That "${guest}: each licence goes in by its name" (
+        ('good', 'single', 'expired', 'revoked' | Where-Object { $r.Output -notmatch "licences\\$_\.vsslic" }).Count -eq 0)
+    Assert-That "${guest}: the acceptance evidence is copied back" ($r.Output -match 'acceptance-out\.zip')
+    Assert-That "${guest}: an acceptance-only run copies no cell bundle" ($r.Output -notmatch 'win-cell\.ps1')
+    Assert-That "${guest}: the password is not printed" ($r.Output -notmatch 'placeholder-not-a-credential')
+}
+
+$r = Invoke-Cell @('-Guest', 'windows11', '-Installer', 'studio.exe')
+Assert-That 'Studio alone is accepted without the Pro plugins or licences' (
+    $r.Code -eq 0 -and $r.Output -notmatch 'pro-setup' -and $r.Output -notmatch 'vsslic')
+
+$r = Invoke-Cell @('-Guest', 'windows11', '-Bundle', 'nowhere', '-DriverBundle', 'driver-bundle.zip', '-Installer', 'studio.exe')
+$driverAt = $r.Output.IndexOf('win-driver.ps1 -Flavour')
+$acceptanceAt = $r.Output.IndexOf('win-acceptance.ps1 *>')
+Assert-That 'the acceptance run comes after the cell and the driver tests' ($driverAt -ge 0 -and $acceptanceAt -gt $driverAt)
+
+$bad = & $pwsh -NoProfile -File $script -Guest ubuntu2604 -Installer x.exe -DryRun 2>&1 | Out-String
+Assert-That 'an installer for the Ubuntu guest is refused' ($LASTEXITCODE -ne 0)
+$bad = & $pwsh -NoProfile -File $script -Guest windows11 -ProInstaller x.exe -DryRun 2>&1 | Out-String
+Assert-That 'the Pro installer without Studio is refused' ($LASTEXITCODE -ne 0)
+$bad = & $pwsh -NoProfile -File $script -Guest windows11 -Installer x.exe -Licences l -DryRun 2>&1 | Out-String
+Assert-That 'licences without the Pro installer are refused' ($LASTEXITCODE -ne 0)
 
 Write-Host ''
 Write-Host "$($count - $failures.Count) of $count checks passed"
