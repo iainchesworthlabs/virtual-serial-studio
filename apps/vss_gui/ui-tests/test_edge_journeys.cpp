@@ -557,6 +557,10 @@ TEST_CASE("edge: About shows the application icon, the version and the source")
     s.finish();
 }
 
+/// The budget a restart gets, in the units of `Probe::allow_bulk`: building
+/// the main window again took about 550 ms on the hosted Linux runners.
+constexpr int kRestartWidgets = 30;
+
 TEST_CASE("edge: the theme, the density and Advanced mode survive a restart")
 {
     Session s("edge: the theme, the density and Advanced mode survive a "
@@ -593,7 +597,8 @@ TEST_CASE("edge: the theme, the density and Advanced mode survive a restart")
         // A new process starts from the defaults until it reads the settings.
         Theme::instance().set_mode(theme_mode::system);
         Theme::instance().set_density(density_mode::comfortable);
-        Probe::instance().allow_bulk(10);
+        // A start builds and styles every widget of the window in one go.
+        Probe::instance().allow_bulk(kRestartWidgets);
         s.restart_window();
         s.settle();
 
@@ -608,6 +613,7 @@ TEST_CASE("edge: the theme, the density and Advanced mode survive a restart")
     s.step(QStringLiteral("a port made before a restart is still there"));
     s.set_mode(Session::mode::advanced);
     make(s, "Port", "kept");
+    Probe::instance().allow_bulk(kRestartWidgets);
     s.restart_window();
     s.settle();
     REQUIRE_EQ(s.ports_rows(), 1);
