@@ -320,16 +320,16 @@ TEST_CASE("replay: capture, replay, capture again and compare")
         duration_cast<milliseconds>(player_before - capture_after).count();
     const auto start_max =
         duration_cast<milliseconds>(player_after - capture_before).count();
-    constexpr std::int64_t ROUNDING_MS = 1;
-    constexpr std::int64_t LATENESS_MS = 1000;
+    constexpr std::int64_t rounding_ms = 1;
+    constexpr std::int64_t lateness_ms = 1000;
     for (std::size_t i = 0; i < first.size(); ++i)
     {
         REQUIRE(received[i].data == first[i].data);
         REQUIRE(written[i].data == first[i].data);
         const std::int64_t due = first[i].offset_ms;
         const std::int64_t got = received[i].offset_ms;
-        REQUIRE(got >= start_min + due - ROUNDING_MS);
-        REQUIRE(got <= start_max + due + LATENESS_MS);
+        REQUIRE(got >= start_min + due - rounding_ms);
+        REQUIRE(got <= start_max + due + lateness_ms);
         if (i > 0)
             REQUIRE(got >= received[i - 1].offset_ms);
     }
