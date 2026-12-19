@@ -1931,11 +1931,15 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(events[0].value.isArray());
     REQUIRE_EQ(events[0].value.toArray().at(0).toString(),
                QStringLiteral("left"));
+    // No second open, and the tab is showing. (The fake reads "open" from
+    // the requests, which were cleared above.)
     for (const fake_panel_request& each :
          backend.fake_plugins().panel_requests())
         REQUIRE(each.kind != fake_panel_request::kind_of::open);
-    REQUIRE(backend.fake_plugins().panel_open(recorder.id,
-                                              QStringLiteral("recorder")));
+    QDockWidget* dock =
+        window.plugin_panel_dock(recorder.id, QStringLiteral("recorder"));
+    REQUIRE(dock != nullptr);
+    REQUIRE(dock->isVisible());
 
     // In Simple mode there are none: the panels are an Advanced tool.
     advanced->trigger();
