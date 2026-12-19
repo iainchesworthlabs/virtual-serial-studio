@@ -27,6 +27,7 @@
 
 #include <functional>
 #include <optional>
+#include <vector>
 
 class QCheckBox;
 class QComboBox;
@@ -39,7 +40,10 @@ class QPushButton;
 class QScrollArea;
 class QTableWidget;
 class QTimer;
+class QBoxLayout;
+class QResizeEvent;
 class QShowEvent;
+class QSpacerItem;
 class QVBoxLayout;
 
 namespace vss::gui
@@ -110,6 +114,9 @@ public:
     QLabel* heading_label() const noexcept { return heading_; }
     QLabel* plugin_label() const noexcept { return from_; }
     NoteBanner* notice() const noexcept { return notice_; }
+    QPushButton* configure_button() const noexcept { return configure_; }
+    /// True when the groups stand side by side, as columns.
+    bool in_columns() const noexcept { return in_columns_; }
     /// The group headings in the order they are drawn.
     QStringList group_headings() const;
     /// How many times the widgets were drawn again, not changed in place.
@@ -119,10 +126,11 @@ public:
 
 protected:
     void showEvent(QShowEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 Q_SIGNALS:
-    /// The note of a plugin that is not running asked for the Plugins page,
-    /// on this plugin.
+    /// The note of a plugin that is not running, or the Configure button,
+    /// asked for the Plugins page, on this plugin.
     void plugins_requested(const QString& plugin_id);
 
 private:
@@ -157,6 +165,9 @@ private:
     void draw();
     void update_in_place();
     void update_availability();
+    /// Puts the groups side by side when the page is wide enough for each
+    /// to have a column, and one under another when it is not.
+    void arrange_groups(bool force = false);
     QStringList shape_of(const plugin_panel_view& view) const;
     static QString item_key_of(const QWidget* widget);
     QWidget* make_control(const plugin_panel_control& control, item& made);
@@ -217,7 +228,19 @@ private:
     NoteBanner* notice_ = nullptr;
     QScrollArea* scroll_ = nullptr;
     QWidget* content_ = nullptr;
-    QVBoxLayout* content_layout_ = nullptr;
+    QBoxLayout* content_layout_ = nullptr;
+    /// What `arrange_groups` changes: each group with its weight and the
+    /// space at its end, and the space after the last group.
+    struct group_slot
+    {
+        QWidget* box = nullptr;
+        QSpacerItem* end = nullptr;
+        int weight = 1;
+    };
+    std::vector<group_slot> groups_;
+    QSpacerItem* content_end_ = nullptr;
+    bool in_columns_ = false;
+    QPushButton* configure_ = nullptr;
     QLabel* status_ = nullptr;
     QProgressBar* progress_ = nullptr;
 
