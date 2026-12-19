@@ -722,6 +722,10 @@ struct failing_operations
 {
     int fail_rename_at = 0;
     bool fail_remove = false;
+    /// The first this many removals fail, as on Windows while a program
+    /// that has just stopped still holds its files.
+    int fail_removes = 0;
+    int removes = 0;
     /// The failing rename is the program dying: from then on nothing is
     /// renamed or removed, so the files are as they were at that moment.
     bool crash = false;
@@ -746,7 +750,8 @@ struct failing_operations
         };
         out.remove_all = [this](const fs::path& path)
         {
-            if (fail_remove || crashed)
+            ++removes;
+            if (fail_remove || crashed || removes <= fail_removes)
                 return make_error_code(errc::io_error);
             return real.remove_all(path);
         };
@@ -889,6 +894,36 @@ TEST_CASE("plugin install: an old copy that cannot be removed is an error "
     options.operations = nullptr;
     const auto again = install_plugin(two, root, options);
     REQUIRE(again.has_value());
+    REQUIRE_EQ(names_in(root), std::vector<std::string>{"com.example.modbus"});
+}
+
+TEST_CASE("plugin install: an old copy that is held for a moment is removed "
+          "once it is let go, and nothing is left in the work folder")
+{
+    const scratch_directory scratch;
+    const fs::path root = scratch.path() / "installed";
+    const fs::path one = make_third_party(scratch.path(), "one");
+    spec second;
+    second.program = "new program";
+    const fs::path two = make_third_party(scratch.path(), "two", second);
+    install_options options = make_options(make_context());
+    REQUIRE(install_plugin(one, root, options).has_value());
+
+    // The rc.1 run on Windows 10 left .vss-work behind after an upgrade of a
+    // plugin whose program had just stopped.
+    failing_operations fails;
+    fails.fail_removes = 3;
+    const file_operations operations = fails.operations();
+    options.operations = &operations;
+    options.replace = true;
+    std::string detail;
+    const auto done = install_plugin(two, root, options, &detail);
+    REQUIRE(done.has_value());
+    REQUIRE(done.value().replaced);
+    REQUIRE_EQ(fails.removes, 4);
+    REQUIRE_EQ(read_file(root / "com.example.modbus" / "bin" / "prog"),
+               std::string("new program"));
+    REQUIRE(!fs::exists(root / ".vss-work"));
     REQUIRE_EQ(names_in(root), std::vector<std::string>{"com.example.modbus"});
 }
 

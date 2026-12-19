@@ -30,6 +30,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -960,7 +961,17 @@ result<install_report> install_plugin(const fs::path& source,
         }
         report.replaced = true;
         work_folder.keep();
-        const error_code removed = operations.remove_all(work.value());
+        // The new copy is in place. A program of the old copy that has just
+        // stopped can hold its files for a moment more on Windows, so the
+        // old copy is tried again for up to two seconds before it is left
+        // for the next install. A caller that gave up here would try the
+        // whole install again and leave this old copy behind.
+        error_code removed = operations.remove_all(work.value());
+        for (int attempt = 0; removed.failed() && attempt < 40; ++attempt)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            removed = operations.remove_all(work.value());
+        }
         if (removed.failed())
         {
             return refuse(errc::io_error, detail,
