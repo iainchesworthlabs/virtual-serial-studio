@@ -36,7 +36,7 @@ Other ways in: the "Plugin" mark on a toolbox tile, a port or a link (its menu h
 ## Plugins (width 860)
 Context `PluginsDialog`. Opens: Tools, Plugins. Title "Plugins". Sub "Plugins add fixtures, generators, link behaviours and connections to other tools. Each one runs as its own program, apart from Studio."
 
-Header chip: "<n> on" (`%n`; ok) or, when any plugin is in Needs your decision, Stopped after failing or Can't be used, "<n> need attention" (`%n`; "1 needs attention"; warn).
+Header chip: "<n> on" (`%n`, the plugins that are Available or Starting; ok) or, when any plugin is in Needs your decision, Stopped after failing or Can't be used, "<n> need attention" (`%n`; "1 needs attention"; warn). When none runs and at least one is in Needs a licence, "Needs a licence" (warn): a plugin that waits for a licence is switched on but does not run, so it is not counted as on.
 
 Top NoteBanner, only one, in this order of priority:
 - Policy file could not be trusted (warn): "A policy file was found on this computer and could not be trusted, so only official plugins will run." Action "Copy details".
