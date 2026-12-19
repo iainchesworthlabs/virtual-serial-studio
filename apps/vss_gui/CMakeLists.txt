@@ -202,6 +202,47 @@ if(VSS_INSTALL)
     NO_UNSUPPORTED_PLATFORM_ERROR
     NO_TRANSLATIONS)
   install(SCRIPT "${vss_gui_deploy_script}" COMPONENT runtime)
+
+  # On Linux the deploy script copies only the default platform plug-in, xcb.
+  # `vss_gui --selftest` and `--screenshot` ask for the offscreen platform, and a
+  # Wayland session asks for wayland, so both are installed beside xcb. Each
+  # plug-in's run path ($ORIGIN/../../lib) finds the bundled Qt from
+  # plugins/platforms. Qt's own WaylandClient library is already bundled,
+  # because the deploy script copies it for the Wayland shell plug-ins.
+  # tools/ci/check_linux_packages.sh checks that the files are there and that
+  # `vss_gui --selftest` runs from the installed package.
+  # Windows has the same gap: the deploy script copies qwindows.dll alone, and
+  # an installed vss_gui --selftest hung with no output looking for offscreen.
+  if(WIN32)
+    foreach(_vss_platform_plugin
+        Qt6::QOffscreenIntegrationPlugin
+        Qt6::QMinimalIntegrationPlugin)
+      if(TARGET ${_vss_platform_plugin})
+        install(FILES "$<TARGET_FILE:${_vss_platform_plugin}>"
+          DESTINATION plugins/platforms
+          COMPONENT runtime)
+      endif()
+    endforeach()
+  endif()
+  if(UNIX AND NOT APPLE)
+    find_package(Qt6 QUIET COMPONENTS WaylandClient)
+    foreach(_vss_platform_plugin
+        Qt6::QOffscreenIntegrationPlugin
+        Qt6::QMinimalIntegrationPlugin
+        Qt6::QWaylandIntegrationPlugin
+        Qt6::QWaylandEglPlatformIntegrationPlugin)
+      if(TARGET ${_vss_platform_plugin})
+        install(FILES "$<TARGET_FILE:${_vss_platform_plugin}>"
+          DESTINATION plugins/platforms
+          COMPONENT runtime)
+      endif()
+    endforeach()
+    if(NOT TARGET Qt6::QOffscreenIntegrationPlugin)
+      message(WARNING
+        "Vss: the Qt offscreen platform plug-in was not found, so an installed "
+        "vss_gui cannot run --selftest or --screenshot.")
+    endif()
+  endif()
 endif()
 
 # Translations. English is the source language; every other language of the

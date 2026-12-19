@@ -113,7 +113,7 @@ function Assert-Closed($process, [string] $after) {
 }
 
 function Assert-Studio([string] $when) {
-  foreach ($file in 'bin\vss_gui.exe', 'bin\vss_cli.exe', 'bin\driver\setup-driver.ps1', 'bin\driver\driver\vsscom_um.cat', 'bin\driver\helper\vsscom_helper.exe', 'Uninstall.exe') {
+  foreach ($file in 'bin\vss_gui.exe', 'bin\vss_cli.exe', 'plugins\platforms\qoffscreen.dll', 'bin\driver\setup-driver.ps1', 'bin\driver\driver\vsscom_um.cat', 'bin\driver\helper\vsscom_helper.exe', 'Uninstall.exe') {
     if (-not (Test-Path -LiteralPath (Join-Path $folder $file))) { throw "$file is missing after the $when." }
   }
   if (-not (Test-Path -LiteralPath $key)) { throw "No Apps & features entry after the $when." }
