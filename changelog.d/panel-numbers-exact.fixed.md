@@ -1,0 +1,1 @@
+**A plugin panel reads every number to the nearest value.** A number with 17 or more digits in a panel view or a panel event, such as a progress of 0.0104000551169135980, could be read one step off. The view Studio wrote back then differed from the one it had read.

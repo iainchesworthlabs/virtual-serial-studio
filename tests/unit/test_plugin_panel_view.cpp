@@ -244,6 +244,17 @@ TEST_CASE("panel view: status, activity and progress")
     refused(R"({"progress":"half"})", "progress: must be a finite number");
 }
 
+TEST_CASE("panel view: a number with many digits reads back as itself")
+{
+    // Found by fuzz_plugin_message: the quick number reader of Boost.JSON put
+    // this one step from the nearest double, so the view that was written read
+    // back as a different view.
+    const panel_view view = accepted(R"({"progress":0.0104000551169135980})");
+    REQUIRE(view.progress.has_value());
+    if (view.progress)
+        REQUIRE(*view.progress == 0.0104000551169135980);
+}
+
 TEST_CASE("panel view: items have an id and a label")
 {
     using std::string;
