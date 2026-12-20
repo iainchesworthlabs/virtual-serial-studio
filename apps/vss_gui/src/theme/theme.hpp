@@ -173,6 +173,9 @@ Q_SIGNALS:
     void theme_changed();
 
 private:
+    /// Puts `sheet` on the application with one pass over the widgets for
+    /// taking the old sheet off and one for putting the new one on.
+    void replace_style_sheet(const QString& sheet);
     explicit Theme(QObject* parent = nullptr);
 
     void load_tokens();
