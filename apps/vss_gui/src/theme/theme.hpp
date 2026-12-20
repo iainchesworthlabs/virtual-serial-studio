@@ -174,7 +174,8 @@ Q_SIGNALS:
 
 private:
     /// Puts `sheet` on the application with one pass over the widgets for
-    /// taking the old sheet off and one for putting the new one on.
+    /// taking the old sheet off and one for putting the new one on, even when
+    /// the text is the same.
     void replace_style_sheet(const QString& sheet);
     explicit Theme(QObject* parent = nullptr);
 

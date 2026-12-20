@@ -565,8 +565,8 @@ void Theme::apply_palette_and_style()
 void Theme::replace_style_sheet(const QString& sheet)
 {
     VSS_PROFILE_ZONE("gui.theme.replace_style_sheet");
-    if (qApp->styleSheet() == sheet)
-        return;
+    // An unchanged sheet is put on again too: a density change keeps the same
+    // text, and the restyle is what puts back the fonts set on widgets.
     if (!qApp->styleSheet().isEmpty())
     {
         // Updating a style sheet in place (QStyleSheetStyle::repolish) polishes
