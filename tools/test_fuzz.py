@@ -19,9 +19,10 @@ import fuzz
 WORKFLOW = (fuzz.ROOT / ".github" / "workflows" / "fuzz.yml").read_text(encoding="utf-8")
 
 # Time the job needs besides fuzzing: the toolchain, the dependencies, the cache, the build,
-# and the start-up and corpus loading of each target. The longest run so far was about ten
-# minutes of it.
-JOB_OVERHEAD_MINUTES = 20
+# and the start-up and corpus loading of each target. A build with a cold compiler cache took
+# 19 minutes on 2026-12-18 and the night's run was cancelled in its last target, so the
+# allowance is half as much again.
+JOB_OVERHEAD_MINUTES = 30
 
 
 class HarnessDiscovery(unittest.TestCase):
