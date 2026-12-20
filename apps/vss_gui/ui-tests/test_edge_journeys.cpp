@@ -594,12 +594,17 @@ TEST_CASE("edge: the theme, the density and Advanced mode survive a restart")
         s.set_mode(each.where);
 
         s.step(QStringLiteral("quit and start again"));
-        // A new process starts from the defaults until it reads the settings.
-        Theme::instance().set_mode(theme_mode::system);
-        Theme::instance().set_density(density_mode::comfortable);
         // A start builds and styles every widget of the window in one go.
         Probe::instance().allow_bulk(kRestartWidgets);
-        s.restart_window();
+        // A new process starts from the defaults until it reads the settings.
+        // They are reset once the old window is gone: restyling the window
+        // that is about to close is work a real restart does not do.
+        s.restart_window(
+            []
+            {
+                Theme::instance().set_mode(theme_mode::system);
+                Theme::instance().set_density(density_mode::comfortable);
+            });
         s.settle();
 
         s.step(QStringLiteral("the window looks the way it was left"));
