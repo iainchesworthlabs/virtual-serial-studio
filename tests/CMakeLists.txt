@@ -651,6 +651,18 @@ if(TARGET vss_gui_ui_tests)
       ENVIRONMENT
         "${VSS_UI_ENV};VSS_UI_PERF_REPORT=${CMAKE_BINARY_DIR}/ui-test-perf/${group}.csv")
   endforeach()
+  # The Pro journeys, when they are built. VSS_UI_PRO_PLUGINS comes from the
+  # environment of the run; without it every journey skips.
+  if(VSS_UI_PRO_JOURNEYS)
+    add_test(NAME ui_pro
+      COMMAND vss_gui_ui_tests --verbose --filter=pro:)
+    set_tests_properties(ui_pro PROPERTIES
+      LABELS "ui;ui-pro"
+      TIMEOUT 900
+      RUN_SERIAL TRUE
+      ENVIRONMENT
+        "${VSS_UI_ENV};VSS_UI_PERF_REPORT=${CMAKE_BINARY_DIR}/ui-test-perf/pro.csv")
+  endif()
   # The edge cases again at 200 percent scale, where text is twice as large.
   add_test(NAME ui_edge_200
     COMMAND vss_gui_ui_tests --verbose --filter=edge:)
