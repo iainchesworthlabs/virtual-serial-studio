@@ -255,6 +255,21 @@ void Theme::set_density(density_mode value)
     apply_palette_and_style();
 }
 
+void Theme::set_appearance(theme_mode mode, density_mode density)
+{
+    if (!ready_)
+        initialise();
+    if (mode_ == mode && density_ == density)
+        return;
+    if (mode_ != mode)
+        VSS_PROFILE_MESSAGE("gui.theme.mode_changed");
+    if (density_ != density)
+        VSS_PROFILE_MESSAGE("gui.theme.density_changed");
+    mode_ = mode;
+    density_ = density;
+    apply_palette_and_style();
+}
+
 bool Theme::is_dark() const
 {
     if (mode_ == theme_mode::dark)
