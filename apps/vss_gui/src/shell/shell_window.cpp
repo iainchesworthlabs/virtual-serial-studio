@@ -3779,6 +3779,25 @@ void ShellWindow::sync_plugin_docks()
     if (!snapshot)
         return;
 
+    // The tab in front of the bottom group stays in front when a panel is
+    // added beside it: a panel shows as a tab, it does not take the place of
+    // what the user is looking at.
+    QDockWidget* front = nullptr;
+    if (level_.advanced())
+    {
+        QList<QDockWidget*> group = tabifiedDockWidgets(monitor_dock_);
+        group.prepend(monitor_dock_);
+        for (QDockWidget* each : group)
+        {
+            if (each != nullptr && each->isVisible() && !each->isFloating() &&
+                !each->visibleRegion().isEmpty())
+            {
+                front = each;
+                break;
+            }
+        }
+    }
+
     QSet<QString> wanted;
     bool changed = false;
     for (const plugin_view& plugin : snapshot->plugins)
@@ -3851,7 +3870,9 @@ void ShellWindow::sync_plugin_docks()
                             .arg(title, support::plain_text(plugin.name)));
                     {
                         const QSignalBlocker blocker(action);
-                        action->setChecked(saved_open_panels_.contains(key));
+                        // A panel shows when its plugin loads, unless the
+                        // user closed it.
+                        action->setChecked(!closed_panels_.contains(key));
                     }
                     connect(action, &QAction::toggled, this,
                             [this, key](bool shown)
@@ -3862,11 +3883,17 @@ void ShellWindow::sync_plugin_docks()
                                     [&key](const plugin_panel_entry& each)
                                     { return each.key == key; });
                                 if (found != plugin_panels_.end() &&
+                                    found->dock != nullptr && !shown &&
+                                    raise_if_behind(found->dock))
+                                    return;
+                                if (shown)
+                                    closed_panels_.remove(key);
+                                else
+                                    closed_panels_.insert(key);
+                                if (found != plugin_panels_.end() &&
                                     found->dock != nullptr)
                                 {
                                     QDockWidget* shown_dock = found->dock;
-                                    if (!shown && raise_if_behind(shown_dock))
-                                        return;
                                     shown_dock->setVisible(shown &&
                                                            level_.advanced());
                                     if (shown && level_.advanced())
@@ -3915,6 +3942,11 @@ void ShellWindow::sync_plugin_docks()
     {
         registry_.refresh();
         sync_advanced_docks();
+        // Before the window is shown nothing is in front yet: the Monitor is.
+        if (front == nullptr)
+            front = monitor_dock_;
+        if (front->isVisible() && !front->isFloating())
+            front->raise();
         if (dock_panes_ != nullptr)
             dock_panes_->refresh_tab_bars();
     }
@@ -4546,21 +4578,13 @@ void ShellWindow::save_layout()
         if (action != nullptr && action->isChecked())
             open.push_back(name);
     }
-    // The panels of plugins are named by plugin and panel, and one whose
-    // plugin is not here now keeps its place for when it comes back.
-    for (auto each = plugin_panel_actions_.cbegin();
-         each != plugin_panel_actions_.cend();
-         ++each)
-    {
-        if (each.value()->isChecked())
-            open.push_back(QStringLiteral("plugin:") + each.key());
-    }
-    for (const QString& key : saved_open_panels_)
-    {
-        if (!plugin_panel_actions_.contains(key))
-            open.push_back(QStringLiteral("plugin:") + key);
-    }
     settings.setValue(QStringLiteral("ui/panesOpen"), open);
+    // The panels of plugins are open unless the user closed them, so what is
+    // saved is the panels that were closed, named by plugin and panel. One
+    // whose plugin is not here now stays closed for when it comes back.
+    QStringList closed(closed_panels_.cbegin(), closed_panels_.cend());
+    closed.sort();
+    settings.setValue(QStringLiteral("ui/panelsClosed"), closed);
     settings.setValue(QStringLiteral("ui/layoutCustom"), layout_customised_);
 }
 
@@ -4584,17 +4608,12 @@ void ShellWindow::restore_layout()
         layout_customised_ =
             settings.value(QStringLiteral("ui/layoutCustom"), false).toBool();
     }
-    if (settings.contains(QStringLiteral("ui/panesOpen")))
-    {
-        // The panels of plugins are opened when their plugin is seen.
-        saved_open_panels_.clear();
-        for (const QString& name :
-             settings.value(QStringLiteral("ui/panesOpen")).toStringList())
-        {
-            if (name.startsWith(QLatin1String("plugin:")))
-                saved_open_panels_ << name.mid(7);
-        }
-    }
+    // The panels of plugins are shown when their plugin is seen, unless the
+    // user closed them.
+    closed_panels_.clear();
+    for (const QString& key :
+         settings.value(QStringLiteral("ui/panelsClosed")).toStringList())
+        closed_panels_.insert(key);
     if (restored_state_ && settings.contains(QStringLiteral("ui/panesOpen")))
     {
         const QStringList open =
@@ -4650,10 +4669,10 @@ void ShellWindow::reset_layout()
         }
         if (links_action_ != nullptr)
             links_action_->setChecked(false);
-        // The panels of plugins start closed: only the user opens one.
-        saved_open_panels_.clear();
+        // The panels of plugins are open again, as when their plugin loads.
+        closed_panels_.clear();
         for (QAction* action : plugin_panel_actions_)
-            action->setChecked(false);
+            action->setChecked(true);
     }
     for (QDockWidget* dock : {ports_dock_, inspector_dock_, send_dock_})
     {

@@ -29,9 +29,11 @@
 #include <QListWidget>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalBlocker>
+#include <QSpacerItem>
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -48,6 +50,9 @@ namespace
 constexpr int kPauseMs = 400;
 /// The least height of a control, so that a target is at least 24 pixels.
 constexpr int kControlHeight = 28;
+/// The least width of a group that stands beside another, as a column. A
+/// group with a list wants two.
+constexpr int kColumnWidth = 280;
 /// A bound a number does not state.
 constexpr double kUnbounded = 1.0e12;
 
@@ -126,6 +131,12 @@ PluginPanel::PluginPanel(PluginBackend& backend, QString plugin_id,
     refresh();
 }
 
+void PluginPanel::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    arrange_groups();
+}
+
 void PluginPanel::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
@@ -147,24 +158,37 @@ PluginPanel::~PluginPanel()
 
 void PluginPanel::build_frame()
 {
+    // The dock's title bar names the panel, so the page starts with one line:
+    // whose words these are, what the panel is for, and a way to the plugin's
+    // page. The content gets the rest of the height.
     auto* outer = new QVBoxLayout(this);
-    outer->setContentsMargins(12, 8, 12, 8);
-    outer->setSpacing(8);
+    outer->setContentsMargins(8, 6, 8, 6);
+    outer->setSpacing(6);
 
     auto* head = new QHBoxLayout();
-    head->setSpacing(10);
+    head->setSpacing(8);
+    // The title stays for the tests and the screen reader's name of the page,
+    // but is not drawn: the tab already shows it.
     heading_ = make_plain_label({}, this, text_style::subtitle, true);
     heading_->setObjectName(QStringLiteral("panelHeading"));
-    head->addWidget(heading_, 0, Qt::AlignVCenter);
+    heading_->hide();
     from_ = make_muted_label({}, this, text_style::caption, true);
     from_->setObjectName(QStringLiteral("panelPlugin"));
-    head->addWidget(from_, 1, Qt::AlignVCenter);
-    outer->addLayout(head);
-
+    head->addWidget(from_, 0, Qt::AlignVCenter);
     about_ = make_muted_label({}, this, text_style::caption, true);
     about_->setObjectName(QStringLiteral("panelAbout"));
     about_->hide();
-    outer->addWidget(about_);
+    head->addWidget(about_, 1, Qt::AlignVCenter);
+    configure_ = new QPushButton(
+        QCoreApplication::translate("PluginPanel", "Configure"), this);
+    configure_->setObjectName(QStringLiteral("panelConfigure"));
+    configure_->setAutoDefault(false);
+    configure_->setCursor(Qt::PointingHandCursor);
+    set_role(configure_, "quiet");
+    connect(configure_, &QPushButton::clicked, this,
+            [this] { Q_EMIT plugins_requested(plugin_id_); });
+    head->addWidget(configure_, 0, Qt::AlignVCenter);
+    outer->addLayout(head);
 
     notice_ = make_plain_note(this);
     notice_->setObjectName(QStringLiteral("panelNotice"));
@@ -179,7 +203,7 @@ void PluginPanel::build_frame()
     scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll_->setFocusPolicy(Qt::NoFocus);
     content_ = new QWidget(scroll_);
-    content_layout_ = new QVBoxLayout(content_);
+    content_layout_ = new QBoxLayout(QBoxLayout::TopToBottom, content_);
     content_layout_->setContentsMargins(0, 0, 0, 0);
     scroll_->setWidget(content_);
     outer->addWidget(scroll_, 1);
@@ -246,6 +270,14 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
         QCoreApplication::translate("PluginPanel", "From the plugin %1")
             .arg(plugin_name_));
     heading_->setAccessibleName(title_text_);
+    configure_->setToolTip(
+        QCoreApplication::translate("PluginPanel",
+                                    "Open the settings of %1 in Plugins")
+            .arg(plugin_name_));
+    configure_->setAccessibleName(
+        QCoreApplication::translate("PluginPanel", "Configure %1")
+            .arg(plugin_name_));
+    configure_->setEnabled(present_);
     about_->setText(wrappable_text(description_));
     about_->setVisible(!description_.isEmpty());
     setAccessibleName(
@@ -372,10 +404,12 @@ void PluginPanel::draw()
 
     items_.clear();
     headings_.clear();
+    groups_.clear();
+    content_end_ = nullptr;
     content_ = new QWidget(scroll_);
-    content_layout_ = new QVBoxLayout(content_);
+    content_layout_ = new QBoxLayout(QBoxLayout::TopToBottom, content_);
     content_layout_->setContentsMargins(0, 0, 0, 0);
-    content_layout_->setSpacing(10);
+    content_layout_->setSpacing(8);
 
     struct section
     {
@@ -431,7 +465,7 @@ void PluginPanel::draw()
             polish(frame);
             frame->setObjectName(QStringLiteral("panelGroup"));
             layout = new QVBoxLayout(frame);
-            layout->setContentsMargins(12, 10, 12, 12);
+            layout->setContentsMargins(10, 8, 10, 10);
             auto* name =
                 make_plain_label(each.group, frame, text_style::heading, true);
             name->setObjectName(QStringLiteral("panelGroupName"));
@@ -440,7 +474,7 @@ void PluginPanel::draw()
             headings_ << plain_text(each.group);
             holder = frame;
         }
-        layout->setSpacing(8);
+        layout->setSpacing(6);
         for (const plugin_panel_control* control : each.controls)
         {
             item made;
@@ -490,9 +524,18 @@ void PluginPanel::draw()
             }
             layout->addWidget(row);
         }
+        // The space at the end grows only when the groups are columns, so
+        // that the items of a short column stay at its top.
+        auto* end =
+            new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
+        layout->addItem(end);
         content_layout_->addWidget(holder);
+        groups_.push_back({holder, end, each.lists.empty() ? 1 : 2});
     }
-    content_layout_->addStretch(1);
+    content_end_ =
+        new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding);
+    content_layout_->addItem(content_end_);
+    arrange_groups(true);
 
     // Fill every widget from the view, then put the window back as it was.
     update_in_place();
@@ -511,6 +554,46 @@ void PluginPanel::draw()
         if (found != items_.constEnd() && found->editor != nullptr)
             found->editor->setFocus(Qt::OtherFocusReason);
     }
+}
+
+void PluginPanel::arrange_groups(bool force)
+{
+    if (content_layout_ == nullptr || content_end_ == nullptr)
+        return;
+    // A bottom pane is wide and short: groups one under another leave most of
+    // its width empty and push all but the first out of sight. Each group
+    // gets a column when there is room for all of them.
+    int wanted = 0;
+    for (const group_slot& each : groups_)
+        wanted += each.weight * kColumnWidth;
+    // The page's own width, less its margins: the scroll area has not been
+    // resized yet when the page is.
+    const QMargins margins =
+        layout() != nullptr ? layout()->contentsMargins() : QMargins();
+    const int room = width() - margins.left() - margins.right();
+    const bool columns = groups_.size() > 1 && room >= wanted;
+    if (!force && columns == in_columns_)
+        return;
+    in_columns_ = columns;
+    content_layout_->setDirection(columns ? QBoxLayout::LeftToRight
+                                          : QBoxLayout::TopToBottom);
+    for (std::size_t each = 0; each < groups_.size(); ++each)
+    {
+        const group_slot& slot = groups_[each];
+        content_layout_->setStretch(static_cast<int>(each),
+                                    columns ? slot.weight : 0);
+        slot.end->changeSize(0, 0, QSizePolicy::Minimum,
+                             columns ? QSizePolicy::Expanding
+                                     : QSizePolicy::Fixed);
+        if (slot.box != nullptr && slot.box->layout() != nullptr)
+            slot.box->layout()->invalidate();
+    }
+    content_end_->changeSize(0, 0, QSizePolicy::Minimum,
+                             columns ? QSizePolicy::Fixed
+                                     : QSizePolicy::Expanding);
+    content_layout_->setStretch(static_cast<int>(groups_.size()),
+                                columns ? 0 : 1);
+    content_layout_->invalidate();
 }
 
 void PluginPanel::leave_field(const QString& id)

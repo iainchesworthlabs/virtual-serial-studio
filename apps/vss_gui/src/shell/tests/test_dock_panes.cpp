@@ -808,31 +808,28 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
 
     QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
     REQUIRE(dock != nullptr);
-    // In the bottom area with the Monitor, moved like any pane, and closed
-    // at the start.
+    // In the bottom area with the Monitor, moved like any pane, and open as
+    // soon as its plugin is loaded: nobody has to find it in Plugins first.
     REQUIRE_EQ(window.dockWidgetArea(dock),
                window.dockWidgetArea(panes.monitor));
     REQUIRE(window.dock_panes()->docks().contains(dock));
     REQUIRE_EQ(dock->windowTitle(), QStringLiteral("Recorder"));
-    REQUIRE(!dock->isVisible());
+    REQUIRE(dock->isVisible());
+    // It is a tab beside the Monitor, and the Monitor stays in front.
+    REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
+    REQUIRE(!panes.monitor->visibleRegion().isEmpty());
     QAction* action = window.plugin_panel_action(kRecorder, kRecorderPanel);
     REQUIRE(action != nullptr);
     REQUIRE(action->isCheckable());
-    REQUIRE(!action->isChecked());
+    REQUIRE(action->isChecked());
     REQUIRE_EQ(action->text(), QStringLiteral("Recorder"));
     REQUIRE(panes_menu(window)->actions().contains(action));
+    // The plugin is told once that its panel is open.
+    REQUIRE(host.panel_open(kRecorder, kRecorderPanel));
+    REQUIRE_EQ(host.panel_requests().size(), std::size_t{1});
     // The plugin with no panel has no tab.
     REQUIRE(window.plugin_panel_dock(plain.id, kRecorderPanel) == nullptr);
     REQUIRE(window.plugin_panel_page(kRecorder, kRecorderPanel) != nullptr);
-
-    // Opening it sends panel.open once, and the tab comes to the front.
-    action->trigger();
-    QApplication::processEvents();
-    REQUIRE(dock->isVisible());
-    // It is a tab beside the Monitor.
-    REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
-    REQUIRE(host.panel_open(kRecorder, kRecorderPanel));
-    REQUIRE_EQ(host.panel_requests().size(), std::size_t{1});
 
     // Closing it from its title bar sends panel.close.
     auto* bar = qobject_cast<vss::gui::DockTitleBar*>(dock->titleBarWidget());
@@ -843,7 +840,8 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
     REQUIRE(!action->isChecked());
     REQUIRE(!host.panel_open(kRecorder, kRecorderPanel));
 
-    // The plugin stops: the tab and the entry go. It returns with it.
+    // The plugin stops: the tab and the entry go. They return with it, and a
+    // panel the user closed stays closed.
     host.change(kRecorder, [](vss::gui::plugin_view& plugin)
                 { plugin.state = vss::gui::plugin_state::stopped; });
     host.flush();
@@ -854,8 +852,18 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
                 { plugin.state = vss::gui::plugin_state::available; });
     host.flush();
     QApplication::processEvents();
-    REQUIRE(window.plugin_panel_dock(kRecorder, kRecorderPanel) != nullptr);
+    dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+    REQUIRE(dock != nullptr);
     REQUIRE(panes_menu(window)->actions().contains(action));
+    REQUIRE(!action->isChecked());
+    REQUIRE(!dock->isVisible());
+    REQUIRE(!host.panel_open(kRecorder, kRecorderPanel));
+
+    // The View entry opens it again.
+    action->trigger();
+    QApplication::processEvents();
+    REQUIRE(dock->isVisible());
+    REQUIRE(host.panel_open(kRecorder, kRecorderPanel));
     window.close();
 }
 
@@ -873,11 +881,14 @@ TEST_CASE("plugin panel docks: opening a panel from Simple mode goes to "
     window.show();
     QApplication::processEvents();
     REQUIRE(!panes.advanced->isChecked());
+    // The panel is open from the start, but Simple mode shows no tabs.
+    QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+    REQUIRE(dock != nullptr);
+    REQUIRE(!dock->isVisible());
+    REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
 
     window.open_plugin_panel(kRecorder, kRecorderPanel);
     QApplication::processEvents();
-    QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
-    REQUIRE(dock != nullptr);
     REQUIRE(panes.advanced->isChecked());
     REQUIRE(dock->isVisible());
     REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
@@ -899,8 +910,8 @@ TEST_CASE("plugin panel docks: opening a panel from Simple mode goes to "
     window.close();
 }
 
-TEST_CASE("plugin panel docks: the open panels are saved with the layout and "
-          "Reset layout closes them")
+TEST_CASE("plugin panel docks: the closed panels are saved with the layout and "
+          "Reset layout opens them")
 {
     clear_settings();
     {
@@ -913,15 +924,20 @@ TEST_CASE("plugin panel docks: the open panels are saved with the layout and "
         show_advanced(window, panes);
         window.open_plugin_panel(kRecorder, kRecorderPanel);
         QApplication::processEvents();
-        window.dock_panes()->split_beside(
-            window.plugin_panel_dock(kRecorder, kRecorderPanel), panes.monitor,
-            drop_zone::right);
+        QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+        window.dock_panes()->split_beside(dock, panes.monitor,
+                                          drop_zone::right);
+        QApplication::processEvents();
+        // Beside the Monitor, not behind it, so its View entry closes it.
+        window.plugin_panel_action(kRecorder, kRecorderPanel)->trigger();
+        QApplication::processEvents();
+        REQUIRE(!dock->isVisible());
         window.close();
         QApplication::processEvents();
     }
     {
         // The next run: the plugin is seen after the window, as it is in
-        // life, and the panel that was open is open again.
+        // life, and the panel that was closed stays closed.
         vss::gui::FakeStudioBackend backend;
         allow_plugins(backend);
         vss::gui::ShellWindow window(backend);
@@ -933,17 +949,19 @@ TEST_CASE("plugin panel docks: the open panels are saved with the layout and "
         QApplication::processEvents();
         QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
         REQUIRE(dock != nullptr);
-        REQUIRE(dock->isVisible());
-        REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
+        REQUIRE(!dock->isVisible());
+        REQUIRE(!backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
 
+        // Reset layout puts it back as a tab beside the Monitor, open.
         QAction* reset =
             window.findChild<QAction*>(QStringLiteral("view.resetLayout"));
         reset->trigger();
         QApplication::processEvents();
         REQUIRE_EQ(window.dockWidgetArea(dock),
                    window.dockWidgetArea(panes.monitor));
-        REQUIRE(!dock->isVisible());
-        REQUIRE(!backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
+        REQUIRE(window.tabifiedDockWidgets(panes.monitor).contains(dock));
+        REQUIRE(dock->isVisible());
+        REQUIRE(backend.fake_plugins().panel_open(kRecorder, kRecorderPanel));
         window.close();
     }
     // A layout that names a panel whose plugin is gone is applied without it.

@@ -27588,6 +27588,21 @@ Program: %4</source>
             <source>Cancel</source>
             <translation>אַנולירן</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>קאָנפֿיגורירן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>עפֿן די באַשטימונגען פֿון %1 אין פּלאַגינס</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>קאָנפֿיגורירן %1</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::CanvasController</name>
