@@ -1,0 +1,1 @@
+**Switching the theme or the density is about four times quicker**, and a start no longer restyles the finished window to apply the saved theme and density. Studio now swaps its style sheet in one pass over the widgets instead of restyling each widget once for every widget it sits in.

@@ -198,6 +198,31 @@ std::vector<std::uint64_t> sorted_ids(const Views& views)
     return ids;
 }
 
+/// The theme saved by the View menu or the Settings dialog.
+theme_mode saved_theme_mode()
+{
+    const QString theme =
+        QSettings()
+            .value(QStringLiteral("ui/theme"), QStringLiteral("system"))
+            .toString();
+    if (theme == QLatin1String("light"))
+        return theme_mode::light;
+    if (theme == QLatin1String("dark"))
+        return theme_mode::dark;
+    return theme_mode::system;
+}
+
+/// The density saved by the View menu or the Settings dialog.
+density_mode saved_density_mode()
+{
+    const QString density =
+        QSettings()
+            .value(QStringLiteral("ui/density"), QStringLiteral("comfortable"))
+            .toString();
+    return density == QLatin1String("compact") ? density_mode::compact
+                                               : density_mode::comfortable;
+}
+
 QString document_name(const QString& path)
 {
     return path.isEmpty() ? QObject::tr("untitled")
@@ -210,6 +235,10 @@ ShellWindow::ShellWindow(StudioBackend& backend, QWidget* parent)
     : QMainWindow(parent), backend_(backend)
 {
     Theme::instance().initialise();
+    // The saved look is applied before any widget of the window exists. Applied
+    // afterwards, the theme and then the density would each restyle every
+    // widget of the finished window, the costliest part of a start.
+    Theme::instance().set_appearance(saved_theme_mode(), saved_density_mode());
     setObjectName(QStringLiteral("ShellWindow"));
     setMinimumSize(Theme::instance().size(QStringLiteral("layout.windowMin")));
     resize(Theme::instance().size(QStringLiteral("layout.windowDefault")));
@@ -4681,12 +4710,8 @@ void ShellWindow::apply_theme_setting()
         QSettings()
             .value(QStringLiteral("ui/theme"), QStringLiteral("system"))
             .toString();
-    if (theme == QLatin1String("light"))
-        Theme::instance().set_mode(theme_mode::light);
-    else if (theme == QLatin1String("dark"))
-        Theme::instance().set_mode(theme_mode::dark);
-    else
-        Theme::instance().set_mode(theme_mode::system);
+    // Already applied before the window was built; this changes nothing then.
+    Theme::instance().set_mode(saved_theme_mode());
     for (const QString& name :
          {QStringLiteral("system"), QStringLiteral("light"),
           QStringLiteral("dark")})
@@ -4703,13 +4728,7 @@ void ShellWindow::apply_theme_setting()
 
 void ShellWindow::apply_density_setting()
 {
-    const QString density =
-        QSettings()
-            .value(QStringLiteral("ui/density"), QStringLiteral("comfortable"))
-            .toString();
-    Theme::instance().set_density(density == QLatin1String("compact")
-                                      ? density_mode::compact
-                                      : density_mode::comfortable);
+    Theme::instance().set_density(saved_density_mode());
     sync_density_actions();
 }
 

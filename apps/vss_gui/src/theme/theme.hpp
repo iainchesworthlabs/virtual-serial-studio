@@ -141,6 +141,12 @@ public:
     density_mode density() const noexcept { return density_; }
     void set_density(density_mode value);
 
+    /// Sets the theme and the density together, with one restyle of the
+    /// application when either changes. Restyling every widget is the costly
+    /// part of a change, so a start applies its saved look this way, and does
+    /// so before it builds the window.
+    void set_appearance(theme_mode mode, density_mode density);
+
     bool reduced_motion() const;
     /// Explicit high-contrast fallback: keep the system palette and drop the
     /// custom stylesheet so the platform's contrast scheme wins.
@@ -167,6 +173,10 @@ Q_SIGNALS:
     void theme_changed();
 
 private:
+    /// Puts `sheet` on the application with one pass over the widgets for
+    /// taking the old sheet off and one for putting the new one on, even when
+    /// the text is the same.
+    void replace_style_sheet(const QString& sheet);
     explicit Theme(QObject* parent = nullptr);
 
     void load_tokens();
