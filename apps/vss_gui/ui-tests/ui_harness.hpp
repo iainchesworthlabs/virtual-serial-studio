@@ -271,8 +271,12 @@ public:
     bool is_advanced();
 
     /// Rebuilds the window on the same backend, as quitting and starting
-    /// again does. Settings stay.
-    void restart_window();
+    /// again does. Settings stay. `between_processes` runs after the old window
+    /// is gone and before the new one is built: the place to put the program
+    /// back to its defaults, as a new process starts from them. Resetting them
+    /// while the old window is still open would restyle a window that a real
+    /// restart never touches again.
+    void restart_window(const std::function<void()>& between_processes = {});
 
 private:
     void build_window();

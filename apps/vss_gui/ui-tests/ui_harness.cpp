@@ -967,11 +967,13 @@ void Session::set_mode(mode where)
         throw vss_test::failure("choosing Advanced mode did not switch mode");
 }
 
-void Session::restart_window()
+void Session::restart_window(const std::function<void()>& between_processes)
 {
     window_->close();
     QApplication::processEvents();
     window_.reset();
+    if (between_processes)
+        between_processes();
     window_ = std::make_unique<ShellWindow>(*backend_);
     window_->resize(1280, 800);
     window_->show();
