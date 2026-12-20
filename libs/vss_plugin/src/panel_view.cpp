@@ -919,7 +919,8 @@ result<panel_view> parse_panel_view(std::string_view json_text,
         {
             std::string what;
             const std::optional<json::value> root =
-                parse_strict(json_text, max_header_depth - 1, what);
+                parse_strict(json_text, max_header_depth - 1, what,
+                             /*exact_numbers=*/true);
             if (!root)
                 state.fail("view", json_problem(what));
             else if (!root->is_object())

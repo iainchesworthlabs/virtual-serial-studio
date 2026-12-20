@@ -169,7 +169,8 @@ bool write_event(json::object& header, const panel_event_message& body)
     {
         std::string what;
         std::optional<json::value> value =
-            parse_strict(body.value, max_header_depth - 1, what);
+            parse_strict(body.value, max_header_depth - 1, what,
+                         /*exact_numbers=*/true);
         if (!value)
             return false;
         header.emplace("value", std::move(*value));
