@@ -762,14 +762,21 @@ TEST_CASE("bundle sections: a ticked row with settings has the room its words "
     {
         dialog.resize(size);
         for (const QString& id : section_ids)
-            dialog.plugin_check(kDiagnostics, id)->setChecked(true);
+        {
+            QCheckBox* check = dialog.plugin_check(kDiagnostics, id);
+            REQUIRE(check != nullptr);
+            check->setChecked(true);
+        }
         QApplication::processEvents();
         QApplication::processEvents();
 
         for (const QString& id : section_ids)
         {
-            const QWidget* row =
-                dialog.plugin_check(kDiagnostics, id)->parentWidget();
+            const QCheckBox* check = dialog.plugin_check(kDiagnostics, id);
+            REQUIRE(check != nullptr);
+            const QWidget* row = check->parentWidget();
+            REQUIRE(row != nullptr);
+            REQUIRE(row->layout() != nullptr);
             const std::string where = id.left(12).toStdString() + " at " +
                                       std::to_string(size.width()) + " wide: ";
             const int needed = row->layout()->totalHeightForWidth(row->width());

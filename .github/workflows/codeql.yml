@@ -51,7 +51,9 @@ jobs:
             qt: "false"
             preset: linux-release
             category: /language:cpp
-            untraced_targets: ""
+            # Monocypher is vendored, upstream's code: built before tracing so
+            # only first-party code is analysed, as in the GUI legs.
+            untraced_targets: third_party/monocypher/all
             traced_targets: all
           - name: cpp (gui)
             language: cpp
