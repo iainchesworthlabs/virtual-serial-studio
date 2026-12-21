@@ -925,11 +925,14 @@ TEST_CASE("plugin panel docks: the closed panels are saved with the layout and "
         window.open_plugin_panel(kRecorder, kRecorderPanel);
         QApplication::processEvents();
         QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+        REQUIRE(dock != nullptr);
         window.dock_panes()->split_beside(dock, panes.monitor,
                                           drop_zone::right);
         QApplication::processEvents();
         // Beside the Monitor, not behind it, so its View entry closes it.
-        window.plugin_panel_action(kRecorder, kRecorderPanel)->trigger();
+        QAction* action = window.plugin_panel_action(kRecorder, kRecorderPanel);
+        REQUIRE(action != nullptr);
+        action->trigger();
         QApplication::processEvents();
         REQUIRE(!dock->isVisible());
         window.close();
