@@ -52,8 +52,8 @@ jobs:
         shell: bash
         run: cmake --build --preset windows-msvc-debug-gui
 
-      # The fetched library and the build tree (generated moc and resource files) are not ours to
-      # fix here. The GUI and the tests are analysed.
+      # The fetched library, the vendored Monocypher and the build tree (generated moc and
+      # resource files) are not ours to fix here. The GUI and the tests are analysed.
       - name: Run MSVC Code Analysis
         id: run-analysis
         uses: microsoft/msvc-code-analysis-action@24c285ab36952c9e9182f4b78dfafbac38a7e5ee # v0.1.1
@@ -61,7 +61,7 @@ jobs:
           cmakeBuildDirectory: ${{ github.workspace }}/build/windows-msvc-debug-gui
           buildConfiguration: Debug
           ruleset: NativeRecommendedRules.ruleset
-          ignoredPaths: .cache;build
+          ignoredPaths: .cache;build;third_party
 
       - name: Upload SARIF to GitHub
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
