@@ -64,7 +64,7 @@ jobs:
           ignoredPaths: .cache;build;third_party
 
       - name: Upload SARIF to GitHub
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ steps.run-analysis.outputs.sarif }}
           category: msvc-prefast
@@ -105,7 +105,7 @@ jobs:
 
       - name: Report the failure
         if: ${{ failure() || (cancelled() && github.event_name == 'schedule') }}
-        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
         with:
           engine: PREfast
           detail: New PREfast alerts since the previous night, or the analysis itself failed. See the run log, then Security > Code scanning filtered to the develop branch and the tool PREfast.

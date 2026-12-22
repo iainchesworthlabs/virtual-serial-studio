@@ -128,7 +128,7 @@ jobs:
           fi
 
       - name: Initialise CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build_mode }}
@@ -156,7 +156,7 @@ jobs:
           awk '!/^#/ { print int(($2 - $1) / 1000), $4 }' "$log" | sort -rn | head -20
 
       - name: Analyze
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: ${{ matrix.category }}
 
@@ -165,7 +165,7 @@ jobs:
       # by hand and cancelled by hand reports nothing: the person who cancelled it knows.
       - name: Report the failure
         if: ${{ (failure() || (cancelled() && github.event_name == 'schedule')) && github.ref == 'refs/heads/develop' }}
-        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
         with:
           engine: CodeQL (${{ matrix.name }})
           detail: The CodeQL analysis failed to build or to complete. Open the run, fix the build or the finding, or dismiss the alert in Security > Code scanning with a justification.

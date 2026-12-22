@@ -86,7 +86,7 @@ jobs:
     name: Check what the push to site changed
     permissions:
       contents: read
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/site-guard.yml@ef9a4d1d529ce5b971e2fe21dba59dc39b233d75 # v0.1.40
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/site-guard.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
 
   # The strict build and the checks of the site (docs/ci.md, "Documentation site"), the same action as the
   # `Docs build (strict)` job of ci.yml. The built site is kept as an artifact for the deploy jobs.
@@ -130,7 +130,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       prefix: virtual-serial-studio
       production-ref: refs/heads/site
@@ -174,7 +174,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       prefix: virtual-serial-studio
       preview: true
@@ -195,7 +195,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       mode: remove-preview
       prefix: virtual-serial-studio
