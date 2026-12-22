@@ -42,7 +42,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/policy.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/policy.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
 
   plan:
     name: Plan
@@ -71,7 +71,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Check out the shared scripts
-        uses: iainchesworthlabs/icl-common-infra/actions/checkout-infra@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/checkout-infra@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
       - name: Check the vendored CMake modules
         run: python3 tools/sync_cmake.py --infra .icl-infra --check
       # What changed since the ref last moved. A pull request and a merge-queue entry compare with
@@ -160,7 +160,7 @@ jobs:
           persist-credentials: false
       # tools/ci/test_plan_legs.py runs the shared planner over .github/ci/plan.json, and fails here when it is missing.
       - name: Check out the shared scripts
-        uses: iainchesworthlabs/icl-common-infra/actions/checkout-infra@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/checkout-infra@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
       - name: Validate the changelog
         run: |
           python3 tools/changelog.py --check
@@ -562,7 +562,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
 
       # Tracy's tools fetch CPM.cmake and their own sources from GitHub when they are
       # configured, and a refused download fails the job before any of this project builds.
@@ -703,7 +703,7 @@ jobs:
       - name: Save caches
         if: always()
         continue-on-error: true
-        uses: iainchesworthlabs/icl-common-infra/actions/save-vcpkg-cache@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/save-vcpkg-cache@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
 
       - name: Save ccache
         if: always()
@@ -929,7 +929,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/zizmor.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/zizmor.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
 
   dependency-scan:
     name: Scan dependency diff
@@ -946,7 +946,7 @@ jobs:
           persist-credentials: false
       - name: Dependency review
         if: github.event_name == 'pull_request'
-        uses: iainchesworthlabs/icl-common-infra/actions/dependency-review@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/dependency-review@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
 
   ci-status:
     name: CI Status
@@ -958,7 +958,7 @@ jobs:
       contents: read
     steps:
       - name: Aggregate
-        uses: iainchesworthlabs/icl-common-infra/actions/ci-status@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/ci-status@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
         with:
           needs: ${{ toJSON(needs) }}
           expected: >-

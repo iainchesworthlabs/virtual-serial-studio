@@ -112,7 +112,7 @@ jobs:
 
       - name: Report the failure
         if: ${{ (failure() || (cancelled() && github.event_name == 'schedule')) && github.event_name == 'schedule' }}
-        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/report-nightly-failure@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
         with:
           engine: libFuzzer
           detail: A fuzz target crashed, timed out or ran out of memory, the fuzz build failed, or the run was cancelled or ran out of time before every target had its turn. The run keeps the crashing input as the fuzz-crashes artifact. Fix the bug and add the input to libs/<lib>/fuzz/regressions/.
