@@ -283,7 +283,11 @@ TEST_CASE("plugin measure: a name that breaks the rules is refused")
         write_file(scratch.path() / "ok.txt", "fine");
         write_file(scratch.path() / "sub" / "NUL.txt", "text");
         // On Windows the name opens the NUL device and no file is made.
-        if (fs::is_regular_file(scratch.path() / "sub" / "NUL.txt"))
+        // Windows 10 also fails the status query of such a name ("The
+        // parameter is incorrect"), so ask without throwing.
+        std::error_code status_error;
+        if (fs::is_regular_file(scratch.path() / "sub" / "NUL.txt",
+                                status_error))
         {
             require_refused(scratch.path(), plugin_errc::layout_invalid,
                             "sub/NUL.txt");

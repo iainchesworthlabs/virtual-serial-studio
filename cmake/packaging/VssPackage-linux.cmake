@@ -159,7 +159,8 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${PROJECT_HOMEPAGE_URL}")
 
 # dpkg-shlibdeps cannot follow the private run path, so the dependencies are
 # written out: the system libraries that vss_gui, vss_cli, the Qt libraries and
-# the xcb platform plug-in are linked to (readelf -d lists them) and that the
+# the platform plug-ins (xcb, offscreen, minimal and wayland) are linked to
+# (readelf -d lists them) and that the
 # package does not carry. tools/ci/check_linux_packages.sh runs ldd over the
 # installed tree in a clean container, so a library missing here fails the
 # release job.
@@ -186,6 +187,8 @@ set(VSS_DEB_DEPENDS
   "libgssapi-krb5-2"
   "libopengl0"
   "libssl3t64 | libssl3"
+  "libwayland-client0"
+  "libwayland-cursor0"
   "libx11-6"
   "libx11-xcb1"
   "libxcb-cursor0"
@@ -235,7 +238,7 @@ set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION "/opt")
 # with whatever its package for that library is called. They are the same
 # libraries as the Debian list above.
 set(CPACK_RPM_PACKAGE_REQUIRES
-  "libbrotlidec.so.1()(64bit), libdbus-1.so.3()(64bit), libEGL.so.1()(64bit), libfontconfig.so.1()(64bit), libfreetype.so.6()(64bit), libGL.so.1()(64bit), libglib-2.0.so.0()(64bit), libgthread-2.0.so.0()(64bit), libgssapi_krb5.so.2()(64bit), libOpenGL.so.0()(64bit), libssl.so.3()(64bit), libcrypto.so.3()(64bit), libX11.so.6()(64bit), libX11-xcb.so.1()(64bit), libxcb-cursor.so.0()(64bit), libxcb-glx.so.0()(64bit), libxcb-icccm.so.4()(64bit), libxcb-image.so.0()(64bit), libxcb-keysyms.so.1()(64bit), libxcb-randr.so.0()(64bit), libxcb-render-util.so.0()(64bit), libxcb-render.so.0()(64bit), libxcb-shape.so.0()(64bit), libxcb-shm.so.0()(64bit), libxcb-sync.so.1()(64bit), libxcb-util.so.1()(64bit), libxcb-xfixes.so.0()(64bit), libxcb-xkb.so.1()(64bit), libxcb.so.1()(64bit), libxkbcommon-x11.so.0()(64bit), libxkbcommon.so.0()(64bit), libz.so.1()(64bit), libzstd.so.1()(64bit)")
+  "libbrotlidec.so.1()(64bit), libdbus-1.so.3()(64bit), libEGL.so.1()(64bit), libfontconfig.so.1()(64bit), libfreetype.so.6()(64bit), libGL.so.1()(64bit), libglib-2.0.so.0()(64bit), libgthread-2.0.so.0()(64bit), libgssapi_krb5.so.2()(64bit), libOpenGL.so.0()(64bit), libssl.so.3()(64bit), libcrypto.so.3()(64bit), libwayland-client.so.0()(64bit), libwayland-cursor.so.0()(64bit), libX11.so.6()(64bit), libX11-xcb.so.1()(64bit), libxcb-cursor.so.0()(64bit), libxcb-glx.so.0()(64bit), libxcb-icccm.so.4()(64bit), libxcb-image.so.0()(64bit), libxcb-keysyms.so.1()(64bit), libxcb-randr.so.0()(64bit), libxcb-render-util.so.0()(64bit), libxcb-render.so.0()(64bit), libxcb-shape.so.0()(64bit), libxcb-shm.so.0()(64bit), libxcb-sync.so.1()(64bit), libxcb-util.so.1()(64bit), libxcb-xfixes.so.0()(64bit), libxcb-xkb.so.1()(64bit), libxcb.so.1()(64bit), libxkbcommon-x11.so.0()(64bit), libxkbcommon.so.0()(64bit), libz.so.1()(64bit), libzstd.so.1()(64bit)")
 
 # Two more things need saying to rpmbuild:
 #   - the package must not offer the Qt and ICU libraries in

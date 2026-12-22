@@ -3986,6 +3986,11 @@ Networks: %5</source>
             <translation>يستطيع هذا الكمبيوتر إنشاء منافذ تستطيع البرامج الأخرى فتحها.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>جاهز. المنافذ الجديدة طرفيات زائفة يمكن لبرامج أخرى فتحها.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>لا تستطيع البرامج الأخرى رؤية المنافذ الجديدة إلى أن يُثبَّت برنامج تشغيل.</translation>
@@ -20610,6 +20615,11 @@ Networks: %5</source>
             <translation>يستطيع هذا الكمبيوتر إنشاء منافذ تستطيع البرامج الأخرى فتحها.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>جاهز. المنافذ الجديدة طرفيات زائفة يمكن لبرامج أخرى فتحها.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>لا تستطيع البرامج الأخرى رؤية المنافذ الجديدة إلى أن يُثبَّت برنامج تشغيل.</translation>
@@ -27763,6 +27773,21 @@ Program: %4</source>
             <location filename="../src/support/plugin_panel.cpp" line="1211" />
             <source>Cancel</source>
             <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>تهيئة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>فتح إعدادات %1 في الإضافات</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>تهيئة %1</translation>
         </message>
     </context>
     <context>

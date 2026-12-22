@@ -16,15 +16,21 @@
 #include <QFile>
 #include <QFontDatabase>
 #include <QImage>
+#include <QFrame>
+#include <QLabel>
 #include <QListWidget>
+#include <QMainWindow>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStringList>
 #include <QTableWidget>
 #include <QTreeWidget>
+#include <QVBoxLayout>
 #include <QWidget>
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace
 {
@@ -449,4 +455,69 @@ TEST_CASE("theme: item views draw the focus ring on the current item")
         save_review(tree, "tree", mode_name);
     }
     theme.set_mode(vss::gui::theme_mode::light);
+}
+
+namespace
+{
+
+/// A small window with nested widgets, one of them with a style sheet of its
+/// own, the shapes a theme switch has to restyle.
+std::unique_ptr<QMainWindow> sample_window()
+{
+    auto window = std::make_unique<QMainWindow>();
+    auto* central = new QWidget(window.get());
+    auto* layout = new QVBoxLayout(central);
+    auto* frame = new QFrame(central);
+    auto* inner = new QVBoxLayout(frame);
+    inner->addWidget(new QPushButton(QStringLiteral("Set up"), frame));
+    auto* muted = new QLabel(QStringLiteral("Not installed"), frame);
+    muted->setProperty("muted", true);
+    inner->addWidget(muted);
+    auto* own = new QLabel(QStringLiteral("Own sheet"), frame);
+    own->setStyleSheet(QStringLiteral("QLabel { padding: 6px; }"));
+    inner->addWidget(own);
+    layout->addWidget(frame);
+    window->setCentralWidget(central);
+    window->resize(320, 200);
+    return window;
+}
+
+} // namespace
+
+TEST_CASE("theme: a switch restyles existing widgets like new ones")
+{
+    auto& theme = vss::gui::Theme::instance();
+    theme.set_appearance(vss::gui::theme_mode::light,
+                         vss::gui::density_mode::comfortable);
+    // Neither window is shown, so neither is the active window and both draw
+    // with the same colour group; grab() polishes and lays them out.
+    auto existing = sample_window();
+    const QImage light = existing->grab().toImage();
+
+    for (const auto density :
+         {vss::gui::density_mode::compact, vss::gui::density_mode::comfortable})
+    {
+        theme.set_appearance(vss::gui::theme_mode::dark, density);
+        QApplication::processEvents();
+        REQUIRE(qApp->styleSheet() == theme.style_sheet());
+        REQUIRE(qApp->palette().color(QPalette::Window) ==
+                theme.palette().color(QPalette::Window));
+
+        auto fresh = sample_window();
+        // The window that lived through the switch looks exactly like one
+        // built after it.
+        REQUIRE(existing->grab().toImage() == fresh->grab().toImage());
+    }
+    REQUIRE(existing->grab().toImage() != light);
+
+    // Back to light: one change signal, and the window looks as it did.
+    int changes = 0;
+    const auto connection =
+        QObject::connect(&theme, &vss::gui::Theme::theme_changed,
+                         [&changes] { ++changes; });
+    theme.set_appearance(vss::gui::theme_mode::light,
+                         vss::gui::density_mode::comfortable);
+    QObject::disconnect(connection);
+    REQUIRE_EQ(changes, 1);
+    REQUIRE(existing->grab().toImage() == light);
 }

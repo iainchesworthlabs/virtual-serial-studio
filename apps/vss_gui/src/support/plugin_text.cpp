@@ -892,7 +892,7 @@ QString dialog_sub()
         "other tools. Each one runs as its own program, apart from Studio.");
 }
 
-QString header_chip_text(int on, int attention)
+QString header_chip_text(int running, int attention, int needs_licence)
 {
     if (attention == 1)
         return QCoreApplication::translate("PluginsDialog",
@@ -900,7 +900,24 @@ QString header_chip_text(int on, int attention)
     if (attention > 1)
         return QCoreApplication::translate("PluginsDialog", "%n need attention",
                                            nullptr, attention);
-    return QCoreApplication::translate("PluginsDialog", "%n on", nullptr, on);
+    // A plugin that waits for a licence is switched on and does not run, so
+    // it is not counted as on. When nothing runs because of that, the chip
+    // says what is missing rather than a count that reads as working.
+    if (running == 0 && needs_licence > 0)
+        return QCoreApplication::translate("PluginsDialog", "Needs a licence");
+    return QCoreApplication::translate("PluginsDialog", "%n on", nullptr,
+                                       running);
+}
+
+bool header_chip_warns(int running, int attention, int needs_licence)
+{
+    return attention > 0 || (running == 0 && needs_licence > 0);
+}
+
+bool counts_as_running(plugin_state state)
+{
+    return state == plugin_state::available ||
+           state == plugin_state::starting;
 }
 
 bool needs_attention(plugin_state state)

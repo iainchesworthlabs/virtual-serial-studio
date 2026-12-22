@@ -1363,6 +1363,13 @@ void SupportBundleDialog::plugin_prepared(const plugin_bundle_result& result)
     // The section is left out and says why; the rest of the bundle stays.
     entry.state = phase::failed;
     entry.files.clear();
+    // A plugin that could not prepare a section with settings may need other
+    // settings, such as notes that are still empty. The row stays ticked and
+    // its settings stay open, so the person can change them; a change asks
+    // the plugin again (plugin_row_changed). Any other problem unticks it.
+    const bool keep_settings_open =
+        result.problem == plugin_bundle_problem::not_prepared &&
+        entry.form != nullptr;
     const QString text =
         QCoreApplication::translate("SupportBundleDialog", "Not added. %1")
             .arg(problem_text(result.problem));
@@ -1370,12 +1377,15 @@ void SupportBundleDialog::plugin_prepared(const plugin_bundle_result& result)
     entry.status->setAccessibleName(text);
     entry.status->setProperty("muted", QVariant());
     polish(entry.status);
+    if (!keep_settings_open)
     {
-        const QSignalBlocker blocker(entry.check);
-        entry.check->setChecked(false);
+        {
+            const QSignalBlocker blocker(entry.check);
+            entry.check->setChecked(false);
+        }
+        if (entry.form != nullptr)
+            entry.form->hide();
     }
-    if (entry.form != nullptr)
-        entry.form->hide();
     show_plugin_state(index);
     update_save();
     rebuild();

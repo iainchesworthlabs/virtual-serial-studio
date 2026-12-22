@@ -280,7 +280,8 @@ endif()
 # how to start one.
 if(TARGET vss_cli)
   list(APPEND VSS_SYSTEM_TEST_SOURCES system/test_system_plugin_cli.cpp
-    system/test_system_cli.cpp system/test_system_licence_cli.cpp)
+    system/test_system_cli.cpp system/test_system_licence_cli.cpp
+    system/test_system_doc_examples.cpp)
   if(WIN32)
     list(APPEND VSS_SYSTEM_TEST_SOURCES
       support/platform/windows/child_process_windows.cpp)
@@ -405,7 +406,9 @@ if(TARGET vss_cli)
   # calls as well as running the program.
   target_link_libraries(vss_system_tests PRIVATE vss_cli_core)
   target_compile_definitions(vss_system_tests PRIVATE
-    VSS_CLI_PROGRAM="$<TARGET_FILE:vss_cli>")
+    VSS_CLI_PROGRAM="$<TARGET_FILE:vss_cli>"
+    # The pages test_system_doc_examples.cpp reads the examples from.
+    VSS_DOCS_DIR="${PROJECT_SOURCE_DIR}/docs")
 endif()
 
 if(TARGET vss_agent AND TARGET vss_cli)
@@ -648,6 +651,18 @@ if(TARGET vss_gui_ui_tests)
       ENVIRONMENT
         "${VSS_UI_ENV};VSS_UI_PERF_REPORT=${CMAKE_BINARY_DIR}/ui-test-perf/${group}.csv")
   endforeach()
+  # The Pro journeys, when they are built. VSS_UI_PRO_PLUGINS comes from the
+  # environment of the run; without it every journey skips.
+  if(VSS_UI_PRO_JOURNEYS)
+    add_test(NAME ui_pro
+      COMMAND vss_gui_ui_tests --verbose --filter=pro:)
+    set_tests_properties(ui_pro PROPERTIES
+      LABELS "ui;ui-pro"
+      TIMEOUT 900
+      RUN_SERIAL TRUE
+      ENVIRONMENT
+        "${VSS_UI_ENV};VSS_UI_PERF_REPORT=${CMAKE_BINARY_DIR}/ui-test-perf/pro.csv")
+  endif()
   # The edge cases again at 200 percent scale, where text is twice as large.
   add_test(NAME ui_edge_200
     COMMAND vss_gui_ui_tests --verbose --filter=edge:)

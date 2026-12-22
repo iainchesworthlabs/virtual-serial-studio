@@ -3980,6 +3980,11 @@ Netzwerke: %5</translation>
             <translation>Dieser PC kann Ports erstellen, die andere Programme öffnen können.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>Bereit. Neue Ports sind Pseudoterminals, die andere Programme öffnen können.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>Andere Programme sehen neue Ports erst, wenn ein Treiber installiert ist.</translation>
@@ -20552,6 +20557,11 @@ Netzwerke: %5</translation>
             <translation>Dieser PC kann Ports erstellen, die andere Programme öffnen können.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>Bereit. Neue Ports sind Pseudoterminals, die andere Programme öffnen können.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>Andere Programme sehen neue Ports erst, wenn ein Treiber installiert ist.</translation>
@@ -27577,6 +27587,21 @@ Programm: %4</translation>
             <location filename="../src/support/plugin_panel.cpp" line="1211" />
             <source>Cancel</source>
             <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>Konfigurieren</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>Die Einstellungen von %1 in Plug-ins öffnen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>%1 konfigurieren</translation>
         </message>
     </context>
     <context>

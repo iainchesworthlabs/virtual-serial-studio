@@ -5,7 +5,8 @@
 //
 // The awkward cases: cancelled dialogs, empty and duplicate names, many
 // items, links between every pair of port types, rapid clicking, resizing,
-// large text, both themes and a backend that fails.
+// large text, both themes, choices that survive a restart and a backend
+// that fails.
 //
 
 #include "advanced_steps.hpp"
@@ -536,7 +537,8 @@ TEST_CASE("edge: About shows the application icon, the version and the source")
                     icon_drawn = true;
                 if (label->text().contains(QStringLiteral("Version ") +
                                            version) &&
-                    label->text().contains(QStringLiteral("License, version 3.")))
+                    label->text().contains(
+                        QStringLiteral("License, version 3.")))
                     version_shown = true;
                 if (label->text().contains(
                         support::AboutDialog::source_url()) &&
@@ -552,5 +554,81 @@ TEST_CASE("edge: About shows the application icon, the version and the source")
     choose_menu(s, QStringLiteral("Help"), QStringLiteral("About"));
     s.settle();
     s.pilot().check();
+    s.finish();
+}
+
+/// The budget a restart gets, in the units of `Probe::allow_bulk`: building
+/// the main window again took about 550 ms on the hosted Linux runners.
+constexpr int kRestartWidgets = 30;
+
+TEST_CASE("edge: the theme, the density and Advanced mode survive a restart")
+{
+    Session s("edge: the theme, the density and Advanced mode survive a "
+              "restart");
+    struct choice
+    {
+        const char* theme_action;
+        theme_mode theme;
+        const char* density_action;
+        density_mode density;
+        Session::mode where;
+    };
+    const choice choices[] = {
+        {"view.theme.dark", theme_mode::dark, "view.density.compact",
+         density_mode::compact, Session::mode::advanced},
+        {"view.theme.light", theme_mode::light, "view.density.comfortable",
+         density_mode::comfortable, Session::mode::simple},
+    };
+    for (const choice& each : choices)
+    {
+        s.step(
+            QStringLiteral("choose ") + QString::fromLatin1(each.theme_action) +
+            QStringLiteral(" and ") + QString::fromLatin1(each.density_action));
+        // Every widget of the window is restyled at once.
+        Probe::instance().allow_bulk(10);
+        s.action(each.theme_action)->trigger();
+        s.settle();
+        Probe::instance().allow_bulk(10);
+        s.action(each.density_action)->trigger();
+        s.settle();
+        s.set_mode(each.where);
+
+        s.step(QStringLiteral("quit and start again"));
+        // A start builds and styles every widget of the window in one go.
+        Probe::instance().allow_bulk(kRestartWidgets);
+        // A new process starts from the defaults until it reads the settings.
+        // They are reset once the old window is gone: restyling the window
+        // that is about to close is work a real restart does not do.
+        s.restart_window(
+            []
+            {
+                Theme::instance().set_mode(theme_mode::system);
+                Theme::instance().set_density(density_mode::comfortable);
+            });
+        s.settle();
+
+        s.step(QStringLiteral("the window looks the way it was left"));
+        REQUIRE_EQ(Theme::instance().mode(), each.theme);
+        REQUIRE_EQ(Theme::instance().density(), each.density);
+        REQUIRE(s.action(each.theme_action)->isChecked());
+        REQUIRE(s.action(each.density_action)->isChecked());
+        REQUIRE_EQ(s.is_advanced(), each.where == Session::mode::advanced);
+    }
+
+    s.step(QStringLiteral("a port made before a restart is still there"));
+    s.set_mode(Session::mode::advanced);
+    make(s, "Port", "kept");
+    Probe::instance().allow_bulk(kRestartWidgets);
+    s.restart_window();
+    s.settle();
+    REQUIRE_EQ(s.ports_rows(), 1);
+    REQUIRE_EQ(s.canvas()->node_count(), 1);
+    ad::clear_canvas(s);
+
+    // Leave the theme as the other journeys expect to find it.
+    Probe::instance().allow_bulk(10);
+    s.action("view.theme.system")->trigger();
+    s.settle();
+    s.set_mode(Session::mode::simple);
     s.finish();
 }

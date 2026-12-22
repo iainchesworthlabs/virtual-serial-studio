@@ -743,6 +743,26 @@ TEST_CASE("plugins page: the header chip and the note on top follow the rules "
     REQUIRE(!dialog.top_banner()->isVisibleTo(&dialog));
     // One plugin is on: the chip says so.
     REQUIRE_EQ(dialog.header_chip()->text(), QStringLiteral("1 on"));
+    REQUIRE(dialog.header_chip()->get_kind() == StatusChip::kind::healthy);
+
+    // Official plugins that wait for a licence are not counted as on. When
+    // nothing runs because of that, the chip says so and warns, rather than a
+    // green count of plugins that cannot run.
+    plugin_view waiting = fake_plugin_samples().front();
+    waiting.state = plugin_state::needs_licence;
+    snapshot.plugins = {waiting, waiting, waiting, waiting};
+    snapshot.banner = plugin_banner::no_licence_for_official;
+    env.backend.set_snapshot(snapshot);
+    env.backend.flush();
+    REQUIRE_EQ(dialog.header_chip()->text(),
+               QStringLiteral("Needs a licence"));
+    REQUIRE(dialog.header_chip()->get_kind() == StatusChip::kind::waiting);
+
+    // One runs and three wait: the count is of the one that runs.
+    snapshot.plugins.front() = fake_plugin_samples().front();
+    env.backend.set_snapshot(snapshot);
+    env.backend.flush();
+    REQUIRE_EQ(dialog.header_chip()->text(), QStringLiteral("1 on"));
 }
 
 TEST_CASE("plugins page: an empty list, a filter and Check again")

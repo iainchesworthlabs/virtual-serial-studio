@@ -1022,6 +1022,7 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
     service.computer.trust_file = options_.trust_file;
     service.plan.data_root = options_.data_root;
     service.plan.seed = options_.seed;
+    service.change_context_for_tests = options_.change_context_for_tests;
     // This program hands a plugin the licence file it uses.
     service.plan.capabilities.push_back(
         std::string(plug::licence_file_capability));
@@ -2269,6 +2270,8 @@ plug::inspect_context ServicePluginBackend::context_now() const
     computer.program_directory = options_.program_directory;
     computer.policy_file = options_.policy_file;
     plug::inspect_context context = plug::context_for_this_computer(computer);
+    if (options_.change_context_for_tests)
+        options_.change_context_for_tests(context);
     // The keys come from the service, not from the file.
     if (const auto found = service_->snapshot())
         context.trust = keys_of(*found);
@@ -2324,8 +2327,9 @@ void ServicePluginBackend::refresh_extras()
     plug::computer_options computer;
     computer.program_directory = options_.program_directory;
     computer.policy_file = options_.policy_file;
-    const plug::inspect_context context =
-        plug::context_for_this_computer(computer);
+    plug::inspect_context context = plug::context_for_this_computer(computer);
+    if (options_.change_context_for_tests)
+        options_.change_context_for_tests(context);
     next->rules = context.rules;
     next->install = context.install;
     next->available = host::available_sandbox();

@@ -1,0 +1,1 @@
+**On Linux and macOS the Simple page says that new ports are pseudo terminals.** Its readiness strip said "This PC can make ports that other programs can open." on every system. It now uses the Linux and macOS text of the launcher, "Ready. New ports are pseudo terminals that other programs can open."

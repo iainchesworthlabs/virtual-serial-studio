@@ -255,6 +255,21 @@ void Theme::set_density(density_mode value)
     apply_palette_and_style();
 }
 
+void Theme::set_appearance(theme_mode mode, density_mode density)
+{
+    if (!ready_)
+        initialise();
+    if (mode_ == mode && density_ == density)
+        return;
+    if (mode_ != mode)
+        VSS_PROFILE_MESSAGE("gui.theme.mode_changed");
+    if (density_ != density)
+        VSS_PROFILE_MESSAGE("gui.theme.density_changed");
+    mode_ = mode;
+    density_ = density;
+    apply_palette_and_style();
+}
+
 bool Theme::is_dark() const
 {
     if (mode_ == theme_mode::dark)
@@ -543,8 +558,30 @@ void Theme::apply_palette_and_style()
     // dialog buttons) take the application font; make it the body style so
     // they match the rest of the window instead of the platform's 9 pt.
     qApp->setFont(font(text_style::body));
-    qApp->setStyleSheet(style_sheet());
+    replace_style_sheet(style_sheet());
     Q_EMIT theme_changed();
+}
+
+void Theme::replace_style_sheet(const QString& sheet)
+{
+    VSS_PROFILE_ZONE("gui.theme.replace_style_sheet");
+    // An unchanged sheet is put on again too: a density change keeps the same
+    // text, and the restyle is what puts back the fonts set on widgets.
+    if (!qApp->styleSheet().isEmpty())
+    {
+        // Updating a style sheet in place (QStyleSheetStyle::repolish) polishes
+        // every widget once for itself and once more for each of its
+        // ancestors: about 5,000 polishes for the 700 widgets of the main
+        // window, 200 ms in a release build and 2.5 s under AddressSanitizer.
+        // Taking the sheet off and putting the new one on goes through
+        // QApplication::setStyle twice instead, one pass over the widgets
+        // each, which is about four times quicker. Nothing paints in between.
+        qApp->setStyleSheet(QString());
+    }
+    qApp->setStyleSheet(sheet);
+    // Changing the style resolves the application palette again; make sure it
+    // is the theme's.
+    qApp->setPalette(palette());
 }
 
 bool Theme::high_contrast() const

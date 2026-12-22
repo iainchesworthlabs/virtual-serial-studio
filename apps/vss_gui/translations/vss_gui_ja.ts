@@ -3977,6 +3977,11 @@ Networks: %5</source>
             <translation>このPCは、ほかのプログラムが開けるポートを作れます。</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>準備ができました。新しいポートは、他のプログラムが開ける疑似端末になります。</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>ドライバーをインストールするまで、ほかのプログラムには新しいポートが見えません。</translation>
@@ -20536,6 +20541,11 @@ Networks: %5</source>
             <translation>このPCは、ほかのプログラムが開けるポートを作れます。</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>準備ができました。新しいポートは、他のプログラムが開ける疑似端末になります。</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>ドライバーをインストールするまで、ほかのプログラムには新しいポートが見えません。</translation>
@@ -27529,6 +27539,21 @@ Program: %4</source>
             <location filename="../src/support/plugin_panel.cpp" line="1211" />
             <source>Cancel</source>
             <translation>キャンセル</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>設定</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>プラグインで%1の設定を開く</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>%1を設定</translation>
         </message>
     </context>
     <context>

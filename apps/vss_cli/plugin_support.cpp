@@ -6,6 +6,7 @@
 
 #include "plugin_support.hpp"
 
+#include <vss/license/store.hpp>
 #include <vss/plugin/api_decoder.hpp>
 #include <vss/plugin/error.hpp>
 #include <vss/plugin/install.hpp>
@@ -243,6 +244,14 @@ computer this_computer(bool read_policy)
     options.trust_file = plug::trust_file_of_this_user();
     out.context = plug::context_for_this_computer(options, &out.notes);
     out.context.capabilities = command_line_capabilities();
+    // The licence of this computer, read as `vss_cli licence` and Studio
+    // read it, so that the Licence line says whether it covers a plugin.  A
+    // script can then check which plugins a licence turns on without the
+    // window.
+    vss::license::store licences(vss::license::default_store_options());
+    licences.refresh();
+    out.context.licence = licences.view().status;
+    out.context.licence_known = true;
     return out;
 }
 

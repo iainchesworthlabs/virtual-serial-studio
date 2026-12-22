@@ -1,0 +1,1 @@
+**The control gateway's audit log keeps the reason a session ended.** When the agent went away, or a token ended, the gateway sent the error and recorded the reason, but a client that hung up before the error was written turned it into `peer_closed`. The reason it had already given is now kept.

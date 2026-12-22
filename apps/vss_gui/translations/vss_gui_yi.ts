@@ -3980,6 +3980,11 @@ Networks: %5</source>
             <translation>דער קאָמפּיוטער קען מאַכן פּאָרטן וואָס אַנדערע פּראָגראַמען קענען עפֿענען.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>גרייט. נײַע פּאָרטן זענען פּסעוודאָ־טערמינאַלן וואָס אַנדערע פּראָגראַמען קענען עפֿענען.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>אַנדערע פּראָגראַמען קענען נישט זען נײַע פּאָרטן ביז אַ דרייווער ווערט אײַנגעשטעלט.</translation>
@@ -20552,6 +20557,11 @@ Networks: %5</source>
             <translation>דער קאָמפּיוטער קען מאַכן פּאָרטן וואָס אַנדערע פּראָגראַמען קענען עפֿענען.</translation>
         </message>
         <message>
+            <location filename="../src/simple/job_grid.cpp" line="1" />
+            <source>Ready. New ports are pseudo terminals that other programs can open.</source>
+            <translation>גרייט. נײַע פּאָרטן זענען פּסעוודאָ־טערמינאַלן וואָס אַנדערע פּראָגראַמען קענען עפֿענען.</translation>
+        </message>
+        <message>
             <location filename="../src/simple/job_grid.cpp" line="346" />
             <source>Other programs cannot see new ports until a driver is installed.</source>
             <translation>אַנדערע פּראָגראַמען קענען נישט זען נײַע פּאָרטן ביז אַ דרייווער ווערט אײַנגעשטעלט.</translation>
@@ -27577,6 +27587,21 @@ Program: %4</source>
             <location filename="../src/support/plugin_panel.cpp" line="1211" />
             <source>Cancel</source>
             <translation>אַנולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure</source>
+            <translation>קאָנפֿיגורירן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Open the settings of %1 in Plugins</source>
+            <translation>עפֿן די באַשטימונגען פֿון %1 אין פּלאַגינס</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="170" />
+            <source>Configure %1</source>
+            <translation>קאָנפֿיגורירן %1</translation>
         </message>
     </context>
     <context>
