@@ -900,7 +900,7 @@ TEST_CASE("system control: a token is made, listed and used")
     REQUIRE(contains(made.output, "only time"));
     const auto token = find_token(made.output);
     REQUIRE(token.has_value());
-    REQUIRE(token->starts_with("vsst1_"));
+    REQUIRE(token->starts_with("vsst2_"));
     REQUIRE_EQ(token->size(), vss::control::token_size);
     const std::string id = id_of(*token);
     REQUIRE(contains(made.output, "Token " + id + " created"));
@@ -982,6 +982,27 @@ TEST_CASE("system control: token create refuses a bad command line")
     REQUIRE(!find_token(admin.output).has_value());
 }
 
+TEST_CASE("system control: a file without a token is refused before a gateway "
+          "is looked for")
+{
+    const vss_test_support::scratch_directory scratch;
+    const std::filesystem::path file = scratch.path() / "old.token";
+    // The form of an earlier version, and no token at all.
+    for (const std::string& text :
+         {"vsst1_" + std::string(vss::control::token_id_size, 'a') + "_" +
+              std::string(vss::control::token_secret_size, 'q'),
+          std::string("not-a-token")})
+    {
+        write_text(file, text + "\n");
+        const auto outcome =
+            run_cli("control", unique_instance(),
+                    {"status", "--token-file=" + file.string()});
+        require_exit(outcome, 2, "vss_cli control status with no token");
+        REQUIRE(contains(outcome.output, "make a new one"));
+        REQUIRE(!contains(outcome.output, text));
+    }
+}
+
 TEST_CASE("system control: a token written to a file is not shown")
 {
     gate_process gate(unique_instance());
@@ -994,7 +1015,7 @@ TEST_CASE("system control: a token written to a file is not shown")
                                "--out=" + file.string()});
     require_exit(made, 0, "vss_cli control token create --out");
     REQUIRE(contains(made.output, "Token written to"));
-    REQUIRE(!contains(made.output, "vsst1_"));
+    REQUIRE(!contains(made.output, "vsst2_"));
     REQUIRE(!contains(made.output, "only time"));
 
     const std::string text = read_text(file);
@@ -1922,7 +1943,9 @@ TEST_CASE("system control: the commands on ports refuse a bad command line")
     // that is read from a file is read first, so there is one.
     const scratch_directory scratch;
     const std::filesystem::path token_file = scratch.path() / "t.token";
-    write_text(token_file, "not-a-token\n");
+    write_text(token_file,
+               "vsst2_" + std::string(vss::control::token_id_size, 'a') + "_" +
+                   std::string(vss::control::token_secret_size, 'a') + "\n");
     const std::string token_option = "--token-file=" + token_file.string();
     const std::string port_option =
         "--loopback-port=" + std::to_string(pick_free_port());

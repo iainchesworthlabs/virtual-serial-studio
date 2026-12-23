@@ -13,6 +13,7 @@
 #include <vss/control/proto/message.hpp>
 #include <vss/control/proto/policy.hpp>
 #include <vss/control/proto/secret.hpp>
+#include <vss/control/proto/token.hpp>
 #include <vss/core/bytes.hpp>
 #include <vss/core/error.hpp>
 
@@ -208,6 +209,7 @@ constexpr std::size_t read_size = std::size_t{64} * 1024;
 /// Until the gateway has answered `hello` it sends one small frame.
 constexpr std::size_t greeting_frame_limit = std::size_t{64} * 1024;
 constexpr std::uint64_t hello_id = 1;
+constexpr std::uint64_t prove_id = 2;
 /// The most scope names a request may list; there are eight scopes.
 constexpr std::size_t most_scope_names = 32;
 
@@ -663,7 +665,8 @@ std::string header_problem(const std::string& header)
         return "The frame's header is not a JSON object.";
     const json::value* operation = parsed.as_object().if_contains("op");
     if (operation != nullptr && operation->is_string() &&
-        operation->as_string() == "hello")
+        (operation->as_string() == "hello" ||
+         operation->as_string() == "hello.prove"))
         return "A plugin may not say hello: the host does that.";
     return {};
 }
@@ -956,8 +959,10 @@ public:
 private:
     enum class stage
     {
-        /// `hello` is sent; the gateway has not answered.
+        /// `hello` is sent; the gateway has not sent its challenge.
         greeting,
+        /// The challenge is answered; the gateway has not said it took it.
+        proving,
         open
     };
 
@@ -967,6 +972,8 @@ private:
         std::string peer;
         std::vector<std::string> scopes;
         stage state = stage::greeting;
+        /// The token's two parts, until the challenge has been answered.
+        std::optional<control::token_parts> token;
         std::uint64_t expires_ms = 0;
         std::shared_ptr<link> connection;
         std::shared_ptr<steady_timer> timer;
@@ -1181,6 +1188,14 @@ private:
     void open_connection(control::token_created_reply created)
     {
         const std::string token_id = created.entry.id;
+        auto parts = control::parse_token(created.token);
+        if (!parts)
+        {
+            revoke({token_id}, {});
+            refuse_request(control_refusal::plugin_unavailable,
+                           "The control gateway did not make a token.");
+            return;
+        }
         auto connected = link::open(
             executor_, agent::local_endpoint::control,
             options_.control_instance.value_or(options_.instance), false);
@@ -1223,19 +1238,18 @@ private:
                     self->link_closed(number);
             });
 
-        // The first frame of the connection, and the only place the token
-        // is used.  Everything that holds it is wiped once it is written.
+        // The first frame of the connection names the token.  The token
+        // itself stays here, to sign what the gateway asks.
+        current.token = std::move(*parts);
         control::request asked;
         asked.id = hello_id;
         control::hello_request greeting;
         greeting.api = control::api_version;
         greeting.client = "plugin:";
         greeting.client.append(label_id_);
-        greeting.token = std::move(created.token);
+        greeting.token_id = token_id;
         asked.body = std::move(greeting);
-        agent::frame encoded = control::encode(asked);
-        auto bytes = agent::encode_frame(encoded);
-        wipe(encoded.header);
+        auto bytes = agent::encode_frame(control::encode(asked));
         if (!bytes)
         {
             drop_session(number);
@@ -1243,13 +1257,35 @@ private:
                            "The hello for the gateway could not be made.");
             return;
         }
-        current.connection->send(std::move(*bytes), true);
+        current.connection->send(std::move(*bytes), false);
+    }
+
+    /// Answers the gateway's challenge with the token, which is wiped.
+    void answer(std::uint64_t number, session& current,
+                const control::challenge_reply& asked)
+    {
+        control::request sending;
+        sending.id = prove_id;
+        control::hello_prove_request proof;
+        proof.signature = control::answer_challenge(
+            *current.token, control::local_place, asked.challenge);
+        current.token.reset();
+        current.state = stage::proving;
+        sending.body = proof;
+        auto bytes = agent::encode_frame(control::encode(sending));
+        if (!bytes)
+        {
+            greeting_failed(number,
+                            "The hello for the gateway could not be made.");
+            return;
+        }
+        current.connection->send(std::move(*bytes), false);
     }
 
     void greeting_timed_out(std::uint64_t number)
     {
         const auto found = sessions_.find(number);
-        if (found == sessions_.end() || found->second.state != stage::greeting)
+        if (found == sessions_.end() || found->second.state == stage::open)
             return;
         drop_session(number);
         refuse_request(control_refusal::plugin_unavailable,
@@ -1261,7 +1297,7 @@ private:
         const auto found = sessions_.find(number);
         if (found == sessions_.end())
             return;
-        if (found->second.state == stage::greeting)
+        if (found->second.state != stage::open)
         {
             drop_session(number);
             refuse_request(control_refusal::plugin_unavailable,
@@ -1287,7 +1323,7 @@ private:
         const auto found = sessions_.find(number);
         if (found == sessions_.end())
             return true;
-        if (found->second.state == stage::greeting)
+        if (found->second.state != stage::open)
         {
             greeted(number, received);
             return true;
@@ -1333,7 +1369,12 @@ private:
         if (answer == nullptr)
             return;
         const auto* refused = std::get_if<control::error_reply>(&answer->body);
-        if (answer->id != hello_id && !(answer->id == 0 && refused))
+        const auto found = sessions_.find(number);
+        if (found == sessions_.end())
+            return;
+        const bool proving = found->second.state == stage::proving;
+        if (answer->id != (proving ? prove_id : hello_id) &&
+            !(answer->id == 0 && refused))
             return;
         if (refused != nullptr)
         {
@@ -1343,9 +1384,17 @@ private:
                             control::from_api_error(refused->error).message());
             return;
         }
+        if (!proving)
+        {
+            if (const auto* asked =
+                    std::get_if<control::challenge_reply>(&answer->body))
+            {
+                this->answer(number, found->second, *asked);
+                return;
+            }
+        }
         const auto* welcome = std::get_if<control::hello_reply>(&answer->body);
-        const auto found = sessions_.find(number);
-        if (welcome == nullptr || found == sessions_.end() ||
+        if (!proving || welcome == nullptr ||
             welcome->api != control::api_version ||
             welcome->principal != "token:" + found->second.token_id)
         {
