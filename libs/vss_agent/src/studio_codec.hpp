@@ -66,17 +66,17 @@ constexpr member<Owner, Value> field(const char* name, Value Owner::* at)
 template <class T> struct described;
 
 template <class T>
-concept has_description = requires { described<T>::members; };
+concept has_description = requires { described<T>::members_; };
 
 template <> struct described<control_lines>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("bits", &control_lines::bits));
 };
 
 template <> struct described<modem_wiring>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("dtr_dsr", &modem_wiring::dtr_to_dsr),
                         field("dtr_cts", &modem_wiring::dtr_to_cts),
                         field("dtr_dcd", &modem_wiring::dtr_to_dcd),
@@ -89,7 +89,7 @@ template <> struct described<modem_wiring>
 
 template <> struct described<serial_settings>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("baud", &serial_settings::baud_rate),
                         field("data_bits", &serial_settings::data_bits),
                         field("parity", &serial_settings::parity),
@@ -102,7 +102,7 @@ template <> struct described<serial_settings>
 
 template <> struct described<line_format>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("baud", &line_format::baud_rate),
                         field("data_bits", &line_format::data_bits),
                         field("parity", &line_format::parity),
@@ -112,7 +112,7 @@ template <> struct described<line_format>
 
 template <> struct described<wire_framing>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("data_bits", &wire_framing::data_bits),
                         field("parity", &wire_framing::parity),
                         field("stop_bits", &wire_framing::stop_bits));
@@ -120,7 +120,7 @@ template <> struct described<wire_framing>
 
 template <> struct described<half_duplex_options>
 {
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("enabled", &half_duplex_options::enabled),
         field("bit_rate", &half_duplex_options::bit_rate),
         field("turnaround", &half_duplex_options::turnaround_ms),
@@ -130,7 +130,7 @@ template <> struct described<half_duplex_options>
 
 template <> struct described<wire_timing_options>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("enabled", &wire_timing_options::enabled),
                         field("bit_rate", &wire_timing_options::bit_rate),
                         field("framing", &wire_timing_options::framing));
@@ -138,7 +138,7 @@ template <> struct described<wire_timing_options>
 
 template <> struct described<link_options>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("lines", &link_options::emulate_modem_lines),
                         field("wiring", &link_options::wiring),
                         field("policy", &link_options::policy),
@@ -151,7 +151,7 @@ template <> struct described<link_options>
 
 template <> struct described<endpoint_stats>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("bytes_rx", &endpoint_stats::bytes_rx),
                         field("bytes_tx", &endpoint_stats::bytes_tx),
                         field("read_ops", &endpoint_stats::read_ops),
@@ -166,7 +166,7 @@ template <> struct described<endpoint_stats>
 
 template <> struct described<link_stats>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("bytes", &link_stats::bytes),
                         field("messages", &link_stats::messages),
                         field("dropped", &link_stats::dropped),
@@ -181,7 +181,7 @@ template <> struct described<link_stats>
 
 template <> struct described<endpoint_info>
 {
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("id", &endpoint_info::id), field("name", &endpoint_info::name),
         field("path", &endpoint_info::path),
         field("description", &endpoint_info::description),
@@ -199,7 +199,7 @@ template <> struct described<endpoint_info>
 
 template <> struct described<link_info>
 {
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("id", &link_info::id), field("mode", &link_info::mode),
         field("options", &link_info::options),
         field("sources", &link_info::sources),
@@ -210,7 +210,7 @@ template <> struct described<link_info>
 template <> struct described<studio::connection_status>
 {
     using type = studio::connection_status;
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("uri", &type::uri), field("retrying", &type::retrying),
         field("attempts", &type::attempts), field("error", &type::last_error),
         field("error_code", &type::last_error_code),
@@ -219,7 +219,7 @@ template <> struct described<studio::connection_status>
 
 template <> struct described<port_status>
 {
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("info", &port_status::info), field("peer", &port_status::peer),
         field("driver", &port_status::driver_name),
         field("stopped", &port_status::stopped),
@@ -230,14 +230,14 @@ template <> struct described<port_status>
 
 template <> struct described<studio_status>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("ports", &studio_status::ports),
                         field("links", &studio_status::links));
 };
 
 template <> struct described<driver_peer_info>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("open", &driver_peer_info::open),
                         field("process", &driver_peer_info::process_id),
                         field("baud", &driver_peer_info::baud_rate),
@@ -249,7 +249,7 @@ template <> struct described<driver_peer_info>
 template <> struct described<studio::share_result>
 {
     using type = studio::share_result;
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("source", &type::source), field("listeners", &type::listeners),
         field("link", &type::link));
 };
@@ -257,14 +257,14 @@ template <> struct described<studio::share_result>
 template <> struct described<studio::network_attachment>
 {
     using type = studio::network_attachment;
-    static constexpr auto members = std::make_tuple(
+    static constexpr auto members_ = std::make_tuple(
         field("port", &type::port), field("link", &type::link),
         field("waiting", &type::waiting), field("created", &type::created));
 };
 
 template <> struct described<traffic_record>
 {
-    static constexpr auto members =
+    static constexpr auto members_ =
         std::make_tuple(field("endpoint", &traffic_record::endpoint),
                         field("name", &traffic_record::name),
                         field("direction", &traffic_record::direction),
@@ -273,63 +273,42 @@ template <> struct described<traffic_record>
 };
 
 /// The last enumerator of an enumeration that starts at 0 and has no gap.
-template <class Enum> struct last_of;
-template <> struct last_of<endpoint_kind>
-{
-    static constexpr auto value = endpoint_kind::mock;
-};
-template <> struct last_of<endpoint_state>
-{
-    static constexpr auto value = endpoint_state::failed;
-};
-template <> struct last_of<data_direction>
-{
-    static constexpr auto value = data_direction::tx;
-};
-template <> struct last_of<link_mode>
-{
-    static constexpr auto value = link_mode::bus;
-};
-template <> struct last_of<merge_policy>
-{
-    static constexpr auto value = merge_policy::owner;
-};
-template <> struct last_of<collision_action>
-{
-    static constexpr auto value = collision_action::garble;
-};
-template <> struct last_of<monitor_direction>
-{
-    static constexpr auto value = monitor_direction::receive;
-};
-template <> struct last_of<parity_mode>
-{
-    static constexpr auto value = parity_mode::space;
-};
-template <> struct last_of<stop_bits_mode>
-{
-    static constexpr auto value = stop_bits_mode::two;
-};
-template <> struct last_of<flow_control_mode>
-{
-    static constexpr auto value = flow_control_mode::hardware;
-};
-template <> struct last_of<peer_open_state>
-{
-    static constexpr auto value = peer_open_state::open;
-};
-template <> struct last_of<virtual_port_kind>
-{
-    static constexpr auto value = virtual_port_kind::loopback;
-};
-template <> struct last_of<control_line>
-{
-    static constexpr auto value = control_line::break_signal;
-};
-template <> struct last_of<fault_kind>
-{
-    static constexpr auto value = fault_kind::disconnect;
-};
+/// Not a number for one that is not listed, so that does not compile.
+template <class Enum> inline constexpr auto last_of = nullptr;
+template <>
+inline constexpr endpoint_kind last_of<endpoint_kind> = endpoint_kind::mock;
+template <>
+inline constexpr endpoint_state last_of<endpoint_state> =
+    endpoint_state::failed;
+template <>
+inline constexpr data_direction last_of<data_direction> = data_direction::tx;
+template <> inline constexpr link_mode last_of<link_mode> = link_mode::bus;
+template <>
+inline constexpr merge_policy last_of<merge_policy> = merge_policy::owner;
+template <>
+inline constexpr collision_action last_of<collision_action> =
+    collision_action::garble;
+template <>
+inline constexpr monitor_direction last_of<monitor_direction> =
+    monitor_direction::receive;
+template <>
+inline constexpr parity_mode last_of<parity_mode> = parity_mode::space;
+template <>
+inline constexpr stop_bits_mode last_of<stop_bits_mode> = stop_bits_mode::two;
+template <>
+inline constexpr flow_control_mode last_of<flow_control_mode> =
+    flow_control_mode::hardware;
+template <>
+inline constexpr peer_open_state last_of<peer_open_state> =
+    peer_open_state::open;
+template <>
+inline constexpr virtual_port_kind last_of<virtual_port_kind> =
+    virtual_port_kind::loopback;
+template <>
+inline constexpr control_line last_of<control_line> =
+    control_line::break_signal;
+template <>
+inline constexpr fault_kind last_of<fault_kind> = fault_kind::disconnect;
 
 template <class T> struct is_optional : std::false_type
 {
@@ -401,7 +380,7 @@ public:
             json::object out;
             std::apply([&](const auto&... each)
                        { ((out[each.name] = (*this)(value.*(each.at))), ...); },
-                       described<T>::members);
+                       described<T>::members_);
             return out;
         }
     }
@@ -453,8 +432,8 @@ public:
         {
             std::uint64_t number = 0;
             if (!(*this)(from, number) ||
-                number > static_cast<std::uint64_t>(
-                             std::to_underlying(last_of<T>::value)))
+                number >
+                    static_cast<std::uint64_t>(std::to_underlying(last_of<T>)))
                 return false;
             out = static_cast<T>(number);
             return true;
@@ -557,7 +536,7 @@ public:
                     return (read_member(object, each.name, out.*(each.at)) &&
                             ...);
                 },
-                described<T>::members);
+                described<T>::members_);
         }
     }
 
