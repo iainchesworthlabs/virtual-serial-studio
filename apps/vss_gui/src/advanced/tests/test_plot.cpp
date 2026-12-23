@@ -103,9 +103,8 @@ TEST_CASE("plot: a name from a device is shown as plain printable text")
 {
     REQUIRE_EQ(read("te\x1b\x07mp:1"), QStringLiteral("temp=1"));
     // A right-to-left override would turn the label around.
-    REQUIRE_EQ(read("ab\xE2\x80\xAE"
-                    "cd:1"),
-               QStringLiteral("abcd=1"));
+    const QByteArray turned = "ab" + QString(QChar(0x202E)).toUtf8() + "cd:1";
+    REQUIRE_EQ(read(turned.constData()), QStringLiteral("abcd=1"));
     const QByteArray longest = QByteArray(200, 'n') + ":1";
     const auto values = parse_plot_line(longest);
     REQUIRE_EQ(values.size(), std::size_t{1});
@@ -152,18 +151,19 @@ TEST_CASE("plot: what is kept has a limit, and the extremes stay")
                  {{QStringLiteral("a"), 0, each == 5 ? 99.0 : 1.0}});
     }
     const plot_series& series = data.series().front();
-    REQUIRE(series.points.size() >= plot_data::max_points);
+    REQUIRE(series.points.size() >= plot_data::kMaxPoints);
     REQUIRE(series.points.size() <=
-            plot_data::max_points + plot_data::max_points / 4);
+            plot_data::kMaxPoints + plot_data::kMaxPoints / 4);
     REQUIRE_EQ(series.highest, 99.0);
     REQUIRE_EQ(series.points.back().seconds, 59.999);
 
     data.clear();
     std::vector<plot_value> many;
+    many.reserve(12);
     for (int each = 0; each < 12; ++each)
         many.push_back({{}, each, 1.0});
     data.add(vss::data_direction::rx, start, many);
-    REQUIRE_EQ(data.series().size(), plot_data::max_series);
+    REQUIRE_EQ(data.series().size(), plot_data::kMaxSeries);
     REQUIRE(data.overflowed());
 }
 
@@ -316,7 +316,7 @@ TEST_CASE("plot pane: a flood in one batch is cut short")
     const auto port = add_port(backend, "sensor");
     PlotPanel panel(backend);
     QByteArray flood;
-    while (flood.size() < PlotPanel::max_batch_bytes)
+    while (flood.size() < PlotPanel::kMaxBatchBytes)
         flood += "12345\n";
     gui_event event = traffic(port, "");
     event.data = event_payload(flood);

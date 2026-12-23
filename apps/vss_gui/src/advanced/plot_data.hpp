@@ -47,7 +47,7 @@ class plot_line_reader
 {
 public:
     /// A line longer than this is not text to draw, and is skipped.
-    static constexpr qsizetype max_line = 4096;
+    static constexpr qsizetype kMaxLine = 4096;
 
     /// With `mid_line`, what comes before the first line ending is skipped:
     /// the reader may have joined in the middle of a number.
@@ -93,9 +93,9 @@ class plot_data
 {
 public:
     /// As many lines as there are colours that can be told apart.
-    static constexpr std::size_t max_series = 8;
+    static constexpr std::size_t kMaxSeries = 8;
     /// The newest points kept for each line.
-    static constexpr std::size_t max_points = 20000;
+    static constexpr std::size_t kMaxPoints = 20000;
 
     void add(vss::data_direction direction, vss::time_point when,
              const std::vector<plot_value>& values);

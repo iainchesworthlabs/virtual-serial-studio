@@ -49,7 +49,7 @@ class PlotPanel final : public QWidget
 public:
     /// The most traffic read from one batch. The rest is left out, so a fast
     /// binary stream cannot hold the window up.
-    static constexpr qsizetype max_batch_bytes = 256 * 1024;
+    static constexpr qsizetype kMaxBatchBytes = qsizetype{256} * 1024;
 
     explicit PlotPanel(StudioBackend& backend, QWidget* parent = nullptr);
 

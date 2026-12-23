@@ -65,7 +65,7 @@ colour_role plot_colour(std::size_t series)
                                       colour_role::plot3, colour_role::plot4,
                                       colour_role::plot5, colour_role::plot6,
                                       colour_role::plot7, colour_role::plot8};
-    static_assert(std::size(kRoles) == plot_data::max_series);
+    static_assert(std::size(kRoles) == plot_data::kMaxSeries);
     return kRoles[std::min(series, std::size(kRoles) - 1)];
 }
 

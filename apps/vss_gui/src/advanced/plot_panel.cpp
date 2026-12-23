@@ -137,7 +137,7 @@ PlotPanel::PlotPanel(StudioBackend& backend, QWidget* parent)
     header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     side_layout->addWidget(table_, 1);
     limit_ = new QLabel(tr("Only the first %1 values are drawn.")
-                            .arg(static_cast<int>(plot_data::max_series)),
+                            .arg(static_cast<int>(plot_data::kMaxSeries)),
                         side);
     limit_->setWordWrap(true);
     limit_->setFont(theme.font(text_style::caption));
@@ -252,7 +252,7 @@ void PlotPanel::append(const event_batch& events)
     VSS_PROFILE_ZONE("gui.plot.append");
     const auto chosen =
         static_cast<vss::endpoint_id>(port_->currentData().toULongLong());
-    qsizetype budget = max_batch_bytes;
+    qsizetype budget = kMaxBatchBytes;
     bool added = false;
     for (const gui_event& event : events)
     {

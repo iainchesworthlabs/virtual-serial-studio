@@ -199,7 +199,7 @@ plot_line_reader::feed(QByteArrayView bytes)
         const auto end = std::find_if(bytes.begin(), bytes.end(), [](char c)
                                       { return c == '\n' || c == '\r'; });
         const qsizetype size = end - bytes.begin();
-        if (!skipping_ && line_.size() + size > max_line)
+        if (!skipping_ && line_.size() + size > kMaxLine)
             skip();
         if (!skipping_)
             line_.append(bytes.first(size));
@@ -245,7 +245,7 @@ void plot_data::add(vss::data_direction direction, vss::time_point when,
                                   });
         if (found == series_.end())
         {
-            if (series_.size() >= max_series)
+            if (series_.size() >= kMaxSeries)
             {
                 overflowed_ = true;
                 continue;
@@ -264,11 +264,11 @@ void plot_data::add(vss::data_direction direction, vss::time_point when,
         found->highest = std::max(found->highest, value.value);
         // A quarter over the limit is let build up, so that the points are
         // moved once in thousands and not for every one.
-        if (found->points.size() >= max_points + max_points / 4)
+        if (found->points.size() >= kMaxPoints + kMaxPoints / 4)
         {
             found->points.erase(found->points.begin(),
                                 found->points.end() -
-                                    static_cast<std::ptrdiff_t>(max_points));
+                                    static_cast<std::ptrdiff_t>(kMaxPoints));
         }
         found->points.push_back({newest_, value.value});
     }
