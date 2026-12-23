@@ -43,8 +43,8 @@ These are the words and the behaviour, whatever process runs the engine.
   first-close notification, the notification-area menu and Preferences. With it off, the running setup comes back the
   next time you open Studio.
 - **After a restart, a sign-out or a crash** the running setup comes back by itself, because you never quit. **After
-  Quit** it does not: a banner over the launcher says "When you last quit, 3 ports and 2 links were running." with
-  **Start again**. Building or opening anything else replaces it.
+  Quit** it does not: a banner over the launcher says "Last time, 3 ports and 2 links were running." with
+  **Start again**. The same banner shows when the ports could not start again by themselves. Building or opening anything else replaces it.
 - **Restart as administrator** (Setup check) is not a Quit: the new Studio waits for the old one to end and starts the
   same ports.
 

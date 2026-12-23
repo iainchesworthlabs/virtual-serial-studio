@@ -658,7 +658,7 @@ folder that matter after it is gone, and a real uninstall (not an upgrade) deals
 - `running-setup.json` in each profile's `AppData\Roaming\iainchesworthlabs\Virtual
   Serial Studio`. It is **not deleted**, because it can be the only copy of a setup nobody
   saved. The uninstaller records in it that the ports were stopped, which is what File,
-  Quit does, so a Studio that is installed again shows "When you last quit, ..." with
+  Quit does, so a Studio that is installed again shows "Last time, ..." with
   **Start again** and does not start old ports by itself.
 
 The uninstaller runs as an administrator and these files are in folders that ordinary

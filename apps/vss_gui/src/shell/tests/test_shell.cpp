@@ -1686,6 +1686,9 @@ TEST_CASE("background agent: the ports come back with a new agent")
     lose_agent();
     REQUIRE(backend.ports().empty());
     REQUIRE(!window.resume_banner()->isHidden());
+    // Nobody quit, so the banner does not say so.
+    REQUIRE_EQ(window.resume_banner()->text(),
+               QStringLiteral("Last time, 2 ports and 0 links were running."));
     REQUIRE(window.needed_in_background());
     REQUIRE(
         vss::gui::support::load_running_state(running_file(directory)).stopped);

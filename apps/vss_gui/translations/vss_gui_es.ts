@@ -10461,8 +10461,8 @@ Redes: %5</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>Al salir la última vez, había %1 puertos y %2 enlaces en ejecución.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>La última vez había %1 puertos y %2 enlaces en ejecución.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -19117,8 +19117,8 @@ Redes: %5</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>Al salir la última vez, había %1 puertos y %2 enlaces en ejecución.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>La última vez había %1 puertos y %2 enlaces en ejecución.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

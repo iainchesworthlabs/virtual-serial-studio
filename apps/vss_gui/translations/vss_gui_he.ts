@@ -10461,8 +10461,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>כשיצאתם בפעם האחרונה פעלו %1 יציאות ו-%2 קישורים.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>בפעם האחרונה פעלו %1 יציאות ו-%2 קישורים.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -19117,8 +19117,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>כשיצאתם בפעם האחרונה פעלו %1 יציאות ו-%2 קישורים.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>בפעם האחרונה פעלו %1 יציאות ו-%2 קישורים.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

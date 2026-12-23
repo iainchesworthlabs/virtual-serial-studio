@@ -10453,8 +10453,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>前回終了したとき、ポート%1個とリンク%2個が動いていました。</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>前回は、ポート%1個とリンク%2個が動いていました。</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -19102,8 +19102,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>前回終了したとき、ポート%1個とリンク%2個が動いていました。</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>前回は、ポート%1個とリンク%2個が動いていました。</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

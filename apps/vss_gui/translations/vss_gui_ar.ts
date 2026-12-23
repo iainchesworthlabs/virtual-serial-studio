@@ -10487,8 +10487,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>عند آخر إنهاء كان %1 منفذاً و%2 ارتباطاً قيد التشغيل.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>في المرة الأخيرة كان %1 منفذاً و%2 ارتباطاً قيد التشغيل.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -19171,8 +19171,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>عند آخر إنهاء كان %1 منفذاً و%2 ارتباطاً قيد التشغيل.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>في المرة الأخيرة كان %1 منفذاً و%2 ارتباطاً قيد التشغيل.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

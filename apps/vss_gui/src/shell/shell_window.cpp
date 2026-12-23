@@ -5276,7 +5276,7 @@ void ShellWindow::update_resume_banner()
         return;
     }
     resume_banner_->set_text(
-        tr("When you last quit, %1 ports and %2 links were running.")
+        tr("Last time, %1 ports and %2 links were running.")
             .arg(setup->ports)
             .arg(setup->links));
     resume_banner_->setVisible(true);
