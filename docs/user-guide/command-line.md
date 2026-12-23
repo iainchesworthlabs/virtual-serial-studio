@@ -9,7 +9,7 @@
 | Share a device | `vss_cli share serial://COM3 --listeners=3 --seconds=60` |
 | Join publishers | `vss_cli join tcp://a:1 tcp://b:2 --target=serial://COM4 --seconds=60` |
 | Put ports on a shared bus, with a listen-only tap | `vss_cli bus --virtual=3 --tap=virtual` |
-| Bridge two transports | `vss_cli bridge serial://COM3 tcp-listen://0.0.0.0:4001 --seconds=60` |
+| Bridge two transports | `vss_cli bridge serial://COM3 tcp-listen://0.0.0.0:4001 --seconds=60` (add `--follow-program` to let an RFC 2217 client set the speed of the device; see [network ports](network.md)) |
 | Loopback demo | `vss_cli loopback --seconds=30` |
 | List devices | `vss_cli devices` (add `--json` for a script) |
 | Record traffic to a file | `vss_cli capture topology.json --out bus.cap --port master` |

@@ -5305,6 +5305,16 @@ Netzwerke: %5</translation>
             <source>The port could not take these settings</source>
             <translation>Der Port konnte diese Einstellungen nicht übernehmen</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>Das Programm, das sich verbindet, bestimmt die Geschwindigkeit des Geräts</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>Das Gerät läuft mit der Baudrate, den Datenbits, der Parität und den Stoppbits, die der RFC-2217-Client verlangt. Es beginnt mit den Geräteeinstellungen oben.</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -22596,6 +22606,16 @@ Netzwerke: %5</translation>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="434" />
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>Von %1 übernommen. Ein Monitor läuft mit der Geschwindigkeit des Ports, den er beobachtet.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>Das Programm, das das Gerät verwendet, bestimmt dessen Geschwindigkeit</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>Das Gerät übernimmt Baudrate, Datenbits, Parität und Stoppbits vom verknüpften Port, zum Beispiel von einem Netzwerkport, den ein RFC-2217-Client geöffnet hat. Wenn mehr als ein Port darauf schreiben kann, behält es die Einstellungen oben.</translation>
         </message>
     </context>
     <context>

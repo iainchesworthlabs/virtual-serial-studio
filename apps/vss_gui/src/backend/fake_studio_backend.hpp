@@ -324,7 +324,8 @@ public:
     vss::result<share_view> share_serial(const QString& uri,
                                          int listeners) override;
     vss::result<vss::link_id> bridge(const QString& from_uri,
-                                     const QString& to_uri) override;
+                                     const QString& to_uri,
+                                     bool follow_program) override;
     vss::result<network_attach_view> attach_network(vss::endpoint_id existing,
                                                     const QString& name,
                                                     const QString& uri,

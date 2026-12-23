@@ -29,10 +29,10 @@ At the moment, these cases apply:
   opens a port for a pseudo terminal on Linux or a port of the Studio driver on
   Windows. Studio also logs each time, with the process. Everywhere else a port
   reads **Open** and no more.
-- **Settings sent by an RFC 2217 client.** These settings are baud rate, data
-  bits, parity, stop bits and flow control. The server accepts and reports them
-  but does not apply them to a real device linked to it. DTR, RTS and break from
-  the client are passed on as control lines.
+- **Flow control sent by an RFC 2217 client.** The server accepts and reports it
+  but does not apply it to a real device linked to it. The baud rate, data bits,
+  parity and stop bits can go to the device (see [network ports](network.md)).
+  DTR, RTS and break from the client are passed on as control lines.
 - **A program's RTS on a half-duplex bus.** A bus that you make a half-duplex
   line reports two programs that send at once. It also reports an answer inside
   the turn-around time. But it gates by RTS on loopback ports only, and does not

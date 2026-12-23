@@ -334,6 +334,8 @@ capabilities EngineStudioBackend::caps() const
     caps.undo = true;
     // `vss::hub::set_link_wiring` holds the wires of every link.
     caps.line_matrix = true;
+    // `vss::serial_settings::follow_program` of a real device.
+    caps.follow_program = true;
     // `vss::hub::bus` is a shared multi-drop link, in the JSON as "bus".
     caps.shared_bus = true;
     // `vss::link_options::half_duplex` makes that bus a half-duplex line.
@@ -1228,10 +1230,11 @@ vss::result<share_view> EngineStudioBackend::share_serial(const QString& uri,
 }
 
 vss::result<vss::link_id> EngineStudioBackend::bridge(const QString& from_uri,
-                                                      const QString& to_uri)
+                                                      const QString& to_uri,
+                                                      bool follow_program)
 {
-    const auto linked =
-        studio_.bridge(from_uri.toStdString(), to_uri.toStdString());
+    const auto linked = studio_.bridge(from_uri.toStdString(),
+                                       to_uri.toStdString(), follow_program);
     if (!linked)
         return linked.error();
     rebuild();

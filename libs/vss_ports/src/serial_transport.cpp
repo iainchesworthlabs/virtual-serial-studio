@@ -89,6 +89,20 @@ stop_bits_mode from_vs(vs::stop_bits_mode value) noexcept
     return stop_bits_mode::one;
 }
 
+flow_control_mode from_vs(vs::flow_control_mode value) noexcept
+{
+    switch (value)
+    {
+    case vs::flow_control_mode::none:
+        return flow_control_mode::none;
+    case vs::flow_control_mode::software:
+        return flow_control_mode::software;
+    case vs::flow_control_mode::hardware:
+        return flow_control_mode::hardware;
+    }
+    return flow_control_mode::none;
+}
+
 vs::parity_mode to_vs(parity_mode value) noexcept
 {
     switch (value)
@@ -160,6 +174,24 @@ vs::serial_config to_serial_config(const serial_settings& settings)
     config.write_timeout = settings.write_timeout;
     config.exclusive = settings.exclusive;
     return config;
+}
+
+result<serial_settings> settings_from_uri(std::string_view uri)
+{
+    boost::system::error_code ec;
+    const auto configuration = vs::parse_uri(std::string(uri), ec);
+    if (ec)
+        return ec;
+    serial_settings settings;
+    settings.baud_rate = configuration.baud_rate;
+    settings.data_bits = configuration.data_bits;
+    settings.parity = from_vs(configuration.parity);
+    settings.stop_bits = from_vs(configuration.stop_bits);
+    settings.flow_control = from_vs(configuration.flow_control);
+    settings.read_timeout = configuration.read_timeout;
+    settings.write_timeout = configuration.write_timeout;
+    settings.exclusive = configuration.exclusive;
+    return settings;
 }
 
 result<endpoint_kind> classify_uri(std::string_view uri)
@@ -439,6 +471,8 @@ void serial_transport::set_notice_sink(notice_sink sink)
     if (sink && kind_ == endpoint_kind::physical && port_ &&
         port_->native_handle() != 0 && !marked_)
         sink("this port's driver does not report breaks");
+    std::lock_guard lock(follow_mutex_);
+    notices_ = std::move(sink);
 }
 
 void serial_transport::async_write_some(boost::asio::const_buffer buffer,
@@ -556,8 +590,103 @@ bool serial_transport::is_line_error(boost::system::error_code ec) const noexcep
     }
 }
 
+bool serial_transport::follows_peer_format() const noexcept
+{
+    return kind_ == endpoint_kind::physical && settings_.follow_program;
+}
+
+void serial_transport::apply_peer_format(const line_format& format)
+{
+    if (!follows_peer_format() || !port_ || !port_->is_open())
+        return;
+    VSS_PROFILE_ZONE("ports.serial.follow_format");
+
+    notice_sink notice;
+    line_format wanted = format_of(settings_);
+    {
+        std::lock_guard lock(follow_mutex_);
+        notice = notices_;
+        if (followed_)
+            wanted = *followed_;
+    }
+    const line_format before = wanted;
+    if (format.baud_rate != 0)
+        wanted.baud_rate = format.baud_rate;
+    if (format.framing_known)
+    {
+        wanted.data_bits = format.data_bits;
+        wanted.parity = format.parity;
+        wanted.stop_bits = format.stop_bits;
+    }
+
+    // Asio cannot set mark or space parity and would leave parity off, which
+    // is not what the program asked for.
+    boost::system::error_code failed;
+    if (wanted != before)
+    {
+        if (wanted.parity == parity_mode::mark ||
+            wanted.parity == parity_mode::space)
+            failed = make_error_code(errc::unsupported);
+        else
+            failed = set_device_format(wanted);
+        if (failed)
+            static_cast<void>(set_device_format(before));
+        // Setting the parity turns the marks off again.
+        if (marked_)
+            static_cast<void>(native::mark_breaks(port_->native_handle()));
+    }
+    if (!failed)
+    {
+        std::lock_guard lock(follow_mutex_);
+        followed_ = wanted;
+    }
+    if (!notice || wanted == before)
+        return;
+    if (failed)
+        notice("the program asked for " + to_label(wanted) +
+               ", which the device refused (" + failed.message() +
+               "); it stays at " + to_label(before));
+    else
+        notice("the device now runs at " + to_label(wanted) +
+               ", as the program asked");
+}
+
+boost::system::error_code
+serial_transport::set_device_format(const line_format& format)
+{
+    namespace asio = boost::asio;
+    boost::system::error_code ec;
+    port_->set_option(asio::serial_port_base::baud_rate(format.baud_rate), ec);
+    if (!ec)
+        port_->set_option(
+            asio::serial_port_base::character_size(format.data_bits), ec);
+    if (!ec)
+        port_->set_option(asio::serial_port_base::parity(
+                              format.parity == parity_mode::odd
+                                  ? asio::serial_port_base::parity::odd
+                              : format.parity == parity_mode::even
+                                  ? asio::serial_port_base::parity::even
+                                  : asio::serial_port_base::parity::none),
+                          ec);
+    if (!ec)
+        port_->set_option(
+            asio::serial_port_base::stop_bits(
+                format.stop_bits == stop_bits_mode::two
+                    ? asio::serial_port_base::stop_bits::two
+                : format.stop_bits == stop_bits_mode::one_point_five
+                    ? asio::serial_port_base::stop_bits::onepointfive
+                    : asio::serial_port_base::stop_bits::one),
+            ec);
+    return ec;
+}
+
 std::optional<line_format> serial_transport::peer_format() const
 {
+    if (kind_ == endpoint_kind::physical)
+    {
+        std::lock_guard lock(follow_mutex_);
+        return followed_;
+    }
     if (kind_ != endpoint_kind::rfc2217 || !port_)
         return std::nullopt;
     auto* backend = vs::backend_cast<vs::rfc2217_port>(*port_);

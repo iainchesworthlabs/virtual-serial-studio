@@ -588,6 +588,23 @@ after the time that the pacer gave), `max_late_us` and `spin_refused` (see below
 `hub::find_link` shows them. They are zero for a link that is not paced. A release is late against the time that the
 wire gave it, not against when the program wrote.
 
+#### A device that runs at the speed of its program
+
+`serial_settings::follow_program` lets a real serial port run at the format that the port on the other side reports
+(`transport::peer_format`). An RFC 2217 listener reports what its last client set. The option is off by default.
+
+**Who decides.** One port decides, or none. `hub::sole_writer` finds the ports whose bytes can reach the device now. A
+route that the owner policy blocks does not count. With exactly one such port, the device gets its format. With more,
+the device keeps what it has, and a `log_message` event says so.
+
+**When.** The hub works this out again when a format, a link or an owner changes (`hub::settle_formats`). It also does so
+when the device opens again. The change runs on the strand of the device, before the bytes that follow it. A port that
+takes a link with its first bytes sets the speed before those bytes.
+
+**What the device reports.** Its own `peer_format` is then the format that it runs at. So the format check, the wire
+timing and the window use the real speed. `endpoint_info::serial` stays what the port opens with. The setup file has the
+member `follow_program` only when the option is on.
+
 #### Timer accuracy, spinning and what each platform gives
 
 A normal timer is no better than about 1 ms (15 ms on Windows without the 1 ms timer period). 3.5 characters at 115200

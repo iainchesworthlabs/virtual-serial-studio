@@ -5305,6 +5305,16 @@ Redes: %5</translation>
             <source>The port could not take these settings</source>
             <translation>El puerto no pudo aceptar estos ajustes</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>Permitir que el programa que se conecta fije la velocidad del dispositivo</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>El dispositivo funciona con la velocidad en baudios, los bits de datos, la paridad y los bits de parada que pide el cliente RFC 2217. Empieza con los ajustes del dispositivo de arriba.</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -22596,6 +22606,16 @@ Redes: %5</translation>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="434" />
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>Tomado de %1. Un monitor funciona a la velocidad del puerto que observa.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>Permitir que el programa que usa el dispositivo fije su velocidad</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>El dispositivo toma la velocidad en baudios, los bits de datos, la paridad y los bits de parada del puerto al que está enlazado, por ejemplo un puerto de red que abrió un cliente RFC 2217. Si más de un puerto puede escribir en él, conserva los ajustes de arriba.</translation>
         </message>
     </context>
     <context>
