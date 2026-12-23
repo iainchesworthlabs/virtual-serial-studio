@@ -5321,6 +5321,16 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>تعذر على المنفذ قبول هذه الإعدادات</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>السماح للبرنامج المتصل بضبط سرعة الجهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>يعمل الجهاز بمعدل الباود وبتات البيانات والتماثل وبتات التوقف التي يطلبها عميل RFC 2217. ويبدأ بإعدادات الجهاز أعلاه.</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -6206,6 +6216,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>في انتظار الجهاز</translation>
         </message>
     </context>
     <context>
@@ -22733,6 +22748,16 @@ Networks: %5</source>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>مأخوذة من %1. يعمل المراقب بسرعة المنفذ الذي يراقبه.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>السماح للبرنامج الذي يستخدم الجهاز بضبط سرعته</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>يأخذ الجهاز معدل الباود وبتات البيانات والتماثل وبتات التوقف من المنفذ المرتبط به، مثل منفذ شبكة فتحه عميل RFC 2217. إذا كان بإمكان أكثر من منفذ الكتابة إليه، فإنه يحتفظ بالإعدادات أعلاه.</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -27128,6 +27153,11 @@ From the plugin %2
         <message>
             <source>Resumed</source>
             <translation>استُؤنف</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>الجهاز غير موجود. يُفتح المنفذ مرة أخرى عند عودة الجهاز.</translation>
         </message>
     </context>
     <context>

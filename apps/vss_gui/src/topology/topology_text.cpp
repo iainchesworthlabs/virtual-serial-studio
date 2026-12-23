@@ -257,6 +257,8 @@ QString node_tooltip(const port_view& port, bool unlinked)
     else if (port.stopped)
         text += QLatin1Char('\n') +
                 connection_text::state(connect_phase::stopped);
+    else if (port.waiting_for_device)
+        text += QLatin1Char('\n') + connection_text::device_wait();
     if (unlinked)
         text += QLatin1Char('\n') +
                 QCoreApplication::translate("Topology",

@@ -5315,6 +5315,16 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>דער פּאָרט האָט נישט געקענט אָננעמען די פּאַראַמעטערס</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>לאָזן די פּראָגראַם וואָס פֿאַרבינדט זיך באַשטימען די גיכקייט פֿונעם אַפּאַראַט</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>דער אַפּאַראַט אַרבעט מיט דער באָד־ראַטע, די דאַטן־ביטן, פּאַריטעט און סטאָפּ־ביטן וואָס דער RFC 2217 קליענט בעט. ער הייבט אָן מיט די אַפּאַראַט־אײַנשטעלונגען אויבן.</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -6196,6 +6206,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>וואַרט אויף אַפּאַראַט</translation>
         </message>
     </context>
     <context>
@@ -22627,6 +22642,16 @@ Networks: %5</source>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>גענומען פון %1. א מאניטאר ארבעט מיט דער גיכקייט פון דער פארט וואס ער קוקט אויף.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>לאָזן די פּראָגראַם וואָס ניצט דעם אַפּאַראַט באַשטימען זײַן גיכקייט</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>דער אַפּאַראַט נעמט די באָד־ראַטע, דאַטן־ביטן, פּאַריטעט און סטאָפּ־ביטן פֿונעם פּאָרט צו וועלכן ער איז פֿאַרבונדן, למשל אַ נעץ־פּאָרט וואָס אַן RFC 2217 קליענט האָט געעפֿנט. אויב מער ווי איין פּאָרט קען שרײַבן צו אים, האַלט ער די אײַנשטעלונגען אויבן.</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26942,6 +26967,11 @@ From the plugin %2
         <message>
             <source>Resumed</source>
             <translation>ווידער אָנגעהויבן</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>דער אַפּאַראַט איז נישטאָ. דער פּאָרט עפֿנט זיך ווידער ווען דער אַפּאַראַט קומט צוריק.</translation>
         </message>
     </context>
     <context>

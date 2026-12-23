@@ -11,7 +11,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <system_error>
 
 namespace vss
 {
@@ -121,6 +124,114 @@ normalise(std::vector<serial_device_info> devices)
               [](const serial_device_info& lhs, const serial_device_info& rhs)
               { return lhs.path < rhs.path; });
     return out;
+}
+
+std::string usb_identity(const std::filesystem::path& directory)
+{
+    VSS_PROFILE_ZONE("ports.enumerate.usb_identity");
+    namespace fs = std::filesystem;
+
+    // One line of a small file, without the newline; empty when it is absent.
+    const auto read = [](const fs::path& file)
+    {
+        std::ifstream in(file);
+        std::string line;
+        std::getline(in, line);
+        return line;
+    };
+
+    std::error_code ec;
+    fs::path at = fs::canonical(directory, ec);
+    if (ec)
+        return {};
+
+    // The port number of an adapter with several ports on one interface, and
+    // the interface of one with an interface for each port.
+    std::string port;
+    std::string interface_number;
+    for (; at.has_relative_path(); at = at.parent_path())
+    {
+        if (port.empty())
+            port = read(at / "port_number");
+        if (interface_number.empty())
+            interface_number = read(at / "bInterfaceNumber");
+        const std::string vendor = read(at / "idVendor");
+        if (vendor.empty())
+            continue;
+        const std::string serial = read(at / "serial");
+        std::string identity = "usb:";
+        identity += vendor;
+        identity += ':';
+        identity += read(at / "idProduct");
+        identity += serial.empty() ? '@' : ':';
+        identity += serial.empty() ? at.filename().string() : serial;
+        identity += ':';
+        identity += interface_number;
+        identity += ':';
+        identity += port;
+        return identity;
+    }
+    return {};
+}
+
+namespace
+{
+
+/// True when `path` is the device's name or a link to it.
+bool leads_to(const std::string& path, const serial_device_info& device)
+{
+    if (path == device.path)
+        return true;
+    // Only a file path can be a link: a COM name is not looked up.
+    if (!path.starts_with('/'))
+        return false;
+    std::error_code ec;
+    const auto real = std::filesystem::canonical(path, ec);
+    return !ec && real == std::filesystem::path(device.path);
+}
+
+} // namespace
+
+std::optional<remembered_device>
+remember_device(const std::vector<serial_device_info>& devices,
+                const std::string& path)
+{
+    const auto device = std::find_if(devices.begin(), devices.end(),
+                                     [&path](const serial_device_info& each)
+                                     { return leads_to(path, each); });
+    if (device == devices.end() || device->virtual_device)
+        return std::nullopt;
+
+    remembered_device out;
+    out.path = path;
+    out.identity = device->identity;
+    out.may_move =
+        !device->identity.empty() && path == device->path &&
+        std::count_if(devices.begin(), devices.end(),
+                      [&device](const serial_device_info& each)
+                      { return each.identity == device->identity; }) == 1;
+    return out;
+}
+
+std::optional<std::string>
+find_device_again(const std::vector<serial_device_info>& devices,
+                  const remembered_device& wanted)
+{
+    const serial_device_info* moved = nullptr;
+    std::size_t alike = 0;
+    for (const auto& device : devices)
+    {
+        if (device.identity != wanted.identity)
+            continue;
+        if (leads_to(wanted.path, device))
+            return wanted.path;
+        moved = &device;
+        ++alike;
+    }
+    // Two devices that cannot be told apart: neither is taken.
+    if (wanted.may_move && alike == 1)
+        return moved->path;
+    return std::nullopt;
 }
 
 std::vector<unsigned>

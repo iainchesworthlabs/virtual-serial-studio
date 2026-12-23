@@ -433,8 +433,17 @@ public:
     void route_break(endpoint_id from, const line_break& item);
     void route_lines(endpoint_id from, control_lines lines);
     /// Passes the format the program at `from` has set (#endpoint::peer_format)
-    /// on to the endpoints it has a route to.
+    /// on to the endpoints it has a route to.  One that takes its format from
+    /// a single program (#transport::follows_peer_format) gets it only when
+    /// `from` is the one port that can write to it; otherwise the log says
+    /// that it keeps its own.
     void route_format(endpoint_id from);
+    /// Gives each endpoint that takes its format from a single program the
+    /// format of the one port that can write to it.  That is the only port
+    /// with a route to it, or the owner of a link with `merge_policy::owner`.
+    /// With none or several the endpoint keeps what it has.  Called when the
+    /// links or an owner change, and when such an endpoint opens again.
+    void settle_formats();
     void publish(endpoint_event event);
 
 private:
@@ -447,6 +456,10 @@ private:
         /// The link's owner policy decides whether this route forwards.
         bool arbitrated = false;
     };
+
+    /// The one endpoint whose bytes can reach `target` now, or 0 when there is
+    /// none or more than one.  The caller holds `mutex_`.
+    endpoint_id sole_writer(endpoint_id target) const;
 
     struct link_record
     {

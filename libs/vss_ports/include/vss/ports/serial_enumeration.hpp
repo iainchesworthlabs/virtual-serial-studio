@@ -7,6 +7,7 @@
 #ifndef VSS_PORTS_SERIAL_ENUMERATION_HPP
 #define VSS_PORTS_SERIAL_ENUMERATION_HPP
 
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -39,6 +40,12 @@ struct serial_device_info
     std::string description;
     /// PnP hardware id, when the platform exposes one.
     std::string hardware_id;
+    /// Says which device this is, whatever name it has now: the PnP instance
+    /// id on Windows, and on Linux what #usb_identity makes.  The same after
+    /// the device is unplugged and plugged in again.  An adapter with no
+    /// serial number is known by the socket it is in.  Empty when the
+    /// platform has none.  It can hold a serial number, so it is not logged.
+    std::string identity;
     /// True for ports that do not correspond to a physical UART.
     bool virtual_device = false;
     /// True when the device is one end of a com0com pair.
@@ -48,6 +55,40 @@ struct serial_device_info
     /// `"A"` or `"B"` for com0com ports.
     std::string com0com_side;
 };
+
+/// The identity of the USB adapter behind a serial device, from the files
+/// Linux keeps for it.  `directory` is the device's own directory, such as
+/// `/sys/class/tty/ttyUSB0/device`; the adapter is found above it.  It holds
+/// the vendor, the product and the serial number, or the socket when there is
+/// no serial number, and which of the adapter's ports this one is.  Empty for
+/// a device that is not on USB, or when the directory is not there.
+std::string usb_identity(const std::filesystem::path& directory);
+
+/// A device to know again after it was unplugged.
+struct remembered_device
+{
+    /// The path its port was opened with.
+    std::string path;
+    /// `serial_device_info::identity`, or empty when there is none.
+    std::string identity;
+    /// Look for the device under another path too.  False when the path is a
+    /// link to the device, which follows it by itself, when another device
+    /// had the same identity (some adapters all have one serial number), and
+    /// when there is no identity.
+    bool may_move = false;
+};
+
+/// What to remember of the device at `path`, given the devices now.  `nullopt`
+/// when it is not a listed device, or is a virtual one.
+std::optional<remembered_device>
+remember_device(const std::vector<serial_device_info>& devices,
+                const std::string& path);
+
+/// The path the remembered device has now, or `nullopt` when it is not there.
+/// A different device at the old path is not it.
+std::optional<std::string>
+find_device_again(const std::vector<serial_device_info>& devices,
+                  const remembered_device& wanted);
 
 /// Enumerates serial devices, sorted by path.
 std::vector<serial_device_info> enumerate_serial_devices();

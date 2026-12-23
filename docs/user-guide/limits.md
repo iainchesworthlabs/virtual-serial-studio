@@ -11,15 +11,16 @@ At the moment, these cases apply:
   cover these actions: add or remove a port with the menus and dialogs or with a
   wizard, and apply JSON. Any of those actions starts a new history, because a
   port that is made again is a different port.
-- **Reconnection from the start.** A port that stops shows *Failed* or *Closed*
-  and keeps its links. `vss_cli run --reconnect` opens a `tcp://` or
+- **Reconnection from the start.** A network port that stops shows *Failed* or
+  *Closed* and keeps its links. `vss_cli run --reconnect` opens a `tcp://` or
   `rfc2217://` client again automatically. The window turns reconnection on only
   for a client that waits. It makes such a client when you choose **Create anyway
   and keep trying**, or when a saved setup has a server that is not there. Until
-  then, a client that drops stays down. To open a real device or a network port
-  again, choose **Stop** and then **Start**. These are in the port's menu on the
-  diagram, and in the Inspector. The **Recreate ports** banner is for Windows
-  driver ports that a restart took away (see *When the ports are taken away*).
+  then, a client that drops stays down. An unplugged device is different: the
+  window always waits for it. To open a network port again, choose **Stop** and
+  then **Start**. These are in the port's menu on the diagram, and in the
+  Inspector. The **Recreate ports** banner is for Windows driver ports that a
+  restart took away (see *When the ports are taken away*).
 - **"In use" for a device.** The window shows this only if the engine can prove
   it. The engine cannot prove it, so a busy device fails when you attach it.
 - **Real-device templates.** They need the attach dialog to open from a
@@ -29,10 +30,10 @@ At the moment, these cases apply:
   opens a port for a pseudo terminal on Linux or a port of the Studio driver on
   Windows. Studio also logs each time, with the process. Everywhere else a port
   reads **Open** and no more.
-- **Settings sent by an RFC 2217 client.** These settings are baud rate, data
-  bits, parity, stop bits and flow control. The server accepts and reports them
-  but does not apply them to a real device linked to it. DTR, RTS and break from
-  the client are passed on as control lines.
+- **Flow control sent by an RFC 2217 client.** The server accepts and reports it
+  but does not apply it to a real device linked to it. The baud rate, data bits,
+  parity and stop bits can go to the device (see [network ports](network.md)).
+  DTR, RTS and break from the client are passed on as control lines.
 - **A program's RTS on a half-duplex bus.** A bus that you make a half-duplex
   line reports two programs that send at once. It also reports an answer inside
   the turn-around time. But it gates by RTS on loopback ports only, and does not

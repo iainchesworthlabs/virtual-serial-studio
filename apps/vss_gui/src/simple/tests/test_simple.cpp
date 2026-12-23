@@ -1997,7 +1997,7 @@ TEST_CASE("simple: only a bridge the Simple job makes is read as the network "
           std::pair{QStringLiteral("serial://COM7"),
                     QStringLiteral("tcp-listen://0.0.0.0:"
                                    "4005?allow=10.0.0.0/8")}})
-        REQUIRE(backend.bridge(made.first, made.second).has_value());
+        REQUIRE(backend.bridge(made.first, made.second, false).has_value());
     // Made by the Simple job.
     REQUIRE(build_setup(backend, network_plan(QStringLiteral("COM8"), 4006))
                 .has_value());

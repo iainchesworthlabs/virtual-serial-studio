@@ -473,8 +473,11 @@ public:
 
     virtual vss::result<share_view> share_serial(const QString& uri,
                                                  int listeners) = 0;
+    /// `follow_program`: the real device runs at the speed that the program on
+    /// the other side sets (`capabilities::follow_program`).
     virtual vss::result<vss::link_id> bridge(const QString& from_uri,
-                                             const QString& to_uri) = 0;
+                                             const QString& to_uri,
+                                             bool follow_program) = 0;
     /// Puts a network port (a server, or a client of another computer) beside
     /// the port `existing` and links the two, two-way, as
     /// `vss::studio::attach_network` does.  With 0 for `existing` a Studio port
