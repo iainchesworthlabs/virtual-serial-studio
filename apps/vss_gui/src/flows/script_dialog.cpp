@@ -29,7 +29,7 @@ namespace vss::gui
 namespace
 {
 
-const char* const example_script = R"({
+constexpr const char* kExampleScript = R"({
   "version": 1,
   "rules": [
     {
@@ -79,7 +79,7 @@ ScriptDialog::ScriptDialog(StudioBackend& backend, vss::endpoint_id port,
     // Tab goes to the next control, so the keyboard can leave the editor.
     editor_->setTabChangesFocus(true);
     editor_->setPlainText(old_script_.isEmpty()
-                              ? QString::fromLatin1(example_script)
+                              ? QString::fromLatin1(kExampleScript)
                               : indented(old_script_));
     editor_row_ = new FormRow(
         tr("Script"), editor_,
@@ -180,7 +180,7 @@ bool ScriptDialog::open_file(const QString& path)
     QFile file(path);
     // A script is never larger than this; the rest of a larger file is not
     // read.
-    constexpr qint64 limit = qint64{vss::config::max_port_script_size};
+    const qint64 limit = qint64{vss::config::max_port_script_size};
     if (!file.open(QIODevice::ReadOnly) || file.size() > limit)
     {
         show_status(tr("Studio could not read %1.").arg(path), true);
