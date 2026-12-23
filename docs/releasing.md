@@ -11,12 +11,12 @@ shared publish workflow adds the checks.
 
 | Package | Built on | Holds |
 |---|---|---|
-| `virtual-serial-studio-<tag>-linux-x86_64.tar.gz` | Ubuntu 26.04 | `bin/vss_gui`, `bin/vss_cli`, the Qt libraries in `lib/` and `plugins/`, the licence texts. Needs glibc 2.42 or newer |
+| `virtual-serial-studio-<tag>-linux-x86_64.tar.gz` | Ubuntu 26.04 | `bin/vss_gui`, `bin/vss_cli`, `bin/vss_agent`, `bin/vss_gate`, the Python client, the Qt libraries in `lib/` and `plugins/`, the licence texts. Needs glibc 2.42 or newer |
 | `virtual-serial-studio_<version>-1_amd64.deb` | Ubuntu 26.04 | The same programs and Qt libraries in `/opt/virtual-serial-studio`, links in `/usr/bin`, a launcher entry, an icon, the licence texts in `/usr/share/doc/virtual-serial-studio`. For Debian and Ubuntu; see [Linux packages](#linux-packages) |
 | `virtual-serial-studio-<version>-<release>.x86_64.rpm` | Ubuntu 26.04 | The same files, for Fedora and Red Hat |
-| `virtual-serial-studio-<tag>-macos-arm64.tar.gz` | macOS 26 | `vss_gui.app`, `bin/vss_cli`, the licence texts |
-| `virtual-serial-studio-<tag>-macos-arm64.dmg` | macOS 26 | A disk image with `vss_gui.app`, an `Applications` link to drag it onto, `bin/vss_cli` and the licence texts. The same files as the tar.gz, made by CPack (below) |
-| `virtual-serial-studio-<tag>-windows-x86_64.zip` | Windows 2025 | `bin/vss_gui.exe`, `bin/vss_cli.exe`, the Qt DLLs, the licence texts, and in `bin/driver` the user-mode COM port driver, its helper service and the set-up scripts |
+| `virtual-serial-studio-<tag>-macos-arm64.tar.gz` | macOS 26 | `vss_gui.app`, `bin/vss_cli`, `bin/vss_agent`, `bin/vss_gate`, the Python client, the licence texts |
+| `virtual-serial-studio-<tag>-macos-arm64.dmg` | macOS 26 | A disk image with `vss_gui.app`, an `Applications` link to drag it onto, the programs in `bin`, the Python client and the licence texts. The same files as the tar.gz, made by CPack (below) |
+| `virtual-serial-studio-<tag>-windows-x86_64.zip` | Windows 2025 | `bin/vss_gui.exe`, `bin/vss_cli.exe`, `bin/vss_agent.exe`, `bin/vss_gate.exe`, the Python client, the Qt DLLs, the licence texts, and in `bin/driver` the user-mode COM port driver, its helper service and the set-up scripts |
 | `virtual-serial-studio-<tag>-windows-x86_64.exe` | Windows 2025 | The same files as the zip, as an NSIS installer that also sets up the driver and the helper service ([below](#the-windows-installer)) |
 
 The release also has `SHA512SUMS`, a detached GPG signature (`.asc`) for every
@@ -347,7 +347,7 @@ a file that is not there.
 
 **Where the files go.** The programs, the Qt libraries and the Qt plug-ins are the
 `runtime` install component, in `/opt/virtual-serial-studio` exactly as in the
-`.tar.gz`, and `/usr/bin/vss_gui` and `/usr/bin/vss_cli` are links to them. A tree
+`.tar.gz`, and `vss_gui`, `vss_cli`, `vss_agent` and `vss_gate` in `/usr/bin` are links to them. A tree
 under `/usr` would put `libQt6*.so*` in `/usr/lib`, where it would clash with the
 distribution's own Qt packages and shadow them for other programs. The packages
 carry the tree the release job has already run, with the run path
@@ -425,7 +425,7 @@ tools/ci/check_linux_packages.sh <directory with the .deb and .rpm> v1.0.0-beta.
 ## Installing on macOS
 
 Open the `.dmg`, drag `vss_gui.app` onto the `Applications` link in the window and eject
-the image. The image also holds the command line tool, `bin/vss_cli`. It is not inside the
+the image. The image also holds the command line tool, `bin/vss_cli`, with `bin/vss_agent` and `bin/vss_gate`. They are not inside the
 app on purpose: macdeployqt seals the app bundle (and the signing script seals it again),
 and a file added afterwards breaks the seal, which stops the app opening on Apple silicon.
 To put the tool on `PATH`, copy it out of the mounted image:
@@ -637,7 +637,7 @@ it already does for the other scripts there.
 
 **A Studio that is running.** Windows cannot replace or delete a program that runs, so
 before an upgrade copies the files and before an uninstall deletes them the installer
-closes `vss_gui.exe` and `vss_cli.exe`, in every session, when they run from the install
+closes `vss_gui.exe`, `vss_cli.exe`, `vss_agent.exe` and `vss_gate.exe`, in every session, when they run from the install
 folder (`bin\stop-studio.ps1`; a Studio from the zip or a build tree is not touched). The
 programs are ended, not asked: an elevated installer has no way to ask the Studio of
 another user to quit. Studio writes what runs to the user's `running-setup.json` a second
@@ -792,8 +792,8 @@ Apple and stapled. The pieces are in the repository; the identity is not.
 - `apps/vss_gui/macos/Info.plist.in`: the bundle's property list, with
   `NSLocalNetworkUsageDescription` so macOS 15 can ask for the Local Network
   permission.
-- `tools/macos/sign-and-notarize.sh --app vss_gui.app --cli bin/vss_cli`: signs every
-  nested library, plug-in and framework, then the app, with `--options runtime` and a
+- `tools/macos/sign-and-notarize.sh --app vss_gui.app --cli bin/vss_cli`, with one more
+  `--cli` for each other program: signs every nested library, plug-in and framework, then the app, with `--options runtime` and a
   timestamp; checks the signature; sends a zip to `xcrun notarytool`; staples the
   ticket; asks `spctl` to assess the app. `--dry-run` prints the commands and runs
   none.
@@ -806,7 +806,7 @@ The Release workflow is wired to call the script, and stays off until the owner 
 `tools/macos/ci-signing.sh` runs in the macOS leg of every run. If the repository variable
 `SIGN_MACOS` is not `true`, or any value below is missing, it writes "unsigned" to the job
 summary, warns, and succeeds. Otherwise it imports the certificate into a temporary
-keychain, stores the notary credentials, and signs and notarises the staged app and tool (the
+keychain, stores the notary credentials, and signs and notarises the staged app and programs (the
 tar.gz) and, through the environment, the copy that CPack stages for the disk image
 (`cmake/packaging/VssPackage-darwin-sign.cmake`). A pull request never signs. None of this has run yet:
 it was written without the certificate, so the first signed run needs watching.

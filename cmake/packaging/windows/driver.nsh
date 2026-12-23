@@ -503,8 +503,8 @@ FunctionEnd
 ;
 ; Windows cannot replace or delete a program that runs, so an upgrade over a running
 ; Studio kept the old vss_gui.exe and an uninstall left the folder behind. Both now
-; close vss_gui.exe and vss_cli.exe first, but only the ones that run from this
-; install folder (bin\stop-studio.ps1; a Studio from the zip is not touched). Studio
+; close vss_gui.exe, vss_cli.exe, vss_agent.exe and vss_gate.exe first, but only the
+; ones that run from this install folder (bin\stop-studio.ps1; a Studio from the zip is not touched). Studio
 ; keeps what runs in the user's running-setup.json, so the ports come back the next
 ; time it starts.
 ;
@@ -533,7 +533,7 @@ Function VssStopStudio
   File "/oname=$PLUGINSDIR\stop-studio.ps1" "${__FILEDIR__}\stop-studio.ps1"
   !insertmacro VssRunStopStudio "$PLUGINSDIR\stop-studio.ps1" "Stop" "$PLUGINSDIR\stop-studio.log"
   ${If} $0 != 0
-    MessageBox MB_OK|MB_ICONSTOP "Virtual Serial Studio is running from $INSTDIR\bin and could not be closed (code $0), so its files cannot be replaced.$\r$\n$\r$\nClose it (Stop the ports and quit, in its notification-area menu), then run this installer again." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Virtual Serial Studio is running from $INSTDIR\bin and could not be closed (code $0), so its files cannot be replaced.$\r$\n$\r$\nClose it (Stop the ports and quit, in its notification-area menu), and vss_agent and vss_gate if they run, then run this installer again." /SD IDOK
     Abort "Virtual Serial Studio is still running, so the files were not replaced."
   ${EndIf}
 

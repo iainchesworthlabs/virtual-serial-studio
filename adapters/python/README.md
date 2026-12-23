@@ -9,9 +9,10 @@ bytes, and reads the event and traffic streams, from a test script.
 It needs Python 3.9 or later and nothing else: only the standard library. It
 talks to this user's gateway over a Windows named pipe or a Unix domain socket.
 With `loopback_port` it connects over TCP to `127.0.0.1` and nowhere else (see
-"Over TCP" below); it has no other network code. The package can be used from
-this directory without installing it (`sys.path.insert(0, "adapters/python")`),
-or installed with `pip install ./adapters/python`.
+"Over TCP" below); it has no other network code. The installers and packages of
+Studio hold it as a wheel, in `share/virtual_serial_studio/python`, for
+`pip install`. From the source tree, use `pip install ./adapters/python`, or put
+the directory on `sys.path`.
 
 ## Use
 

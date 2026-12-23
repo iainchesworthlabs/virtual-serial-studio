@@ -81,7 +81,7 @@ of these as things that a licence adds.
   TLS 1.3 connection between two computers for the control endpoint. It does not
   cover a network port.
 - **Bindings other than Python.** The client for the control endpoint is a
-  Python module (`adapters/python`). There is no other client.
+  Python module, which each package holds. There is no other client.
 - **Response timing rules, and fault injection from a script.** The rules that
   make a port answer after a distribution of delays are in the library only.
   Neither the window nor `vss_cli` loads one. You can inject faults in the

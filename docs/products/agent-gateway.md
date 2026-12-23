@@ -2,13 +2,12 @@
 template: marketing.html
 title: Agent and gateway
 title_tag: "Agent and gateway: drive serial ports from a script: Virtual Serial Studio"
-description: "Make serial ports, send bytes, wait for a reply and keep a JUnit report from a Python script or test harness, on one computer. Built from source today."
+description: "Make serial ports, send bytes, wait for a reply and keep a JUnit report from a Python script or test harness, on one computer. In every package from 1.0.0."
 ---
-<!-- OWNER DECISION: when the agent and the gateway go into the packages. docs/agent.md says the owner has decided that vss_agent and vss_gate will be in the installers and packages, and gives no release. Until then this page says they are built from source only. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Products</p>
 <h1>Agent and gateway: drive ports from a script</h1>
-<p class="icl-lead">For a test engineer. A Python script or a test harness can make serial ports, send bytes, wait for the reply and keep a report. It needs no window and nobody at the keyboard. <span class="vss-chip vss-chip--src">Built from source only</span></p>
+<p class="icl-lead">For a test engineer. A Python script or a test harness can make serial ports, send bytes, wait for the reply and keep a report. It needs no window and nobody at the keyboard.</p>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -75,11 +74,11 @@ with Client.connect() as c:
 <div>
 <h2>What it needs today</h2>
 <ul class="vss-ticks">
-<li>The agent, the gateway and the Python client are not in the installers yet. You build them from the source, and the tools are built by default. <span class="vss-chip vss-chip--src">Built from source only</span></li>
+<li>Studio 1.0.0 or later. Each installer and package holds the agent, the gateway and the Python client.</li>
 <li>Python 3.9 or later for the client.</li>
-<li>The installed command line has the <code>control</code> commands, but they have nothing to talk to until the agent and the gateway run.</li>
+<li>You start the agent and the gateway yourself. The <code>control</code> commands of the command line have nothing to talk to until both run.</li>
 </ul>
-<ul class="vss-links"><li><a href="../../developers/building/">Building from source</a></li><li><a href="../../downloads/">Downloads</a></li></ul>
+<ul class="vss-links"><li><a href="../../downloads/">Downloads</a></li></ul>
 </div>
 <div>
 <h2>What to know before you start</h2>
