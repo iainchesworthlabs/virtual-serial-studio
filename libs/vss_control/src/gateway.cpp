@@ -23,14 +23,15 @@
 //   3. until `hello` a frame may have 4 KiB, the only request is `hello`,
 //      and the connection has five seconds;
 //   4. `hello` makes the principal, once; nothing changes it afterwards.
-//      With a token the principal is the token, and every way a token can
-//      be wrong gets the same answer;
+//      With the id of a token it gets a challenge, and `hello.prove` with
+//      the answer makes the principal the token.  Every way a token can be
+//      wrong gets the same answer, and none before that;
 //   5. every later request of a token session first asks whether the token
 //      still stands, then passes the rate limit and then `authorise`.
 //
-// A token is in this file only as a `secret_string` on its way to the token
-// store, and as the bytes of the one reply that hands a new token to the
-// person who made it.  It is never given to the audit log.
+// A token is in this file only as the bytes of the one reply that hands a new
+// token to the person who made it.  No client ever sends one, and it is never
+// given to the audit log.
 //
 
 #include <vss/control/gateway.hpp>
@@ -173,6 +174,14 @@ struct session
     /// The id of the token this session was opened with; empty for a
     /// session of the local user.
     std::string token_id;
+    /// A `hello` that named a token, and the challenge it was given.  Kept
+    /// until the answer comes, which is the only request it may send.
+    struct greeting
+    {
+        hello_request hello;
+        token_challenge challenge{};
+    };
+    std::optional<greeting> challenged;
 
     /// Who the session is, for the audit log.  Empty before `hello`.
     const std::string& principal_id() const noexcept
@@ -414,6 +423,10 @@ public:
             doors_[2].listener = std::move(tcp_listener);
             doors_[2].via = transport::loopback;
             loopback_address_ = doors_[2].listener->address();
+            // The port it got, which is not the one asked for when that was 0.
+            loopback_place_ =
+                "loopback:" +
+                loopback_address_.substr(loopback_address_.rfind(':') + 1);
         }
         started_at_ = steady::now();
 
@@ -710,19 +723,7 @@ private:
             std::optional<frame> ready = std::move(*next);
             if (!ready)
                 break;
-            const bool may_hold_token = !client->who.has_value();
             handle_frame(client, *ready);
-            if (may_hold_token)
-            {
-                // A `hello` may have carried a token.  The copies this
-                // function can reach are wiped; the one the token store was
-                // given is wiped by its own type.
-                secure_wipe(ready->header.data(), ready->header.size());
-                if (!client->reading)
-                    secure_wipe(
-                        reinterpret_cast<char*>(client->read_buffer.data()),
-                        client->read_buffer.size());
-            }
         }
         if (!client->closed && !client->leaving && !client->reading &&
             client->pending < options_.max_pending_requests)
@@ -774,9 +775,26 @@ private:
         auto decoded = control::decode_request(received);
         if (!client->who)
         {
-            // Before `hello` there is one request, and a caller that sends
-            // anything else learns nothing: not which operations exist and
-            // not what was wrong with what it sent.
+            // Before `hello` there is one request, and after a challenge
+            // there is one other.  A caller that sends anything else learns
+            // nothing: not which operations exist and not what was wrong with
+            // what it sent.
+            if (client->challenged)
+            {
+                const auto* proof =
+                    decoded ? std::get_if<hello_prove_request>(&decoded->body)
+                            : nullptr;
+                if (proof == nullptr)
+                {
+                    protocol_errors_.fetch_add(1);
+                    refuse_connection(
+                        client, control::peek_request_id(received),
+                        api_errc::unauthenticated, "challenge_not_answered");
+                    return;
+                }
+                prove(client, decoded->id, *proof);
+                return;
+            }
             const auto* greeting =
                 decoded ? std::get_if<hello_request>(&decoded->body) : nullptr;
             if (greeting == nullptr)
@@ -807,7 +825,8 @@ private:
 
         request& asked = *decoded;
         const operation_info& wanted = info_of(operation_of(asked.body));
-        if (wanted.id == operation::hello)
+        if (wanted.id == operation::hello ||
+            wanted.id == operation::hello_prove)
         {
             // The principal is made once.  A second `hello` cannot change it.
             protocol_errors_.fetch_add(1);
@@ -977,7 +996,8 @@ private:
                           });
     }
 
-    /// `hello`: the connection becomes a principal, or is closed.
+    /// `hello`: the connection becomes a principal, is given a challenge, or
+    /// is closed.
     void greet(const session_ptr& client, std::uint64_t id,
                const hello_request& hello)
     {
@@ -988,8 +1008,7 @@ private:
             return;
         }
 
-        principal made;
-        if (hello.token.empty() && client->via == transport::loopback)
+        if (hello.token_id.empty() && client->via == transport::loopback)
         {
             // Nobody is the local user over TCP.  The same answer as for a
             // wrong token.
@@ -1004,8 +1023,9 @@ private:
                               "auth_failed");
             return;
         }
-        if (hello.token.empty())
+        if (hello.token_id.empty())
         {
+            principal made;
             made.id = "local:" + client->peer.user;
             made.via = client->via;
             made.scopes =
@@ -1013,20 +1033,52 @@ private:
                     ? effective_scopes(every_scope(), transport::local_admin,
                                        every_scope())
                     : local_scopes();
-        }
-        else
-        {
-            auto authenticated = authenticate(*client, hello.token);
-            if (!authenticated)
-            {
-                // One answer for every way a token can be wrong.
-                refuse_connection(client, id, api_errc::unauthenticated,
-                                  "auth_failed");
-                return;
-            }
-            made = std::move(*authenticated);
+            open_session(client, id, hello.client, std::move(made));
+            return;
         }
 
+        // The same for an id that no token has: whether there is one is not
+        // told here.
+        const auto challenge = token_store::make_challenge();
+        if (!challenge)
+        {
+            refuse_connection(client, id, api_errc::unauthenticated,
+                              "no_random_numbers");
+            return;
+        }
+        client->challenged = session::greeting{hello, *challenge};
+        send_reply(client, reply{id, challenge_reply{*challenge}});
+    }
+
+    /// `hello.prove`: the connection becomes the token it named, or is
+    /// closed.  There is one try for each connection.
+    void prove(const session_ptr& client, std::uint64_t id,
+               const hello_prove_request& proof)
+    {
+        if (!client->challenged)
+        {
+            refuse_connection(client, id, api_errc::unauthenticated,
+                              "no_challenge");
+            return;
+        }
+        const session::greeting greeting = std::move(*client->challenged);
+        client->challenged.reset();
+        auto authenticated = authenticate(*client, greeting, proof);
+        if (!authenticated)
+        {
+            // One answer for every way a token can be wrong.
+            refuse_connection(client, id, api_errc::unauthenticated,
+                              "auth_failed");
+            return;
+        }
+        open_session(client, id, greeting.hello.client,
+                     std::move(*authenticated));
+    }
+
+    /// The end of a good `hello`: the principal is set, once.
+    void open_session(const session_ptr& client, std::uint64_t id,
+                      const std::string& program, principal made)
+    {
         if (!has_room_for(made))
         {
             refused_busy_.fetch_add(1);
@@ -1037,7 +1089,7 @@ private:
 
         client->who = std::move(made);
         client->opened = wall_clock::now();
-        client->client_name = hello.client;
+        client->client_name = program;
         client->handshake_timer.cancel();
         client->reader.set_limit(agent::max_frame_size);
         greeted_.fetch_add(1);
@@ -1058,14 +1110,15 @@ private:
                         {"scopes", joined(welcome.scopes)},
                         {"process", client->peer.process_id},
                         {"program", client->peer.program},
-                        {"client", hello.client}});
+                        {"client", program}});
         send_reply(client, reply{id, std::move(welcome)});
     }
 
-    /// Checks the token a `hello` carried.  Nothing when it is refused; why
-    /// is written to the audit log and told to nobody else.
+    /// Checks the answer to a challenge.  Nothing when it is refused; why is
+    /// written to the audit log and told to nobody else.
     std::optional<principal> authenticate(session& client,
-                                          const secret_string& token)
+                                          const session::greeting& greeting,
+                                          const hello_prove_request& proof)
     {
         const auto now = steady::now();
         // Every TCP connection is one source: who made it is not known, so
@@ -1083,11 +1136,11 @@ private:
         }
         else
         {
-            if (const auto parts = parse_token(token))
-                token_id = parts->id;
-            const std::string token_key = "token:" + token_id;
+            if (valid_token_id(greeting.hello.token_id))
+                token_id = greeting.hello.token_id;
+            const std::string limit_key = "token:" + token_id;
             if (!limiter_.allowed(source, now) ||
-                (!token_id.empty() && !limiter_.allowed(token_key, now)))
+                (!token_id.empty() && !limiter_.allowed(limit_key, now)))
             {
                 // Not checked at all: a caller that is being slowed down
                 // learns nothing from trying meanwhile.
@@ -1095,11 +1148,15 @@ private:
             }
             else
             {
-                const token_verdict verdict =
-                    tokens_->verify(token, client.via);
+                const token_verdict verdict = tokens_->verify(
+                    greeting.hello.token_id,
+                    client.via == transport::loopback
+                        ? loopback_place_
+                        : std::string(local_place),
+                    greeting.challenge, proof.signature, client.via);
                 if (verdict.outcome == token_check::accepted)
                 {
-                    limiter_.succeeded(token_key);
+                    limiter_.succeeded(limit_key);
                     client.token_id = verdict.id;
                     principal made;
                     made.id = "token:" + verdict.id;
@@ -1117,7 +1174,7 @@ private:
                 // guessing ids cannot fill the table of keys.
                 if (verdict.outcome != token_check::malformed &&
                     verdict.outcome != token_check::unknown)
-                    limiter_.failed(token_key, now);
+                    limiter_.failed(limit_key, now);
             }
         }
         auth_failures_.fetch_add(1);
@@ -2927,6 +2984,8 @@ private:
     std::string address_;
     std::string admin_address_;
     std::string loopback_address_;
+    /// `loopback_place` of the TCP endpoint, for the answers to a challenge.
+    std::string loopback_place_;
     bool started_ = false;
     bool stopped_ = false;
     bool stop_requested_ = false;

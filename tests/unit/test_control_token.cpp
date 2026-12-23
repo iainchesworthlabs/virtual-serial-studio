@@ -66,11 +66,12 @@ vss::error_code code(vss::errc value)
     return vss::make_error_code(value);
 }
 
-std::string hex_of(const control::token_digest& digest)
+template <std::size_t Size>
+std::string hex_of(const std::array<std::uint8_t, Size>& bytes)
 {
     constexpr std::string_view digits = "0123456789abcdef";
     std::string out;
-    for (const std::uint8_t value : digest)
+    for (const std::uint8_t value : bytes)
     {
         out.push_back(digits[static_cast<std::size_t>(value >> 4)]);
         out.push_back(digits[static_cast<std::size_t>(value & 0x0fu)]);
@@ -127,9 +128,27 @@ struct fixture
         return std::move(*made);
     }
 
+    /// Answers a challenge the way a client does.  What is no token at all
+    /// is presented as its own id.
+    control::token_verdict
+    verify(const control::secret_string& token,
+           control::transport via = control::transport::local) const
+    {
+        const auto challenge = control::token_store::make_challenge();
+        REQUIRE(challenge);
+        const auto parts = control::parse_token(token);
+        if (!parts)
+            return store->verify(token.expose(), control::local_place,
+                                 *challenge, {}, via);
+        return store->verify(
+            parts->id, control::local_place, *challenge,
+            control::answer_challenge(*parts, control::local_place, *challenge),
+            via);
+    }
+
     control::token_check check(const control::secret_string& token) const
     {
-        return store->verify(token, control::transport::local).outcome;
+        return verify(token).outcome;
     }
 
     vss_test_support::scratch_directory scratch;
@@ -265,7 +284,7 @@ TEST_CASE("control token: only exactly the form of a token is one")
 {
     const std::string id(control::token_id_size, 'a');
     const std::string secret(control::token_secret_size, '7');
-    const std::string good = "vsst1_" + id + "_" + secret;
+    const std::string good = "vsst2_" + id + "_" + secret;
     REQUIRE_EQ(good.size(), control::token_size);
 
     const auto parts = control::parse_token(control::secret_string(good));
@@ -277,17 +296,17 @@ TEST_CASE("control token: only exactly the form of a token is one")
     REQUIRE(control::valid_token_id(id));
 
     const std::vector<std::string> bad{
-        "", "vsst1", good.substr(0, good.size() - 1), good + "a", " " + good,
-        good + "\n", "vsst2_" + id + "_" + secret, "VSST1_" + id + "_" + secret,
-        "vsst1-" + id + "_" + secret, "vsst1_" + id + "-" + secret,
+        "", "vsst2", good.substr(0, good.size() - 1), good + "a", " " + good,
+        good + "\n", "vsst1_" + id + "_" + secret, "VSST2_" + id + "_" + secret,
+        "vsst2-" + id + "_" + secret, "vsst2_" + id + "-" + secret,
         // Upper case, and the digits base32 does not have.
-        "vsst1_" + std::string(control::token_id_size, 'A') + "_" + secret,
-        "vsst1_" + id + "_" + std::string(control::token_secret_size, 'A'),
-        "vsst1_" + id + "_" + std::string(control::token_secret_size, '1'),
-        "vsst1_" + std::string(control::token_id_size, '0') + "_" + secret,
-        "vsst1_" + std::string(control::token_id_size, '_') + "_" + secret,
+        "vsst2_" + std::string(control::token_id_size, 'A') + "_" + secret,
+        "vsst2_" + id + "_" + std::string(control::token_secret_size, 'A'),
+        "vsst2_" + id + "_" + std::string(control::token_secret_size, '1'),
+        "vsst2_" + std::string(control::token_id_size, '0') + "_" + secret,
+        "vsst2_" + std::string(control::token_id_size, '_') + "_" + secret,
         // The right length with the separators in the wrong places.
-        "vsst1_" + id + "a" + "_" + secret.substr(1),
+        "vsst2_" + id + "a" + "_" + secret.substr(1),
         std::string(control::token_size, 'a'),
         std::string(control::token_size, '\0')};
     for (const std::string& text : bad)
@@ -299,23 +318,66 @@ TEST_CASE("control token: only exactly the form of a token is one")
     REQUIRE(!control::valid_token_id(std::string(control::token_id_size, 'A')));
 }
 
-TEST_CASE("control token: the hash is SHA-256 of a label and the secret")
+TEST_CASE("control token: the public key and an answer are what other "
+          "programs get")
 {
-    const control::secret_string secret(
-        std::string(control::token_secret_size, 'a'));
-    // sha256("vsst1-token" + 52 * "a"), from another implementation.
-    REQUIRE_EQ(hex_of(control::hash_token_secret(secret)),
-               std::string("8dc8a966b923653d098cd418814cd96a"
-                           "9db0aa904a9f57c2ef2ef1b711616d42"));
+    // Both from another implementation of Ed25519 (RFC 8032).  The Python
+    // client has the same numbers in its tests.
+    const control::token_parts parts{
+        "abcdefghijklm",
+        control::secret_string(std::string(control::token_secret_size, 'a'))};
+    const control::token_key key = control::token_public_key(parts.secret);
+    REQUIRE_EQ(hex_of(key), std::string("dfb889166d3715c6581948a8b3506312"
+                                        "2c0d35e14aa956a773cad8bf027cbe7d"));
 
-    const control::token_digest first = control::hash_token_secret(secret);
-    control::token_digest second = first;
-    REQUIRE(control::same_digest(first, second));
-    for (std::size_t index = 0; index < second.size(); ++index)
+    control::token_challenge challenge{};
+    for (std::size_t index = 0; index < challenge.size(); ++index)
+        challenge[index] = static_cast<std::uint8_t>(index);
+    const std::string place = control::loopback_place(5000);
+    REQUIRE_EQ(place, std::string("loopback:5000"));
+    const control::token_signature answer =
+        control::answer_challenge(parts, place, challenge);
+    REQUIRE_EQ(hex_of(answer), std::string("c3ac85a753d4ca2b53a020d9fe61ef4f"
+                                           "85c2070a768642149a866faedfe62f90"
+                                           "e6258c892fb54fcd2a615b73dd7d916e"
+                                           "8cfcebc8856f80827f902467ffe29105"));
+}
+
+TEST_CASE("control token: an answer is good for one token, one place and one "
+          "challenge")
+{
+    const control::token_parts parts{
+        "abcdefghijklm",
+        control::secret_string(std::string(control::token_secret_size, 'a'))};
+    const control::token_key key = control::token_public_key(parts.secret);
+    const auto challenge = control::token_store::make_challenge();
+    const auto another = control::token_store::make_challenge();
+    REQUIRE(challenge);
+    REQUIRE(another);
+    REQUIRE(*challenge != *another);
+
+    const std::string place = control::loopback_place(5000);
+    const control::token_signature answer =
+        control::answer_challenge(parts, place, *challenge);
+    REQUIRE(control::is_answer(key, parts.id, place, *challenge, answer));
+
+    REQUIRE(
+        !control::is_answer(key, "abcdefghijkln", place, *challenge, answer));
+    // The one a program gets that waits on a port of its own.
+    REQUIRE(!control::is_answer(key, parts.id, control::loopback_place(5001),
+                                *challenge, answer));
+    REQUIRE(!control::is_answer(key, parts.id, control::local_place, *challenge,
+                                answer));
+    REQUIRE(!control::is_answer(key, parts.id, place, *another, answer));
+    const control::token_key other_key = control::token_public_key(
+        control::secret_string(std::string(control::token_secret_size, 'b')));
+    REQUIRE(
+        !control::is_answer(other_key, parts.id, place, *challenge, answer));
+    for (std::size_t index = 0; index < answer.size(); ++index)
     {
-        second = first;
-        second[index] = static_cast<std::uint8_t>(second[index] ^ 0x80u);
-        REQUIRE(!control::same_digest(first, second));
+        control::token_signature changed = answer;
+        changed[index] = static_cast<std::uint8_t>(changed[index] ^ 0x01u);
+        REQUIRE(!control::is_answer(key, parts.id, place, *challenge, changed));
     }
 }
 
@@ -340,10 +402,9 @@ TEST_CASE("control tokens: a token that was made is accepted, with what it "
     REQUIRE(made->record.expires - made->record.created == 7200s);
     REQUIRE(!made->record.revoked);
     REQUIRE(!made->record.last_used.has_value());
-    REQUIRE(made->record.hash == control::hash_token_secret(parts->secret));
+    REQUIRE(made->record.key == control::token_public_key(parts->secret));
 
-    const auto verdict =
-        env.store->verify(made->token, control::transport::local);
+    const auto verdict = env.verify(made->token);
     REQUIRE(verdict.outcome == control::token_check::accepted);
     REQUIRE_EQ(verdict.id, made->record.id);
     REQUIRE(verdict.scopes == control::role_control());
@@ -413,8 +474,8 @@ TEST_CASE("control tokens: every way of being wrong is refused")
     REQUIRE(env.check(second.token) == token_check::accepted);
 }
 
-TEST_CASE("control tokens: every refusal costs one hash, as an acceptance "
-          "does")
+TEST_CASE("control tokens: every refusal costs one signature check, as an "
+          "acceptance does")
 {
     fixture env;
     const control::new_token good = env.make();
@@ -435,9 +496,9 @@ TEST_CASE("control tokens: every refusal costs one hash, as an acceptance "
         control::secret_string(std::string(4096, 'x'))};
     for (const control::secret_string& token : presented)
     {
-        const std::uint64_t before = env.store->hashes_computed();
-        static_cast<void>(env.store->verify(token, control::transport::local));
-        REQUIRE_EQ(env.store->hashes_computed() - before, std::uint64_t{1});
+        const std::uint64_t before = env.store->signatures_checked();
+        static_cast<void>(env.verify(token));
+        REQUIRE_EQ(env.store->signatures_checked() - before, std::uint64_t{1});
     }
 }
 
@@ -497,13 +558,12 @@ TEST_CASE("control tokens: a token is for the transports it names")
     fixture env;
     const control::new_token made = env.make();
     using control::token_check;
-    REQUIRE(env.store->verify(made.token, control::transport::local).outcome ==
-            token_check::accepted);
+    REQUIRE(env.verify(made.token).outcome == token_check::accepted);
     for (const control::transport via :
          {control::transport::loopback, control::transport::tls,
           control::transport::local_admin})
     {
-        REQUIRE(env.store->verify(made.token, via).outcome ==
+        REQUIRE(env.verify(made.token, via).outcome ==
                 token_check::wrong_transport);
     }
 }
@@ -575,8 +635,8 @@ TEST_CASE("control tokens: there is a most, and ended tokens make room")
     REQUIRE_EQ(env.store->list().size(), std::size_t{1});
 }
 
-TEST_CASE("control tokens: the file holds no token, only what a token "
-          "hashes to")
+TEST_CASE("control tokens: the file holds no token, only the public half "
+          "of its key")
 {
     fixture env;
     const control::new_token made = env.make();
@@ -587,11 +647,11 @@ TEST_CASE("control tokens: the file holds no token, only what a token "
     const std::string stored = bytes_of(env.file);
     REQUIRE(!stored.empty());
     REQUIRE(stored.find(made.record.id) != std::string::npos);
-    REQUIRE(stored.find(hex_of(made.record.hash)) != std::string::npos);
+    REQUIRE(stored.find(hex_of(made.record.key)) != std::string::npos);
     REQUIRE(stored.find(std::string(parts->secret.expose())) ==
             std::string::npos);
     REQUIRE(stored.find(std::string(made.token.expose())) == std::string::npos);
-    REQUIRE(stored.find("vsst1_") == std::string::npos);
+    REQUIRE(stored.find("vsst2_") == std::string::npos);
     // Nothing else is left beside it.
     std::size_t files = 0;
     for (const auto& entry :
@@ -618,7 +678,7 @@ TEST_CASE("control tokens: a file that cannot be trusted is not opened and "
           // A revoked token set back to not revoked by hand is still a
           // document the store reads; what must never happen is that a
           // damaged file is taken for an empty one.
-          std::string("{\"version\":2,\"latest_seen\":0,\"tokens\":[]}")})
+          std::string("{\"version\":3,\"latest_seen\":0,\"tokens\":[]}")})
     {
         {
             std::ofstream out(env.file, std::ios::binary | std::ios::trunc);

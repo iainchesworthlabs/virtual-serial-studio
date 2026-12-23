@@ -1576,12 +1576,31 @@ connect_with(fixture& env, const control::secret_string& token)
     return control::client::connect(options);
 }
 
+/// The `hello` that names a token.  What is no token at all is its own id.
 vss::byte_buffer hello_with(const control::secret_string& token)
 {
     control::hello_request greeting;
     greeting.client = "raw token";
-    greeting.token = token;
+    const auto parts = control::parse_token(token);
+    greeting.token_id = parts ? parts->id
+                              : std::string(token.expose().substr(
+                                    0, control::max_token_id_text_size));
     return wire_of(control::request{1, greeting});
+}
+
+/// The answer to the challenge in `asked`, given as `token` at `place`.
+vss::byte_buffer proof_of(const control::secret_string& token,
+                          const control::reply& asked,
+                          std::string_view place = control::local_place)
+{
+    const auto* sent = std::get_if<control::challenge_reply>(&asked.body);
+    if (sent == nullptr)
+        throw vss_test::failure("the reply is not a challenge");
+    control::hello_prove_request proof;
+    if (const auto parts = control::parse_token(token))
+        proof.signature =
+            control::answer_challenge(*parts, place, sent->challenge);
+    return wire_of(control::request{2, proof});
 }
 
 /// The token with its last character changed: the right id, a wrong secret.
@@ -1834,13 +1853,16 @@ TEST_CASE("control gateway: every wrong token gets the same answer, and the "
     {
         raw_client raw(env.instance.name(), tried.admin);
         REQUIRE(raw.send(hello_with(tried.token)));
+        // A challenge comes whatever is wrong: nothing is told by it.
+        const control::reply asked = read_reply(raw);
+        REQUIRE(raw.send(proof_of(tried.token, asked)));
         const auto received = raw.read_frame();
         REQUIRE(received.has_value());
         // The reply does not hold what was presented.
         REQUIRE(!holds(received->header, tried.token.expose()));
         const auto answer = control::decode_reply(*received);
         REQUIRE(answer);
-        REQUIRE_EQ(answer->id, std::uint64_t{1});
+        REQUIRE_EQ(answer->id, std::uint64_t{2});
         // The same code, the same words, every time.
         REQUIRE(error_of(*answer) == expected);
         REQUIRE(raw.wait_closed());
@@ -1861,6 +1883,78 @@ TEST_CASE("control gateway: every wrong token gets the same answer, and the "
 
     // The good token still works where it belongs.
     REQUIRE(connect_with(env, good.token));
+}
+
+TEST_CASE("control gateway: a challenge is for one answer on one connection")
+{
+    control::gateway_options options;
+    options.audit_burst_period = 0ms;
+    options.auth_limits.free_failures = 100;
+    fixture env(options);
+    const control::token_created_reply made =
+        make_token(env, control::role_monitor());
+    const auto refused_and_closed = [](raw_client& raw)
+    {
+        REQUIRE_EQ(error_of(read_reply(raw)).code,
+                   std::string("unauthenticated"));
+        REQUIRE(raw.wait_closed());
+    };
+
+    // The answer of one connection, sent on another.
+    raw_client first(env.instance.name());
+    REQUIRE(first.send(hello_with(made.token)));
+    const vss::byte_buffer proof = proof_of(made.token, read_reply(first));
+    raw_client second(env.instance.name());
+    REQUIRE(second.send(hello_with(made.token)));
+    read_reply(second);
+    REQUIRE(second.send(proof));
+    refused_and_closed(second);
+
+    // It is good where it belongs, once: a session has no second hello.
+    REQUIRE(first.send(proof));
+    REQUIRE(
+        std::holds_alternative<control::hello_reply>(read_reply(first).body));
+    REQUIRE(first.send(proof));
+    read_reply(first);
+    REQUIRE(first.wait_closed());
+
+    // An answer to nothing, and anything else in place of an answer.
+    raw_client early(env.instance.name());
+    REQUIRE(early.send(proof));
+    refused_and_closed(early);
+    raw_client other(env.instance.name());
+    REQUIRE(other.send(hello_with(made.token)));
+    read_reply(other);
+    REQUIRE(other.send(
+        wire_of(control::request{2, control::ports_list_request{}})));
+    refused_and_closed(other);
+    // Not even the hello of the local user.
+    raw_client changed(env.instance.name());
+    REQUIRE(changed.send(hello_with(made.token)));
+    read_reply(changed);
+    REQUIRE(changed.send(wire_of(control::request{
+        2, control::hello_request{control::api_version, "local"}})));
+    refused_and_closed(changed);
+
+    REQUIRE(connect_with(env, made.token));
+}
+
+TEST_CASE("control gateway: a hello that carries a whole token is refused")
+{
+    fixture env;
+    const control::token_created_reply made =
+        make_token(env, control::role_monitor());
+    control::frame old;
+    old.header = R"({"id":1,"op":"hello","api":1,"token":")" +
+                 std::string(made.token.expose()) + "\"}";
+    const auto bytes = agent::encode_frame(old);
+    REQUIRE(bytes);
+    raw_client raw(env.instance.name());
+    REQUIRE(raw.send(*bytes));
+    // Refused, and above all not taken for the local user.
+    REQUIRE_EQ(error_of(read_reply(raw)).code, std::string("unauthenticated"));
+    REQUIRE(raw.wait_closed());
+    REQUIRE_EQ(env.gate.counters().auth_failures, std::uint64_t{0});
 }
 
 TEST_CASE("control gateway: wrong tokens slow down whoever presents them")
@@ -1905,6 +1999,7 @@ TEST_CASE("control gateway: revoking a token closes its sessions at once")
 
     raw_client session(env.instance.name());
     REQUIRE(session.send(hello_with(made.token)));
+    REQUIRE(session.send(proof_of(made.token, read_reply(session))));
     const control::reply welcome = read_reply(session);
     REQUIRE(std::holds_alternative<control::hello_reply>(welcome.body));
     auto bystander = connect_with(env, other.token);
@@ -2073,7 +2168,7 @@ TEST_CASE("control gateway: no token is written anywhere the gateway keeps "
         // Not even the half of it.
         REQUIRE(!holds(kept, text.substr(text.size() - 26)));
     }
-    REQUIRE(!holds(kept, "vsst1_"));
+    REQUIRE(!holds(kept, "vsst2_"));
     require_intact(env.audit_directory);
 }
 
@@ -3817,7 +3912,7 @@ TEST_CASE("control gateway: a disconnect and a rename are in the audit log, "
     REQUIRE(!holds(kept, canary));
     REQUIRE(!holds(kept, "forged"));
     REQUIRE(!holds(kept, made.token.expose()));
-    REQUIRE(!holds(kept, "vsst1_"));
+    REQUIRE(!holds(kept, "vsst2_"));
     require_intact(env.audit_directory);
 }
 
@@ -4709,6 +4804,69 @@ TEST_CASE("control gateway: a token is good only where it was made for")
     }
 }
 
+TEST_CASE("control gateway: an answer that was given for another port is "
+          "refused")
+{
+    control::gateway_options options = with_loopback();
+    options.audit_burst_period = 0ms;
+    fixture env(options);
+    const control::token_created_reply made =
+        make_loopback_token(env, control::role_monitor());
+
+    // A program that waits on a port of its own passes on everything: the
+    // hello, the challenge, and the answer the client gives it.
+    boost::asio::io_context io;
+    boost::asio::ip::tcp::acceptor trap(
+        io, {boost::asio::ip::address_v4::loopback(), 0});
+    const std::uint16_t trap_port = trap.local_endpoint().port();
+    std::thread middle(
+        [&]
+        {
+            boost::asio::ip::tcp::socket caller(io);
+            boost::asio::ip::tcp::socket onward(io);
+            trap.accept(caller);
+            onward.connect(
+                {boost::asio::ip::address_v4::loopback(), port_of(env)});
+            const auto pass = [](boost::asio::ip::tcp::socket& from,
+                                 boost::asio::ip::tcp::socket& to)
+            {
+                std::array<char, 4096> block{};
+                boost::system::error_code failed;
+                for (;;)
+                {
+                    const std::size_t size =
+                        from.read_some(boost::asio::buffer(block), failed);
+                    if (failed)
+                        break;
+                    boost::asio::write(
+                        to, boost::asio::buffer(block.data(), size), failed);
+                    if (failed)
+                        break;
+                }
+                boost::system::error_code ignored;
+                to.shutdown(boost::asio::ip::tcp::socket::shutdown_both,
+                            ignored);
+            };
+            std::thread back([&] { pass(onward, caller); });
+            pass(caller, onward);
+            back.join();
+        });
+    control::client_options fooled;
+    fooled.token = made.token;
+    fooled.loopback_port = trap_port;
+    const auto refused = control::client::connect(fooled);
+    middle.join();
+    REQUIRE(!refused);
+    REQUIRE_EQ(refused.error(), code(control::api_errc::unauthenticated));
+    const auto failures =
+        records_of(audit_records(env.audit_directory), "auth.failed");
+    REQUIRE_EQ(failures.size(), std::size_t{1});
+    REQUIRE_EQ(text_of(failures.front(), "reason"),
+               std::string("wrong_secret"));
+
+    REQUIRE(connect_over_tcp(env, made.token));
+}
+
 TEST_CASE("control gateway: a TCP connection that does not begin with the "
           "preface is closed and told nothing")
 {
@@ -4787,7 +4945,7 @@ TEST_CASE("control gateway: a TCP connection that does not begin with the "
         throw vss_test::failure("the reply is not a whole frame");
     const auto message = control::decode_reply(*whole);
     REQUIRE(message);
-    REQUIRE(std::holds_alternative<control::hello_reply>(message->body));
+    REQUIRE(std::holds_alternative<control::challenge_reply>(message->body));
 }
 
 TEST_CASE("control gateway: a TCP connection that says nothing, or half a "

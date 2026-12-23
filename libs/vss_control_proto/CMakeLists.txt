@@ -20,7 +20,7 @@ target_include_directories(vss_control_proto PUBLIC
 target_compile_features(vss_control_proto PUBLIC cxx_std_23)
 target_link_libraries(vss_control_proto
   PUBLIC vss_core vss_agent_proto
-  PRIVATE Vss::BoostJson)
+  PRIVATE Vss::BoostJson Vss::Monocypher)
 
 vss_set_warnings(vss_control_proto)
 # boost::system::error_category deliberately has a non-virtual destructor and
