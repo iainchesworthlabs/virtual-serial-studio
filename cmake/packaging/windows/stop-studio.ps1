@@ -8,14 +8,16 @@
 #   stop-studio.ps1 -Action Stop   -Directory "C:\Program Files\Virtual Serial Studio\bin"
 #   stop-studio.ps1 -Action Forget -Directory "C:\Program Files\Virtual Serial Studio\bin"
 #
-# Check   says whether vss_gui.exe or vss_cli.exe runs from that folder, in any
-#         session: exit 1 when one does, 0 when none does. It changes nothing.
+# Check   says whether a program of ours (vss_gui.exe, vss_cli.exe, vss_agent.exe or
+#         vss_gate.exe) runs from that folder, in any session: exit 1 when one does,
+#         0 when none does. It changes nothing.
 # Stop    ends those programs and waits for them to go. Windows cannot replace or
 #         delete a program that runs, so an upgrade would keep the old vss_gui.exe and
 #         an uninstall would leave the folder. A program of the same name that runs
 #         from another folder (the zip, a build tree) is not touched. Studio writes
 #         what runs to the user's running-setup.json a second after every change, so
-#         the ports come back the next time it starts.
+#         the ports come back the next time it starts. The ports of vss_agent do not:
+#         it keeps no setup yet (docs/agent.md).
 # Forget  is for a real uninstall, not an upgrade. For every user whose registry hive
 #         is loaded it deletes the "Start when I sign in" entry (the value
 #         "Virtual Serial Studio" under ...\CurrentVersion\Run) when that entry starts
@@ -39,7 +41,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Check', 'Stop', 'Forget')][string]$Action,
     [Parameter(Mandatory)][string]$Directory,
-    [string[]]$Names = @('vss_gui.exe', 'vss_cli.exe'),
+    [string[]]$Names = @('vss_gui.exe', 'vss_cli.exe', 'vss_agent.exe', 'vss_gate.exe'),
     [int]$Seconds = 20,
     # A key under HKEY_CURRENT_USER that stands in for HKEY_USERS. Empty: the real one.
     [string]$UsersKey = '',

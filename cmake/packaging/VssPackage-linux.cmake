@@ -10,7 +10,8 @@
 #   cpack --config build/<preset>/CPackConfig.cmake -G "DEB;RPM"
 #
 # What goes in
-#   The "runtime" install component, unchanged: bin/vss_gui, bin/vss_cli, the
+#   The "runtime" install component, unchanged: bin/vss_gui, bin/vss_cli,
+#   bin/vss_agent, bin/vss_gate, the
 #   Qt libraries in lib/ and the Qt plug-ins in plugins/, which the release
 #   archive holds too. The "integration" component below adds what only a
 #   system package can: the links in /usr/bin, the launcher entry, the icon
@@ -97,7 +98,7 @@ install(FILES
   DESTINATION "${VSS_PACKAGE_DOCDIR}/LICENSES" COMPONENT integration)
 install(CODE "
   file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
-  foreach(_program vss_gui vss_cli)
+  foreach(_program vss_gui vss_cli vss_agent vss_gate)
     file(REMOVE \"\$ENV{DESTDIR}/usr/bin/\${_program}\")
     file(CREATE_LINK \"${VSS_PACKAGE_PREFIX}/bin/\${_program}\"
       \"\$ENV{DESTDIR}/usr/bin/\${_program}\" SYMBOLIC)
