@@ -4678,6 +4678,42 @@ Networks: %5</source>
             <source>port did not take the write</source>
             <translation>串口未接受写入</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="957" />
+            <location filename="../src/panes/monitor_model.cpp" line="546" />
+            <source>%1 ms</source>
+            <translation>%1 毫秒</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="642" />
+            <source>%1, bookmarked</source>
+            <translation>%1，已加书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="645" />
+            <source>%1, highlighted for %2</source>
+            <translation>%1，因 %2 突出显示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="668" />
+            <source>The time since the row above.</source>
+            <translation>距上一行的时间。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="684" />
+            <source>Gap</source>
+            <translation>间隔</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="547" />
+            <source>%1 s</source>
+            <translation>%1 秒</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>未命名端口</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4874,6 +4910,86 @@ Networks: %5</source>
         <message>
             <source>Decoded</source>
             <translation>已解码</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="379" />
+            <source>Marks</source>
+            <translation>标记</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="382" />
+            <source>Bookmarks, and rules that colour the rows.</source>
+            <translation>书签以及为行着色的规则。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1516" />
+            <source>Remove bookmark</source>
+            <translation>移除书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1517" />
+            <source>Bookmark this row</source>
+            <translation>为此行添加书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1521" />
+            <source>Next bookmark</source>
+            <translation>下一个书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1524" />
+            <source>Previous bookmark</source>
+            <translation>上一个书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1527" />
+            <source>Remove all bookmarks</source>
+            <translation>移除所有书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1530" />
+            <source>Highlight rules...</source>
+            <translation>突出显示规则...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1538" />
+            <source>Choose a row to bookmark.</source>
+            <translation>请选择要添加书签的行。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1542" />
+            <source>Bookmark added.</source>
+            <translation>已添加书签。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1543" />
+            <source>Bookmark removed.</source>
+            <translation>已移除书签。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1552" />
+            <source>No row shown has a bookmark.</source>
+            <translation>显示的行中没有书签。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="401" />
+            <source>Save the rows shown as text, or as a capture file.</source>
+            <translation>将显示的行保存为文本或捕获文件。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="405" />
+            <source>Export as text...</source>
+            <translation>导出为文本...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="407" />
+            <source>Export capture...</source>
+            <translation>导出捕获...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>此文件中没有流量。</translation>
         </message>
     </context>
     <context>
@@ -5205,6 +5321,16 @@ Networks: %5</source>
             <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
             <source>The port could not take these settings</source>
             <translation>串口无法使用这些设置</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>让连接的程序设置设备的速度</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>设备以 RFC 2217 客户端请求的波特率、数据位、校验和停止位运行。开始时使用上面的设备设置。</translation>
         </message>
     </context>
     <context>
@@ -6086,6 +6212,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>等待设备</translation>
         </message>
     </context>
     <context>
@@ -7163,11 +7294,6 @@ Networks: %5</source>
             <translation>Hex</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>添加 CRLF</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>重复</translation>
@@ -7296,6 +7422,138 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" />
             <source>Sent a break of %1 µs from %2.</source>
             <translation>已从 %2 发送 %1 µs 的 Break。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="777" />
+            <source>Will send: %1</source>
+            <translation>将发送：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="788" />
+            <source>Send a file</source>
+            <translation>发送文件</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="802" />
+            <location filename="../src/panes/send_panel.cpp" line="853" />
+            <source>Could not read %1.</source>
+            <translation>无法读取 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="807" />
+            <source>%1 is empty.</source>
+            <translation>%1 是空的。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="851" />
+            <source>Sent %1 from %2.</source>
+            <translation>已从 %2 发送 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="891" />
+            <source>Sending %1 from %2: %3%</source>
+            <translation>正在从 %2 发送 %1：%3%</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="166" />
+            <source>Line ending</source>
+            <translation>行尾</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="167" />
+            <source>What is added after the bytes.</source>
+            <translation>在字节之后添加的内容。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="168" />
+            <source>Add CR LF</source>
+            <translation>添加 CR LF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="169" />
+            <source>Add LF</source>
+            <translation>添加 LF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="170" />
+            <source>Add CR</source>
+            <translation>添加 CR</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="171" />
+            <source>No ending</source>
+            <translation>无行尾</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="196" />
+            <source>Checksum</source>
+            <translation>校验和</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="198" />
+            <source>A checksum of the bytes, added before the line ending.</source>
+            <translation>字节的校验和，添加在行尾之前。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="199" />
+            <source>No checksum</source>
+            <translation>无校验和</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="201" />
+            <source>Sum, 1 byte</source>
+            <translation>求和，1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="203" />
+            <source>XOR, 1 byte</source>
+            <translation>XOR，1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="205" />
+            <source>CRC-16 Modbus</source>
+            <translation>CRC-16 Modbus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="215" />
+            <source>Bytes that will be sent</source>
+            <translation>将发送的字节</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="269" />
+            <source>Send a file...</source>
+            <translation>发送文件...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="271" />
+            <source>Send the bytes of a file as they are, with no line ending and no checksum.</source>
+            <translation>按原样发送文件的字节，不加行尾和校验和。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="283" />
+            <source>File status</source>
+            <translation>文件状态</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="285" />
+            <source>Stop file</source>
+            <translation>停止文件</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="319" />
+            <source>Stopped sending the file.</source>
+            <translation>已停止发送文件。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="422" />
+            <source>The file stopped because %1 is gone.</source>
+            <translation>文件发送已停止，因为 %1 已不存在。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="524" />
+            <location filename="../src/panes/send_panel.cpp" line="549" />
+            <source>A file is being sent from this port.</source>
+            <translation>正在从此端口发送文件。</translation>
         </message>
     </context>
     <context>
@@ -10686,6 +10944,26 @@ Networks: %5</source>
             <source>The script of a port in this setup cannot run.</source>
             <translation>此配置中某个端口的脚本无法运行。</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>打开捕获</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>捕获 (*.cap *.jsonl *.ndjson);;所有文件 (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>打开捕获...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>打开 捕获 录制 流量 日志 监视器</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10829,6 +11107,11 @@ Networks: %5</source>
             <location filename="../src/simple/simple_page.cpp" line="541" />
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>已添加 %1。其他程序未受影响。</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>无法保留名称。%1</translation>
         </message>
     </context>
     <context>
@@ -17106,11 +17389,6 @@ Networks: %5</source>
             <translation>Hex</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>添加 CRLF</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>重复</translation>
@@ -22377,6 +22655,16 @@ Networks: %5</source>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>取自 %1。监视器以其所监视端口的速度运行。</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>让使用该设备的程序设置其速度</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>设备从与其链接的端口获取波特率、数据位、校验和停止位，例如 RFC 2217 客户端打开的网络端口。如果有多个端口可以写入该设备，它将保留上面的设置。</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26673,6 +26961,11 @@ From the plugin %2
             <source>Resumed</source>
             <translation>已恢复</translation>
         </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>设备不在。设备恢复后，端口会重新打开。</translation>
+        </message>
     </context>
     <context>
         <name>PortMenu</name>
@@ -29424,6 +29717,154 @@ Program: %4</source>
             <location filename="../src/flows/script_dialog.cpp" line="215" />
             <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
             <translation>此模拟设备会回显收到的内容。请先关闭回显，再应用脚本。</translation>
+        </message>
+    </context>
+    <context>
+        <name>HighlightDialog</name>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="55" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="56" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="65" />
+            <source>Highlight rules</source>
+            <translation>突出显示规则</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="66" />
+            <source>Colour the rows of the Monitor that hold a text or some bytes. The first rule that matches a row colours it.</source>
+            <translation>为监视器中包含某段文本或某些字节的行着色。第一条匹配的规则决定该行的颜色。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="74" />
+            <source>There are no rules yet.</source>
+            <translation>还没有规则。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="80" />
+            <source>Hex needs pairs of digits, such as 48 65 6C 6C 6F.</source>
+            <translation>Hex 需要成对的数字，例如 48 65 6C 6C 6F。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="86" />
+            <source>Add a rule</source>
+            <translation>添加规则</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="92" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="93" />
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="126" />
+            <source>Kind of pattern</source>
+            <translation>模式类型</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="127" />
+            <source>Text</source>
+            <translation>文本</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="128" />
+            <source>Hex</source>
+            <translation>Hex</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="133" />
+            <source>Pattern</source>
+            <translation>模式</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="134" />
+            <source>What to look for</source>
+            <translation>要查找的内容</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="139" />
+            <source>Colour</source>
+            <translation>颜色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="140" />
+            <source>Amber</source>
+            <translation>琥珀色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="141" />
+            <source>Green</source>
+            <translation>绿色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="142" />
+            <source>Red</source>
+            <translation>红色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="143" />
+            <source>Violet</source>
+            <translation>紫色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="146" />
+            <source>Remove</source>
+            <translation>移除</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="147" />
+            <source>Remove this rule</source>
+            <translation>移除此规则</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 - 捕获</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>捕获 %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>正在读取 %1...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 太大，无法打开。文件最大为 %2 MB。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio 可以写入 .csv 捕获，但不能读取。请打开 .cap 或 .jsonl 文件。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>无法读取 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1：%2 条记录，%3 字节。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>文件没有说明创建时间，因此时间从文件开头算起。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>无法读取的行：%1。</translation>
         </message>
     </context>
 </TS>

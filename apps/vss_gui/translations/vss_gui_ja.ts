@@ -4678,6 +4678,42 @@ Networks: %5</source>
             <source>port did not take the write</source>
             <translation>ポートが書き込みを受け付けませんでした</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="957" />
+            <location filename="../src/panes/monitor_model.cpp" line="546" />
+            <source>%1 ms</source>
+            <translation>%1 ms</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="642" />
+            <source>%1, bookmarked</source>
+            <translation>%1、ブックマークあり</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="645" />
+            <source>%1, highlighted for %2</source>
+            <translation>%1、%2 により強調表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="668" />
+            <source>The time since the row above.</source>
+            <translation>上の行からの経過時間。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="684" />
+            <source>Gap</source>
+            <translation>間隔</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="547" />
+            <source>%1 s</source>
+            <translation>%1 秒</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>名前のないポート</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4874,6 +4910,86 @@ Networks: %5</source>
         <message>
             <source>Decoded</source>
             <translation>デコード</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="379" />
+            <source>Marks</source>
+            <translation>マーク</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="382" />
+            <source>Bookmarks, and rules that colour the rows.</source>
+            <translation>ブックマークと、行に色を付けるルール。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1516" />
+            <source>Remove bookmark</source>
+            <translation>ブックマークを削除</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1517" />
+            <source>Bookmark this row</source>
+            <translation>この行をブックマーク</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1521" />
+            <source>Next bookmark</source>
+            <translation>次のブックマーク</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1524" />
+            <source>Previous bookmark</source>
+            <translation>前のブックマーク</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1527" />
+            <source>Remove all bookmarks</source>
+            <translation>すべてのブックマークを削除</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1530" />
+            <source>Highlight rules...</source>
+            <translation>強調表示ルール...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1538" />
+            <source>Choose a row to bookmark.</source>
+            <translation>ブックマークする行を選択してください。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1542" />
+            <source>Bookmark added.</source>
+            <translation>ブックマークを追加しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1543" />
+            <source>Bookmark removed.</source>
+            <translation>ブックマークを削除しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1552" />
+            <source>No row shown has a bookmark.</source>
+            <translation>表示中の行にブックマークはありません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="401" />
+            <source>Save the rows shown as text, or as a capture file.</source>
+            <translation>表示中の行をテキストまたはキャプチャファイルとして保存します。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="405" />
+            <source>Export as text...</source>
+            <translation>テキストとして書き出し...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="407" />
+            <source>Export capture...</source>
+            <translation>キャプチャをエクスポート...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>このファイルには通信データがありません。</translation>
         </message>
     </context>
     <context>
@@ -5205,6 +5321,16 @@ Networks: %5</source>
             <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
             <source>The port could not take these settings</source>
             <translation>ポートがこの設定を受け付けませんでした</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>接続するプログラムにデバイスの速度の設定を任せる</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>デバイスは RFC 2217 クライアントが要求するボーレート、データビット、パリティ、ストップビットで動作します。最初は上のデバイス設定で始まります。</translation>
         </message>
     </context>
     <context>
@@ -6086,6 +6212,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>デバイスを待機中</translation>
         </message>
     </context>
     <context>
@@ -7163,11 +7294,6 @@ Networks: %5</source>
             <translation>16進</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>CRLFを追加</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>繰り返し</translation>
@@ -7296,6 +7422,138 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" />
             <source>Sent a break of %1 µs from %2.</source>
             <translation>%2 から %1 µs のBREAKを送信しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="777" />
+            <source>Will send: %1</source>
+            <translation>送信内容: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="788" />
+            <source>Send a file</source>
+            <translation>ファイルを送信</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="802" />
+            <location filename="../src/panes/send_panel.cpp" line="853" />
+            <source>Could not read %1.</source>
+            <translation>%1 を読み込めませんでした。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="807" />
+            <source>%1 is empty.</source>
+            <translation>%1 は空です。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="851" />
+            <source>Sent %1 from %2.</source>
+            <translation>%2 から %1 を送信しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="891" />
+            <source>Sending %1 from %2: %3%</source>
+            <translation>%2 から %1 を送信中: %3%</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="166" />
+            <source>Line ending</source>
+            <translation>改行コード</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="167" />
+            <source>What is added after the bytes.</source>
+            <translation>バイトの後に追加するもの。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="168" />
+            <source>Add CR LF</source>
+            <translation>CR LF を追加</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="169" />
+            <source>Add LF</source>
+            <translation>LF を追加</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="170" />
+            <source>Add CR</source>
+            <translation>CR を追加</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="171" />
+            <source>No ending</source>
+            <translation>改行なし</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="196" />
+            <source>Checksum</source>
+            <translation>チェックサム</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="198" />
+            <source>A checksum of the bytes, added before the line ending.</source>
+            <translation>改行コードの前に追加される、バイトのチェックサム。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="199" />
+            <source>No checksum</source>
+            <translation>チェックサムなし</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="201" />
+            <source>Sum, 1 byte</source>
+            <translation>合計、1 バイト</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="203" />
+            <source>XOR, 1 byte</source>
+            <translation>XOR、1 バイト</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="205" />
+            <source>CRC-16 Modbus</source>
+            <translation>CRC-16 Modbus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="215" />
+            <source>Bytes that will be sent</source>
+            <translation>送信されるバイト</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="269" />
+            <source>Send a file...</source>
+            <translation>ファイルを送信...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="271" />
+            <source>Send the bytes of a file as they are, with no line ending and no checksum.</source>
+            <translation>ファイルのバイトを、改行コードもチェックサムも付けずにそのまま送信します。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="283" />
+            <source>File status</source>
+            <translation>ファイルの状態</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="285" />
+            <source>Stop file</source>
+            <translation>ファイル送信を停止</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="319" />
+            <source>Stopped sending the file.</source>
+            <translation>ファイルの送信を停止しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="422" />
+            <source>The file stopped because %1 is gone.</source>
+            <translation>%1 がなくなったため、ファイルの送信を停止しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="524" />
+            <location filename="../src/panes/send_panel.cpp" line="549" />
+            <source>A file is being sent from this port.</source>
+            <translation>このポートからファイルを送信中です。</translation>
         </message>
     </context>
     <context>
@@ -10686,6 +10944,26 @@ Networks: %5</source>
             <source>The script of a port in this setup cannot run.</source>
             <translation>このセットアップのポートのスクリプトを実行できません。</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>キャプチャを開く</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>キャプチャ (*.cap *.jsonl *.ndjson);;すべてのファイル (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>キャプチャを開く...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>キャプチャ 開く 記録 通信 ログ モニター</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10829,6 +11107,11 @@ Networks: %5</source>
             <location filename="../src/simple/simple_page.cpp" line="541" />
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>%1 を追加しました。ほかのプログラムは中断されていません。</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>名前を保持できませんでした。%1</translation>
         </message>
     </context>
     <context>
@@ -17106,11 +17389,6 @@ Networks: %5</source>
             <translation>16進</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>CRLFを追加</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>繰り返し</translation>
@@ -22377,6 +22655,16 @@ Networks: %5</source>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>%1 の設定です。モニターは、監視するポートと同じ速度で動作します。</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>デバイスを使うプログラムに速度の設定を任せる</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>デバイスは、リンク先のポート（RFC 2217 クライアントが開いたネットワークポートなど）からボーレート、データビット、パリティ、ストップビットを受け取ります。複数のポートが書き込める場合は、上の設定のままになります。</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26673,6 +26961,11 @@ From the plugin %2
             <source>Resumed</source>
             <translation>再開しました</translation>
         </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>デバイスがありません。デバイスが戻るとポートは再び開きます。</translation>
+        </message>
     </context>
     <context>
         <name>PortMenu</name>
@@ -29424,6 +29717,154 @@ Program: %4</source>
             <location filename="../src/flows/script_dialog.cpp" line="215" />
             <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
             <translation>このフィクスチャは受信した内容を返します。エコーをオフにしてから、スクリプトを適用してください。</translation>
+        </message>
+    </context>
+    <context>
+        <name>HighlightDialog</name>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="55" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="56" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="65" />
+            <source>Highlight rules</source>
+            <translation>強調表示ルール</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="66" />
+            <source>Colour the rows of the Monitor that hold a text or some bytes. The first rule that matches a row colours it.</source>
+            <translation>特定のテキストまたはバイトを含むモニターの行に色を付けます。行に最初に一致したルールの色が使われます。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="74" />
+            <source>There are no rules yet.</source>
+            <translation>ルールはまだありません。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="80" />
+            <source>Hex needs pairs of digits, such as 48 65 6C 6C 6F.</source>
+            <translation>16進数は、48 65 6C 6C 6F のように2桁ずつ入力してください。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="86" />
+            <source>Add a rule</source>
+            <translation>ルールを追加</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="92" />
+            <source>Cancel</source>
+            <translation>キャンセル</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="93" />
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="126" />
+            <source>Kind of pattern</source>
+            <translation>パターンの種類</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="127" />
+            <source>Text</source>
+            <translation>テキスト</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="128" />
+            <source>Hex</source>
+            <translation>16進</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="133" />
+            <source>Pattern</source>
+            <translation>パターン</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="134" />
+            <source>What to look for</source>
+            <translation>検索する内容</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="139" />
+            <source>Colour</source>
+            <translation>色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="140" />
+            <source>Amber</source>
+            <translation>アンバー</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="141" />
+            <source>Green</source>
+            <translation>緑</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="142" />
+            <source>Red</source>
+            <translation>赤</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="143" />
+            <source>Violet</source>
+            <translation>紫</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="146" />
+            <source>Remove</source>
+            <translation>削除</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="147" />
+            <source>Remove this rule</source>
+            <translation>このルールを削除</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 - キャプチャ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>キャプチャ %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>%1 を読み込んでいます...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 は大きすぎて開けません。開けるファイルは最大 %2 MB です。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio は .csv キャプチャを書き出しますが、読み込みはできません。.cap または .jsonl ファイルを開いてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>%1 を読み込めませんでした。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: %2 件のレコード、%3 バイト。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>ファイルに作成日時がないため、時刻はファイルの先頭からの経過時間です。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>読み込めなかった行: %1。</translation>
         </message>
     </context>
 </TS>

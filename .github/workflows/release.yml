@@ -101,7 +101,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: linux-x86_64, runner: ubuntu-26.04, preset: linux-release-gui, compiler: gcc}
+          # The oldest system the Linux packages support, with its own compiler (the step below), because a program
+          # runs only where glibc and libstdc++ are at least as new as on the machine that built it.
+          - {name: linux-x86_64, runner: ubuntu-24.04, preset: linux-release-gui, compiler: none}
           - {name: macos-arm64, runner: macos-26, preset: macos-release-gui, compiler: none}
           - {name: windows-x86_64, runner: windows-2025, preset: windows-msvc-release-gui, compiler: msvc}
     steps:
@@ -120,6 +122,17 @@ jobs:
           nsis: ${{ runner.os == 'Windows' && 'true' || 'false' }}
 
       - uses: ./.github/actions/prepare-deps
+
+      # Not the pinned GCC: that one brings a newer libstdc++ than Ubuntu 24.04 has, so its programs would not start
+      # there. The pull request legs still build with the pinned GCC and Clang (docs/releasing.md).
+      - name: Use the compiler of Ubuntu 24.04
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++-13 --version
+          echo "CC=gcc-13" >> "$GITHUB_ENV"
+          echo "CXX=g++-13" >> "$GITHUB_ENV"
 
       - name: Configure, build and install
         shell: bash
@@ -165,14 +178,22 @@ jobs:
               ;;
           esac
 
+      # The agent, the control gateway and the Python client work together from the installed tree, on every system.
+      - name: Drive the installed gateway with the installed Python client
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --no-index --target "$RUNNER_TEMP/client" stage/share/virtual_serial_studio/python/vss_control-*.whl
+          python3 tools/ci/check_installed_gateway.py --bin stage/bin --client "$RUNNER_TEMP/client"
+
       - name: Check the glibc the package needs
         if: runner.os == 'Linux'
         uses: iainchesworthlabs/icl-common-infra/actions/check-glibc-floor@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
         with:
           folder: stage
-          # Boost.Asio's serial port code calls cfsetspeed, which glibc 2.42 (Ubuntu 26.04, the runner) versions anew.
-          # The reason and the way out are in docs/releasing.md.
-          allowed: "2.42"
+          # GCC 13 uses the number parsing functions that glibc 2.38 added for C23. Ubuntu 24.04 has glibc 2.39.
+          # A build on Ubuntu 26.04 would need 2.42 (docs/releasing.md).
+          allowed: "2.38"
 
       # The user-mode virtual COM port driver and its helper service go into the Windows packages, in bin\driver
       # beside the program, which is where Studio's "Set up Virtual Serial Studio" looks. They are built and signed
@@ -207,8 +228,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $files = Get-ChildItem stage/bin -File | Where-Object { $_.Name -match '^vss_.*\.(exe|dll)$' } |
             ForEach-Object { 'stage/bin/' + $_.Name }
-          if (-not ($files -contains 'stage/bin/vss_gui.exe' -and $files -contains 'stage/bin/vss_cli.exe')) {
-            throw 'The package lacks vss_gui.exe or vss_cli.exe.'
+          foreach ($name in 'vss_gui.exe', 'vss_cli.exe', 'vss_agent.exe', 'vss_gate.exe') {
+            if ($files -notcontains "stage/bin/$name") { throw "The package lacks $name." }
           }
           "files<<EOF`n" + ($files -join "`n") + "`nEOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
@@ -236,7 +257,7 @@ jobs:
           MACOS_NOTARY_KEY_BASE64: ${{ secrets.MACOS_NOTARY_KEY_BASE64 }}
           MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
           MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
-        run: tools/macos/ci-signing.sh stage/vss_gui.app stage/bin/vss_cli
+        run: tools/macos/ci-signing.sh stage/vss_gui.app stage/bin/vss_cli stage/bin/vss_agent stage/bin/vss_gate
 
       # The installer is made from the signed stage tree, so it holds the files that were just signed, and is then
       # signed itself. Its name carries the same -unsigned or -testsigned suffix as the zip.

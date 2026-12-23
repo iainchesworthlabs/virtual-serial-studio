@@ -32,6 +32,7 @@
 #include "flows/rename_dialog.hpp"
 #include "flows/script_dialog.hpp"
 #include "flows/watch_dialog.hpp"
+#include "panes/capture_window.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/inspector_panel.hpp"
 #include "panes/monitor_model.hpp"
@@ -354,6 +355,9 @@ void ShellWindow::build_actions()
             if (!recent.isEmpty())
                 open_path(recent.first());
         });
+    add(QStringLiteral("file.openCapture"), tr("Open capture..."),
+        tr("open capture recording traffic log monitor"), {}, {},
+        action_level::advanced, [this] { open_capture(); });
     add(QStringLiteral("file.templates"), tr("Setups and templates"),
         tr("template setup"), {}, {}, action_level::simple,
         [this] { open_templates(); });
@@ -781,6 +785,7 @@ void ShellWindow::build_menus()
     add(file, QStringLiteral("file.new"));
     add(file, QStringLiteral("file.open"));
     add(file, QStringLiteral("file.recent"));
+    add(file, QStringLiteral("file.openCapture"));
     add(file, QStringLiteral("file.templates"));
     file->addSeparator();
     add(file, QStringLiteral("file.save"));
@@ -1040,6 +1045,8 @@ void ShellWindow::build_central()
                 selection_.select_link(0);
                 selection_.select_port(port);
             });
+    connect(simple_page_, &simple::SimplePage::notes_changed, this,
+            [this] { on_notes_changed(); });
     connect(simple_page_, &simple::SimplePage::message, this,
             [this](const QString& text)
             {
@@ -1076,6 +1083,8 @@ void ShellWindow::build_central()
     topology_ = new topology::TopologyView(card);
     topology_->set_capabilities(backend_.caps());
     topology_->set_link_style(load_ui_settings().links);
+    connect(topology_, &topology::TopologyView::places_changed, this,
+            &ShellWindow::store_places);
     // Inset the diagram so its square view stays inside the pane's corners.
     // In Advanced mode the toolbox rail sits on the left of the canvas.
     auto* canvas_layout = new QHBoxLayout;
@@ -2233,7 +2242,9 @@ QString ShellWindow::document_signature() const
                                   serial.read_timeout.count()))
                               .arg(static_cast<qlonglong>(
                                   serial.write_timeout.count()))
-                              .arg(serial.exclusive ? 1 : 0));
+                              .arg(serial.exclusive ? 1 : 0) +
+                          (serial.follow_program ? QStringLiteral("/F")
+                                                 : QString()));
     }
     for (const auto& link : backend_.links())
     {
@@ -2268,7 +2279,31 @@ QString ShellWindow::document_signature() const
                                        ? QString::fromStdString(vss::to_text(
                                              *options.wire_timing.framing))
                                        : QString()));
+        const vss::modem_wiring& wires = options.wiring;
+        if (wires != vss::modem_wiring{})
+        {
+            QString drawn =
+                QStringLiteral("W%1:").arg(static_cast<qulonglong>(link.id));
+            for (const bool wire :
+                 {wires.dtr_to_dsr, wires.dtr_to_cts, wires.dtr_to_dcd,
+                  wires.dtr_to_ri, wires.rts_to_dsr, wires.rts_to_cts,
+                  wires.rts_to_dcd, wires.rts_to_ri})
+                drawn += QLatin1Char(wire ? '1' : '0');
+            parts << drawn;
+        }
     }
+    const auto notes = backend_.window_notes();
+    for (const auto& place : notes.diagram)
+        parts << QStringLiteral("D%1:%2:%3")
+                     .arg(QString::fromStdString(place.port))
+                     .arg(place.x)
+                     .arg(place.y);
+    for (const auto& job : notes.jobs)
+        parts << QStringLiteral("J%1:%2:%3:%4")
+                     .arg(QString::fromStdString(job.port),
+                          QString::fromStdString(job.name))
+                     .arg(job.type_here ? 1 : 0)
+                     .arg(job.show_data ? 1 : 0);
     parts.sort();
     return parts.join(QLatin1Char('|'));
 }
@@ -3101,12 +3136,51 @@ void ShellWindow::refresh_topology()
 {
     VSS_PROFILE_ZONE("gui.shell.refresh_topology");
     if (topology_ != nullptr)
-        topology_->set_topology(backend_.ports(), backend_.links());
+    {
+        const auto ports = backend_.ports();
+        QHash<vss::endpoint_id, QPoint> places;
+        for (const auto& place : backend_.window_notes().diagram)
+        {
+            const auto port = std::ranges::find(
+                ports, QString::fromStdString(place.port), &port_view::name);
+            if (port != ports.end())
+                places.insert(port->id, QPoint(place.x, place.y));
+        }
+        topology_->set_places(places);
+        topology_->set_topology(ports, backend_.links());
+    }
     if (links_ != nullptr)
     {
         VSS_PROFILE_ZONE("gui.shell.links_list");
         links_->set_links(backend_.links(), backend_.ports());
     }
+}
+
+void ShellWindow::store_places(const QHash<vss::endpoint_id, QPoint>& places)
+{
+    auto notes = backend_.window_notes();
+    notes.diagram.clear();
+    for (const auto& port : backend_.ports())
+    {
+        const auto place = places.constFind(port.id);
+        if (place != places.cend())
+            notes.diagram.push_back(
+                {port.name.toStdString(), place->x(), place->y()});
+    }
+    if (backend_.set_window_notes(notes))
+        on_notes_changed();
+}
+
+void ShellWindow::on_notes_changed()
+{
+    // No port or link changed, so the backend does not say anything.
+    QString signature = document_signature();
+    if (!loading_ && signature != last_signature_)
+        set_dirty(true);
+    last_signature_ = std::move(signature);
+    if (json_editor_ != nullptr)
+        json_editor_->reload_if_clean();
+    schedule_running_save();
 }
 
 void ShellWindow::sync_selection()
@@ -4414,6 +4488,18 @@ void ShellWindow::new_document()
     log_local(tr("Started a new setup."));
     show_launcher();
     status_->refresh();
+}
+
+void ShellWindow::open_capture()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open capture"), QString(),
+        tr("Captures (*.cap *.jsonl *.ndjson);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    auto* window = new CaptureWindow(backend_, path, this);
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    window->show();
 }
 
 void ShellWindow::open_document()

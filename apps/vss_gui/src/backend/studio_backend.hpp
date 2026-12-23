@@ -308,6 +308,9 @@ public:
     /// `send_finished` on the GUI thread.
     virtual vss::result<void> send(vss::endpoint_id id,
                                    const QByteArray& data) = 0;
+    /// The bytes given to `send` that the port has not written yet, so a long
+    /// send can keep pace with a slow port. 0 when it is not known.
+    virtual qint64 queued_bytes(vss::endpoint_id /*id*/) const { return 0; }
     virtual vss::result<void> set_line(vss::endpoint_id id,
                                        vss::control_line line, bool state) = 0;
     virtual void refresh_lines(vss::endpoint_id id) = 0;
@@ -470,6 +473,16 @@ public:
 
     virtual vss::config::document snapshot() const = 0;
 
+    /// What only the window shows and the setup file keeps: where the tiles
+    /// of the diagram are, and what the user chose for each job of Simple
+    /// mode.  It goes with the ports by name: a renamed port keeps its notes
+    /// and a removed one loses them.  A change made here emits no signal; one
+    /// that `replace` makes emits `ports_changed`.
+    virtual vss::config::window_notes window_notes() const = 0;
+    /// Leaves out entries for ports that are not there.
+    virtual vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) = 0;
+
     /// Adds the ports and links of `document` to what is running, as
     /// `studio::apply` does: nothing that runs is removed, and a port name
     /// that is taken gets a number (`a-2`).  It is for a backend that has no
@@ -491,8 +504,11 @@ public:
 
     virtual vss::result<share_view> share_serial(const QString& uri,
                                                  int listeners) = 0;
+    /// `follow_program`: the real device runs at the speed that the program on
+    /// the other side sets (`capabilities::follow_program`).
     virtual vss::result<vss::link_id> bridge(const QString& from_uri,
-                                             const QString& to_uri) = 0;
+                                             const QString& to_uri,
+                                             bool follow_program) = 0;
     /// Puts a network port (a server, or a client of another computer) beside
     /// the port `existing` and links the two, two-way, as
     /// `vss::studio::attach_network` does.  With 0 for `existing` a Studio port

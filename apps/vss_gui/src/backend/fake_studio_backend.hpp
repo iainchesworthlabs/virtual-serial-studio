@@ -53,6 +53,8 @@ public:
         const QString& name,
         const std::vector<vss::config::plugin_binding>& plugins) override;
     void set_peer_state(vss::endpoint_id id, peer_state state);
+    /// Unplugs the device of a serial port, or plugs it in again.
+    void set_waiting_for_device(vss::endpoint_id id, bool waiting);
     /// Lets a port be stopped and started, as a port made from an address
     /// can be.
     void set_stoppable(vss::endpoint_id id, bool stoppable);
@@ -287,6 +289,12 @@ public:
 
     vss::result<void> send(vss::endpoint_id id,
                            const QByteArray& data) override;
+    qint64 queued_bytes(vss::endpoint_id /*id*/) const override
+    {
+        return queued_bytes_;
+    }
+    /// What `queued_bytes` answers: a port that is slower than what it gets.
+    void set_queued_bytes(qint64 bytes) { queued_bytes_ = bytes; }
     vss::result<void> set_line(vss::endpoint_id id, vss::control_line line,
                                bool state) override;
     void refresh_lines(vss::endpoint_id id) override;
@@ -316,6 +324,9 @@ public:
     void set_can_send_break(vss::endpoint_id id, bool can);
 
     vss::config::document snapshot() const override;
+    vss::config::window_notes window_notes() const override;
+    vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) override;
     vss::result<void> apply(const vss::config::document& document,
                             bool rollback_on_error) override;
     vss::result<void> replace(const vss::config::document& document) override;
@@ -323,7 +334,8 @@ public:
     vss::result<share_view> share_serial(const QString& uri,
                                          int listeners) override;
     vss::result<vss::link_id> bridge(const QString& from_uri,
-                                     const QString& to_uri) override;
+                                     const QString& to_uri,
+                                     bool follow_program) override;
     vss::result<network_attach_view> attach_network(vss::endpoint_id existing,
                                                     const QString& name,
                                                     const QString& uri,
@@ -399,11 +411,13 @@ private:
     std::chrono::milliseconds probe_cache_age_{};
     std::vector<QByteArray> sent_;
     std::vector<vss::endpoint_id> sent_to_;
+    qint64 queued_bytes_ = 0;
     std::vector<vss::endpoint_id> echoing_;
     std::map<vss::endpoint_id, std::string> scripts_;
     std::vector<vss::fault_kind> injected_;
     std::vector<std::pair<vss::endpoint_id, int>> breaks_sent_;
     QHash<vss::link_id, line_wiring> wiring_;
+    vss::config::window_notes window_notes_;
     std::chrono::milliseconds create_delay_{0};
     QString lose_on_failed_replace_;
     bool remake_link_on_failed_replace_ = false;

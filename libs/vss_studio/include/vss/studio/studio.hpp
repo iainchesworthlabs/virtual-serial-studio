@@ -22,6 +22,7 @@
 #include <vss/studio/format_check.hpp>
 #include <vss/studio/reconnect.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -161,6 +162,12 @@ struct studio_options
         const transport::executor_type&, const std::string&,
         const serial_settings*, error_code&)>
         make_transport;
+    /// Lists the serial devices, for #studio::set_device_reconnect; empty
+    /// means `vss::enumerate_serial_devices`.  It is there so that a test can
+    /// unplug a device.
+    std::function<std::vector<serial_device_info>()> list_devices;
+    /// How often a device that went away is looked for.
+    std::chrono::milliseconds device_wait_step{1000};
     /// How long `replace` waits for a COM number it freed, and how often it
     /// tries (see `retry_while_number_busy`).
     std::chrono::milliseconds com_number_wait{com_number_removal_wait};
@@ -525,6 +532,15 @@ public:
     /// endpoint.  Off by default.
     void set_reconnect_policy(const reconnect_policy& policy);
 
+    /// Turns the wait for unplugged devices on or off.  With it on, a serial
+    /// device that stops is looked for until it is back, and its port is then
+    /// opened again with the settings and links it had.  A USB adapter is
+    /// known by its identity (`serial_device_info::identity`), so it is found
+    /// under a new name too, and another adapter that took the old name is
+    /// left alone; `snapshot` then gives the new name.  #connection says
+    /// whether a port waits.  Off by default.
+    void set_device_reconnect(bool enabled);
+
     /// Where a network client is in connecting, for a window to show.  Only
     /// a port made from an address has one; `nullopt` for any other port.
     struct connection_status
@@ -643,8 +659,9 @@ public:
     /// See #hub::set_link_options for the rules and the errors, including that
     /// the bytes a delayed link still holds are discarded when its delay
     /// changes.  `snapshot()` saves the options the link has now (the wiring
-    /// is not saved): a one-way link with one source and no modem lines is
-    /// saved as a monitor, and as a redirect once it carries lines.
+    /// only while the lines are on): a one-way link with one source and no
+    /// modem lines is saved as a monitor, and as a redirect once it carries
+    /// lines.
     result<void> set_link_options(link_id id, const link_options& options);
 
     /// Adds the named port as one more source of a one-way link that exists
@@ -715,8 +732,13 @@ public:
                                               bool keep_trying = false);
 
     /// Connects two endpoints named by URI and returns the link.
+    /// With `follow_program` the real serial port of the two runs at the speed
+    /// that the program on the other side sets
+    /// (`serial_settings::follow_program`); `errc::invalid_argument` when
+    /// neither is one.
     result<link_id> bridge(const std::string& from_uri,
-                           const std::string& to_uri);
+                           const std::string& to_uri,
+                           bool follow_program = false);
 
     // -- persistence -------------------------------------------------------
 
@@ -764,8 +786,8 @@ public:
     /// A setup that `config::validate` refuses changes nothing.  When
     /// anything else fails, what the call made is removed, what it removed is
     /// made again from what ran as far as that is possible (a port that comes
-    /// back is a new endpoint, and rule sets, echo and link wiring of what
-    /// was removed are lost), the name and description are put back, and the
+    /// back is a new endpoint, and the rule sets and echo of what was
+    /// removed are lost), the name and description are put back, and the
     /// first error is returned.  `apply` and `replace` run one at a time.  It
     /// can block while ports open, so do not call it from the GUI thread.
     result<void> replace(const config::document& value);
@@ -773,6 +795,15 @@ public:
     /// made, so a setup that is opened and saved again keeps its order.  The
     /// result always passes `config::validate`.
     config::document snapshot() const;
+
+    /// What only the window shows, as `snapshot` writes it: where the tiles
+    /// of the diagram are and what the user chose for each job.  The studio
+    /// keeps it with the ports: a port that is renamed takes its notes along,
+    /// and one that is removed loses them.
+    config::window_notes window_notes() const;
+    /// Changes the notes.  An entry for a port that is not there is left out;
+    /// a value the file could not hold is `errc::config_error`.
+    result<void> set_window_notes(config::window_notes notes);
 
     // -- environment -------------------------------------------------------
 
@@ -801,6 +832,9 @@ private:
         std::optional<stable_link> link;
         serial_settings serial;
         bool capture = true;
+        /// The device to wait for when the port stops, where one is known
+        /// (see #watch_device).
+        std::optional<remembered_device> device;
         /// The fixture behind a mock port, or empty for every other kind.
         std::weak_ptr<serial_transport> fixture;
         /// The hub subscription of a fixture's echo, or 0.
@@ -963,7 +997,16 @@ private:
     result<void> hand_over(endpoint_id id,
                            const std::shared_ptr<endpoint>& found,
                            std::shared_ptr<transport> fresh);
-    /// One try of the retry policy for a lost connection.
+    /// Starts to watch the device of a port, when the wait for unplugged
+    /// devices is on and the port is open on a device that is listed.
+    void watch_device(endpoint_id id);
+    /// The devices now: those of `list_devices` when a test set it.
+    std::vector<serial_device_info> list_devices() const;
+    /// The port was opened again on `uri`, as its device has a new name.
+    /// `path` is the public path of the new transport.
+    void note_device_moved(endpoint_id id, const std::string& uri,
+                           const std::string& path);
+    /// One try of the retry policy for a lost connection, or for a device.
     result<void> reconnect_attempt(endpoint_id id);
     result<void> reconnect_attempt_untraced(endpoint_id id);
     /// True for an endpoint the retry policy applies to.
@@ -972,6 +1015,7 @@ private:
     studio_options options_;
     std::shared_ptr<vss::hub> hub_;
     std::shared_ptr<reconnector> reconnector_;
+    std::atomic<bool> device_reconnect_{false};
     subscriber_id reconnect_subscription_ = 0;
     subscriber_id trace_subscription_ = 0;
     mutable std::mutex record_mutex_;
@@ -980,6 +1024,8 @@ private:
     /// `apply` made it from.  Guarded by `record_mutex_`.
     std::string setup_name_ = "untitled";
     std::string setup_description_;
+    /// See #window_notes.  Guarded by `record_mutex_`.
+    config::window_notes window_notes_;
     /// The next order number of a port.  Guarded by `record_mutex_`.
     std::size_t next_order_ = 0;
     /// Held for the whole of `apply` and `replace`, so that two of them never

@@ -42,6 +42,8 @@ constexpr std::array<option_spec, 2> share_options{
     {{"--listeners", value_kind::positive_whole}, opt_seconds}};
 constexpr std::array<option_spec, 2> join_options{
     {{"--target", value_kind::text}, opt_seconds}};
+constexpr std::array<option_spec, 2> bridge_options{
+    {{"--follow-program", value_kind::none}, opt_seconds}};
 constexpr std::array<option_spec, 4> bus_options{
     {{"--virtual", value_kind::whole},
      {"--tap", value_kind::text},
@@ -84,7 +86,7 @@ constexpr std::array<command_spec, 14> commands{{
     {"share", share_options, 1},
     {"join", join_options, no_limit},
     {"bus", bus_options, no_limit},
-    {"bridge", seconds_only, 2},
+    {"bridge", bridge_options, 2},
     {"loopback", seconds_only, 0},
     {"virtual", virtual_options, 0},
     {"vport", vport_options, 0},

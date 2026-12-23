@@ -63,7 +63,9 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   is on such a bus has the same item in its own menu. A bus of two ports has no
   port to spare, so neither menu offers that one. Right-click empty space to add
   a port, a fixture, a loopback or a bundle, or to choose **Select all**.
-- **Topology → Tidy layout** arranges the boxes. **Fit** (`Ctrl+0`) fits them
+- Drag a box, or select it and press the arrow keys, to move it. The setup file
+  keeps where you put the boxes.
+- **Topology → Tidy layout** arranges the boxes again. **Fit** (`Ctrl+0`) fits them
   in the pane.
 - **Zoom.** A small bar in the bottom-right corner of the diagram has **Zoom
   out**, the current zoom and **Zoom in**. Press the current zoom to go back to

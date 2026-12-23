@@ -163,6 +163,7 @@ public:
 
     vss::result<void> send(vss::endpoint_id id,
                            const QByteArray& data) override;
+    qint64 queued_bytes(vss::endpoint_id id) const override;
     vss::result<void> set_line(vss::endpoint_id id, vss::control_line line,
                                bool state) override;
     void refresh_lines(vss::endpoint_id id) override;
@@ -187,6 +188,9 @@ public:
     port_script_stats(vss::endpoint_id id) const override;
 
     vss::config::document snapshot() const override;
+    vss::config::window_notes window_notes() const override;
+    vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) override;
     vss::result<void> apply(const vss::config::document& document,
                             bool rollback_on_error) override;
     vss::result<void> replace(const vss::config::document& document) override;
@@ -194,7 +198,8 @@ public:
     vss::result<share_view> share_serial(const QString& uri,
                                          int listeners) override;
     vss::result<vss::link_id> bridge(const QString& from_uri,
-                                     const QString& to_uri) override;
+                                     const QString& to_uri,
+                                     bool follow_program) override;
     vss::result<network_attach_view> attach_network(vss::endpoint_id existing,
                                                     const QString& name,
                                                     const QString& uri,

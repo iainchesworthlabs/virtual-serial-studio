@@ -1055,9 +1055,12 @@ void InspectorPanel::update_content()
     update_decoding();
     state_->set_kind(chip_kind(PortModel::state_kind(port)));
     state_->set_text(PortModel::state_text(port));
-    state_->setToolTip(port.state == vss::endpoint_state::failed
-                           ? tr("The engine reported a failure.")
-                           : QString());
+    if (port.waiting_for_device)
+        state_->setToolTip(connection_text::device_wait());
+    else
+        state_->setToolTip(port.state == vss::endpoint_state::failed
+                               ? tr("The engine reported a failure.")
+                               : QString());
     path_->setText(port.path);
     copy_->set_copy_text(port.path, tr("path"));
     QString traffic = tr("RX %1, TX %2")

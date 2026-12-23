@@ -823,12 +823,13 @@ for the plugin (`libs/vss_plugin_host`, `control_relay.hpp`):
   after each refusal up to 15 minutes, until the user approves.
 - On approval the host connects to the gateway's administration endpoint as the user and makes a token for these scopes
   on the local endpoint only, with a life of 24 hours unless set otherwise and a label `plugin:<id> <peer>`. It connects
-  to the gateway's local endpoint, says `hello` with that token and opens the session only when the gateway answers as
-  that token. The token is held in the host's memory only, is wiped once `hello` is written, and appears in no message to
-  the plugin, no error text and no log line.
-- **The one rule that matters:** a plugin's frames only ever travel on a connection whose `hello` carried the plugin's
+  to the gateway's local endpoint, says `hello` with the id of that token and signs the gateway's challenge. It opens the
+  session only when the gateway answers as that token. The token never crosses a connection after it is made. The host
+  holds it in memory only and wipes it when the challenge is signed. It appears in no message to the plugin, no error
+  text and no log line.
+- **The one rule that matters:** a plugin's frames only ever travel on a connection whose `hello` named the plugin's
   own token. A `hello` without a token is the user's, with the local role, so the relay never sends a plugin's frame on a
-  connection it did not make that way, and a frame of the plugin that asks for `hello` is refused and its session closed.
+  connection it did not make that way, and a frame of the plugin that asks for `hello` or `hello.prove` is refused and its session closed.
 - Each session has a token of its own. When the session ends (the plugin closes it, the gateway closes it or the token is
   revoked or ends, the plugin stops or fails) the host closes the connection and revokes the token on the administration
   endpoint, within a time limit, so a plugin that has gone leaves no usable token behind.

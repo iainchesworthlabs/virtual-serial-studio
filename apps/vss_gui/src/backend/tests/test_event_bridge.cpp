@@ -12,6 +12,7 @@
 #include "test_framework.hpp"
 
 #include <vss/core/hub.hpp>
+#include <vss/ports/loopback_transport.hpp>
 #include <vss/ports/peer_open.hpp>
 #include <vss/studio/studio.hpp>
 
@@ -21,8 +22,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -706,4 +709,78 @@ TEST_CASE("engine backend: a monitor is added to a device and to a new port")
     const auto wired = vss::gui::make_wire(
         backend, *fresh, *device, vss::gui::wire_kind::monitor);
     REQUIRE(wired.has_value());
+}
+
+TEST_CASE("engine backend: a setup with another arrangement says it changed")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    REQUIRE(backend.create_virtual_port(
+        QStringLiteral("a"), vss::virtual_port_kind::loopback, true));
+
+    auto document = backend.snapshot();
+    REQUIRE(document.window.empty());
+    document.window.diagram = {{"a", 40, 60}};
+    int told = 0;
+    QObject::connect(&backend, &vss::gui::StudioBackend::ports_changed,
+                     [&told] { ++told; });
+    REQUIRE(backend.replace(document));
+    REQUIRE(told >= 1);
+    REQUIRE(backend.window_notes() == document.window);
+
+    // The same setup again is no change.
+    told = 0;
+    REQUIRE(backend.replace(document));
+    REQUIRE_EQ(told, 0);
+}
+
+TEST_CASE("engine backend: a port says that it waits for its device")
+{
+    std::mutex mutex;
+    std::vector<vss::serial_device_info> devices(1);
+    devices.front().path = "/dev/ttyUSB0";
+    devices.front().identity = "usb:a";
+
+    // Only the device is made up: a loopback stands in for the open port.
+    vss::studio_options options;
+    options.device_wait_step = std::chrono::milliseconds(20);
+    options.list_devices = [&]
+    {
+        const std::lock_guard lock(mutex);
+        return devices;
+    };
+    options.make_transport = [](const vss::transport::executor_type& executor,
+                                const std::string&, const vss::serial_settings*,
+                                vss::error_code&)
+    { return vss::loopback_transport::create(executor); };
+    vss::studio studio(options);
+    studio.set_device_reconnect(true);
+    vss::gui::EngineStudioBackend backend(studio);
+    const auto id = backend.attach_serial(
+        QStringLiteral("device"), QStringLiteral("serial:///dev/ttyUSB0"), {},
+        true);
+    REQUIRE(id.has_value());
+    const auto before = backend.port(*id);
+    REQUIRE(before.has_value());
+    REQUIRE(!before->waiting_for_device);
+
+    {
+        const std::lock_guard lock(mutex);
+        devices.clear();
+    }
+    studio.find("device")->close();
+    REQUIRE(wait_until([&] { return backend.port(*id)->waiting_for_device; }));
+
+    {
+        const std::lock_guard lock(mutex);
+        devices.resize(1);
+        devices.front().path = "/dev/ttyUSB1";
+        devices.front().identity = "usb:a";
+    }
+    REQUIRE(wait_until(
+        [&]
+        {
+            return !backend.port(*id)->waiting_for_device &&
+                   backend.port(*id)->open;
+        }));
 }

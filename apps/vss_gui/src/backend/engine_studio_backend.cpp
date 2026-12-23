@@ -187,6 +187,7 @@ bool same_port_shape(const port_view& left, const port_view& right)
            left.connection == right.connection &&
            left.can_stop == right.can_stop && left.stopped == right.stopped &&
            left.paused == right.paused &&
+           left.waiting_for_device == right.waiting_for_device &&
            left.format_conflicts == right.format_conflicts &&
            left.driver_port == right.driver_port &&
            left.com_number == right.com_number;
@@ -217,6 +218,7 @@ bool same_link_shape(const link_view& left, const link_view& right)
            left.options.jitter_ms == right.options.jitter_ms &&
            left.options.half_duplex == right.options.half_duplex &&
            left.options.wire_timing == right.options.wire_timing &&
+           left.options.wiring == right.options.wiring &&
            left.sources == right.sources && left.targets == right.targets &&
            left.owner == right.owner;
 }
@@ -336,6 +338,8 @@ capabilities EngineStudioBackend::caps() const
     caps.undo = true;
     // `vss::hub::set_link_wiring` holds the wires of every link.
     caps.line_matrix = true;
+    // `vss::serial_settings::follow_program` of a real device.
+    caps.follow_program = true;
     // `vss::hub::bus` is a shared multi-drop link, in the JSON as "bus".
     caps.shared_bus = true;
     // `vss::link_options::half_duplex` makes that bus a half-duplex line.
@@ -379,32 +383,14 @@ EngineStudioBackend::link_wiring(vss::link_id id) const
     const auto info = studio_.engine().find_link(id);
     if (!info)
         return std::nullopt;
-    const vss::modem_wiring& wires = info->options.wiring;
-    line_wiring out;
-    out.dtr_to_dsr = wires.dtr_to_dsr;
-    out.dtr_to_cts = wires.dtr_to_cts;
-    out.dtr_to_dcd = wires.dtr_to_dcd;
-    out.dtr_to_ri = wires.dtr_to_ri;
-    out.rts_to_dsr = wires.rts_to_dsr;
-    out.rts_to_cts = wires.rts_to_cts;
-    out.rts_to_dcd = wires.rts_to_dcd;
-    out.rts_to_ri = wires.rts_to_ri;
-    return out;
+    return to_line_wiring(info->options.wiring);
 }
 
 vss::result<void>
 EngineStudioBackend::set_link_wiring(vss::link_id id, const line_wiring& wiring)
 {
-    vss::modem_wiring wires;
-    wires.dtr_to_dsr = wiring.dtr_to_dsr;
-    wires.dtr_to_cts = wiring.dtr_to_cts;
-    wires.dtr_to_dcd = wiring.dtr_to_dcd;
-    wires.dtr_to_ri = wiring.dtr_to_ri;
-    wires.rts_to_dsr = wiring.rts_to_dsr;
-    wires.rts_to_cts = wiring.rts_to_cts;
-    wires.rts_to_dcd = wiring.rts_to_dcd;
-    wires.rts_to_ri = wiring.rts_to_ri;
-    const auto changed = studio_.engine().set_link_wiring(id, wires);
+    const auto changed =
+        studio_.engine().set_link_wiring(id, to_modem_wiring(wiring));
     if (!changed)
         return changed.error();
     rebuild();
@@ -1137,6 +1123,14 @@ vss::result<void> EngineStudioBackend::send(vss::endpoint_id id,
     return {};
 }
 
+qint64 EngineStudioBackend::queued_bytes(vss::endpoint_id id) const
+{
+    const auto endpoint = studio_.engine().find_endpoint(id);
+    if (!endpoint)
+        return 0;
+    return static_cast<qint64>(endpoint->write_queue().bytes);
+}
+
 vss::result<void> EngineStudioBackend::set_line(vss::endpoint_id id,
                                                 vss::control_line line,
                                                 bool state)
@@ -1209,16 +1203,32 @@ EngineStudioBackend::apply(const vss::config::document& document,
 vss::result<void>
 EngineStudioBackend::replace(const vss::config::document& document)
 {
+    const auto notes = studio_.window_notes();
     const auto replaced = studio_.replace(document);
     // The ports may have changed even when the call failed and put them back.
     rebuild();
     if (!replaced)
         return replaced.error();
+    // The same ports and links in another arrangement are a change too.
+    if (studio_.window_notes() != notes)
+        QMetaObject::invokeMethod(this, &StudioBackend::ports_changed,
+                                  Qt::AutoConnection);
     {
         const std::lock_guard lock(snapshot_mutex_);
         port_plugins_.clear();
     }
     return {};
+}
+
+vss::config::window_notes EngineStudioBackend::window_notes() const
+{
+    return studio_.window_notes();
+}
+
+vss::result<void>
+EngineStudioBackend::set_window_notes(const vss::config::window_notes& notes)
+{
+    return studio_.set_window_notes(notes);
 }
 
 vss::result<share_view> EngineStudioBackend::share_serial(const QString& uri,
@@ -1239,10 +1249,11 @@ vss::result<share_view> EngineStudioBackend::share_serial(const QString& uri,
 }
 
 vss::result<vss::link_id> EngineStudioBackend::bridge(const QString& from_uri,
-                                                      const QString& to_uri)
+                                                      const QString& to_uri,
+                                                      bool follow_program)
 {
-    const auto linked =
-        studio_.bridge(from_uri.toStdString(), to_uri.toStdString());
+    const auto linked = studio_.bridge(from_uri.toStdString(),
+                                       to_uri.toStdString(), follow_program);
     if (!linked)
         return linked.error();
     rebuild();
@@ -1577,6 +1588,12 @@ void EngineStudioBackend::rebuild()
             next_ports.back().stopped = *stopped;
             next_ports.back().paused =
                 studio_.port_paused(info.id).value_or(false);
+        }
+        if (info.kind == vss::endpoint_kind::physical &&
+            !next_ports.back().stopped && !next_ports.back().paused)
+        {
+            const auto status = studio_.connection(info.id);
+            next_ports.back().waiting_for_device = status && status->retrying;
         }
         next_ports.back().connection = connection_of(next_ports.back());
         // A client has no path of its own; the address it connects to stands

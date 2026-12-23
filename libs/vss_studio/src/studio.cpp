@@ -210,6 +210,8 @@ std::optional<config::link_entry> entry_of_link(
     entry.half_duplex = link.options.half_duplex;
     entry.wire_timing = link.options.wire_timing;
     entry.direction = link.options.direction;
+    if (link.options.emulate_modem_lines && !bus)
+        entry.wiring = link.options.wiring;
     if (const auto kept = plugins.find(link.id); kept != plugins.end())
         entry.plugins = kept->second;
     return entry;
@@ -485,6 +487,7 @@ studio::register_port(port_record record, std::shared_ptr<transport> transport,
     }
     if (reconnects(record) && reconnector_)
         reconnector_->allow(record.id);
+    watch_device(record.id);
     return *created;
 }
 
@@ -1422,6 +1425,7 @@ result<void> studio::remove_port(endpoint_id id)
     {
         target = it->second.target;
         advertised = it->second.advertised;
+        window_notes_.forget_port(it->second.name);
         if (const auto& link = it->second.link; link.has_value())
             remove_stable_link(*link);
     }
@@ -1498,6 +1502,7 @@ result<void> studio::rename_port(endpoint_id id, const std::string& name)
             remove_stable_link(*new_link);
         return {};
     }
+    window_notes_.rename_port(it->second.name, name);
     it->second.name = name;
     if (new_link && old_link)
     {
@@ -1633,10 +1638,95 @@ std::unordered_map<endpoint_id, peer_open_state> studio::peer_states() const
 bool studio::reconnects(const port_record& record)
 {
     // A client that connects out.  A listener waits for others, a serial
-    // device does not come back by trying again, and an in-process port has
-    // no connection to lose.
+    // device is waited for on its own terms (see `watch_device`), and an
+    // in-process port has no connection to lose.
     return (record.kind == "tcp" || record.kind == "rfc2217") &&
            !record.uri.empty() && !is_listen_uri(record.uri);
+}
+
+namespace
+{
+
+/// The device a `serial://` address opens, without the settings after it.
+std::string device_path_of(const std::string& uri)
+{
+    static constexpr std::string_view mark = "://";
+    std::string_view path = uri;
+    if (const auto scheme = path.find(mark); scheme != std::string_view::npos)
+        path.remove_prefix(scheme + mark.size());
+    return std::string(path.substr(0, path.find('?')));
+}
+
+/// The same address with the same settings, on another device path.
+std::string with_device_path(const std::string& uri, const std::string& path)
+{
+    const auto settings = uri.find('?');
+    return "serial://" + path +
+           (settings == std::string::npos ? std::string()
+                                          : uri.substr(settings));
+}
+
+} // namespace
+
+void studio::watch_device(endpoint_id id)
+{
+    if (!device_reconnect_.load() || !reconnector_)
+        return;
+    std::string path;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end() || it->second.kind != "physical" ||
+            it->second.run != port_record::run_state::running)
+            return;
+        path = device_path_of(it->second.uri);
+    }
+    VSS_PROFILE_ZONE("studio.watch_device");
+
+    // A path that is not a listed device, such as a bare pseudo terminal, is
+    // not waited for: its name can come back as something unrelated.
+    const auto known = remember_device(list_devices(), path);
+    if (!known)
+        return;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end())
+            return;
+        it->second.device = known;
+    }
+    reconnector_->watch(id, options_.device_wait_step);
+
+    // The device can have gone before it was watched.
+    const auto found = hub_->find_endpoint(id);
+    if (found && (found->state() == endpoint_state::failed ||
+                  found->state() == endpoint_state::closed))
+        reconnector_->lost(id);
+}
+
+void studio::set_device_reconnect(bool enabled)
+{
+    VSS_PROFILE_ZONE("studio.set_device_reconnect");
+    device_reconnect_ = enabled;
+    std::vector<endpoint_id> devices;
+    {
+        std::lock_guard lock(record_mutex_);
+        for (auto& [id, record] : records_)
+        {
+            if (record.kind != "physical")
+                continue;
+            devices.push_back(id);
+            if (!enabled)
+                record.device.reset();
+        }
+    }
+    for (const endpoint_id id : devices)
+    {
+        if (enabled)
+            watch_device(id);
+        else if (reconnector_)
+            reconnector_->disallow(id);
+    }
 }
 
 std::shared_ptr<transport> studio::open_address(const std::string& uri,
@@ -1752,12 +1842,66 @@ result<void> studio::reopen_untraced(endpoint_id id)
         done.wait();
     }
 
+    // The system can give a device another name when it is plugged in again.
+    std::string uri = record.uri;
+    if (record.device)
+    {
+        const auto path = find_device_again(list_devices(), *record.device);
+        if (!path)
+            return boost::system::errc::make_error_code(
+                boost::system::errc::no_such_device);
+        if (*path != record.device->path)
+            uri = with_device_path(uri, *path);
+    }
+
     boost::system::error_code ec;
-    auto fresh = open_address(
-        record.uri, record.settings_given ? &record.serial : nullptr, ec);
+    auto fresh =
+        open_address(uri, record.settings_given ? &record.serial : nullptr, ec);
     if (ec)
         return ec;
-    return hand_over(id, found, std::move(fresh));
+    const std::string opened = fresh ? fresh->public_path() : std::string();
+    if (const auto handed = hand_over(id, found, std::move(fresh)); !handed)
+        return handed;
+    if (uri != record.uri)
+        note_device_moved(id, uri, opened);
+    return {};
+}
+
+void studio::note_device_moved(endpoint_id id, const std::string& uri,
+                               const std::string& path)
+{
+    const std::string now = device_path_of(uri);
+    endpoint_event event;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end())
+            return;
+        event.message = "the device came back as " + now + "; it was " +
+                        device_path_of(it->second.uri);
+        event.name = it->second.name;
+        claimed_paths_.erase(it->second.target);
+        claimed_paths_.erase(it->second.advertised);
+        it->second.uri = uri;
+        it->second.target = path;
+        it->second.advertised = path;
+        if (it->second.device)
+            it->second.device->path = now;
+        // Two devices can come back with each other's names, so what was let
+        // go of above can be the name another port has taken.
+        for (const auto& [other, record] : records_)
+        {
+            for (const std::string* held : {&record.target, &record.advertised})
+            {
+                if (!held->empty())
+                    claimed_paths_.insert(*held);
+            }
+        }
+    }
+    event.kind = event_kind::log_message;
+    event.endpoint = id;
+    event.when = clock_type::now();
+    hub_->publish(std::move(event));
 }
 
 result<void> studio::set_address(endpoint_id id, const std::string& uri,
@@ -2017,6 +2161,10 @@ result<void> studio::release_port(endpoint_id id)
             std::lock_guard lock(record_mutex_);
             if (const auto it = records_.find(id); it != records_.end())
                 it->second.run = before;
+        }
+        else
+        {
+            watch_device(id);
         }
         return opened;
     }
@@ -2480,13 +2628,34 @@ studio::attach_network(endpoint_id existing, const std::string& name,
 }
 
 result<link_id> studio::bridge(const std::string& from_uri,
-                               const std::string& to_uri)
+                               const std::string& to_uri, bool follow_program)
 {
     VSS_PROFILE_ZONE("studio.bridge");
-    auto from = attach_serial("bridge-a", from_uri);
+    const auto is_device = [](const std::string& uri)
+    {
+        const auto kind = classify_uri(uri);
+        return kind && *kind == endpoint_kind::physical;
+    };
+    if (follow_program && !is_device(from_uri) && !is_device(to_uri))
+        return make_error_code(errc::invalid_argument);
+    // A device is opened with the settings its address names, and the port
+    // keeps them, so a saved setup has them too.
+    const auto attach =
+        [&](const char* name,
+            const std::string& uri) -> result<std::shared_ptr<endpoint>>
+    {
+        if (!is_device(uri))
+            return attach_serial(name, uri);
+        auto settings = settings_from_uri(uri);
+        if (!settings)
+            return settings.error();
+        settings->follow_program = follow_program;
+        return attach_serial(name, uri, *settings, default_options());
+    };
+    auto from = attach("bridge-a", from_uri);
     if (!from)
         return from.error();
-    auto to = attach_serial("bridge-b", to_uri);
+    auto to = attach("bridge-b", to_uri);
     if (!to)
     {
         static_cast<void>(remove_port((*from)->id()));
@@ -2615,6 +2784,7 @@ studio::make_links(const std::vector<config::link_entry>& links,
         options.half_duplex = link.half_duplex;
         options.wire_timing = link.wire_timing;
         options.direction = link.direction;
+        options.wiring = link.wiring;
 
         result<link_id> added = make_error_code(errc::config_error);
         if (link.mode == "bus")
@@ -2701,10 +2871,12 @@ result<void> studio::replace(const config::document& value)
         link_plugins;
     std::string old_name;
     std::string old_description;
+    config::window_notes old_notes;
     {
         std::lock_guard lock(record_mutex_);
         old_name = setup_name_;
         old_description = setup_description_;
+        old_notes = window_notes_;
         link_plugins = link_plugins_;
         running.reserve(records_.size());
         for (const auto& [id, record] : records_)
@@ -2823,7 +2995,7 @@ result<void> studio::replace(const config::document& value)
     // Undoes this call as far as it can: what it made goes, and what it
     // removed is made again.  A port that comes back is a new endpoint with
     // the place it had, and a driver port waits for its COM number as above.
-    // Rule sets, echo and the wiring and owner of links are not restored.
+    // Rule sets, echo and the owner of links are not restored.
     const auto put_back = [&]()
     {
         for (const link_id id : made_links)
@@ -2841,6 +3013,8 @@ result<void> studio::replace(const config::document& value)
             const auto again = make_after_removal(port->entry);
             if (!again)
                 continue;
+            if (port->entry.paused)
+                static_cast<void>(pause_port((*again)->id()));
             std::lock_guard lock(record_mutex_);
             if (const auto it = records_.find((*again)->id());
                 it != records_.end())
@@ -2858,6 +3032,7 @@ result<void> studio::replace(const config::document& value)
         std::lock_guard lock(record_mutex_);
         setup_name_ = old_name;
         setup_description_ = old_description;
+        window_notes_ = old_notes;
     };
 
     // The links that are not kept go, then the ports that are not kept.
@@ -2900,6 +3075,9 @@ result<void> studio::replace(const config::document& value)
             return added.error();
         }
         made_ports.push_back((*added)->id());
+        // As `apply` does with a port that was paused when it was saved.
+        if (wanted->paused)
+            static_cast<void>(pause_port((*added)->id()));
         if (wanted->kind == "virtual" && wanted->com_number != 0)
             made_numbers.emplace((*added)->id(), wanted->com_number);
         ids.emplace(wanted->name, (*added)->id());
@@ -2920,6 +3098,7 @@ result<void> studio::replace(const config::document& value)
     std::lock_guard lock(record_mutex_);
     setup_name_ = value.name;
     setup_description_ = value.description;
+    window_notes_ = value.window;
     return {};
 }
 
@@ -2990,6 +3169,27 @@ result<void> studio::apply(const config::document& value,
             setup_name_ = value.name;
             setup_description_ = value.description;
         }
+
+        // The notes go with the ports, whose names can have got a number.
+        config::window_notes notes = value.window;
+        for (const auto& [name, id] : ids)
+        {
+            if (records_.contains(id))
+                continue;
+            notes.forget_port(name);
+        }
+        const auto name_now = [this, &ids](std::string& port)
+        { port = records_.at(ids.at(port)).name; };
+        for (auto& place : notes.diagram)
+        {
+            name_now(place.port);
+            window_notes_.diagram.push_back(std::move(place));
+        }
+        for (auto& job : notes.jobs)
+        {
+            name_now(job.port);
+            window_notes_.jobs.push_back(std::move(job));
+        }
     }
     return {};
 }
@@ -3045,6 +3245,7 @@ config::document studio::snapshot() const
         std::lock_guard lock(record_mutex_);
         document.name = setup_name_;
         document.description = setup_description_;
+        document.window = window_notes_;
         link_plugins = link_plugins_;
 
         // Ports are written in the order of the setup they came from, and
@@ -3078,6 +3279,39 @@ config::document studio::snapshot() const
     return document;
 }
 
+config::window_notes studio::window_notes() const
+{
+    std::lock_guard lock(record_mutex_);
+    return window_notes_;
+}
+
+result<void> studio::set_window_notes(config::window_notes notes)
+{
+    VSS_PROFILE_ZONE("studio.set_window_notes");
+    std::lock_guard lock(record_mutex_);
+    // Checked as the file's are, in a setup with the ports there are now.
+    std::unordered_set<std::string> names;
+    for (const auto& entry : records_)
+        names.insert(entry.second.name);
+    std::erase_if(notes.diagram, [&names](const config::diagram_place& place)
+                  { return !names.contains(place.port); });
+    std::erase_if(notes.jobs, [&names](const config::job_note& job)
+                  { return !names.contains(job.port); });
+
+    config::document check;
+    for (const auto& name : names)
+    {
+        config::port_entry port;
+        port.name = name;
+        check.ports.push_back(std::move(port));
+    }
+    check.window = std::move(notes);
+    if (const error_code invalid = config::validate(check))
+        return invalid;
+    window_notes_ = std::move(check.window);
+    return {};
+}
+
 com0com_installation studio::detect_com0com() const
 {
     VSS_PROFILE_ZONE("studio.detect_com0com");
@@ -3088,6 +3322,11 @@ std::vector<serial_device_info> studio::serial_devices() const
 {
     VSS_PROFILE_ZONE("studio.serial_devices");
     return enumerate_serial_devices();
+}
+
+std::vector<serial_device_info> studio::list_devices() const
+{
+    return options_.list_devices ? options_.list_devices() : serial_devices();
 }
 
 std::optional<std::vector<unsigned>> studio::reserved_com_numbers() const

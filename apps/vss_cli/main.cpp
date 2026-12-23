@@ -16,6 +16,7 @@
 #include "debug_command.hpp"
 #include "devices_json.hpp"
 #include "licence_command.hpp"
+#include "mcp_command.hpp"
 #include "permissions_command.hpp"
 #include "plugin_command.hpp"
 #include "stop_signals.hpp"
@@ -60,7 +61,7 @@ using vss_cli::arguments;
 /// error when it comes with a mistake.
 void print_usage(std::FILE* out)
 {
-    // One string literal, split across lines.  Only the five %s conversions
+    // One string literal, split across lines.  Only the eight %s conversions
     // near the end take arguments; keep a literal % out of the text.
     std::fprintf(
         out,
@@ -94,7 +95,7 @@ void print_usage(std::FILE* out)
         "      listen-only port that hears every member and sends to none.\n"
         "      Runs until Ctrl-C or SIGTERM, or for N seconds.\n"
         "\n"
-        "  vss_cli bridge <uri> <uri> [--seconds=N]\n"
+        "  vss_cli bridge <uri> <uri> [--follow-program] [--seconds=N]\n"
         "      Join two transports back to back (for example serial to tcp).\n"
         "      tcp-listen://host:port and udp-listen://host:port wait for "
         "other\n"
@@ -139,7 +140,8 @@ void print_usage(std::FILE* out)
         "      or for N seconds.  A virtual port with a\n"
         "      \"com_number\" gets that COM number from the Windows driver.\n"
         "      --reconnect opens a tcp:// or rfc2217:// client again when its\n"
-        "      connection drops, after 1 s and then twice as long up to 30 s.\n"
+        "      connection drops, after 1 s and then twice as long up to 30 s,\n"
+        "      and a serial device again when it is plugged back in.\n"
         "\n"
         "  vss_cli capture [<topology.json>] [--uri=<uri>...] --out=<file>\n"
         "                  [--format=cap|csv|jsonl] "
@@ -201,25 +203,27 @@ void print_usage(std::FILE* out)
         "%s"
         // Second %s: the control commands, supplied by control_usage().
         "%s"
-        // Third %s: the debug commands, supplied by debug_usage().
+        // Third %s: the assistant command, supplied by mcp_usage().
         "%s"
-        // Fourth %s: the permission options, supplied by permissions_usage().
+        // Fourth %s: the debug commands, supplied by debug_usage().
         "%s"
-        // Fifth %s: the plugin command, supplied by plugin_usage().
+        // Fifth %s: the permission options, supplied by permissions_usage().
         "%s"
-        // Sixth %s: the licence commands, supplied by licence_usage().
+        // Sixth %s: the plugin command, supplied by plugin_usage().
+        "%s"
+        // Seventh %s: the licence commands, supplied by licence_usage().
         "%s"
         "  Common: --verbose, --quiet\n"
         "\n"
         "  Profiling (Tracy; off unless asked, this computer only):\n"
-        // Seventh %s: the profiling options from vss::profiling::usage().
+        // Eighth %s: the profiling options from vss::profiling::usage().
         "%s"
         "\n"
         // The licence notice is the standard GPL interactive-program text.
         "Virtual Serial Studio is free software under the GNU General Public\n"
         "License, version 3 or later.  This program comes with ABSOLUTELY NO\n"
         "WARRANTY; see LICENSE for details.\n",
-        vss_cli::agent_usage(), vss_cli::control_usage(),
+        vss_cli::agent_usage(), vss_cli::control_usage(), vss_cli::mcp_usage(),
         vss_cli::debug_usage(), vss_cli::permissions_usage(),
         vss_cli::plugin_usage(), vss_cli::licence_usage(),
         // usage() is a string_view; copy it to get a terminated %s string.
@@ -620,7 +624,8 @@ int command_bridge(const arguments& args)
 
     catch_stop_signals();
     studio app;
-    const auto link = app.bridge(args.positional[1], args.positional[2]);
+    const auto link = app.bridge(args.positional[1], args.positional[2],
+                                 args.has("--follow-program"));
     if (!link)
     {
         std::fprintf(stderr, "bridge failed: %s\n",
@@ -961,6 +966,7 @@ int command_run(const arguments& args)
         vss::reconnect_policy policy;
         policy.enabled = true;
         app.set_reconnect_policy(policy);
+        app.set_device_reconnect(true);
     }
 
     print_topology(app);
@@ -1559,10 +1565,11 @@ try
     }
     const std::string& command = words[*command_index];
 
-    // These five read their own options.
-    const bool reads_own_options =
-        command == "agent" || command == "control" || command == "debug" ||
-        command == "permissions" || command == "plugin" || command == "licence";
+    // These read their own options.
+    const bool reads_own_options = command == "agent" || command == "control" ||
+                                   command == "mcp" || command == "debug" ||
+                                   command == "permissions" ||
+                                   command == "plugin" || command == "licence";
     const auto* const spec =
         reads_own_options ? nullptr : vss_cli::find_command_spec(command);
     if (!reads_own_options && spec == nullptr)
@@ -1697,6 +1704,13 @@ try
             VSS_PROFILE_ZONE("cli.control");
             return vss_cli::command_control(
                 std::vector<std::string>(argv + 1, argv + argc));
+        }
+        if (command == "mcp")
+        {
+            VSS_PROFILE_ZONE("cli.mcp");
+            return vss_cli::command_mcp(
+                std::vector<std::string>(argv + 1, argv + argc),
+                vss_cli::build_version());
         }
         if (command == "debug")
         {
