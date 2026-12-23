@@ -22,6 +22,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -162,7 +163,7 @@ void send_frame(const sender& from)
     from.send("d", ninth_bit::unknown);
 }
 
-const std::string frame = "1A0bc?d";
+constexpr std::string_view frame = "1A0bc?d";
 
 } // namespace
 
