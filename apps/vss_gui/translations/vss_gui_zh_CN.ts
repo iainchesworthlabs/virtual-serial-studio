@@ -6193,6 +6193,11 @@ Networks: %5</source>
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>等待设备</translation>
+        </message>
     </context>
     <context>
         <name>PortReadyDialog</name>
@@ -26884,6 +26889,11 @@ From the plugin %2
         <message>
             <source>Resumed</source>
             <translation>已恢复</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>设备不在。设备恢复后，端口会重新打开。</translation>
         </message>
     </context>
     <context>

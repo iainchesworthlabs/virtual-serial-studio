@@ -478,6 +478,7 @@ studio::register_port(port_record record, std::shared_ptr<transport> transport,
     }
     if (reconnects(record) && reconnector_)
         reconnector_->allow(record.id);
+    watch_device(record.id);
     return *created;
 }
 
@@ -1513,10 +1514,95 @@ std::unordered_map<endpoint_id, peer_open_state> studio::peer_states() const
 bool studio::reconnects(const port_record& record)
 {
     // A client that connects out.  A listener waits for others, a serial
-    // device does not come back by trying again, and an in-process port has
-    // no connection to lose.
+    // device is waited for on its own terms (see `watch_device`), and an
+    // in-process port has no connection to lose.
     return (record.kind == "tcp" || record.kind == "rfc2217") &&
            !record.uri.empty() && !is_listen_uri(record.uri);
+}
+
+namespace
+{
+
+/// The device a `serial://` address opens, without the settings after it.
+std::string device_path_of(const std::string& uri)
+{
+    static constexpr std::string_view mark = "://";
+    std::string_view path = uri;
+    if (const auto scheme = path.find(mark); scheme != std::string_view::npos)
+        path.remove_prefix(scheme + mark.size());
+    return std::string(path.substr(0, path.find('?')));
+}
+
+/// The same address with the same settings, on another device path.
+std::string with_device_path(const std::string& uri, const std::string& path)
+{
+    const auto settings = uri.find('?');
+    return "serial://" + path +
+           (settings == std::string::npos ? std::string()
+                                          : uri.substr(settings));
+}
+
+} // namespace
+
+void studio::watch_device(endpoint_id id)
+{
+    if (!device_reconnect_.load() || !reconnector_)
+        return;
+    std::string path;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end() || it->second.kind != "physical" ||
+            it->second.run != port_record::run_state::running)
+            return;
+        path = device_path_of(it->second.uri);
+    }
+    VSS_PROFILE_ZONE("studio.watch_device");
+
+    // A path that is not a listed device, such as a bare pseudo terminal, is
+    // not waited for: its name can come back as something unrelated.
+    const auto known = remember_device(list_devices(), path);
+    if (!known)
+        return;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end())
+            return;
+        it->second.device = known;
+    }
+    reconnector_->watch(id, options_.device_wait_step);
+
+    // The device can have gone before it was watched.
+    const auto found = hub_->find_endpoint(id);
+    if (found && (found->state() == endpoint_state::failed ||
+                  found->state() == endpoint_state::closed))
+        reconnector_->lost(id);
+}
+
+void studio::set_device_reconnect(bool enabled)
+{
+    VSS_PROFILE_ZONE("studio.set_device_reconnect");
+    device_reconnect_ = enabled;
+    std::vector<endpoint_id> devices;
+    {
+        std::lock_guard lock(record_mutex_);
+        for (auto& [id, record] : records_)
+        {
+            if (record.kind != "physical")
+                continue;
+            devices.push_back(id);
+            if (!enabled)
+                record.device.reset();
+        }
+    }
+    for (const endpoint_id id : devices)
+    {
+        if (enabled)
+            watch_device(id);
+        else if (reconnector_)
+            reconnector_->disallow(id);
+    }
 }
 
 std::shared_ptr<transport> studio::open_address(const std::string& uri,
@@ -1632,12 +1718,66 @@ result<void> studio::reopen_untraced(endpoint_id id)
         done.wait();
     }
 
+    // The system can give a device another name when it is plugged in again.
+    std::string uri = record.uri;
+    if (record.device)
+    {
+        const auto path = find_device_again(list_devices(), *record.device);
+        if (!path)
+            return boost::system::errc::make_error_code(
+                boost::system::errc::no_such_device);
+        if (*path != record.device->path)
+            uri = with_device_path(uri, *path);
+    }
+
     boost::system::error_code ec;
-    auto fresh = open_address(
-        record.uri, record.settings_given ? &record.serial : nullptr, ec);
+    auto fresh =
+        open_address(uri, record.settings_given ? &record.serial : nullptr, ec);
     if (ec)
         return ec;
-    return hand_over(id, found, std::move(fresh));
+    const std::string opened = fresh ? fresh->public_path() : std::string();
+    if (const auto handed = hand_over(id, found, std::move(fresh)); !handed)
+        return handed;
+    if (uri != record.uri)
+        note_device_moved(id, uri, opened);
+    return {};
+}
+
+void studio::note_device_moved(endpoint_id id, const std::string& uri,
+                               const std::string& path)
+{
+    const std::string now = device_path_of(uri);
+    endpoint_event event;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end())
+            return;
+        event.message = "the device came back as " + now + "; it was " +
+                        device_path_of(it->second.uri);
+        event.name = it->second.name;
+        claimed_paths_.erase(it->second.target);
+        claimed_paths_.erase(it->second.advertised);
+        it->second.uri = uri;
+        it->second.target = path;
+        it->second.advertised = path;
+        if (it->second.device)
+            it->second.device->path = now;
+        // Two devices can come back with each other's names, so what was let
+        // go of above can be the name another port has taken.
+        for (const auto& [other, record] : records_)
+        {
+            for (const std::string* held : {&record.target, &record.advertised})
+            {
+                if (!held->empty())
+                    claimed_paths_.insert(*held);
+            }
+        }
+    }
+    event.kind = event_kind::log_message;
+    event.endpoint = id;
+    event.when = clock_type::now();
+    hub_->publish(std::move(event));
 }
 
 result<void> studio::set_address(endpoint_id id, const std::string& uri,
@@ -1897,6 +2037,10 @@ result<void> studio::release_port(endpoint_id id)
             std::lock_guard lock(record_mutex_);
             if (const auto it = records_.find(id); it != records_.end())
                 it->second.run = before;
+        }
+        else
+        {
+            watch_device(id);
         }
         return opened;
     }
@@ -2973,6 +3117,11 @@ std::vector<serial_device_info> studio::serial_devices() const
 {
     VSS_PROFILE_ZONE("studio.serial_devices");
     return enumerate_serial_devices();
+}
+
+std::vector<serial_device_info> studio::list_devices() const
+{
+    return options_.list_devices ? options_.list_devices() : serial_devices();
 }
 
 std::optional<std::vector<unsigned>> studio::reserved_com_numbers() const

@@ -36,8 +36,8 @@ apps/vss_cli   apps/vss_gui
 `vss_config` is pure data. It reads, checks and writes the JSON topology file.
 
 `vss_studio` composes all three into the operations a user actually asked for. It also holds the pieces that act on a
-running hub. These are capture and replay, scripted devices and masters (`responder`), the reconnection of a lost
-client, the line-format check and the benchmark.
+running hub. These are capture and replay, scripted devices and masters (`responder`), reconnection, the
+line-format check and the benchmark.
 
 `vss_testkit` is a small library for tests. It depends on `vss_core` and `vss_ports`.
 

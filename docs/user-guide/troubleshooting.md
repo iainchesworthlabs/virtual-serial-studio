@@ -63,9 +63,13 @@ the setup's page. A port that is *Failed* or *Closed* does not carry traffic. Us
 records state changes and errors.
 
 **A port failed while running.** The row shows *Failed*, and Studio keeps the
-links to it. Fix the cause. For example, plug the cable back in. Then choose
+links to it. Fix the cause. Then choose
 **Stop** and **Start** in the port's menu on the diagram or in the Inspector
 (Advanced). The port opens again.
+
+**A device's port shows Waiting for device.** The device was unplugged, or it
+stopped. Plug it back in. The port opens again by itself. If it does not, the
+adapter can have no serial number. Plug it into the same USB socket.
 
 A network client that you made with **Create anyway and keep trying** shows
 **Retrying**. It connects automatically when the other computer answers. A port

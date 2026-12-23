@@ -180,8 +180,12 @@ status bar says why.
 Connections that Studio makes itself can be retried. `vss_cli run
 topology.json --reconnect` opens a `tcp://` or `rfc2217://` client again when
 its connection drops. It waits 1 second before the first try. It then waits twice
-as long each time, up to 30 seconds. It logs each try as an event. Listeners and
-serial devices are not retried.
+as long each time, up to 30 seconds. It logs each try as an event. Listeners are
+not retried.
+
+With `--reconnect`, `vss_cli run` also waits for an unplugged serial device. It
+opens the device again when the device is back. The window always does this. See
+[When the device is unplugged](adding-ports.md#when-the-device-is-unplugged).
 
 In the window, a network client tries again in the same way and shows
 **Retrying**. This is for a client that you make with **Create anyway and keep
