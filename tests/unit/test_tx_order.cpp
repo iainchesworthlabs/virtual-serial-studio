@@ -198,6 +198,22 @@ TEST_CASE("tx order: every write is a piece with the time of its call")
     REQUIRE_EQ(stamp_of(out, 2), 350u);
 }
 
+TEST_CASE("tx order: every write is a piece with the parity of its call")
+{
+    tx_order order;
+    order.add_marks({}, std::vector<tx_write_mark>{{100, 0, 3}, {200, 1, 4}});
+    order.add_bytes(bytes_of("ABC"));
+    const auto out = order.take();
+    REQUIRE_EQ(show(out), std::string("A|BC|"));
+    REQUIRE_EQ(out[0].parity, 3u);
+    REQUIRE_EQ(out[1].parity, 4u);
+
+    // A new handle knows nothing of the calls before it.
+    order.restart();
+    order.add_bytes(bytes_of("D"));
+    REQUIRE_EQ(order.take()[0].parity, 0u);
+}
+
 TEST_CASE("tx order: a write split by a break keeps its time on both sides")
 {
     tx_order order;

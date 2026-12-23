@@ -791,6 +791,12 @@ before it.
 * **RFC 2217.** A client's SET-CONTROL 5 and 6 are a `begin` and an `end`, in order with its bytes. The time between the
   2 commands is the length. It includes the delay of the network. A client that goes with its break on ends it.
 
+## The ninth data bit
+
+A program sends a ninth data bit as mark or space parity. A chunk has that bit beside its bytes, as one `ninth_bit` for
+the whole chunk. `transport::read_ninth_bit` gives it and `transport::async_write_ninth` shows it. A transport that
+cannot show it (`carries_ninth_bit()` false, the default) gets the bytes alone. See [9-bit serial](nine-bit-serial.md).
+
 ## Why loopback devices echo
 
 A loopback transport is a loopback *plug*. What you write comes back on the receive side. That makes it a useful demo

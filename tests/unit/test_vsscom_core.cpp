@@ -955,7 +955,7 @@ taken_marks take(vsscom_marks& marks)
 // An application write that stores `count` bytes in one go.
 void app_write(vsscom_marks& m, std::uint32_t count, std::uint64_t now)
 {
-    vsscom_marks_stored(&m, count, now, 1);
+    vsscom_marks_stored(&m, count, now, 0, 1);
 }
 
 void hub_read(vsscom_marks& m, std::uint32_t count)
@@ -1122,13 +1122,15 @@ TEST_CASE("vsscom marks: a write that went in over several stores has one mark")
     vsscom_marks m;
     vsscom_marks_init(&m);
 
-    vsscom_marks_stored(&m, 3, 500, 1);
-    vsscom_marks_stored(&m, 3, 500, 0); // the rest, after room was made
+    vsscom_marks_stored(&m, 3, 500, 3, 1);
+    vsscom_marks_stored(&m, 3, 500, 4, 0); // the rest, after room was made
     hub_read(m, 6);
 
     const auto t = take(m);
     REQUIRE_EQ(t.writes.size(), 1u);
     REQUIRE_EQ(t.writes[0].offset, 0u);
+    // The parity of the call, and not of the moment there was room.
+    REQUIRE_EQ(t.writes[0].parity, 3u);
     REQUIRE_EQ(m.written, 6u);
 }
 

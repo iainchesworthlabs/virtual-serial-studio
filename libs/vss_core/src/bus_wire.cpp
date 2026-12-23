@@ -50,11 +50,12 @@ void bus_wire::push(endpoint_id sender, time_point due,
     if (receivers.empty())
         return;
     owned_item owned;
-    if (const auto* bytes = std::get_if<bytes_view>(&item))
+    if (const auto* data = std::get_if<data_view>(&item))
     {
-        if (bytes->empty())
+        if (data->bytes.empty())
             return;
-        owned = byte_buffer(bytes->begin(), bytes->end());
+        owned =
+            owned_data{{data->bytes.begin(), data->bytes.end()}, data->ninth};
     }
     else
     {
@@ -171,13 +172,14 @@ void bus_wire::deliver(std::vector<slot>& ready)
     {
         // Read here and not when the chunk was queued: a chunk that ran into
         // this one while it was on the wire set the flag since.
-        auto* bytes = std::get_if<byte_buffer>(&chunk.data);
+        auto* data = std::get_if<owned_data>(&chunk.data);
         // A break is not inverted: it is the wire held low.
-        if (bytes && chunk.transmission && chunk.transmission->garble.load())
+        if (data && chunk.transmission && chunk.transmission->garble.load())
         {
-            for (auto& value : *bytes)
+            for (auto& value : data->bytes)
                 value = static_cast<byte_buffer::value_type>(~value);
-            garbled_->fetch_add(bytes->size() * chunk.receivers.size());
+            data->ninth = inverted(data->ninth);
+            garbled_->fetch_add(data->bytes.size() * chunk.receivers.size());
         }
         const stream_item shown = view_of(chunk.data);
         for (const delivery& target : chunk.receivers)
@@ -189,8 +191,8 @@ void bus_wire::deliver(std::vector<slot>& ready)
             }
             if (chunk.visited && forward_)
                 forward_(target.target->id(), shown, chunk.visited, now());
-            if (bytes)
-                target.target->write(bytes_view(*bytes));
+            if (data)
+                target.target->write_data(owned_data(*data));
             else
                 target.target->write_break(std::get<line_break>(chunk.data));
         }

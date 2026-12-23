@@ -44,6 +44,8 @@ struct tx_write_mark
 {
     std::uint64_t time = 0;
     std::uint64_t offset = 0;
+    /// The parity in force at the call, in the numbers of the driver.
+    std::uint32_t parity = 0;
 };
 
 struct tx_piece
@@ -61,6 +63,8 @@ struct tx_piece
     std::vector<std::uint8_t> bytes;
     /// For bytes: when the program called WriteFile, when the driver told us.
     std::optional<std::uint64_t> stamp;
+    /// For bytes: the parity in force at that call.
+    std::uint32_t parity = 0;
     /// For the three break kinds. `off_time` means nothing for a begin.
     std::uint64_t on_time = 0;
     std::uint64_t off_time = 0;
@@ -105,6 +109,7 @@ private:
     std::deque<tx_break_mark> breaks_;
     std::deque<tx_write_mark> writes_;
     std::optional<std::uint64_t> stamp_;
+    std::uint32_t parity_ = 0;
     bool held_ = false;
     std::uint64_t held_on_time_ = 0;
     /// The end of the break that is held, once the driver has given it.

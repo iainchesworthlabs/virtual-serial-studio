@@ -231,6 +231,8 @@ static VOID VssComFinishPipe(_In_ WDFREQUEST Request, _In_ NTSTATUS Status)
 static NTSTATUS VssComParkPipe(_In_ WDFREQUEST Request, _In_ WDFQUEUE Queue,
                                _In_ PVOID Buffer, _In_ ULONG Length)
 {
+    PVSSCOM_DEVICE_CONTEXT context =
+        VssComGetContext(WdfIoQueueGetDevice(Queue));
     PVSSCOM_PIPE_CONTEXT pipe = NULL;
     WDF_OBJECT_ATTRIBUTES attributes;
     NTSTATUS status;
@@ -243,6 +245,9 @@ static NTSTATUS VssComParkPipe(_In_ WDFREQUEST Request, _In_ WDFQUEUE Queue,
     pipe->Length = Length;
     pipe->Done = 0;
     pipe->CallTime = VssComQpc(NULL);
+    VssComLockAcquire(context->Lock);
+    pipe->CallParity = context->LineControl.Parity;
+    VssComLockRelease(context->Lock);
     return WdfRequestForwardToIoQueue(Request, Queue);
 }
 
@@ -746,7 +751,7 @@ BOOLEAN VssComServiceAppWrites(_In_ PVSSCOM_DEVICE_CONTEXT Context)
             // A write mark for the first bytes of the call, with the time of
             // the call and not of the moment there was room.
             vsscom_marks_stored(&Context->Marks, stored, pipe->CallTime,
-                                pipe->Done == 0);
+                                pipe->CallParity, pipe->Done == 0);
             pipe->Done += stored;
         }
         finished = !hub || pipe->Done == pipe->Length;

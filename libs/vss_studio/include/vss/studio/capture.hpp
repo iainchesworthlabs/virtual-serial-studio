@@ -93,6 +93,9 @@ struct capture_record
     /// received, `W` one that was sent out through it.
     data_direction direction = data_direction::rx;
     byte_buffer data;
+    /// The ninth bit of the bytes, where it is known.  JSON Lines keeps it;
+    /// the other formats have no place for it.
+    ninth_bit ninth = ninth_bit::unknown;
     /// For a break: how long it lasted, in nanoseconds.
     std::int64_t duration_ns = 0;
     /// For a break: false when the length is the character time a real device's

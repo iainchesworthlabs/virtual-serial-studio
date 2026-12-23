@@ -9,6 +9,7 @@
 
 #include <vss/core/control_lines.hpp>
 #include <vss/core/event.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/serial_settings.hpp>
 #include <vss/core/stats.hpp>
 #include <vss/core/transport.hpp>
@@ -173,6 +174,10 @@ public:
     /// or a failed write ahead of it).
     void write(bytes_view data, write_handler handler = {});
     void write(byte_buffer data, write_handler handler = {});
+    /// As #write, for bytes that may have a ninth bit.  A transport that
+    /// cannot show the bit (#transport::carries_ninth_bit) gets the bytes
+    /// alone.
+    void write_data(owned_data data, write_handler handler = {});
 
     /// Writes and waits, bounded by `timeout`.  For tools and tests.
     result<std::size_t> write_sync(bytes_view data,
@@ -243,6 +248,7 @@ private:
     struct pending_write
     {
         std::shared_ptr<byte_buffer> data;
+        ninth_bit ninth = ninth_bit::unknown;
         std::size_t offset = 0;
         write_handler handler;
         /// Set for a break: `data` is empty and the item is shown to the
@@ -314,7 +320,13 @@ private:
     void emit(error_code ec, std::string message,
               event_kind kind = event_kind::error);
     void emit_data(data_direction direction,
-                   std::shared_ptr<const byte_buffer> data, time_point when);
+                   std::shared_ptr<const byte_buffer> data, ninth_bit ninth,
+                   time_point when);
+    /// Bytes with a ninth bit go to a transport that cannot show it (on the
+    /// strand only).  Says so once in the log, and only when the bit changes
+    /// from one write to the next: a program that keeps mark parity for good
+    /// uses it as a setting and loses nothing.
+    void note_ninth_bit_lost(ninth_bit ninth);
     void emit_lines();
 
     hub& owner_;
@@ -367,6 +379,10 @@ private:
     /// The log has said that writes are being dropped for want of a program,
     /// and none has gone to the transport since (on the strand only).
     bool discard_logged_ = false;
+    /// The last ninth bit that a write lost, and whether the log has said so
+    /// (on the strand only).
+    ninth_bit ninth_lost_ = ninth_bit::unknown;
+    bool ninth_lost_logged_ = false;
     bool writing_ = false;
     std::atomic<bool> running_{false};
     std::atomic<endpoint_state> state_{endpoint_state::created};

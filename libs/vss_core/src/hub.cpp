@@ -1467,10 +1467,10 @@ void hub::route_data(endpoint_id from, bytes_view data)
 {
     if (data.empty())
         return;
-    route_data(from, data, now());
+    route_data(from, data_view{data}, now());
 }
 
-void hub::route_data(endpoint_id from, bytes_view data, time_point when)
+void hub::route_data(endpoint_id from, data_view data, time_point when)
 {
     route_chunk(from, data, when, nullptr);
 }
@@ -1496,14 +1496,14 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
 
     // What the item is: bytes, with a size, or a break.  The size of a break
     // is zero, so the byte counters of a link do not move for it.
-    const auto* const shown_bytes = std::get_if<bytes_view>(&item);
+    const auto* const shown_data = std::get_if<data_view>(&item);
     const auto* const shown_break = std::get_if<line_break>(&item);
-    if (shown_bytes && shown_bytes->empty())
+    if (shown_data && shown_data->bytes.empty())
         return;
-    const std::size_t size = shown_bytes ? shown_bytes->size() : 0;
+    const std::size_t size = shown_data ? shown_data->bytes.size() : 0;
     // A break is counted when it ends, once for each port it reaches.
     const bool counts_break = shown_break && shown_break->ends_break();
-    if (shown_bytes)
+    if (shown_data)
         VSS_PROFILE_PLOT("hub.route_bytes", size);
 
     struct delivery
@@ -1723,8 +1723,10 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
             route_chunk(entry.target->id(), item, when, carried.get());
         if (shown_break)
             entry.target->write_break(*shown_break);
-        else if (shown_bytes)
-            entry.target->write(*shown_bytes);
+        else if (shown_data)
+            entry.target->write_data(
+                {{shown_data->bytes.begin(), shown_data->bytes.end()},
+                 shown_data->ninth});
     }
 
     if (fault)
@@ -1820,7 +1822,8 @@ void hub::publish(endpoint_event event)
     if (event.kind == event_kind::data && event.data)
     {
         traffic_.push(traffic_record{event.endpoint, event.name,
-                                     event.direction, event.data, event.when});
+                                     event.direction, event.data, event.when,
+                                     event.ninth});
     }
     // The counter moves whether or not anyone is recording, so it stays
     // balanced when recording starts between a post and its delivery.
