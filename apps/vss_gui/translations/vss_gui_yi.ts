@@ -11057,6 +11057,11 @@ Networks: %5</source>
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>%1 איז צוגעלייגט געוואָרן. די אַנדערע פּראָגראַמען זענען נישט איבערגעריסן געוואָרן.</translation>
         </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>מען האָט נישט געקענט אויפֿהיטן דעם נאָמען. %1</translation>
+        </message>
     </context>
     <context>
         <name>StatusBar</name>

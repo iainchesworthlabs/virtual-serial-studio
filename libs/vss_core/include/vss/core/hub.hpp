@@ -336,7 +336,7 @@ public:
     /// Turning the lines on makes it a redirect in the saved topology
     /// (`studio::snapshot()` tells the two apart by that flag), and every
     /// combination of options is a valid saved link, so none is refused for
-    /// that reason.  The wiring is not saved at all.
+    /// that reason.  The wiring is saved while the lines are on.
     ///
     /// - **Merge policy.**  Whether each route of the link is arbitrated is
     ///   worked out again for the new policy.  Into `owner`, the link is owned

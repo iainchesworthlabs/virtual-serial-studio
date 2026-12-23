@@ -11057,6 +11057,11 @@ Netzwerke: %5</translation>
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>%1 hinzugefügt. Die anderen Programme wurden nicht unterbrochen.</translation>
         </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>Der Name konnte nicht gespeichert werden. %1</translation>
+        </message>
     </context>
     <context>
         <name>StatusBar</name>

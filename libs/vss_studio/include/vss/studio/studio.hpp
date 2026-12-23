@@ -623,8 +623,9 @@ public:
     /// See #hub::set_link_options for the rules and the errors, including that
     /// the bytes a delayed link still holds are discarded when its delay
     /// changes.  `snapshot()` saves the options the link has now (the wiring
-    /// is not saved): a one-way link with one source and no modem lines is
-    /// saved as a monitor, and as a redirect once it carries lines.
+    /// only while the lines are on): a one-way link with one source and no
+    /// modem lines is saved as a monitor, and as a redirect once it carries
+    /// lines.
     result<void> set_link_options(link_id id, const link_options& options);
 
     /// Adds the named port as one more source of a one-way link that exists
@@ -749,8 +750,8 @@ public:
     /// A setup that `config::validate` refuses changes nothing.  When
     /// anything else fails, what the call made is removed, what it removed is
     /// made again from what ran as far as that is possible (a port that comes
-    /// back is a new endpoint, and rule sets, echo and link wiring of what
-    /// was removed are lost), the name and description are put back, and the
+    /// back is a new endpoint, and the rule sets and echo of what was
+    /// removed are lost), the name and description are put back, and the
     /// first error is returned.  `apply` and `replace` run one at a time.  It
     /// can block while ports open, so do not call it from the GUI thread.
     result<void> replace(const config::document& value);
@@ -758,6 +759,15 @@ public:
     /// made, so a setup that is opened and saved again keeps its order.  The
     /// result always passes `config::validate`.
     config::document snapshot() const;
+
+    /// What only the window shows, as `snapshot` writes it: where the tiles
+    /// of the diagram are and what the user chose for each job.  The studio
+    /// keeps it with the ports: a port that is renamed takes its notes along,
+    /// and one that is removed loses them.
+    config::window_notes window_notes() const;
+    /// Changes the notes.  An entry for a port that is not there is left out;
+    /// a value the file could not hold is `errc::config_error`.
+    result<void> set_window_notes(config::window_notes notes);
 
     // -- environment -------------------------------------------------------
 
@@ -975,6 +985,8 @@ private:
     /// `apply` made it from.  Guarded by `record_mutex_`.
     std::string setup_name_ = "untitled";
     std::string setup_description_;
+    /// See #window_notes.  Guarded by `record_mutex_`.
+    config::window_notes window_notes_;
     /// The next order number of a port.  Guarded by `record_mutex_`.
     std::size_t next_order_ = 0;
     /// Held for the whole of `apply` and `replace`, so that two of them never

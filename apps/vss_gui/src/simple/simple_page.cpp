@@ -19,7 +19,6 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
-#include <QSet>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -266,40 +265,54 @@ const setup_view* SimplePage::find(vss::endpoint_id port) const
 
 setup_prefs SimplePage::prefs_of(const setup_view& setup) const
 {
+    const auto notes = backend_.window_notes();
+    if (notes.jobs.empty())
+        return {};
     for (const auto id : setup.group.ports)
     {
-        if (prefs_.contains(id))
-            return prefs_.value(id);
+        const auto port = backend_.port(id);
+        if (!port)
+            continue;
+        const auto job = std::ranges::find(notes.jobs, port->name.toStdString(),
+                                           &vss::config::job_note::port);
+        if (job != notes.jobs.end())
+            return {QString::fromStdString(job->name), job->type_here,
+                    job->show_data};
     }
     return {};
 }
 
 void SimplePage::store_prefs(const setup_view& setup, const setup_prefs& prefs)
 {
+    const auto before = backend_.window_notes();
+    auto notes = before;
     for (const auto id : setup.group.ports)
-        prefs_.remove(id);
-    if (setup.key() != 0)
-        prefs_.insert(setup.key(), prefs);
+    {
+        if (const auto port = backend_.port(id))
+            std::erase_if(notes.jobs,
+                          [name = port->name.toStdString()](const auto& job)
+                          { return job.port == name; });
+    }
+    const auto key = backend_.port(setup.key());
+    if (key && (!prefs.name.isEmpty() || prefs.type_here || prefs.show_data))
+        notes.jobs.push_back({key->name.toStdString(), prefs.name.toStdString(),
+                              prefs.type_here, prefs.show_data});
+    if (notes == before)
+        return;
+    const auto stored = backend_.set_window_notes(notes);
+    if (!stored)
+    {
+        Q_EMIT message(
+            tr("Could not keep the name. %1").arg(error_text(stored.error())));
+        return;
+    }
+    Q_EMIT notes_changed();
 }
 
 void SimplePage::refresh()
 {
     VSS_PROFILE_ZONE("gui.simple.page.refresh");
     setups_ = list_setups(backend_.ports(), backend_.links());
-    // Forget the choices of setups that are gone.
-    QSet<vss::endpoint_id> alive;
-    for (const auto& setup : setups_)
-    {
-        for (const auto id : setup.group.ports)
-            alive.insert(id);
-    }
-    for (auto it = prefs_.begin(); it != prefs_.end();)
-    {
-        if (!alive.contains(it.key()))
-            it = prefs_.erase(it);
-        else
-            ++it;
-    }
     rebuild_list();
     grid_->refresh();
     if (shown_ != 0)

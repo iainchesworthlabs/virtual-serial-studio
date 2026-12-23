@@ -266,7 +266,7 @@ port, tick the box where they meet. You can also pick a preset. A change applies
 at once, including to the inputs that the other port already shows.
 
 The default is the null-modem cable (DTR to DSR and DCD, RTS to CTS). One wiring
-serves both directions of the link. The wiring lasts while Studio runs. It is not
-saved in a setup file. A port whose driver cannot set RI shows it in Studio only.
+serves both directions of the link. The setup file keeps the wiring. A
+port whose driver cannot set RI shows it in Studio only.
 
 <picture><source srcset="../../images/fixture-faults-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/fixture-faults-light.png" width="1100" height="760" alt="The line matrix and faults dialog for a fixture. It shows six Inject buttons, the Injected so far list and the control line state."></picture>

@@ -229,6 +229,10 @@ private:
     void apply_compact();
     void update_toolbar_style();
     QString document_signature() const;
+    /// Keeps where the nodes of the diagram are with the setup.
+    void store_places(const QHash<vss::endpoint_id, QPoint>& places);
+    /// What the window keeps with the setup changed, and no port or link.
+    void on_notes_changed();
     void remove_selected_port();
     void copy_selected_port();
     void focus_inspector();

@@ -11048,6 +11048,11 @@ Networks: %5</source>
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>已添加 %1。其他程序未受影响。</translation>
         </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>无法保留名称。%1</translation>
+        </message>
     </context>
     <context>
         <name>StatusBar</name>
