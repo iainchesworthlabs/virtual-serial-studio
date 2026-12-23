@@ -127,7 +127,9 @@ them.
 **To read a capture again**, choose **File > Open capture** (Advanced) and pick a
 `.cap` or a `.jsonl` file. It opens in a window of its own with the tools of the
 Monitor: the filters, the search, **Gap**, **Marks** and **Export**. The running
-setup is not touched, and you can open more than one file. A `.cap` file has no
+setup is not touched, and you can open more than one file.
+
+A `.cap` file has no
 port names, so its port is **Unnamed port**. Studio also reads no start time from
 it, and its times count from the start of the file. Studio does not read
 `.csv` captures, and it does not open a file of more than 256 MB. To send the
