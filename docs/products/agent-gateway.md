@@ -20,6 +20,7 @@ description: "Make serial ports, send bytes, wait for a reply and keep a JUnit r
 <li><strong>Know when nothing came.</strong> A wait that runs out ends with a <code>timeout</code> error, and the connection stays usable for the next step.</li>
 <li><strong>Keep a report.</strong> While a run is open, the report notes how each wait ended. You can also add checks of your own. The run comes back as JUnit XML for your CI system.</li>
 <li><strong>Watch what happens.</strong> Read the stream of events and traffic on the ports, with or without the bytes.</li>
+<li><strong>Let an assistant look.</strong> An assistant that speaks the Model Context Protocol can list the ports and read their bytes. It can change nothing unless you allow it. <a href="../../guide/control-from-a-script/#let-an-assistant-read-the-ports-mcp">How to set it up</a></li>
 </ul>
 <p>It is the same Community edition as Studio, and the gateway, its Python client and the report need no licence.</p>
 </div>

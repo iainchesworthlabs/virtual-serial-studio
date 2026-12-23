@@ -12,12 +12,14 @@ target_include_directories(vss_cli_core PUBLIC
 target_link_libraries(vss_cli_core PUBLIC Vss::studio PRIVATE Vss::BoostJson)
 vss_set_warnings(vss_cli_core)
 
-# `vss_cli control ...` is a library so that the unit tests can run the command
-# in their own process, against a gateway of their own.
-add_library(vss_cli_control STATIC control_command.cpp)
+# `vss_cli control ...` and `vss_cli mcp` are a library so that the unit tests
+# can run them in their own process, against a gateway of their own.
+add_library(vss_cli_control STATIC control_command.cpp mcp_command.cpp
+  mcp_server.cpp token_file_argument.cpp)
 target_include_directories(vss_cli_control PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(vss_cli_control PUBLIC cxx_std_23)
-target_link_libraries(vss_cli_control PUBLIC Vss::control_core Vss::agent_core)
+target_link_libraries(vss_cli_control PUBLIC Vss::control_core Vss::agent_core
+  PRIVATE Vss::BoostJson)
 vss_set_warnings(vss_cli_control)
 
 # `vss_cli debug ...` is a library too, so that the unit tests can run it in
