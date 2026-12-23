@@ -825,12 +825,11 @@ std::string mcp_server::answer(std::string_view message,
     if (!modern && *method == "initialize")
     {
         const auto wanted = text_in(*params, "protocolVersion");
-        const auto* const known =
-            wanted ? std::ranges::find(handshake_versions, *wanted)
-                   : handshake_versions.end();
-        return reply({{"protocolVersion", known == handshake_versions.end()
-                                              ? handshake_versions.front()
-                                              : *known},
+        const bool known =
+            wanted && std::ranges::find(handshake_versions, *wanted) !=
+                          handshake_versions.end();
+        return reply({{"protocolVersion", known ? std::string_view(*wanted)
+                                                : handshake_versions.front()},
                       {"capabilities", capabilities},
                       {"serverInfo", self},
                       {"instructions", instructions}});
