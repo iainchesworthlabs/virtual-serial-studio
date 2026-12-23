@@ -209,6 +209,8 @@ std::optional<config::link_entry> entry_of_link(
     entry.half_duplex = link.options.half_duplex;
     entry.wire_timing = link.options.wire_timing;
     entry.direction = link.options.direction;
+    if (link.options.emulate_modem_lines && !bus)
+        entry.wiring = link.options.wiring;
     if (const auto kept = plugins.find(link.id); kept != plugins.end())
         entry.plugins = kept->second;
     return entry;
@@ -1302,6 +1304,7 @@ result<void> studio::remove_port(endpoint_id id)
     {
         target = it->second.target;
         advertised = it->second.advertised;
+        window_notes_.forget_port(it->second.name);
         if (const auto& link = it->second.link; link.has_value())
             remove_stable_link(*link);
     }
@@ -1378,6 +1381,7 @@ result<void> studio::rename_port(endpoint_id id, const std::string& name)
             remove_stable_link(*new_link);
         return {};
     }
+    window_notes_.rename_port(it->second.name, name);
     it->second.name = name;
     if (new_link && old_link)
     {
@@ -2486,6 +2490,7 @@ studio::make_links(const std::vector<config::link_entry>& links,
         options.half_duplex = link.half_duplex;
         options.wire_timing = link.wire_timing;
         options.direction = link.direction;
+        options.wiring = link.wiring;
 
         result<link_id> added = make_error_code(errc::config_error);
         if (link.mode == "bus")
@@ -2569,10 +2574,12 @@ result<void> studio::replace(const config::document& value)
         link_plugins;
     std::string old_name;
     std::string old_description;
+    config::window_notes old_notes;
     {
         std::lock_guard lock(record_mutex_);
         old_name = setup_name_;
         old_description = setup_description_;
+        old_notes = window_notes_;
         link_plugins = link_plugins_;
         running.reserve(records_.size());
         for (const auto& [id, record] : records_)
@@ -2691,7 +2698,7 @@ result<void> studio::replace(const config::document& value)
     // Undoes this call as far as it can: what it made goes, and what it
     // removed is made again.  A port that comes back is a new endpoint with
     // the place it had, and a driver port waits for its COM number as above.
-    // Rule sets, echo and the wiring and owner of links are not restored.
+    // Rule sets, echo and the owner of links are not restored.
     const auto put_back = [&]()
     {
         for (const link_id id : made_links)
@@ -2709,6 +2716,8 @@ result<void> studio::replace(const config::document& value)
             const auto again = make_after_removal(port->entry);
             if (!again)
                 continue;
+            if (port->entry.paused)
+                static_cast<void>(pause_port((*again)->id()));
             std::lock_guard lock(record_mutex_);
             if (const auto it = records_.find((*again)->id());
                 it != records_.end())
@@ -2726,6 +2735,7 @@ result<void> studio::replace(const config::document& value)
         std::lock_guard lock(record_mutex_);
         setup_name_ = old_name;
         setup_description_ = old_description;
+        window_notes_ = old_notes;
     };
 
     // The links that are not kept go, then the ports that are not kept.
@@ -2768,6 +2778,9 @@ result<void> studio::replace(const config::document& value)
             return added.error();
         }
         made_ports.push_back((*added)->id());
+        // As `apply` does with a port that was paused when it was saved.
+        if (wanted->paused)
+            static_cast<void>(pause_port((*added)->id()));
         if (wanted->kind == "virtual" && wanted->com_number != 0)
             made_numbers.emplace((*added)->id(), wanted->com_number);
         ids.emplace(wanted->name, (*added)->id());
@@ -2788,6 +2801,7 @@ result<void> studio::replace(const config::document& value)
     std::lock_guard lock(record_mutex_);
     setup_name_ = value.name;
     setup_description_ = value.description;
+    window_notes_ = value.window;
     return {};
 }
 
@@ -2855,6 +2869,27 @@ result<void> studio::apply(const config::document& value,
             setup_name_ = value.name;
             setup_description_ = value.description;
         }
+
+        // The notes go with the ports, whose names can have got a number.
+        config::window_notes notes = value.window;
+        for (const auto& [name, id] : ids)
+        {
+            if (records_.contains(id))
+                continue;
+            notes.forget_port(name);
+        }
+        const auto name_now = [this, &ids](std::string& port)
+        { port = records_.at(ids.at(port)).name; };
+        for (auto& place : notes.diagram)
+        {
+            name_now(place.port);
+            window_notes_.diagram.push_back(std::move(place));
+        }
+        for (auto& job : notes.jobs)
+        {
+            name_now(job.port);
+            window_notes_.jobs.push_back(std::move(job));
+        }
     }
     return {};
 }
@@ -2909,6 +2944,7 @@ config::document studio::snapshot() const
         std::lock_guard lock(record_mutex_);
         document.name = setup_name_;
         document.description = setup_description_;
+        document.window = window_notes_;
         link_plugins = link_plugins_;
 
         // Ports are written in the order of the setup they came from, and
@@ -2940,6 +2976,39 @@ config::document studio::snapshot() const
     }
 
     return document;
+}
+
+config::window_notes studio::window_notes() const
+{
+    std::lock_guard lock(record_mutex_);
+    return window_notes_;
+}
+
+result<void> studio::set_window_notes(config::window_notes notes)
+{
+    VSS_PROFILE_ZONE("studio.set_window_notes");
+    std::lock_guard lock(record_mutex_);
+    // Checked as the file's are, in a setup with the ports there are now.
+    std::unordered_set<std::string> names;
+    for (const auto& entry : records_)
+        names.insert(entry.second.name);
+    std::erase_if(notes.diagram, [&names](const config::diagram_place& place)
+                  { return !names.contains(place.port); });
+    std::erase_if(notes.jobs, [&names](const config::job_note& job)
+                  { return !names.contains(job.port); });
+
+    config::document check;
+    for (const auto& name : names)
+    {
+        config::port_entry port;
+        port.name = name;
+        check.ports.push_back(std::move(port));
+    }
+    check.window = std::move(notes);
+    if (const error_code invalid = config::validate(check))
+        return invalid;
+    window_notes_ = std::move(check.window);
+    return {};
 }
 
 com0com_installation studio::detect_com0com() const

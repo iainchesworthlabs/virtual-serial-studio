@@ -19,6 +19,7 @@
 #include "topology/topology_text.hpp"
 #include "widgets/notes.hpp"
 
+#include <vss/config/document.hpp>
 #include <vss/core/profile.hpp>
 
 #include <QAbstractSlider>
@@ -381,7 +382,7 @@ void TopologyView::set_topology(const std::vector<port_view>& ports,
                                 const std::vector<link_view>& links)
 {
     VSS_PROFILE_ZONE("gui.topology.set_topology");
-    if (same_graph(ports_, ports, links_, links))
+    if (same_graph(ports_, ports, links_, links) && !places_set_)
         return;
 
     ports_ = ports;
@@ -452,6 +453,7 @@ void TopologyView::set_topology(const std::vector<port_view>& ports,
         auto_fit_ = true;
         update_zoom_controls();
         user_arranged_ = false;
+        places_.clear();
     }
     else if (auto_fit_)
     {
@@ -645,6 +647,7 @@ void TopologyView::rebuild_items()
                 }
             }
             settle_node(id);
+            publish_places();
         };
 
         auto* item = new NodeItem(found.value(), placement.rect.size(),
@@ -747,6 +750,9 @@ void TopologyView::rebuild_items()
             link_items_.value(id)->set_in_loop(loop_links_.contains(id));
     }
     update_spin_timer();
+    // A node that joined an arranged diagram has a place to keep too.
+    if (user_arranged_ && !new_nodes_.isEmpty())
+        publish_places();
 }
 
 void TopologyView::update_spin_timer()
@@ -784,8 +790,55 @@ void TopologyView::tick_spin()
         item->set_spin(degrees);
 }
 
+void TopologyView::set_places(const QHash<vss::endpoint_id, QPoint>& places)
+{
+    if (places == places_)
+        return;
+    places_ = places;
+    places_set_ = true;
+}
+
+void TopologyView::take_places()
+{
+    places_set_ = false;
+    if (places_.isEmpty())
+    {
+        positions_.clear();
+        user_arranged_ = false;
+        return;
+    }
+    for (auto it = places_.cbegin(); it != places_.cend(); ++it)
+    {
+        if (node_sizes_.contains(it.key()))
+            positions_.insert(it.key(), QPointF(it.value()));
+    }
+    user_arranged_ = true;
+}
+
+void TopologyView::publish_places()
+{
+    constexpr double kLimit = vss::config::max_diagram_place;
+    QHash<vss::endpoint_id, QPoint> now;
+    if (user_arranged_)
+    {
+        for (const vss::endpoint_id id : std::as_const(node_order_))
+        {
+            const QPointF at = positions_.value(id);
+            now.insert(id, QPointF(std::clamp(at.x(), -kLimit, kLimit),
+                                   std::clamp(at.y(), -kLimit, kLimit))
+                               .toPoint());
+        }
+    }
+    if (now == places_)
+        return;
+    places_ = now;
+    Q_EMIT places_changed(places_);
+}
+
 void TopologyView::place_nodes()
 {
+    if (places_set_)
+        take_places();
     QSet<vss::endpoint_id> known;
     for (auto it = positions_.begin(); it != positions_.end();)
     {
@@ -1216,6 +1269,7 @@ void TopologyView::move_node(vss::endpoint_id id, const QPointF& top_left)
     user_arranged_ = true;
     mark_manual_view();
     settle_node(id);
+    publish_places();
 }
 
 void TopologyView::begin_drag()
@@ -2269,6 +2323,7 @@ void TopologyView::tidy_layout()
     auto_fit_ = true;
     apply_positions(true);
     fit_content();
+    publish_places();
     Q_EMIT status_message(topology_text::layout_tidied());
 }
 

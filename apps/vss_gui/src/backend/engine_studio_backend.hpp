@@ -182,6 +182,9 @@ public:
     bool echo(vss::endpoint_id id) const override;
 
     vss::config::document snapshot() const override;
+    vss::config::window_notes window_notes() const override;
+    vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) override;
     vss::result<void> apply(const vss::config::document& document,
                             bool rollback_on_error) override;
     vss::result<void> replace(const vss::config::document& document) override;

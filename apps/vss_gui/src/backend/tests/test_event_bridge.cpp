@@ -686,3 +686,26 @@ TEST_CASE("engine backend: a monitor is added to a device and to a new port")
         backend, *fresh, *device, vss::gui::wire_kind::monitor);
     REQUIRE(wired.has_value());
 }
+
+TEST_CASE("engine backend: a setup with another arrangement says it changed")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    REQUIRE(backend.create_virtual_port(
+        QStringLiteral("a"), vss::virtual_port_kind::loopback, true));
+
+    auto document = backend.snapshot();
+    REQUIRE(document.window.empty());
+    document.window.diagram = {{"a", 40, 60}};
+    int told = 0;
+    QObject::connect(&backend, &vss::gui::StudioBackend::ports_changed,
+                     [&told] { ++told; });
+    REQUIRE(backend.replace(document));
+    REQUIRE(told >= 1);
+    REQUIRE(backend.window_notes() == document.window);
+
+    // The same setup again is no change.
+    told = 0;
+    REQUIRE(backend.replace(document));
+    REQUIRE_EQ(told, 0);
+}

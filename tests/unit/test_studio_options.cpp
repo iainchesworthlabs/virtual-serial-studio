@@ -71,7 +71,7 @@ struct ports_fixture
     }
 };
 
-/// The options a saved file keeps; the wiring is not among them.
+/// The options a saved file keeps.
 void saved_options(const link_info& read_back, const link_options& expected)
 {
     REQUIRE_EQ(read_back.options.emulate_modem_lines,
@@ -79,8 +79,9 @@ void saved_options(const link_info& read_back, const link_options& expected)
     REQUIRE(read_back.options.policy == expected.policy);
     REQUIRE_EQ(read_back.options.delay_ms, expected.delay_ms);
     REQUIRE_EQ(read_back.options.jitter_ms, expected.jitter_ms);
-    // The wiring lives in the running hub only: a file loads the default.
-    REQUIRE(read_back.options.wiring == modem_wiring{});
+    // A link without modem lines has nothing to wire, so its file has none.
+    REQUIRE(read_back.options.wiring ==
+            (expected.emulate_modem_lines ? expected.wiring : modem_wiring{}));
 }
 
 modem_wiring crossed()

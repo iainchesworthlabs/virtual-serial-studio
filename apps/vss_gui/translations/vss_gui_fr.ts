@@ -10809,6 +10809,11 @@ Réseaux : %5</translation>
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>%1 ajouté. Les autres programmes n'ont pas été interrompus.</translation>
         </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>Impossible de conserver le nom. %1</translation>
+        </message>
     </context>
     <context>
         <name>StatusBar</name>

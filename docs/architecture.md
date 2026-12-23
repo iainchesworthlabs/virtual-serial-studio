@@ -729,7 +729,14 @@ it joined does not reach it, and it never hears part of one.
 
 **The saved file.** A half-duplex bus that comes back as a plain bus after save and open silently changes what a test
 rig does. So the option is saved. It is one optional object, `half_duplex`, on a bus link. The file leaves it out when
-the option is off. The line wiring stays out of the file as before.
+the option is off.
+
+**The wiring in the file.** A link whose wiring is not the null-modem cable is saved with the object `wiring`. Its
+lists `dtr` and `rts` name the inputs that each output drives. A list that is left out drives nothing.
+
+**What only the window shows.** The object `window` holds the places of the tiles (`diagram`) and the choices of each
+job in Simple mode (`jobs`). Each entry names a port. The studio keeps them with the ports and uses none of them.
+`studio::set_window_notes` changes them. The file leaves the object out when there is nothing in it.
 
 ## Control lines
 

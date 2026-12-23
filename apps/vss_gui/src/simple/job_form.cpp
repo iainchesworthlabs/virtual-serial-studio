@@ -751,9 +751,25 @@ void JobForm::build()
     auto* name_row = new QFormLayout();
     name_ = new QLineEdit(prefs_.name, body);
     name_->setObjectName(QStringLiteral("jobFormName"));
+    // Four bytes a character at the most.
+    name_->setMaxLength(static_cast<int>(vss::config::max_job_name_size / 4));
     name_->setAccessibleName(tr("Name (optional)"));
     connect(name_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { prefs_.name = text.trimmed(); });
+            [this](const QString& text)
+            {
+                // The setup file takes no control characters and no marks
+                // that turn the text around, and a paste can bring some.
+                QString name = text.simplified();
+                name.removeIf(
+                    [](QChar each)
+                    {
+                        const char16_t code = each.unicode();
+                        return each.category() == QChar::Other_Control ||
+                               (each.category() == QChar::Other_Format &&
+                                code != 0x200c && code != 0x200d);
+                    });
+                prefs_.name = name;
+            });
     name_row->addRow(tr("Name (optional)"), name_);
     layout->addLayout(name_row);
 

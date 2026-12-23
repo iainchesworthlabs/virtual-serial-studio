@@ -449,6 +449,16 @@ public:
 
     virtual vss::config::document snapshot() const = 0;
 
+    /// What only the window shows and the setup file keeps: where the tiles
+    /// of the diagram are, and what the user chose for each job of Simple
+    /// mode.  It goes with the ports by name: a renamed port keeps its notes
+    /// and a removed one loses them.  A change made here emits no signal; one
+    /// that `replace` makes emits `ports_changed`.
+    virtual vss::config::window_notes window_notes() const = 0;
+    /// Leaves out entries for ports that are not there.
+    virtual vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) = 0;
+
     /// Adds the ports and links of `document` to what is running, as
     /// `studio::apply` does: nothing that runs is removed, and a port name
     /// that is taken gets a number (`a-2`).  It is for a backend that has no
