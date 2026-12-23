@@ -61,12 +61,12 @@ QString seconds_text(double seconds)
 
 colour_role plot_colour(std::size_t series)
 {
-    constexpr colour_role roles[] = {colour_role::plot1, colour_role::plot2,
-                                     colour_role::plot3, colour_role::plot4,
-                                     colour_role::plot5, colour_role::plot6,
-                                     colour_role::plot7, colour_role::plot8};
-    static_assert(std::size(roles) == plot_data::max_series);
-    return roles[std::min(series, std::size(roles) - 1)];
+    constexpr colour_role kRoles[] = {colour_role::plot1, colour_role::plot2,
+                                      colour_role::plot3, colour_role::plot4,
+                                      colour_role::plot5, colour_role::plot6,
+                                      colour_role::plot7, colour_role::plot8};
+    static_assert(std::size(kRoles) == plot_data::max_series);
+    return kRoles[std::min(series, std::size(kRoles) - 1)];
 }
 
 QString plot_series_name(const plot_series& series)
