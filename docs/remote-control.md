@@ -12,7 +12,7 @@ from 1.0.0. Nothing starts `vss_gate` or `vss_agent` for the user yet.
 - **Built:** the local endpoint (L1) and loopback TCP (L2); tokens, scopes and ceilings; the audit log; the
   read-only monitor (`events.subscribe`, `traffic.subscribe`); `ports.create`, `ports.remove`, `ports.rename`,
   `links.connect`, `links.disconnect`, `ports.send`, `expect.bytes`, runs and the JUnit report; reading one port
-  and the links; `sessions.list` and `sessions.kick`; `audit.verify`; the edition in `status`; and the Python
+  and the links; `vss_cli mcp`, which gives an assistant some of these operations as tools; `sessions.list` and `sessions.kick`; `audit.verify`; the edition in `status`; and the Python
   client. All of it is in the Community edition and none of it asks for a licence.
 - **Not in this repository:** TLS and the remote case (L3). The gateway has no TLS. The Pro plugin Remote control and
   monitoring has it, in the Pro release 1.0.0-beta.9: it connects one paired computer over TLS 1.3 and relays the
@@ -1154,6 +1154,19 @@ the access list of a directory the gateway is given.
 | Nothing about where the log is kept is given | The answer names the file and never its directory, and the reason does not hold the path | |
 | Only this user may ask | The operation needs `admin`, which only the administration endpoint grants: a caller of the public endpoint is refused as `forbidden`, the command takes no token, and it cannot be used over TCP | |
 | On Windows a directory that was there before is taken only when nobody else can get in | Directories made with nine access lists: this user alone, with the system and Administrators, with the creator of what is inside, as `mkdtemp` makes one (its owner, the system, Administrators), and with an entry that denies someone else, are taken; one the Users group may read, one everyone may read, one whoever has signed in may write, one everyone may only list, and one with no access list at all are refused, and the audit log goes by the same answer | A second real account was not used: the lists were made by the test as this user. An entry of a kind other than allow and deny is refused without a test of its own. Linux and macOS already refused a directory with any group or other bit |
+
+### What `vss_cli mcp` built
+
+`vss_cli mcp` is a client of the public endpoint, like the other commands. It adds no operation, no listener and no
+scope. It speaks the Model Context Protocol on standard input and output to the program that started it.
+
+- **Changes are off twice.** The tools that send or change are not listed and cannot be called without
+  `--allow-changes`. The gateway then applies the scopes of the connection as for any other client.
+- **Each call of a tool has its own connection.** The audit log shows each one with the client name `vss_cli mcp`. A
+  token that is revoked stops the next call.
+- **One result is bounded.** A call listens for 30 seconds and returns 16 KiB at most. The client can cancel it.
+- **The content of ports is not trusted.** The instructions for the assistant say so, and this is advice only. The locks
+  above are the protection.
 
 ### What is not built
 

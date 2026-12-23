@@ -26,7 +26,7 @@
 | Show the edition and the licence files | [`vss_cli licence`](licences.md#from-the-command-line), `vss_cli licence import <file>` |
 
 [Other commands](#other-commands), below, covers `permissions`, `debug`,
-`control` and `agent`.
+`mcp`, `control` and `agent`.
 
 `virtual`, `vport`, `bus`, `capture`, `run`, `share`, `join`, `bridge` and
 `loopback` keep running until one of these events:
@@ -42,14 +42,14 @@ table every half second while `run`, `share`, `join`, `bus`, `bridge`,
 `loopback` and `vport` wait. `vss_cli --help` lists every option.
 
 An option takes its value as `--name=value` or as `--name value`, except under
-`control`, `agent` and `permissions`, which take `--name=value` only. These
+`control`, `agent`, `mcp` and `permissions`, which take `--name=value` only. These
 errors end the command with exit code 2 and one line on standard error:
 
 - An option that the command does not have.
 - A missing value.
 - A value that is not a number where a number is needed.
 
-`agent`, `control`, `debug`, `licence`, `permissions` and `plugin` read their
+`agent`, `control`, `debug`, `licence`, `mcp`, `permissions` and `plugin` read their
 own options. They can follow that line with their usage text. `vss_cli --help`
 and `-h` print the help and exit with 0. `vss_cli --version` prints the version
 of the build, as `vss_gui --version` does.
@@ -199,6 +199,7 @@ how many requests it matched and what it sent.
 | `vss_cli licence`, `vss_cli licence import <file>` | Show the edition and the licence files, and import a licence file. See [Licences](licences.md#from-the-command-line) |
 | `vss_cli plugin list`, `verify`, `install`, `remove`, `run` | See [Plugins](plugins.md) |
 | `vss_cli debug` | Asks a running Studio for the state of its ports, its engine and Windows. The subcommands are `list`, `status`, `snapshot`, `com`, `driver`, `plugins`, `trace`, `run <operation>`, `traffic`, `gui`, `screenshot --out=<file>.png` and `audit-verify`. `--json` prints JSON, and `trace` takes `--follow`, `--failed`, `--endpoint=N` and `--last=N`. **Debug access** must be on in Studio, and the person at the computer must allow each program. See [Help and diagnostics](settings-and-help.md#help-and-diagnostics) and [A debug API for a running Studio](../debug-api.md). Exit code 3 means that Studio does not listen or did not allow the program |
+| `vss_cli mcp` | Lets an assistant that speaks the Model Context Protocol read the ports of the agent, and change them if you allow it. See [Let an assistant read the ports](../control-how-to.md#let-an-assistant-read-the-ports-mcp) |
 | `vss_cli control` | Makes and links ports, sends and waits for bytes and keeps a test report, through the control gateway, from a script. See below |
 | `vss_cli agent` | Works with the ports of your `vss_agent`. See below |
 
@@ -206,8 +207,7 @@ how many requests it matched and what it sent.
 
 `vss_cli control` and `vss_cli agent` need a program that runs. These programs
 are the control gateway, `vss_gate`, and the agent, `vss_agent`. You start both
-manually, and they are in no installer or package. Build them from source as
-[Building](../building.md) describes.
+manually. From 1.0.0 each installer and package holds them.
 
 Without them, `control` prints `Remote
 control: off` and exits with 3. `agent` says that there is no agent and exits

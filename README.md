@@ -117,14 +117,14 @@ vss_cli control port create a      # make a port and print its id; `port remove 
 vss_cli control port show p_1       # one port; `control links` lists the links, `link show <id>` shows one (scope monitor), `control ping` asks whether the gateway answers (no scope)
 vss_cli control send p_1 --hex=00ff0a   # send bytes to a port, two hex digits for each byte (scope control.data)
 vss_cli control expect p_2 --pattern=4f4b0d0a --send-to=p_1 --send=6f6b0d0a   # wait for bytes on a port, and send some once listening (scope monitor.data; control.data to send)
+vss_cli mcp                         # let an assistant that speaks MCP list the agent's ports and watch their bytes; `--allow-changes` adds the tools that send and change
 vss_cli control run begin smoke     # open a named run; every `expect` of this user is noted (`--label=<text>` names it); `run record <name> --outcome=passed`, `run end`, `run report --out=smoke.xml` for the JUnit XML (scope monitor)
 ```
 
 Run `vss_cli --help` for the full list.
 
-The installers and packages carry `vss_gui` and `vss_cli` only. `vss_agent`,
-`vss_gate` and `adapters/python`, which the last lines above use, are built from
-source (see [docs/building.md](docs/building.md)). The ports they make are
+The installers and packages also carry `vss_agent`, `vss_gate` and the wheel of
+`adapters/python`, which the last lines above use. The ports they make are
 in-process loopback ports. The control endpoint on the same computer, the
 Python client and the JUnit report of a run are in the Community edition and
 need no licence.
@@ -289,7 +289,7 @@ apps/vss_agent       keeps ports running without the window (a first slice)
 apps/vss_gate        serves the control API to this user's programs (a first slice)
 apps/vss_license     reads, checks and issues licence files; the owner's tool, not installed
 apps/vss_gui         Qt 6 desktop application
-adapters/python      the Python client of the control gateway (in the source tree, not packaged)
+adapters/python      the Python client of the control gateway (packaged as a wheel)
 tests/               in-tree framework, unit and system suites
 perf/                performance suite and floors
 cmake/               dependency, warning, coverage and sanitizer helpers
