@@ -16,6 +16,8 @@
 #include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "language/language_choice.hpp"
+#include "panes/highlight_dialog.hpp"
+#include "panes/monitor_highlight.hpp"
 #include "panes/monitor_model.hpp"
 #include "panes/monitor_panel.hpp"
 #include "panes/ports_panel.hpp"
@@ -33,8 +35,13 @@
 #include <QHeaderView>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QLocale>
+#include <QMenu>
 #include <QProcess>
+#include <QPushButton>
 #include <QSettings>
+#include <QShortcut>
 #include <QStyleOptionViewItem>
 #include <QTableView>
 #include <QTranslator>
@@ -208,7 +215,7 @@ int cell_hint(QTableView* table, int row, int column)
 }
 
 /// Nothing clipped: every heading has the width the header asks for, and the
-/// cells of the first four columns have the width their delegate asks for.
+/// cells of every column but Preview have the width their delegate asks for.
 /// (Preview is cut on purpose, with an ellipsis.)
 void require_nothing_clipped(QTableView* table)
 {
@@ -217,7 +224,8 @@ void require_nothing_clipped(QTableView* table)
         REQUIRE(header->sectionSize(column) >= header->sectionSizeHint(column));
     for (int row = 0; row < table->model()->rowCount(); ++row)
     {
-        for (int column = 0; column < 4; ++column)
+        for (const int column :
+             {0, 1, 2, 3, int{vss::gui::MonitorModel::gap_column}})
         {
             REQUIRE(cell_hint(table, row, column) <=
                     header->sectionSize(column));
@@ -988,4 +996,266 @@ TEST_CASE("monitor panel: a port that appears later starts from the count it "
     REQUIRE_EQ(model->rowCount(), 2);
     fixture.backend.add_port_dropped(fixture.device, 1);
     REQUIRE_EQ(model->rowCount(), 3);
+}
+
+namespace
+{
+
+using vss::gui::highlight_colour;
+using vss::gui::highlight_rule;
+using vss::gui::MonitorModel;
+
+/// Takes the saved highlight rules away before and after a test.
+struct highlights_guard
+{
+    highlights_guard() { clear(); }
+    ~highlights_guard() { clear(); }
+    highlights_guard(const highlights_guard&) = delete;
+    highlights_guard& operator=(const highlights_guard&) = delete;
+
+    static void clear()
+    {
+        QSettings().remove(QStringLiteral("ui/monitorHighlights"));
+    }
+};
+
+vss::gui::gui_event timed_event(vss::time_point when, const QByteArray& data)
+{
+    auto event =
+        data_event(1, QStringLiteral("COM9"), vss::data_direction::rx, data);
+    event.when = when;
+    return event;
+}
+
+QString cell(const MonitorModel& model, int row, int column)
+{
+    return model.data(model.index(row, column)).toString();
+}
+
+} // namespace
+
+TEST_CASE("monitor model: Gap is the time since the row above, and passes over "
+          "a row with no engine time")
+{
+    using namespace std::chrono_literals;
+    constexpr int kGap = MonitorModel::gap_column;
+    const auto start = vss::time_point{} + 10s;
+    MonitorModel model;
+    model.append_events(
+        {timed_event(start, "a"), timed_event(start + 1500us, "b")});
+    model.append_drop(QStringLiteral("COM9"), 3);
+    model.append_events({timed_event(start + 2001500us, "c"),
+                         // A write stamped a little before the row above.
+                         timed_event(start + 2001400us, "d")});
+    const QLocale locale;
+    REQUIRE(cell(model, 0, kGap).isEmpty());
+    REQUIRE_EQ(cell(model, 1, kGap), locale.toString(1.5, 'f', 3) + " ms");
+    REQUIRE(cell(model, 2, kGap).isEmpty());
+    REQUIRE_EQ(cell(model, 3, kGap), locale.toString(2.0, 'f', 3) + " s");
+    REQUIRE_EQ(cell(model, 4, kGap), locale.toString(0.0, 'f', 3) + " ms");
+
+    // The gap is to the row above in the table, so a filter changes it.
+    model.set_filters(0, true, true, true, QStringLiteral("c"));
+    REQUIRE_EQ(cell(model, 0, kGap), QString());
+}
+
+TEST_CASE("monitor model: the first highlight rule that matches colours a row, "
+          "and a rule that cannot be used does nothing")
+{
+    const auto now = vss::clock_type::now();
+    MonitorModel model;
+    model.append_events({timed_event(now, "Error 7"),
+                         timed_event(now, QByteArray::fromHex("10025f")),
+                         timed_event(now, "fine")});
+    const auto background = [&model](int row)
+    { return model.data(model.index(row, 0), MonitorModel::row_colour_role); };
+    REQUIRE(!background(0).isValid());
+
+    model.set_highlights(
+        {{QStringLiteral("abc"), true, highlight_colour::red},
+         {QStringLiteral("ERROR"), false, highlight_colour::green},
+         {QStringLiteral("error 7"), false, highlight_colour::red},
+         {QStringLiteral("10 02"), true, highlight_colour::violet}});
+    const vss::gui::Theme& theme = vss::gui::Theme::instance();
+    REQUIRE_EQ(background(0).value<QColor>(),
+               theme.colour(vss::gui::colour_role::okSoft));
+    REQUIRE_EQ(background(1).value<QColor>(),
+               theme.colour(vss::gui::colour_role::violetSoft));
+    REQUIRE(!background(2).isValid());
+    REQUIRE(model.data(model.index(0, 0), Qt::AccessibleTextRole)
+                .toString()
+                .contains(QStringLiteral("ERROR")));
+
+    // New rules replace what the rows remembered.
+    model.set_highlights(
+        {{QStringLiteral("fine"), false, highlight_colour::amber}});
+    REQUIRE(!background(0).isValid());
+    REQUIRE_EQ(background(2).value<QColor>(),
+               theme.colour(vss::gui::colour_role::amberSoft));
+    model.set_highlights({});
+    REQUIRE(!background(2).isValid());
+}
+
+TEST_CASE("monitor model: a text rule also reads the words of a decoded frame")
+{
+    MonitorModel model;
+    model.append_frames(
+        {{1, QStringLiteral("bus"), true, 9, QStringLiteral("probe 80")}});
+    model.set_decoded_view(true);
+    model.set_highlights(
+        {{QStringLiteral("Probe"), false, highlight_colour::amber}});
+    REQUIRE(model.data(model.index(0, 0), MonitorModel::row_colour_role).isValid());
+    model.set_highlights(
+        {{QStringLiteral("80"), true, highlight_colour::amber}});
+    REQUIRE(!model.data(model.index(0, 0), MonitorModel::row_colour_role).isValid());
+}
+
+TEST_CASE("monitor model: bookmarks are found in both directions, survive a "
+          "filter and leave with their row")
+{
+    const auto now = vss::clock_type::now();
+    MonitorModel model;
+    vss::gui::event_batch events;
+    for (int row = 0; row < 6; ++row)
+        events.push_back(timed_event(now, QByteArray::number(row)));
+    model.append_events(events);
+    REQUIRE_EQ(model.find_bookmark(-1, true), -1);
+    model.toggle_bookmark(1);
+    model.toggle_bookmark(4);
+    model.toggle_bookmark(99);
+    REQUIRE_EQ(model.find_bookmark(-1, true), 1);
+    REQUIRE_EQ(model.find_bookmark(1, true), 4);
+    REQUIRE_EQ(model.find_bookmark(4, true), 1);
+    REQUIRE_EQ(model.find_bookmark(1, false), 4);
+    REQUIRE_EQ(model.find_bookmark(-1, false), 4);
+
+    model.set_filters(0, true, true, true, QStringLiteral("4"));
+    REQUIRE_EQ(model.rowCount(), 1);
+    REQUIRE(model.bookmarked(0));
+    // The only mark is found from its own row.
+    REQUIRE_EQ(model.find_bookmark(0, true), 0);
+    model.set_filters(0, true, true, true, {});
+
+    // The three oldest rows leave, and the mark on one of them with it.
+    model.set_max_rows(3);
+    REQUIRE_EQ(model.find_bookmark(-1, true), 1);
+    REQUIRE_EQ(model.find_bookmark(1, true), 1);
+    model.clear_bookmarks();
+    REQUIRE_EQ(model.find_bookmark(-1, true), -1);
+}
+
+TEST_CASE("monitor highlights: rules are kept, and nonsense in the settings is "
+          "left out")
+{
+    const highlights_guard guard;
+    const std::vector<highlight_rule> rules = {
+        {QStringLiteral("a, b"), false, highlight_colour::red},
+        {QStringLiteral("10 02"), true, highlight_colour::violet}};
+    vss::gui::save_highlight_rules(rules);
+    REQUIRE(vss::gui::load_highlight_rules() == rules);
+    QSettings().setValue(
+        QStringLiteral("ui/monitorHighlights"),
+        QStringList{QStringLiteral("hex"), QStringLiteral("amber"),
+                    QStringLiteral("1 0"), QStringLiteral("text")});
+    REQUIRE(vss::gui::load_highlight_rules().empty());
+}
+
+TEST_CASE("monitor highlights: the dialog refuses half a byte and leaves out "
+          "an empty row")
+{
+    vss::gui::HighlightDialog dialog({});
+    auto* pattern =
+        dialog.findChild<QLineEdit*>(QStringLiteral("highlightPattern"));
+    auto* kind = dialog.findChild<QComboBox*>(QStringLiteral("highlightKind"));
+    REQUIRE(pattern != nullptr);
+    REQUIRE(kind != nullptr);
+    REQUIRE(dialog.valid());
+    REQUIRE(dialog.rules().empty());
+    pattern->setText(QStringLiteral("0d0"));
+    REQUIRE(dialog.valid());
+    kind->setCurrentIndex(1);
+    REQUIRE(!dialog.valid());
+    pattern->setText(QStringLiteral("0d 0a"));
+    REQUIRE(dialog.valid());
+    REQUIRE_EQ(dialog.rules().size(), std::size_t{1});
+}
+
+TEST_CASE("monitor panel: Gap sits beside Time in Advanced mode only, and the "
+          "keys set and find a bookmark")
+{
+    const theme_guard guard;
+    const highlights_guard rules;
+    monitor_fixture fixture;
+    QTableView* table = fixture.table();
+    QHeaderView* header = table->horizontalHeader();
+    REQUIRE_EQ(header->visualIndex(MonitorModel::gap_column), 1);
+    REQUIRE(!header->isSectionHidden(MonitorModel::gap_column));
+    REQUIRE_EQ(header->visualIndex(MonitorModel::preview_column), 5);
+
+    auto* model = static_cast<MonitorModel*>(table->model());
+    table->setFocus();
+    table->setCurrentIndex(model->index(2, 0));
+    // The window system maps keys to shortcuts, and an event sent to a widget
+    // passes that by, so the test sets the shortcut off itself.
+    const auto press = [table](int key, Qt::KeyboardModifiers modifiers)
+    {
+        const QKeySequence wanted(modifiers | static_cast<Qt::Key>(key));
+        for (auto* shortcut : table->findChildren<QShortcut*>())
+        {
+            if (shortcut->key() == wanted)
+                Q_EMIT shortcut->activated();
+        }
+        QApplication::processEvents();
+    };
+    press(Qt::Key_B, Qt::ControlModifier);
+    REQUIRE(model->bookmarked(2));
+    table->setCurrentIndex(model->index(7, 0));
+    press(Qt::Key_F3, Qt::NoModifier);
+    REQUIRE_EQ(table->currentIndex().row(), 2);
+    press(Qt::Key_B, Qt::ControlModifier);
+    REQUIRE(!model->bookmarked(2));
+
+    fixture.panel.set_advanced(false);
+    REQUIRE(header->isSectionHidden(MonitorModel::gap_column));
+    fixture.panel.set_advanced(true);
+    REQUIRE(!header->isSectionHidden(MonitorModel::gap_column));
+}
+
+TEST_CASE("monitor panel: a highlight is painted over every cell of its row")
+{
+    const theme_guard guard;
+    const highlights_guard rules;
+    vss::gui::save_highlight_rules(
+        {{QStringLiteral("60"), true, highlight_colour::violet}});
+    monitor_fixture fixture;
+    QTableView* table = fixture.table();
+    auto* model = static_cast<MonitorModel*>(table->model());
+    const auto colour_at = [&](int row, int column)
+    {
+        // The top left corner of a cell has no text and no tag.
+        const QRect cell = table->visualRect(model->index(row, column));
+        return table->viewport()->grab().toImage().pixelColor(
+            cell.topLeft() + QPoint(5, 2));
+    };
+    fixture.panel.set_advanced(false);
+    fixture.panel.set_advanced(true);
+    table->clearSelection();
+    table->scrollToTop();
+    QApplication::processEvents();
+    int marked = 0;
+    while (marked < model->rowCount() &&
+           !model->index(marked, 0)
+                .data(MonitorModel::row_colour_role)
+                .isValid())
+        ++marked;
+    REQUIRE(marked > 0);
+    table->scrollTo(model->index(marked, 0));
+    QApplication::processEvents();
+    const QColor violet = vss::gui::Theme::instance().colour(
+        vss::gui::colour_role::violetSoft);
+    for (int column = 0; column < MonitorModel::column_count; ++column)
+    {
+        REQUIRE_EQ(colour_at(marked, column), violet);
+        REQUIRE(colour_at(marked - 1, column) != violet);
+    }
 }

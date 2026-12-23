@@ -60,9 +60,21 @@ and not the bytes, because the hub does not publish them.
   its heading and contents. Studio keeps the widths. **Open in monitor** on a
   port sets the port filter to that port and says so in the status bar.
 - The preview switch shows payloads as **ASCII** or **Hex**. You can filter by
-  port and by RX, TX or Dropped, search the payload (`Ctrl+F`), and **Export**
-  the visible rows as text. **Export capture** saves the same rows as a capture
-  file (see [Capture files](#capture-files)).
+  port and by RX, TX or Dropped, search the payload (`Ctrl+F`), and save the
+  visible rows with **Export > Export as text**. **Export > Export capture**
+  saves the same rows as a capture file (see [Capture files](#capture-files)).
+- **Gap** (Advanced) is the time since the row above it. It shows the pauses
+  between messages, for example the silence that ends a Modbus frame. If you
+  filter the rows, the gap is to the row above that is still shown.
+- To mark a row (Advanced), select it and press `Ctrl+B`. `F3` goes to the next
+  bookmark and `Shift+F3` to the previous one. These actions are also in the
+  **Marks** menu and when you right-click a row. Studio does not save bookmarks,
+  and a bookmark goes when its row leaves the history.
+- To colour the rows that hold a text or some bytes (Advanced), choose **Marks >
+  Highlight rules**. Add a rule, choose **Text** or **Hex**, type the pattern and
+  pick a colour. If more than one rule matches a row, the first one colours it.
+  Each row is matched on its own, so a pattern that is split over two rows is not
+  found. Studio keeps the rules.
 - While a plugin decoder runs, the Monitor has a **Decoded** view next to **ASCII**
   and **Hex**. To see which decoder reads a port, or to change or stop it, look at
   the **Decoding** section in the Inspector of that port. See [Decoding
@@ -79,7 +91,7 @@ and not the bytes, because the hub does not publish them.
 ### Capture files
 
 A capture is the traffic, written with its exact time, in a form that another
-program can read. The monitor's **Export** is for reading. Its **Time** is when
+program can read. The monitor's **Export as text** is for reading. Its **Time** is when
 the window received a batch, and it cuts each payload to the preview.
 
 **Export capture** and `vss_cli capture` write every byte. The time is the time
