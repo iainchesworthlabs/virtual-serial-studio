@@ -148,6 +148,7 @@ bool same_graph(const std::vector<port_view>& left_ports,
             (left.stats.dropped > 0) != (right.stats.dropped > 0) ||
             left.can_stop != right.can_stop || left.stopped != right.stopped ||
             left.paused != right.paused ||
+            left.waiting_for_device != right.waiting_for_device ||
             connection_look(left) != connection_look(right))
         {
             return false;
