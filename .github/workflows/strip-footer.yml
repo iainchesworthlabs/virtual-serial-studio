@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Strip footer
+
+# Removes the tool footer that a cloud session adds to the end of a pull request or issue body.
+# The session adds it again on each edit, so the edit that removes it has to come from here. The
+# squash merge uses the pull request body as the commit message, so the footer must not stay.
+#
+# An edit made with GITHUB_TOKEN starts no workflow, so this does not start itself, and it does not
+# start CI again: a run that began before the edit read the old body. Open the pull request as a
+# draft; marking it ready starts a run that reads the clean one.
+#
+# Based on the workflow by MaxiR23 in https://github.com/anthropics/claude-code/issues/107892.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+concurrency:
+  group: strip-footer-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  strip:
+    name: Strip footer
+    # Skipped, with no runner taken, when the body names no tool. A pull request from a fork gets a
+    # read-only token, so there is nothing this could do for one.
+    if: >-
+      (contains(github.event.pull_request.body || github.event.issue.body, 'Claude Code')
+      || contains(github.event.pull_request.body || github.event.issue.body, 'claude.ai/code/session_')
+      || contains(github.event.pull_request.body || github.event.issue.body, 'noreply@anthropic.com'))
+      && (github.event_name == 'issues'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci/strip_footer.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Remove the footer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          before="$RUNNER_TEMP/body-before.md"
+          after="$RUNNER_TEMP/body-after.md"
+          # The body as it is now, not as it was when the event was sent.
+          gh api "repos/$REPO/issues/$NUMBER" --jq '.body // ""' > "$before"
+          python3 tools/ci/strip_footer.py < "$before" > "$after"
+          if cmp -s "$before" "$after"; then
+            echo "No footer on #$NUMBER."
+            exit 0
+          fi
+          gh api -X PATCH "repos/$REPO/issues/$NUMBER" -F body=@"$after" --silent
+          echo "Removed the footer from #$NUMBER."
