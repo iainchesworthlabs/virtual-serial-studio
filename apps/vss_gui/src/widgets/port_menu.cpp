@@ -40,6 +40,11 @@ QString decode_label()
     return text("Decode as...");
 }
 
+QString script_label()
+{
+    return QCoreApplication::translate("PortMenu", "Answer with a script...");
+}
+
 QString generator_label(bool running)
 {
     return running ? text("Stop generator") : text("Start generator");
@@ -63,6 +68,7 @@ QStringList port_menu_labels(const port_menu_state& state)
         labels << decode_label();
     if (state.advanced)
     {
+        labels << script_label();
         for (const panel_menu_entry& each : state.panel_entries)
             labels << each.label;
     }
@@ -113,8 +119,14 @@ void add_port_menu_actions(QMenu* menu, QObject* context,
             decode->setToolTip(state.decode_reason);
     }
     if (state.advanced)
+    {
+        QAction* script = add(script_label(), port_menu_action::edit_script);
+        script->setEnabled(state.script_available);
+        if (!state.script_available)
+            script->setToolTip(text("Not available in this build"));
         add_panel_menu_entries(menu, context, state.panel_entries,
                                state.panel_chosen);
+    }
     if (!state.fixture)
         return;
 

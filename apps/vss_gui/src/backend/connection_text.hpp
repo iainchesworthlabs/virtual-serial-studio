@@ -24,6 +24,9 @@ QString state(connect_phase phase);
 /// connect to tcp://192.168.1.50:4001: Connection refused. Trying again."
 QString sentence(const connection_view& connection);
 
+/// What a serial port says while it waits for its device to come back.
+QString device_wait();
+
 /// Lines of a connection's history.
 QString event_started();
 QString event_stopped();

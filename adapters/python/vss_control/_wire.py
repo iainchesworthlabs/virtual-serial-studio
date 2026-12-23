@@ -18,6 +18,7 @@ there is no limit on each of them as well.
 from __future__ import annotations
 
 import json
+import re
 import typing
 
 from ._frame import encode_frame
@@ -36,6 +37,8 @@ MAX_CASE_MESSAGE_SIZE = 512
 # What `clean_text` puts at the end of a text that it cut.
 CUT_MARK = "..."
 _U64_MAX = (1 << 64) - 1
+# 32 bytes, as the gateway writes them.
+_HEX = re.compile("[0-9a-f]{64}")
 
 
 class WireError(Exception):
@@ -104,6 +107,7 @@ def _is_u64(value):
 _U = ("a number", _is_u64)
 _S = ("text", lambda value: isinstance(value, str))
 _B = ("a boolean", lambda value: isinstance(value, bool))
+_H = ("64 lower-case hex digits", lambda value: isinstance(value, str) and _HEX.fullmatch(value) is not None)
 _L = ("a list", lambda value: isinstance(value, list))
 _D = ("an object", lambda value: isinstance(value, dict))
 
@@ -117,6 +121,7 @@ _REPLIES = {
         "scopes": _L,
         "features": _L,
     },
+    "challenge": {"challenge": _H},
     "status": {"uptime_ms": _U, "sessions": _U, "agent": _D, "licence": _D},
     "ports": {"revision": _U, "ports": _L, "links": _L},
     "port": {"revision": _U, "port": _D},

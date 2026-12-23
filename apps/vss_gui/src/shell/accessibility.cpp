@@ -21,9 +21,9 @@
 #include "flows/pair_dialog.hpp"
 #include "flows/port_ready_dialog.hpp"
 #include "flows/rename_dialog.hpp"
+#include "flows/script_dialog.hpp"
 #include "flows/watch_dialog.hpp"
 #include "shell/action_registry.hpp"
-#include "topology/add_sheet.hpp"
 #include "support/about_dialog.hpp"
 #include "support/event_log.hpp"
 #include "support/help_contents_dialog.hpp"
@@ -40,6 +40,7 @@
 #include "support/support_dialog.hpp"
 #include "support/troubleshoot_dialog.hpp"
 #include "theme/theme.hpp"
+#include "topology/add_sheet.hpp"
 #include "widgets/dialogs.hpp"
 
 #include <vss/core/profile.hpp>
@@ -607,6 +608,10 @@ QStringList run_accessibility_checks(ActionRegistry& registry,
         {
             RenameDialog dialog(backend, *alpha);
             checker.run(dialog, QStringLiteral("rename"));
+        }
+        {
+            ScriptDialog dialog(backend, *alpha);
+            checker.run(dialog, QStringLiteral("port-script"));
         }
         {
             ConnectPortsDialog dialog(backend, *alpha, true);

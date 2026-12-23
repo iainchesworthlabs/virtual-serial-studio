@@ -1,0 +1,1 @@
+**A setup file keeps the whole setup.** It now holds the line wiring of each link, where you put the boxes on the diagram, and the name and tick boxes of each job made in Simple mode. Each is written only when it was changed, so other files stay as they were. Release candidate 2 and earlier cannot open a file that has one of them.

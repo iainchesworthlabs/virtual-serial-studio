@@ -95,7 +95,7 @@ Menus follow ADL's `links.html` shape (a native `<details>` dropdown each, no sc
 Plan cards use ADL's `adl-plans` pattern, renamed `vss-plans`. Not built features carry a "Planned" chip
 (`vss-chip--plan`): official plugins, the Microsoft-signed driver, remote use from another computer (no TLS) and
 language bindings other than Python. Limits (unsigned macOS builds, the test-signed Windows driver, x86_64 only on
-Windows, glibc 2.42 on Linux) go in the guide's install, troubleshooting and known-limits pages, linked from the front
+Windows, glibc 2.38 on Linux) go in the guide's install, troubleshooting and known-limits pages, linked from the front
 pages but never leading them.
 
 ### Not on the site

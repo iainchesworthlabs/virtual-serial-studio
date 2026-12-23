@@ -19,17 +19,18 @@
 // 2. The host connects to the gateway's administration endpoint as this
 //    user and makes a token with exactly the approved scopes that lives for
 //    the time in the options and is good on the local endpoint alone.
-// 3. The host connects to the gateway's local endpoint and says `hello`
-//    with that token.  Only when the gateway answers as that token does the
-//    session open.  The token is wiped once the `hello` is written.
+// 3. The host connects to the gateway's local endpoint, says `hello` with
+//    the id of that token and signs the challenge it gets with the token.
+//    Only when the gateway answers as that token does the session open.  The
+//    token never leaves the host and is wiped once the answer is made.
 // 4. The plugin's frames (`control.frame`) go to the gateway unchanged, and
 //    the gateway's frames come back unchanged.
 //
 // The one rule that matters: a frame of the plugin is only ever written to
-// a connection whose `hello` carried the plugin's own token and whose answer
+// a connection whose `hello` named the plugin's own token and whose answer
 // said it is that token.  A `hello` without a token would be this user's
 // with the local role, so no connection is ever used that was not made so.
-// A frame whose operation is `hello` is refused.
+// A frame whose operation is `hello` or `hello.prove` is refused.
 //
 // Every session has a token of its own, and the host revokes it when the
 // session ends for any reason (a close, the gateway going away, the plugin

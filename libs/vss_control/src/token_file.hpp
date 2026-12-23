@@ -6,14 +6,14 @@
 // The token store on disk: one JSON document in a file only this user can
 // read.  It holds hashes, never tokens.
 //
-//     {"version": 1,
+//     {"version": 2,
 //      "latest_seen": 1794562200123,
 //      "tokens": [
 //        {"id": "abcdefghijklm", "label": "Lab rig 3",
 //         "scopes": ["monitor", "monitor.data"], "transports": ["local"],
 //         "created": 1794562200123, "expires": 1797154200123,
 //         "last_used": null, "revoked": false,
-//         "hash": "<64 hex digits>"}]}
+//         "public_key": "<64 hex digits>"}]}
 //
 // Times are milliseconds since 1970-01-01 UTC.
 //
@@ -44,7 +44,7 @@ struct token_file_content
 /// `errc::config_error` for a document that is not exactly what
 /// `save_token_file` writes: another version, a field missing or of the
 /// wrong type, a scope or transport name this build does not know, an id or
-/// hash of the wrong form, two records with one id, more than `max_tokens`
+/// key of the wrong form, two records with one id, more than `max_tokens`
 /// records.  `errc::permission_denied` when the file is not private to this
 /// user.  Nothing is guessed and nothing is repaired: the caller fails closed.
 ///

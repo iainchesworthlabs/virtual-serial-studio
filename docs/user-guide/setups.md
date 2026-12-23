@@ -41,13 +41,44 @@ Studio does not force the data to the disk. So a power cut during or just after 
 save can still leave the file empty or part written.
 
 A setup keeps its name, its description and the order of its ports when you open
-it and save it again.
+it and save it again. It also keeps these items:
+
+- The line wiring of each link.
+- The place of each box on the diagram, after you move one.
+- The name and the tick boxes of each job that you made in Simple.
+
+The file has a wiring, a place or a name only if you changed it. Studio 1.0.0
+release candidate 2 and earlier cannot open a file that has one of them.
 
 You can replay the same file without the window:
 
 ```bash
 vss_cli run topology.json --seconds=60
 ```
+
+### A script in a setup file
+
+A port in a setup file can have an object named `script`. The port then answers
+by itself in the window and with `vss_cli run`. The object is the same as in a
+script file for [`vss_cli
+respond`](command-line.md#scripted-devices-with-vss_cli-respond), up to 1 MiB
+and 8 levels.
+
+```json
+{ "version": 1, "name": "scripted meter",
+  "ports": [
+    { "name": "meter", "kind": "mock",
+      "script": {
+        "rules": [
+          { "match": "02 31", "reply": "02 31 41 03", "delay_ms": 50 }
+        ] } }
+  ] }
+```
+
+You can also write the script in the window. See [Answer with a
+script](adding-ports.md#answer-with-a-script-advanced). A script that cannot run
+is an error, and Studio does not open the setup. The message says which rule is
+wrong. Version 1.0.0-rc.2 and earlier do not open a setup with a script.
 
 ### Plugins in a setup file
 
@@ -139,7 +170,7 @@ use the window only to set up the ports and to watch them.
     A setup in which two driver ports ask for the same COM number is refused before
     anything changes. If Studio cannot make the new setup, it puts back the ports
     that ran before, as far as possible. A port that comes back is a new port. The
-    rules, echo and the wiring and owner of its links are not restored.
+    rules, echo and the owner of its links are not restored.
 
     While Studio applies a setup from **Topology JSON**, these do nothing:
     **File → Open**, **File → New**, **File → Setups and templates**, Quit and the
@@ -180,8 +211,12 @@ status bar says why.
 Connections that Studio makes itself can be retried. `vss_cli run
 topology.json --reconnect` opens a `tcp://` or `rfc2217://` client again when
 its connection drops. It waits 1 second before the first try. It then waits twice
-as long each time, up to 30 seconds. It logs each try as an event. Listeners and
-serial devices are not retried.
+as long each time, up to 30 seconds. It logs each try as an event. Listeners are
+not retried.
+
+With `--reconnect`, `vss_cli run` also waits for an unplugged serial device. It
+opens the device again when the device is back. The window always does this. See
+[When the device is unplugged](adding-ports.md#when-the-device-is-unplugged).
 
 In the window, a network client tries again in the same way and shows
 **Retrying**. This is for a client that you make with **Create anyway and keep

@@ -6,14 +6,13 @@ slices that build it; each slice says in its own pull request what it built and 
 ## What is built today
 
 Part of this design is built, in the gateway `vss_gate`, the library `libs/vss_control`, `vss_cli control` and the
-Python client in `adapters/python`. `vss_gate`, `vss_agent` and the Python client are not in the installers yet: they
-are built from source, so an installed `vss_cli` has the `control` and `agent` commands and nothing to talk to. The
-owner has decided that `vss_agent` and `vss_gate` will be in the installers and packages.
+Python client in `adapters/python`. The installers and packages hold all of them
+from 1.0.0. Nothing starts `vss_gate` or `vss_agent` for the user yet.
 
 - **Built:** the local endpoint (L1) and loopback TCP (L2); tokens, scopes and ceilings; the audit log; the
   read-only monitor (`events.subscribe`, `traffic.subscribe`); `ports.create`, `ports.remove`, `ports.rename`,
   `links.connect`, `links.disconnect`, `ports.send`, `expect.bytes`, runs and the JUnit report; reading one port
-  and the links; `sessions.list` and `sessions.kick`; `audit.verify`; the edition in `status`; and the Python
+  and the links; `vss_cli mcp`, which gives an assistant some of these operations as tools; `sessions.list` and `sessions.kick`; `audit.verify`; the edition in `status`; and the Python
   client. All of it is in the Community edition and none of it asks for a licence.
 - **Not in this repository:** TLS and the remote case (L3). The gateway has no TLS. The Pro plugin Remote control and
   monitoring has it, in the Pro release 1.0.0-beta.9: it connects one paired computer over TLS 1.3 and relays the
@@ -242,13 +241,15 @@ enable dialog says so in plain words (section 12).
 - DNS rebinding and cross-site requests (T3) do not apply: there is no HTTP, a browser cannot send the preface, and
   there is no `Origin` to honour. If the project later adds a WebSocket form it must check `Origin` and `Host`
   against an allow-list first; this page does not propose one.
-- Other users on the computer can reach the port (T1). They need the token. A token is therefore never sent over
-  L2 to a host other than loopback, and the sender refuses a non-loopback address for an L2 token.
-- The token crosses loopback in clear. That is acceptable only because capturing loopback needs administrator
-  rights (T14). A user who wants better chooses L1, or TLS on loopback (an option, the same certificate as L3).
-  *Being replaced.* The owner has decided that the token will stop crossing the wire: the handshake becomes a challenge
-  and response with Ed25519 keys, and the gateway will store only public keys. Today the token is sent in the first
-  `hello`, as written here.
+- Other users on the computer can reach the port (T1). They need the token. The sender refuses a non-loopback
+  address for L2.
+- The token does not cross the connection ("Presentation" in section 4). The requests and the bytes cross loopback in
+  clear. That is acceptable only because capturing loopback needs administrator rights (T14). A user who wants better
+  chooses L1, or TLS on loopback (an option, the same certificate as L3).
+- Another user can wait on a port of their own and hope that a client connects to it. That program can pass the
+  gateway's challenge on. The answer it gets names its own port, so the gateway refuses it. A program that takes the
+  gateway's own port while no gateway runs can collect answers, but only to challenges that it made up.
+- A tunnel such as `ssh -L` must use the same port number at both ends, because the answer names the port.
 
 ### L3: TLS for the remote case
 
@@ -313,12 +314,12 @@ preface, and the result is fixed for the life of the connection.
 ### Token format
 
 ```
-vsst1_<id>_<secret>
+vsst2_<id>_<secret>
 ```
 
 | Part | Content |
 |---|---|
-| `vsst1` | Format version and a fixed prefix, so that a scanner for leaked secrets (a repository secret scanner, a log filter) can recognise it. A change of format changes the prefix |
+| `vsst2` | Format version and a fixed prefix, so that a scanner for leaked secrets (a repository secret scanner, a log filter) can recognise it. A change of format changes the prefix: `vsst1` was sent whole and is refused |
 | `id` | 8 random bytes, base32 (13 characters, no padding). Public. Looks up the record, is printed in logs and shown in the list |
 | `secret` | 32 random bytes from the operating system's CSPRNG (`BCryptGenRandom`, `getrandom`, `getentropy`), base32 (52 characters, no padding). Never logged, never stored |
 
@@ -343,22 +344,22 @@ Base32 avoids characters that are mangled by shells, URLs and spreadsheets.
 ### Storage on the receiving side
 
 The record holds the id, the label, the scopes, the dates, the source list, the transports, and
-`hash = SHA-256("vsst1-token" ‖ secret)`. SHA-256 is sufficient because the secret has 256 bits of entropy, so a slow
-hash (Argon2, bcrypt) adds nothing against guessing and would make the check a denial-of-service lever. The store is a
+an Ed25519 public key (RFC 8032). The seed of the key pair is `SHA-256("vsst2-token" ‖ secret)`, with the secret as
+text. SHA-256 is sufficient because the secret has 256 bits of entropy. A slow hash (Argon2, bcrypt) adds nothing
+against guessing. The store is a
 file in the per-user directory with the owner-only access list or mode of the agent's directory, written to a
 temporary file and renamed, with the directory checks of agent.md. The file is not in the support bundle, the topology
 or the running setup. A rewrite is done only by the gateway.
 
-At rest, a copy of the store is exactly as exposed as the user's profile: someone who reads it gets hashes, which
-cannot be used as tokens. That is the reason for hashing.
+At rest, a copy of the store is exactly as exposed as the user's profile: someone who reads it gets public
+keys, which cannot answer a challenge. A store of an earlier version, which held hashes, is refused with a message that
+says to delete it and make new tokens.
 
 ### Verification
 
-1. Look the record up by `id`. If there is none, or it is revoked or expired, **still** compute the hash of the
-   presented secret and compare it with a fixed dummy value, so that the work done does not tell the caller which of
-   the cases occurred.
-2. Compare hashes with a constant-time comparison (`CRYPTO_memcmp` or a hand-written loop with no early exit,
-   tested for no early exit).
+1. Look the record up by `id`. If there is none, or it is revoked or expired, **still** check the
+   signature, against the key of nobody, so that the work done does not tell the caller which of the cases occurred.
+2. Check the signature over the text that "Presentation" describes, with the public key of the record.
 3. Check expiry against the clock, with the **monotonic floor** from editions.md (the latest time seen is stored and
    a clock that goes back does not extend a token).
 4. Check that the transport and the source address are allowed for this token.
@@ -369,26 +370,36 @@ All failures return the same reply, `unauthenticated`, with a delay that does no
 
 ### Presentation
 
-The token is sent in the first `hello` request, in a field of the header, **never in a URL, command line argument
-or environment variable** of the gateway or of any log. Senders should read it from a file or a secret store; the
-C ABI takes it as a byte buffer that it zeroises after use. The pairing bundle may carry it for convenience, and then
-the bundle is as sensitive as the token.
+The token never crosses a connection. The client proves that it has it, in two requests:
 
-*Being replaced.* The owner has decided that the token will stop crossing the wire: the handshake becomes a challenge
-and response with Ed25519 keys, and the gateway will store only public keys. Today the token is sent in the first
-`hello`, as written here.
+1. `hello` with `token_id`, the public id of the token. The reply is `challenge`, with 32 random bytes as hex. An id
+   that no token has gets a challenge as well.
+2. `hello.prove` with `signature`, 64 bytes as hex. The reply is that of a good `hello`, or `unauthenticated`.
 
-Tokens are sent in clear on L1 (the kernel authenticates the pipe, and the token is a second factor) and on L2
-(accepted, section 3), and only inside TLS on L3.
+The signature is Ed25519 over these four parts, with a zero byte between them:
+
+| Part | Content |
+|---|---|
+| Label | `vss-control-hello-v1`, so that the signature is good for nothing else |
+| Id | The id of the token |
+| Place | `local` for the pipe or socket, and `loopback:<port>` for TCP, with the port that the client connected to |
+| Challenge | The 32 bytes, not as hex |
+
+A connection has one challenge and one try. Nothing but `hello.prove` may follow the challenge. A `hello` that has the
+field `token` is refused, so that a client of an earlier version does not become the local user.
+
+A token is **never in a URL, command line argument or environment variable** of the gateway or of any log. Senders
+should read it from a file or a secret store, and wipe it after use. The pairing bundle may carry it for convenience,
+and then the bundle is as sensitive as the token.
 
 ### Replay
 
 On TLS 1.3 a captured session cannot be replayed, and a captured token is a stolen credential (section 2). Where a
 site wants more, level 3 supplies sender-constrained tokens (DPoP, RFC 9449, or mutual TLS bound tokens, RFC 8705);
-the gateway's authenticator interface (section 8) has the data it needs (the certificate hash of the connection). A
-challenge-response in place of sending the token would keep the token off the wire entirely but needs the server to
-hold the secret instead of its hash; the design chooses hashing at rest and TLS in transit, and records that as
-decision 4.
+the gateway's authenticator interface (section 8) has the data it needs (the certificate hash of the connection).
+
+An answer to a challenge cannot be used again: each connection has a new challenge, and the answer names the token and
+the place.
 
 ### Rate limiting
 
@@ -643,12 +654,13 @@ validates the resulting access token. No sign-in page exists in Studio and none 
 ### Operations and scopes
 
 The table is the design. The "Built" column says what the code has: the table in `libs/vss_control_proto/src/policy.cpp`
-has 30 rows, the ones marked "Yes" or "In part" here and the administration operations below. The scope is the
+has 31 rows, the ones marked "Yes" or "In part" here and the administration operations below. The scope is the
 design's, except where the Notes say the code asks for another.
 
 | Operation | Scope | Built | Notes |
 |---|---|---|---|
 | `hello` | none (after auth) | Yes | Version, features, the principal's effective scopes |
+| `hello.prove` | none | Yes | The answer to the challenge that a `hello` with a token gets (section 4) |
 | `status` | `monitor` | In part | Built: uptime, the number of sessions, whether the agent is running and its version, and the edition (`community`, `pro` or `enterprise`) with the state of the licence. Whose the licence is, its number and its dates are not given. `vss_gate` reads the licence folders of this computer as it starts and once a minute after that, and chooses the licence as Studio does; it writes nothing there. Not built: the endpoint state and counters |
 | `ports.list` | `monitor` | Yes | |
 | `ports.get`, `links.list`, `links.get` | `monitor` | Yes | One port, and the links alone, as `ports.list` has them. An id of the right form that nothing has is `not_found`; one that is not of the right form is `invalid_argument`, as for `ports.remove` |
@@ -923,15 +935,16 @@ raises the oldest Boost that builds this repository from 1.74 to 1.88.
 
 ### What slice 2 built
 
-Tokens over the local endpoint: a `hello` may carry a token, and the connection is then the principal `token:<id>`
+Tokens over the local endpoint: a `hello` may name a token and prove it, and the connection is then the principal `token:<id>`
 with the token's scopes, not the local user.
 
 | Claim | Proven by | Still paper |
 |---|---|---|
 | A token is made on the receiving side only, and only by administration | `tokens.create`, `tokens.list` and `tokens.revoke` need `admin`, which only the administration endpoint holds; the local user and a token with every scope a token can have are refused all three | Studio's dialog; `vss_cli control token` is the only way to make one |
-| Only a hash is kept | The store's file and every file in the gateway's directory are searched for the secret, the whole token, their upper-case and hex forms and half of the secret after a token's whole life; the system test does the same for the output of every process | Crash dumps |
-| Every way of being wrong looks the same | A wrong secret, an unknown id, two things that are no token, a revoked token, an expired one and a good token on the administration endpoint each get the same reply, byte for byte in its error; the audit log has the reason for each. Each check hashes exactly once, counted | Time measured with a clock: the test counts work, not nanoseconds |
-| The comparison does not stop early | `constant_time_equal` is tested for a difference at every position; that it takes the same time is by construction (no branch on the data), not by measurement | |
+| Only a public key is kept | The store's file and every file in the gateway's directory are searched for the secret, the whole token, their upper-case and hex forms and half of the secret after a token's whole life; the system test does the same for the output of every process | Crash dumps |
+| Every way of being wrong looks the same | A wrong secret, an unknown id, two things that are no token, a revoked token, an expired one and a good token on the administration endpoint each get the same reply, byte for byte in its error; the audit log has the reason for each. Each check verifies exactly one signature, counted | Time measured with a clock: the test counts work, not nanoseconds |
+| A token never crosses a connection | `hello` has its id only, and one that has a whole token is refused. The plugin relay's test reads every frame a false gateway gets and finds no token | |
+| An answer is good once and in one place | An answer from one connection is refused on another, a session takes no second one, and a program that passes a hello and its challenge on between a client and the gateway is refused, as its port is another. The answer agrees with another implementation of Ed25519 | |
 | A secret cannot be printed by accident | `secret_string` has no stream insertion and no conversion to or from text; the test file does not compile if it gains one. `expose()` is the one way out | A reviewer still has to read each `expose(` |
 | Revoking works at once | The sessions of a revoked token are closed by the request that revokes it, without their sending anything; the token is refused afterwards and after a restart | |
 | A token ends | With a clock the test moves: accepted one second before its end, refused at it, a session closed at its next request, and still refused when the clock is set back a day and after a restart | |
@@ -948,9 +961,8 @@ Differences from sections 4 and 5 as first written, and why:
   cannot use it to wipe out the delay it earned guessing another.
 - A `hello` with a token on the administration endpoint is refused: who may use that endpoint is decided by the
   operating system alone.
-- The copies of a presented token that the gateway can reach are wiped (the decoded request, the frame, the read
-  buffer, the reply that hands out a new token). The copy inside the frame reader's buffer and the one inside the
-  JSON parser are freed without being wiped.
+- The gateway never holds a token after the reply that hands it out, and it wipes that reply. The copy inside the
+  JSON writer is freed without being wiped.
 
 ### What slice 3 built
 
@@ -1071,15 +1083,14 @@ L2 of section 3: `vss_gate --loopback-port=<port>` also serves the API on TCP at
 |---|---|---|
 | It is off unless asked for, and loopback only | Without a port the gateway has no TCP address. The listener takes a port and never an address, so nothing in the options or the command line can make it face a network; its address is read back as `127.0.0.1:<port>`. A connection from an address that is not loopback would be closed by the listener itself | That last check cannot be reached in a test: the listener is bound to loopback |
 | The port is the gateway's alone | A second gateway given the same port does not start and does not start elsewhere. On Windows the port is taken exclusively, so no other program can bind beside it | Refusal of a second listener on `::1` alone was not run: it needs a program that holds the port on `::1` only |
-| A connection that is not a client of this API learns nothing | A good `hello` with a good token and no preface, three HTTP requests and a TLS record, a lone line end, the preface wrong at each of its eight bytes, and the next major version: each is closed without one byte of reply and without a session or an authentication attempt, and each is in the audit log. A connection that says nothing, or half a preface, is closed in time, also without a byte | |
+| A connection that is not a client of this API learns nothing | A good `hello` that names a good token and no preface, three HTTP requests and a TLS record, a lone line end, the preface wrong at each of its eight bytes, and the next major version: each is closed without one byte of reply and without a session or an authentication attempt, and each is in the audit log. A connection that says nothing, or half a preface, is closed in time, also without a byte | |
 | Nobody is the local user over TCP | A `hello` without a token gets the answer every failed authentication gets; the client library refuses to connect without one | Who is at the other end is not looked for at all. Another user of the computer can connect and needs the token (T1) |
 | A token is good only where it was made for | A token says its transports. One made for the local endpoint is refused over TCP and one made for TCP is refused on the local endpoint, both as a wrong token is; one made for both works on both; a transport that is not one is refused when the token is made | A list of source addresses in a token: every TCP peer is loopback here. It comes with L3 |
 | TCP has its own ceiling, and no administration | The same token holds `control.ports` on the local endpoint and only `monitor` over TCP under a `monitor` ceiling; the token operations and the session list are refused over TCP whatever the scopes | The ceiling is an option of the gateway, not yet a setting a person can change |
 | Guessing is slowed down for TCP as a whole | After the configured failures the next attempt over TCP is not looked at, while a local connection of the user is served and a TCP session that is already open goes on | Every TCP connection is one source, so one program's wrong tokens hold up every program's TCP connections for the delay |
 
-Differences from section 3 as first written: the token crosses loopback in clear, as that section says; TLS on
-loopback comes with L3 and is not offered yet. The default ceiling for TCP is the control role without
-`control.apply`. The token is to stop crossing the wire (see "Presentation" in section 4).
+Differences from section 3 as first written: TLS on loopback comes with L3 and is not offered yet. The default ceiling for TCP is the control role without
+`control.apply`.
 
 ### What the reading operations built
 
@@ -1144,6 +1155,19 @@ the access list of a directory the gateway is given.
 | Only this user may ask | The operation needs `admin`, which only the administration endpoint grants: a caller of the public endpoint is refused as `forbidden`, the command takes no token, and it cannot be used over TCP | |
 | On Windows a directory that was there before is taken only when nobody else can get in | Directories made with nine access lists: this user alone, with the system and Administrators, with the creator of what is inside, as `mkdtemp` makes one (its owner, the system, Administrators), and with an entry that denies someone else, are taken; one the Users group may read, one everyone may read, one whoever has signed in may write, one everyone may only list, and one with no access list at all are refused, and the audit log goes by the same answer | A second real account was not used: the lists were made by the test as this user. An entry of a kind other than allow and deny is refused without a test of its own. Linux and macOS already refused a directory with any group or other bit |
 
+### What `vss_cli mcp` built
+
+`vss_cli mcp` is a client of the public endpoint, like the other commands. It adds no operation, no listener and no
+scope. It speaks the Model Context Protocol on standard input and output to the program that started it.
+
+- **Changes are off twice.** The tools that send or change are not listed and cannot be called without
+  `--allow-changes`. The gateway then applies the scopes of the connection as for any other client.
+- **Each call of a tool has its own connection.** The audit log shows each one with the client name `vss_cli mcp`. A
+  token that is revoked stops the next call.
+- **One result is bounded.** A call listens for 30 seconds and returns 16 KiB at most. The client can cancel it.
+- **The content of ports is not trusted.** The instructions for the assistant say so, and this is advice only. The locks
+  above are the protection.
+
 ### What is not built
 
 Everything in the table of section 9 that is marked "Not built", gathered here in one place:
@@ -1191,9 +1215,8 @@ All twelve were accepted as recommended.
 | 11 | Level 3: where JWTs are validated | (a) in the authenticator plugin; (b) in the gateway, the plugin only fetches keys | (b) for the first version: validation is the security-critical part and belongs with the core and its tests; the plugin (network, discovery, caching, introspection) stays replaceable. Section 8 describes the same checks for either | Medium |
 | 12 | Restore a listener at restart | Only if ticked, L3 asked separately | As section 12 | Low |
 
-Decision 4 has since been changed by the owner: the token will stop crossing the wire, and the handshake becomes a
-challenge and response with Ed25519 keys, with only public keys stored by the gateway. The built gateway still
-sends the token in the first `hello`, and keeps its hash, as option (a) says.
+Decision 4 has since been changed by the owner: the handshake is a challenge and response with Ed25519 keys, and the
+gateway stores only public keys. That has what is good in both options, and it is what the gateway does (section 4).
 
 ## 15. Test strategy
 
@@ -1206,7 +1229,7 @@ Everything runs without a desktop session in the project's own framework; platfo
 | **Fuzzing the protocol** | `fuzz_control_frame` and `fuzz_control_message` in the same style as `fuzz_agent_frame` (bytes in pieces; what decodes must encode and decode again to the same value); a pre-authentication harness that feeds arbitrary bytes to a gateway with only the connection handler, to require no crash, no allocation beyond the limit and no operation before authentication. The corpus is replayed in every build; a longer run is scheduled with the other fuzzers (`docs/fuzzing.md`). The JWT parser has its own harness | Fuzz |
 | **Authentication bypass** | A matrix: for every operation, every state of connection (no preface, preface only, wrong hello, after failed authentication, expired, revoked mid-session, after `session.close`) is refused with the right code. Operations sent before `hello` in one frame with `hello`. A second `hello` cannot change the principal. A request id of 0 or a reused id. A token with the right id and a wrong secret, the right secret and the wrong id, truncated, with trailing bytes, in the wrong case. Revocation applies to an open session on its next request | Unit and system |
 | **Authorisation** | The matrix of section 7: every operation x every role x every ceiling x own-ports setting expected from the table; a test fails if an operation is registered without a scope; the read-only agent connection is verified by attempting a write through a deliberately broken gateway check (a test seam that disables the gateway's own check) | Unit and system |
-| Timing | The failure path is the same work for an unknown id, a revoked token and a wrong secret (counted by an instrumented hash call, not by a clock); the comparison has no early exit (tested with a function-pointer hook that counts bytes touched) | Unit |
+| Timing | The failure path is the same work for an unknown id, a revoked token and a wrong secret (counted by an instrumented signature check, not by a clock) | Unit |
 | Rate limits and DoS | Failures from one source back off as specified; a distributed guess at one id; an accept flood with silent connections; slowloris on the preface; a client that never reads; 10 000 requests in a burst; the log under an attack stays within its size | System |
 | **Hostile client** | A client that sends valid frames with hostile content: an enormous port list, deeply nested JSON, strings with invalid UTF-8 and control characters, a port name that looks like a path, ids that do not exist, requests that name a port of another principal, a flood of `subscribe`, `topology.apply` with a document that names a file path. The gateway must refuse or bound each, never crash, and never reach beyond `section 9`'s operations | System |
 | Peer credentials and ACLs | The access list and the modes are read back (as for the agent); on Linux and macOS a connection as `nobody` through `sudo` is closed unseen (skipped where `sudo` needs a password); a loopback connection without a token is refused; a non-loopback bind of L2 is refused; an L3 listener with TLS off cannot start | Platform |

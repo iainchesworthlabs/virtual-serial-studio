@@ -41,8 +41,8 @@ class ResultSentence;
 namespace vss::gui::simple
 {
 
-/// What a setup remembers beyond its ports and links, for this session only
-/// (see `08-engine-gaps.md`).
+/// What a setup remembers beyond its ports and links.  The setup file keeps
+/// it (`vss::config::job_note`).
 struct setup_prefs
 {
     QString name;

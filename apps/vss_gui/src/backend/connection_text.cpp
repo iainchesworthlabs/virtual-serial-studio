@@ -71,6 +71,13 @@ QString sentence(const connection_view& connection)
     return {};
 }
 
+QString device_wait()
+{
+    return QCoreApplication::translate(
+        "Connection", "The device is not there. The port opens again when the "
+                      "device is back.");
+}
+
 QString event_started()
 {
     return QCoreApplication::translate("Connection", "Started");
