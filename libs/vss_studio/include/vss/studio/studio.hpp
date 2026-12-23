@@ -679,8 +679,13 @@ public:
                                               bool keep_trying = false);
 
     /// Connects two endpoints named by URI and returns the link.
+    /// With `follow_program` the real serial port of the two runs at the speed
+    /// that the program on the other side sets
+    /// (`serial_settings::follow_program`); `errc::invalid_argument` when
+    /// neither is one.
     result<link_id> bridge(const std::string& from_uri,
-                           const std::string& to_uri);
+                           const std::string& to_uri,
+                           bool follow_program = false);
 
     // -- persistence -------------------------------------------------------
 

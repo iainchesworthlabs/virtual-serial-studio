@@ -2360,13 +2360,34 @@ studio::attach_network(endpoint_id existing, const std::string& name,
 }
 
 result<link_id> studio::bridge(const std::string& from_uri,
-                               const std::string& to_uri)
+                               const std::string& to_uri, bool follow_program)
 {
     VSS_PROFILE_ZONE("studio.bridge");
-    auto from = attach_serial("bridge-a", from_uri);
+    const auto is_device = [](const std::string& uri)
+    {
+        const auto kind = classify_uri(uri);
+        return kind && *kind == endpoint_kind::physical;
+    };
+    if (follow_program && !is_device(from_uri) && !is_device(to_uri))
+        return make_error_code(errc::invalid_argument);
+    // A device is opened with the settings its address names, and the port
+    // keeps them, so a saved setup has them too.
+    const auto attach =
+        [&](const char* name,
+            const std::string& uri) -> result<std::shared_ptr<endpoint>>
+    {
+        if (!is_device(uri))
+            return attach_serial(name, uri);
+        auto settings = settings_from_uri(uri);
+        if (!settings)
+            return settings.error();
+        settings->follow_program = follow_program;
+        return attach_serial(name, uri, *settings, default_options());
+    };
+    auto from = attach("bridge-a", from_uri);
     if (!from)
         return from.error();
-    auto to = attach_serial("bridge-b", to_uri);
+    auto to = attach("bridge-b", to_uri);
     if (!to)
     {
         static_cast<void>(remove_port((*from)->id()));

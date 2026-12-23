@@ -1719,13 +1719,16 @@ vss::result<void> FakeStudioBackend::set_network_address(vss::endpoint_id id,
 }
 
 vss::result<vss::link_id> FakeStudioBackend::bridge(const QString& from_uri,
-                                                    const QString& to_uri)
+                                                    const QString& to_uri,
+                                                    bool follow_program)
 {
     if (const auto error = take_error())
         return *error;
 
-    const auto from = attach_serial(QStringLiteral("bridge-a"), from_uri,
-                                    vss::serial_settings{}, true);
+    vss::serial_settings device;
+    device.follow_program = follow_program;
+    const auto from =
+        attach_serial(QStringLiteral("bridge-a"), from_uri, device, true);
     if (!from)
         return from.error();
     const auto to = attach_serial(QStringLiteral("bridge-b"), to_uri,

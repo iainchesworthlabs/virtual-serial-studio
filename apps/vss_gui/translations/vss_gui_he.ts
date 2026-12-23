@@ -5199,6 +5199,16 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>היציאה לא הצליחה לקבל את ההגדרות האלה</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>לאפשר לתוכנית שמתחברת לקבוע את מהירות ההתקן</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>ההתקן פועל בקצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה שלקוח RFC 2217 מבקש. הוא מתחיל עם הגדרות ההתקן שלמעלה.</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -22368,6 +22378,16 @@ Networks: %5</source>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="434" />
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>נלקח מ-%1. מוניטור פועל במהירות של היציאה שהוא עוקב אחריה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>לאפשר לתוכנית שמשתמשת בהתקן לקבוע את המהירות שלו</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>ההתקן לוקח את קצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה מהיציאה שאליה הוא מקושר, למשל יציאת רשת שלקוח RFC 2217 פתח. אם יותר מיציאה אחת יכולה לכתוב אליו, הוא שומר על ההגדרות שלמעלה.</translation>
         </message>
     </context>
     <context>

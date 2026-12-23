@@ -45,6 +45,9 @@ struct capabilities
     /// Per-line wiring matrix.  False: the engine only has a boolean
     /// null-modem crossing.
     bool line_matrix = false;
+    /// A real device can run at the speed and framing that the program on the
+    /// other side of its link sets (`serial_settings::follow_program`).
+    bool follow_program = false;
     /// Choose the COM number of a port of the Windows driver, when it is made
     /// and afterwards.  False where there is no such driver.
     bool com_numbers = false;

@@ -94,7 +94,7 @@ void print_usage(std::FILE* out)
         "      listen-only port that hears every member and sends to none.\n"
         "      Runs until Ctrl-C or SIGTERM, or for N seconds.\n"
         "\n"
-        "  vss_cli bridge <uri> <uri> [--seconds=N]\n"
+        "  vss_cli bridge <uri> <uri> [--follow-program] [--seconds=N]\n"
         "      Join two transports back to back (for example serial to tcp).\n"
         "      tcp-listen://host:port and udp-listen://host:port wait for "
         "other\n"
@@ -620,7 +620,8 @@ int command_bridge(const arguments& args)
 
     catch_stop_signals();
     studio app;
-    const auto link = app.bridge(args.positional[1], args.positional[2]);
+    const auto link = app.bridge(args.positional[1], args.positional[2],
+                                 args.has("--follow-program"));
     if (!link)
     {
         std::fprintf(stderr, "bridge failed: %s\n",

@@ -5196,6 +5196,16 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>ポートがこの設定を受け付けませんでした</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>接続するプログラムにデバイスの速度の設定を任せる</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>デバイスは RFC 2217 クライアントが要求するボーレート、データビット、パリティ、ストップビットで動作します。最初は上のデバイス設定で始まります。</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -22340,6 +22350,16 @@ Networks: %5</source>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="434" />
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>%1 の設定です。モニターは、監視するポートと同じ速度で動作します。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>デバイスを使うプログラムに速度の設定を任せる</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>デバイスは、リンク先のポート（RFC 2217 クライアントが開いたネットワークポートなど）からボーレート、データビット、パリティ、ストップビットを受け取ります。複数のポートが書き込める場合は、上の設定のままになります。</translation>
         </message>
     </context>
     <context>
