@@ -1815,6 +1815,15 @@ int command_control(const std::vector<std::string>& arguments)
                          action_name(args.action), args.token_file->c_str());
             return exit_usage;
         }
+        if (!vss::control::parse_token(*token))
+        {
+            std::fprintf(stderr,
+                         "control %s: %s does not hold a token that this "
+                         "version can use; make a new one with vss_cli "
+                         "control token create\n",
+                         action_name(args.action), args.token_file->c_str());
+            return exit_usage;
+        }
         options.token = std::move(*token);
     }
     auto connected = client::connect(options);

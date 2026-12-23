@@ -192,8 +192,8 @@ vss_cli control token list
 vss_cli control token revoke <id>
 ```
 
-- The gateway shows a token one time, on the screen or in the `--out` file. It keeps only a hash of the token. Keep the
-  file like a password.
+- The gateway shows a token one time, on the screen or in the `--out` file. It keeps only a public key, which cannot
+  be used to connect. Keep the file like a password.
 - A token is valid for 30 days unless you give `--days` (1 to 365).
 - Never give a token on a command line, because other programs can read it. Commands take `--token-file`.
 - `revoke` ends the token and closes its sessions.
@@ -214,8 +214,10 @@ vss_cli control status --loopback-port=5800 --token-file=rig.token
   make the token with `--transport=loopback`. The gateway refuses a token that you made for the pipe or socket over
   TCP. It also refuses a TCP token over the pipe or socket. To make a token that is valid on both, give `--transport`
   twice.
-- The token crosses the connection in clear text. That is acceptable on the loopback address of one computer. It is the
-  reason that you cannot put this listener on a network.
+- The token does not cross the connection. The program proves that it has the token. The commands and the bytes of the
+  ports cross in clear text, which is the reason that you cannot put this listener on a network.
+- If you reach the port through a tunnel, such as `ssh -L`, use the same port number at both ends. The proof is for one
+  port only.
 - Any other user of the computer can connect to the port. Without a token, they get nothing. The gateway slows down
   repeated wrong tokens.
 - You cannot use the token commands, `sessions`, `kick` and `stop` over TCP.

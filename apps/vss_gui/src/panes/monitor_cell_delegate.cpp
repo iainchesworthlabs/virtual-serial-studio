@@ -6,6 +6,7 @@
 
 #include "panes/monitor_cell_delegate.hpp"
 
+#include "panes/monitor_model.hpp"
 #include "theme/scaled_font.hpp"
 #include "theme/theme.hpp"
 
@@ -14,6 +15,7 @@
 #include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QModelIndex>
+#include <QPainter>
 #include <QStringView>
 #include <QStyleOptionViewItem>
 
@@ -53,7 +55,23 @@ void MonitorCellDelegate::paint(QPainter* painter,
 {
     VSS_PROFILE_ZONE_NAMED(zone, "gui.monitor.paint_cell");
     VSS_PROFILE_ZONE_TEXT(zone, column_label(index.column()));
+    const QVariant highlight = index.data(MonitorModel::row_colour_role);
+    if (highlight.isValid() && !(option.state & QStyle::State_Selected))
+        painter->fillRect(option.rect, highlight.value<QColor>());
     QStyledItemDelegate::paint(painter, option, index);
+    // A bookmarked row has a bar at its leading edge, in the padding of the
+    // cell, so the mark does not move the text.
+    if (index.column() == MonitorModel::time_column &&
+        index.data(MonitorModel::bookmark_role).toBool())
+    {
+        QRect bar = option.rect;
+        // The leading edge: the right one in a right-to-left language.
+        if (option.direction == Qt::RightToLeft)
+            bar.setLeft(bar.right() - kBookmarkBarWidth + 1);
+        else
+            bar.setWidth(kBookmarkBarWidth);
+        painter->fillRect(bar, Theme::instance().colour(colour_role::accent));
+    }
 }
 
 std::string_view MonitorCellDelegate::column_label(int column) noexcept
@@ -68,6 +86,8 @@ std::string_view MonitorCellDelegate::column_label(int column) noexcept
         return "direction";
     case 3:
         return "bytes";
+    case MonitorModel::gap_column:
+        return "gap";
     default:
         return "preview";
     }

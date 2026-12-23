@@ -111,6 +111,26 @@ over the fields.
 Studio opens the device one time and keeps it open. Your programs open the port
 that Studio creates, not the device.
 
+### When the device is unplugged
+
+If you unplug the device, its port shows **Waiting for device**. The links stay,
+and your programs keep their ports open. Studio looks for the device one time
+each second. When the device is back, Studio opens it again with the same
+settings.
+
+Studio identifies a USB adapter by its serial number, not only by its name. If
+the system gives the adapter a new name, Studio finds it. The port then uses the
+new name, for example `COM7` in place of `COM3`. Save the setup to keep the new
+name. If a different adapter takes the old name, Studio does not open it.
+
+Some adapters have no serial number. On Windows and Linux, plug such an adapter
+into the same USB socket. If two adapters have the same serial number, Studio
+opens a device only under its old name. On macOS, the name of the port
+identifies the device.
+
+Studio does not wait for a port that you stop or pause. It also does not wait
+for a device that was not there when you attached it.
+
 <picture><source srcset="../../images/attach-device-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/attach-device-light.png" width="760" height="960" alt="The Attach a real device dialog lists COM3 as available. The address is serial://COM3?baud=115200."></picture>
 
 ## Network endpoint (Advanced)

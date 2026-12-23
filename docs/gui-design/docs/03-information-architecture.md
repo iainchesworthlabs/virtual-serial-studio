@@ -43,7 +43,7 @@ Stored in settings and applied immediately. Advanced mode additions by area:
 | Ports dock | name, role, state, path with copy | RX, TX, Dropped columns, filter |
 | Topology | boxes and lines | link bar (policy, owner, Release, Give to), Fit |
 | Inspector | state, path, traffic, control lines read-only | switches for DTR and RTS, Break, link to line wiring and faults |
-| Send | text or hex, Add CRLF | saved sends, Repeat |
+| Send | text or hex, line ending | checksum, Send a file, saved sends, Repeat |
 | Monitor | Pause, Clear, Hex, Follow | filter by port and direction, search, ASCII or Hex segmented, Export, Log tab, Topology JSON tab |
 | Dialogs | guided with defaults | editable address and command, More options sections |
 

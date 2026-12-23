@@ -2300,3 +2300,19 @@ TEST_CASE("topology canvas: the places of a setup are taken and given")
     view.close();
     again.close();
 }
+
+TEST_CASE("topology: a port that starts to wait for its device shows it")
+{
+    pair_with_fixtures fixture;
+    topo::TopologyView view;
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(!view.node_spins(fixture.first));
+
+    fixture.backend.set_waiting_for_device(fixture.first, true);
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(view.node_spins(fixture.first));
+
+    fixture.backend.set_waiting_for_device(fixture.first, false);
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(!view.node_spins(fixture.first));
+}

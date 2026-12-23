@@ -38,6 +38,8 @@ json::object serial_to_json(const serial_settings& settings)
     out["read_timeout_ms"] = settings.read_timeout.count();
     out["write_timeout_ms"] = settings.write_timeout.count();
     out["exclusive"] = settings.exclusive;
+    if (settings.follow_program)
+        out["follow_program"] = true;
     return out;
 }
 
@@ -255,6 +257,7 @@ error_code serial_from_json(const json::value& value, const std::string& where,
     good = good && reader.whole("read_timeout_ms", 0, max_int, read_timeout);
     good = good && reader.whole("write_timeout_ms", 0, max_int, write_timeout);
     good = good && reader.flag("exclusive", out.exclusive);
+    good = good && reader.flag("follow_program", out.follow_program);
     good = good && reader.done();
     if (!good)
         return make_error_code(errc::config_error);
@@ -1026,6 +1029,10 @@ error_code validate(const document& value)
 
         // A pause is for a port made from an address.
         if (port.paused && (port.kind == "virtual" || port.kind == "mock"))
+            return make_error_code(errc::config_error);
+
+        // Only a real device has a speed of its own to change.
+        if (port.serial.follow_program && port.kind != "physical")
             return make_error_code(errc::config_error);
 
         // A COM number means something to the Windows driver only.

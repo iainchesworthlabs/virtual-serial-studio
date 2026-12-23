@@ -325,7 +325,7 @@ void MonitorModel::set_selected_port(vss::endpoint_id id)
     selected_ = id;
     if (!visible_.isEmpty())
     {
-        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 4),
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, column_count - 1),
                            {Qt::BackgroundRole});
     }
 }
@@ -433,6 +433,123 @@ bool MonitorModel::matches(const traffic_row& row, bool decoded) const
     return true;
 }
 
+void MonitorModel::set_highlights(const std::vector<highlight_rule>& rules)
+{
+    highlights_.clear();
+    for (const highlight_rule& rule : rules)
+    {
+        if (auto matcher = highlight_matcher::make(rule))
+            highlights_.push_back(std::move(*matcher));
+    }
+    ++highlight_set_;
+    if (!visible_.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, column_count - 1),
+                           {row_colour_role, Qt::AccessibleTextRole});
+    }
+}
+
+const highlight_matcher*
+MonitorModel::highlight_of(const traffic_row& row) const
+{
+    if (highlights_.empty() || row.is_break || row.dropped)
+        return nullptr;
+    if (row.highlight_set != highlight_set_)
+    {
+        row.highlight_set = highlight_set_;
+        row.highlight = -1;
+        const auto found =
+            std::find_if(highlights_.begin(), highlights_.end(),
+                         [&row](const highlight_matcher& matcher)
+                         {
+                             return row.is_frame
+                                        ? matcher.matches(row.decoded)
+                                        : matcher.matches(row.data.view());
+                         });
+        if (found != highlights_.end())
+            row.highlight = static_cast<int>(found - highlights_.begin());
+    }
+    return row.highlight < 0
+               ? nullptr
+               : &highlights_[static_cast<std::size_t>(row.highlight)];
+}
+
+void MonitorModel::toggle_bookmark(int row)
+{
+    if (row < 0 || row >= rowCount())
+        return;
+    const entry value = visible_[row];
+    ring& from = ring_of(is_frame_entry(value));
+    traffic_row& chosen =
+        from.rows[static_cast<std::size_t>(number_of(value) - from.first)];
+    chosen.bookmarked = !chosen.bookmarked;
+    Q_EMIT dataChanged(index(row, 0), index(row, column_count - 1),
+                       {bookmark_role, Qt::AccessibleTextRole});
+}
+
+bool MonitorModel::bookmarked(int row) const
+{
+    const traffic_row* found = row_at(row);
+    return found != nullptr && found->bookmarked;
+}
+
+int MonitorModel::find_bookmark(int row, bool forward) const
+{
+    const int count = rowCount();
+    if (count == 0)
+        return -1;
+    int at = row >= 0 && row < count ? row : (forward ? count - 1 : 0);
+    // The row itself is looked at last, so a lone mark is found from itself.
+    for (int step = 0; step < count; ++step)
+    {
+        at = forward ? (at + 1) % count : (at + count - 1) % count;
+        if (bookmarked(at))
+            return at;
+    }
+    return -1;
+}
+
+void MonitorModel::clear_bookmarks()
+{
+    for (ring* each : {&raw_, &frames_})
+    {
+        for (traffic_row& row : each->rows)
+            row.bookmarked = false;
+    }
+    if (!visible_.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, column_count - 1),
+                           {bookmark_role, Qt::AccessibleTextRole});
+    }
+}
+
+QString MonitorModel::gap_text(int row) const
+{
+    const vss::time_point when = row_for(visible_[row]).when;
+    if (when == vss::time_point{})
+        return {};
+    // Drops and decoded frames have no engine time and are passed over. The
+    // look back is bounded, because this runs for every row that is painted.
+    constexpr int kLookBack = 256;
+    const int last = std::max(0, row - kLookBack);
+    for (int before = row - 1; before >= last; --before)
+    {
+        const vss::time_point earlier = row_for(visible_[before]).when;
+        if (earlier == vss::time_point{})
+            continue;
+        // Rows are in the order they arrived. A write is stamped when it
+        // completes, so its time can be a little before the row above.
+        const double milliseconds = std::max(
+            0.0,
+            std::chrono::duration<double, std::milli>(when - earlier).count());
+        if (milliseconds < 1000.0)
+            return tr("%1 ms").arg(QLocale().toString(milliseconds, 'f', 3));
+        return tr("%1 s").arg(
+            QLocale().toString(milliseconds / 1000.0, 'f', 3));
+    }
+    return {};
+}
+
 int MonitorModel::rowCount(const QModelIndex& parent) const
 {
     return parent.isValid() ? 0 : static_cast<int>(visible_.size());
@@ -440,7 +557,7 @@ int MonitorModel::rowCount(const QModelIndex& parent) const
 
 int MonitorModel::columnCount(const QModelIndex& parent) const
 {
-    return parent.isValid() ? 0 : 5;
+    return parent.isValid() ? 0 : column_count;
 }
 
 QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
@@ -475,15 +592,18 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
             return QLocale().toString(static_cast<qulonglong>(row.bytes));
         case 4:
             return preview_for(row);
+        case gap_column:
+            return gap_text(index.row());
         default:
             return {};
         }
     case Qt::FontRole:
-        if (index.column() == 0 || index.column() == 3 || index.column() == 4)
+        if (index.column() == 0 || index.column() == 3 || index.column() == 4 ||
+            index.column() == gap_column)
             return Theme::instance().font(text_style::data);
         return {};
     case Qt::TextAlignmentRole:
-        if (index.column() == 3)
+        if (index.column() == 3 || index.column() == gap_column)
             return QVariant::fromValue(Qt::AlignRight | Qt::AlignVCenter);
         return QVariant::fromValue(Qt::AlignLeft | Qt::AlignVCenter);
     case Qt::BackgroundRole:
@@ -505,14 +625,22 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
             row.direction == traffic_direction::rx   ? tr("received")
             : row.direction == traffic_direction::tx ? tr("sent")
                                                      : tr("dropped");
-        if (row.is_break)
-            return tr("%1, %2, %3, %4")
-                .arg(row.time.toString(QStringLiteral("HH:mm:ss.zzz")),
-                     row.port, dir, preview_for(row));
-        return tr("%1, %2, %3, %4 bytes, %5")
-            .arg(row.time.toString(QStringLiteral("HH:mm:ss.zzz")), row.port,
-                 dir, QLocale().toString(static_cast<qulonglong>(row.bytes)),
-                 preview_for(row));
+        const QString when = row.time.toString(QStringLiteral("HH:mm:ss.zzz"));
+        QString text = row.is_break
+                           ? tr("%1, %2, %3, %4")
+                                 .arg(when, row.port, dir, preview_for(row))
+                           : tr("%1, %2, %3, %4 bytes, %5")
+                                 .arg(when, row.port, dir,
+                                      QLocale().toString(
+                                          static_cast<qulonglong>(row.bytes)),
+                                      preview_for(row));
+        // The mark and the colour are said in words as well.
+        if (row.bookmarked)
+            text = tr("%1, bookmarked").arg(text);
+        if (const highlight_matcher* match = highlight_of(row))
+            text =
+                tr("%1, highlighted for %2").arg(text, match->rule().pattern);
+        return text;
     }
     case endpoint_role:
         return QVariant::fromValue<qulonglong>(row.endpoint);
@@ -522,6 +650,13 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
         return row.dropped;
     case bytes_role:
         return QVariant::fromValue<qulonglong>(row.bytes);
+    case bookmark_role:
+        return row.bookmarked;
+    case row_colour_role:
+        if (const highlight_matcher* match = highlight_of(row))
+            return Theme::instance().colour(
+                highlight_role(match->rule().colour));
+        return {};
     default:
         return {};
     }
@@ -530,6 +665,9 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
 QVariant MonitorModel::headerData(int section, Qt::Orientation orientation,
                                   int item_role) const
 {
+    if (orientation == Qt::Horizontal && section == gap_column &&
+        item_role == Qt::ToolTipRole)
+        return tr("The time since the row above.");
     if (orientation != Qt::Horizontal || item_role != Qt::DisplayRole)
         return QAbstractTableModel::headerData(section, orientation, item_role);
     switch (section)
@@ -544,6 +682,8 @@ QVariant MonitorModel::headerData(int section, Qt::Orientation orientation,
         return tr("Bytes");
     case 4:
         return tr("Preview");
+    case gap_column:
+        return tr("Gap");
     default:
         return {};
     }

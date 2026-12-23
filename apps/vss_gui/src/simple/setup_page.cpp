@@ -504,8 +504,12 @@ QWidget* SetupPage::program_row(const port_view& port, QWidget* parent)
     {
         if (const auto device = backend_.port(setup_.device))
         {
+            // A device that follows a program says what it runs at now.
+            const unsigned runs_at = device->peer_format
+                                         ? device->peer_format->baud_rate
+                                         : device->serial.baud_rate;
             if (device->kind == vss::endpoint_kind::physical &&
-                device->serial.baud_rate != port.peer_format->baud_rate)
+                runs_at != port.peer_format->baud_rate)
             {
                 const QString who = label.isEmpty() ? tr("The program") : label;
                 auto* warn = new NoteBanner(
@@ -514,7 +518,7 @@ QWidget* SetupPage::program_row(const port_view& port, QWidget* parent)
                        "Text will look garbled. Set %4 in %5.")
                         .arg(who, port_shown_name(port))
                         .arg(port.peer_format->baud_rate)
-                        .arg(device->serial.baud_rate)
+                        .arg(runs_at)
                         .arg(label.isEmpty() ? tr("the program") : label),
                     row);
                 warn->setObjectName(QStringLiteral("setupBaudWarning"));

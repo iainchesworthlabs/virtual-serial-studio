@@ -512,7 +512,7 @@ TEST_CASE("control private file: a file is open to this user alone, in a "
     REQUIRE(!usual.only_this_user);
 
     const auto file = scratch.path() / "rig.token";
-    REQUIRE(!control::create_private_file(file, "vsst1_example\n"));
+    REQUIRE(!control::create_private_file(file, "vsst2_example\n"));
     const access_list found = access_of(file);
     REQUIRE_EQ(found.entries, DWORD{1});
     REQUIRE(found.protected_list);
@@ -560,7 +560,7 @@ TEST_CASE("control private file: a link in place of the name is not followed")
     if (made)
         VSS_SKIP("symbolic links cannot be made here");
 
-    REQUIRE(control::create_private_file(link, "vsst1_example\n") ==
+    REQUIRE(control::create_private_file(link, "vsst2_example\n") ==
             vss::make_error_code(vss::errc::already_exists));
     std::ifstream in(target, std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in),

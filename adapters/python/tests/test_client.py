@@ -675,7 +675,7 @@ class ControlRoleTests(RigCase):
             pass
 
     def test_a_wrong_token_is_unauthenticated_and_is_not_in_the_error(self):
-        token = "vsst1_" + "a" * 13 + "_" + "a" * 52
+        token = "vsst2_" + "a" * 13 + "_" + "a" * 52
         with self.assertRaises(ControlError) as caught:
             self.rig.connect(token=token)
         self.assertEqual(caught.exception.code, "unauthenticated")
@@ -795,7 +795,7 @@ class TokenMaker:
         )
         output = done.stdout.decode("utf-8", "replace")
         self.assertEqual(done.returncode, 0, output)
-        self.assertNotIn("vsst1_", output)
+        self.assertNotIn("vsst2_", output)
         with open(path, "rb") as stream:
             text = stream.read().decode("ascii")
         self.assertTrue(text.endswith("\n"), "the token file ends with a line ending")

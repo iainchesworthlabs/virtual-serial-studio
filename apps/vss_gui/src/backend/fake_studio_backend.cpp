@@ -138,6 +138,19 @@ void FakeStudioBackend::set_peer_state(vss::endpoint_id id, peer_state state)
     }
 }
 
+void FakeStudioBackend::set_waiting_for_device(vss::endpoint_id id,
+                                               bool waiting)
+{
+    if (port_view* view = find_port(id))
+    {
+        view->waiting_for_device = waiting;
+        view->open = !waiting;
+        view->state =
+            waiting ? vss::endpoint_state::failed : vss::endpoint_state::open;
+        refresh();
+    }
+}
+
 void FakeStudioBackend::set_stoppable(vss::endpoint_id id, bool stoppable)
 {
     if (port_view* view = find_port(id))
@@ -1758,13 +1771,16 @@ vss::result<void> FakeStudioBackend::set_network_address(vss::endpoint_id id,
 }
 
 vss::result<vss::link_id> FakeStudioBackend::bridge(const QString& from_uri,
-                                                    const QString& to_uri)
+                                                    const QString& to_uri,
+                                                    bool follow_program)
 {
     if (const auto error = take_error())
         return *error;
 
-    const auto from = attach_serial(QStringLiteral("bridge-a"), from_uri,
-                                    vss::serial_settings{}, true);
+    vss::serial_settings device;
+    device.follow_program = follow_program;
+    const auto from =
+        attach_serial(QStringLiteral("bridge-a"), from_uri, device, true);
     if (!from)
         return from.error();
     const auto to = attach_serial(QStringLiteral("bridge-b"), to_uri,

@@ -53,9 +53,6 @@ public:
     {
         if (options_.loopback_port)
         {
-            // Never without a token: over TCP nobody is the local user.
-            if (options_.admin || options_.token.empty())
-                return make_error_code(errc::invalid_argument);
             auto reached =
                 connect_loopback(io_.get_executor(), *options_.loopback_port);
             if (!reached)
@@ -172,8 +169,8 @@ public:
         }
     }
 
-    /// Wipes the token the options came with.  Called once the hello is
-    /// answered: after that the client has no use for it and keeps none.
+    /// Wipes the token the options came with.  Called once it was
+    /// taken apart: after that the client has no use for it and keeps none.
     void forget_token() { options_.token = secret_string(); }
 
     hello_reply hello;
@@ -315,17 +312,45 @@ client::~client() = default;
 
 result<std::unique_ptr<client>> client::connect(const client_options& options)
 {
+    std::optional<token_parts> token;
+    if (!options.token.empty())
+    {
+        token = parse_token(options.token);
+        if (!token)
+            return make_error_code(api_errc::unauthenticated);
+    }
+    // Never without a token: over TCP nobody is the local user.
+    if (options.loopback_port && (options.admin || !token))
+        return make_error_code(errc::invalid_argument);
     auto state = std::make_unique<impl>(options);
+    // The parts are all that is needed of it from here.
+    state->forget_token();
     if (const error_code failed = state->open())
         return failed;
     hello_request greeting;
     greeting.api = api_version;
     greeting.client = options.name;
-    greeting.token = options.token;
+    if (token)
+        greeting.token_id = token->id;
     auto answer = state->call(std::move(greeting));
-    state->forget_token();
     if (!answer)
         return answer.error();
+    if (token)
+    {
+        // The token itself is not sent: it signs what the gateway asked.
+        const auto* asked = std::get_if<challenge_reply>(&*answer);
+        if (asked == nullptr)
+            return make_error_code(api_errc::invalid_argument);
+        const std::string place = options.loopback_port
+                                      ? loopback_place(*options.loopback_port)
+                                      : std::string(local_place);
+        hello_prove_request proof;
+        proof.signature = answer_challenge(*token, place, asked->challenge);
+        token.reset();
+        answer = state->call(proof);
+        if (!answer)
+            return answer.error();
+    }
     auto* welcome = std::get_if<hello_reply>(&*answer);
     if (welcome == nullptr)
         return make_error_code(api_errc::invalid_argument);
