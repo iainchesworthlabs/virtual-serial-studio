@@ -57,10 +57,11 @@ public:
             port.stopped = app_.port_stopped(info.id);
             if (port.stopped)
                 port.paused = app_.port_paused(info.id).value_or(false);
-            const bool network = info.kind == endpoint_kind::tcp ||
+            const bool reaches = info.kind == endpoint_kind::physical ||
+                                 info.kind == endpoint_kind::tcp ||
                                  info.kind == endpoint_kind::udp ||
                                  info.kind == endpoint_kind::rfc2217;
-            if (network)
+            if (reaches)
                 port.connection = app_.connection(info.id);
             port.settings = app_.port_settings(info.id);
             out.ports.push_back(std::move(port));
@@ -83,6 +84,25 @@ public:
     bool fixture_echo(endpoint_id id) const override
     {
         return app_.fixture_echo(id);
+    }
+
+    byte_buffer port_script(endpoint_id id) const override
+    {
+        const std::string text = app_.port_script(id);
+        const bytes_view bytes = as_bytes(text);
+        return {bytes.begin(), bytes.end()};
+    }
+
+    std::optional<port_script_counts>
+    port_script_stats(endpoint_id id) const override
+    {
+        return app_.port_script_stats(id);
+    }
+
+    std::uint64_t queued_bytes(endpoint_id id) const override
+    {
+        const auto endpoint = app_.engine().find_endpoint(id);
+        return endpoint ? endpoint->write_queue().bytes : 0;
     }
 
     std::optional<driver_peer_info> driver_holder(endpoint_id id) const override
@@ -363,6 +383,11 @@ public:
         return app_.set_fixture_echo(id, on);
     }
 
+    result<void> set_port_script(endpoint_id id, bytes_view script) override
+    {
+        return app_.set_port_script(id, to_string(script));
+    }
+
     result<benchmark_result>
     run_benchmark(endpoint_id from, endpoint_id to,
                   const benchmark_options& options,
@@ -385,6 +410,16 @@ public:
         return app_.snapshot();
     }
 
+    config::window_notes window_notes() const override
+    {
+        return app_.window_notes();
+    }
+
+    result<void> set_window_notes(const config::window_notes& notes) override
+    {
+        return app_.set_window_notes(notes);
+    }
+
     result<void> apply(const config::document& value,
                        bool rollback_on_error) override
     {
@@ -403,9 +438,10 @@ public:
     }
 
     result<link_id> bridge(const std::string& from_uri,
-                           const std::string& to_uri) override
+                           const std::string& to_uri,
+                           bool follow_program) override
     {
-        return app_.bridge(from_uri, to_uri);
+        return app_.bridge(from_uri, to_uri, follow_program);
     }
 
 private:

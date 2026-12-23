@@ -1055,9 +1055,12 @@ void InspectorPanel::update_content()
     update_decoding();
     state_->set_kind(chip_kind(PortModel::state_kind(port)));
     state_->set_text(PortModel::state_text(port));
-    state_->setToolTip(port.state == vss::endpoint_state::failed
-                           ? tr("The engine reported a failure.")
-                           : QString());
+    if (port.waiting_for_device)
+        state_->setToolTip(connection_text::device_wait());
+    else
+        state_->setToolTip(port.state == vss::endpoint_state::failed
+                               ? tr("The engine reported a failure.")
+                               : QString());
     path_->setText(port.path);
     copy_->set_copy_text(port.path, tr("path"));
     QString traffic = tr("RX %1, TX %2")
@@ -1105,6 +1108,16 @@ void InspectorPanel::update_content()
     const QString status = PortModel::status_text(port);
     if (!status.isEmpty())
         note = note.isEmpty() ? status : note + QStringLiteral(" ") + status;
+    if (const auto counts = backend_.port_script_stats(port.id))
+    {
+        const QString script =
+            tr("A script answers on this port. Requests matched: %1. Replies "
+               "sent: %2. Poll steps sent: %3.")
+                .arg(QString::number(counts->matches),
+                     QString::number(counts->replies),
+                     QString::number(counts->polls));
+        note = note.isEmpty() ? script : note + QStringLiteral(" ") + script;
+    }
     if (const QString feed = fixture_feed_note(port); !feed.isEmpty())
         note = note.isEmpty() ? feed : note + QStringLiteral(" ") + feed;
     help_text_->setVisible(!note.isEmpty());

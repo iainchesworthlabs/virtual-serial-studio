@@ -2714,6 +2714,11 @@ Networks: %5</source>
             <source>The generator stopped: %1</source>
             <translation>המחולל נעצר: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="231" />
+            <source>A script answers on this port. Remove the script, then turn the echo on.</source>
+            <translation>סקריפט עונה ביציאה זו. יש להסיר את הסקריפט ואז להפעיל את ההדהוד.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3323,6 +3328,11 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="814" />
             <source>Decode as</source>
             <translation>פענוח כ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1111" />
+            <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
+            <translation>סקריפט עונה ביציאה זו. בקשות שזוהו: %1. תשובות שנשלחו: %2. שלבי תשאול שנשלחו: %3.</translation>
         </message>
     </context>
     <context>
@@ -4671,6 +4681,42 @@ Networks: %5</source>
             <source>port did not take the write</source>
             <translation>היציאה לא קיבלה את הכתיבה</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="957" />
+            <location filename="../src/panes/monitor_model.cpp" line="546" />
+            <source>%1 ms</source>
+            <translation>%1 ms</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="642" />
+            <source>%1, bookmarked</source>
+            <translation>%1, מסומן בסימנייה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="645" />
+            <source>%1, highlighted for %2</source>
+            <translation>%1, מודגש עבור %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="668" />
+            <source>The time since the row above.</source>
+            <translation>הזמן שעבר מאז השורה שמעל.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="684" />
+            <source>Gap</source>
+            <translation>מרווח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="547" />
+            <source>%1 s</source>
+            <translation>%1 שנ'</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>יציאה ללא שם</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4867,6 +4913,86 @@ Networks: %5</source>
         <message>
             <source>Decoded</source>
             <translation>מפוענח</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="379" />
+            <source>Marks</source>
+            <translation>סימונים</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="382" />
+            <source>Bookmarks, and rules that colour the rows.</source>
+            <translation>סימניות וכללים שצובעים את השורות.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1516" />
+            <source>Remove bookmark</source>
+            <translation>הסרת הסימנייה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1517" />
+            <source>Bookmark this row</source>
+            <translation>הוספת סימנייה לשורה זו</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1521" />
+            <source>Next bookmark</source>
+            <translation>הסימנייה הבאה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1524" />
+            <source>Previous bookmark</source>
+            <translation>הסימנייה הקודמת</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1527" />
+            <source>Remove all bookmarks</source>
+            <translation>הסרת כל הסימניות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1530" />
+            <source>Highlight rules...</source>
+            <translation>כללי הדגשה...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1538" />
+            <source>Choose a row to bookmark.</source>
+            <translation>יש לבחור שורה להוספת סימנייה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1542" />
+            <source>Bookmark added.</source>
+            <translation>הסימנייה נוספה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1543" />
+            <source>Bookmark removed.</source>
+            <translation>הסימנייה הוסרה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1552" />
+            <source>No row shown has a bookmark.</source>
+            <translation>לאף שורה מוצגת אין סימנייה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="401" />
+            <source>Save the rows shown as text, or as a capture file.</source>
+            <translation>שמירת השורות המוצגות כטקסט או כקובץ לכידה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="405" />
+            <source>Export as text...</source>
+            <translation>ייצוא כטקסט...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="407" />
+            <source>Export capture...</source>
+            <translation>ייצוא לכידה...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>אין תעבורה בקובץ הזה.</translation>
         </message>
     </context>
     <context>
@@ -5198,6 +5324,16 @@ Networks: %5</source>
             <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
             <source>The port could not take these settings</source>
             <translation>היציאה לא הצליחה לקבל את ההגדרות האלה</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>לאפשר לתוכנית שמתחברת לקבוע את מהירות ההתקן</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>ההתקן פועל בקצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה שלקוח RFC 2217 מבקש. הוא מתחיל עם הגדרות ההתקן שלמעלה.</translation>
         </message>
     </context>
     <context>
@@ -6080,6 +6216,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>ממתין להתקן</translation>
         </message>
     </context>
     <context>
@@ -7157,11 +7298,6 @@ Networks: %5</source>
             <translation>Hex</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>הוספת CRLF</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>חזרה</translation>
@@ -7291,6 +7427,138 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" />
             <source>Sent a break of %1 µs from %2.</source>
             <translation>נשלח break של %1 µs מאת %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="777" />
+            <source>Will send: %1</source>
+            <translation>יישלח: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="788" />
+            <source>Send a file</source>
+            <translation>שליחת קובץ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="802" />
+            <location filename="../src/panes/send_panel.cpp" line="853" />
+            <source>Could not read %1.</source>
+            <translation>לא ניתן לקרוא את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="807" />
+            <source>%1 is empty.</source>
+            <translation>%1 ריק.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="851" />
+            <source>Sent %1 from %2.</source>
+            <translation>%1 נשלח מ-%2.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="891" />
+            <source>Sending %1 from %2: %3%</source>
+            <translation>שולח את %1 מ-%2: %3%</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="166" />
+            <source>Line ending</source>
+            <translation>סוף שורה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="167" />
+            <source>What is added after the bytes.</source>
+            <translation>מה שמתווסף אחרי הבתים.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="168" />
+            <source>Add CR LF</source>
+            <translation>הוספת CR LF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="169" />
+            <source>Add LF</source>
+            <translation>הוספת LF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="170" />
+            <source>Add CR</source>
+            <translation>הוספת CR</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="171" />
+            <source>No ending</source>
+            <translation>ללא סוף שורה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="196" />
+            <source>Checksum</source>
+            <translation>סכום ביקורת</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="198" />
+            <source>A checksum of the bytes, added before the line ending.</source>
+            <translation>סכום ביקורת של הבתים, שמתווסף לפני סוף השורה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="199" />
+            <source>No checksum</source>
+            <translation>ללא סכום ביקורת</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="201" />
+            <source>Sum, 1 byte</source>
+            <translation>סכום, בית אחד</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="203" />
+            <source>XOR, 1 byte</source>
+            <translation>XOR, בית אחד</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="205" />
+            <source>CRC-16 Modbus</source>
+            <translation>CRC-16 Modbus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="215" />
+            <source>Bytes that will be sent</source>
+            <translation>הבתים שיישלחו</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="269" />
+            <source>Send a file...</source>
+            <translation>שליחת קובץ...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="271" />
+            <source>Send the bytes of a file as they are, with no line ending and no checksum.</source>
+            <translation>שליחת הבתים של קובץ כמו שהם, ללא סוף שורה וללא סכום ביקורת.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="283" />
+            <source>File status</source>
+            <translation>מצב הקובץ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="285" />
+            <source>Stop file</source>
+            <translation>עצירת הקובץ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="319" />
+            <source>Stopped sending the file.</source>
+            <translation>שליחת הקובץ נעצרה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="422" />
+            <source>The file stopped because %1 is gone.</source>
+            <translation>שליחת הקובץ נעצרה כי %1 כבר לא קיימת.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="524" />
+            <location filename="../src/panes/send_panel.cpp" line="549" />
+            <source>A file is being sent from this port.</source>
+            <translation>נשלח כעת קובץ מהיציאה הזו.</translation>
         </message>
     </context>
     <context>
@@ -10664,6 +10932,57 @@ Networks: %5</source>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>הלוח הזה אינו זמין. התוסף שלו חייב להיות מופעל ופועל.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="610" />
+            <location filename="../src/shell/shell_window.cpp" line="1490" />
+            <source>Plot</source>
+            <translation>גרף</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="611" />
+            <source>chart graph numbers values telemetry</source>
+            <translation>גרף תרשים מספרים ערכים טלמטריה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3556" />
+            <source>Change the script</source>
+            <translation>שינוי הסקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3562" />
+            <source>A script answers on %1.</source>
+            <translation>סקריפט עונה ב-%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3563" />
+            <source>The script of %1 is removed.</source>
+            <translation>הסקריפט של %1 הוסר.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4448" />
+            <source>The script of a port in this setup cannot run.</source>
+            <translation>לא ניתן להפעיל סקריפט של יציאה בתצורה זו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>פתיחת לכידה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>לכידות (*.cap *.jsonl *.ndjson);;כל הקבצים (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>פתיחת לכידה...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>פתיחה לכידה הקלטה תעבורה יומן מוניטור</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10808,6 +11127,11 @@ Networks: %5</source>
             <location filename="../src/simple/simple_page.cpp" line="541" />
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>בוצעה הוספה של %1. התוכניות האחרות לא הופרעו.</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>לא ניתן היה לשמור את השם. %1</translation>
         </message>
     </context>
     <context>
@@ -11874,6 +12198,12 @@ Networks: %5</source>
             <location filename="../src/advanced/json_validation.cpp" line="414" />
             <source>Use true or false.</source>
             <translation>יש להשתמש ב-true או ב-false.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/json_validation.cpp" line="1455" />
+            <location filename="../src/advanced/json_validation.cpp" line="1459" />
+            <source>The script of a port cannot run</source>
+            <translation>לא ניתן להפעיל סקריפט של יציאה</translation>
         </message>
     </context>
     <context>
@@ -17080,11 +17410,6 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="124" />
             <source>Hex</source>
             <translation>Hex</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>הוספת CRLF</translation>
         </message>
         <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
@@ -22369,6 +22694,16 @@ Networks: %5</source>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>נלקח מ-%1. מוניטור פועל במהירות של היציאה שהוא עוקב אחריה.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>לאפשר לתוכנית שמשתמשת בהתקן לקבוע את המהירות שלו</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>ההתקן לוקח את קצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה מהיציאה שאליה הוא מקושר, למשל יציאת רשת שלקוח RFC 2217 פתח. אם יותר מיציאה אחת יכולה לכתוב אליו, הוא שומר על ההגדרות שלמעלה.</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26685,6 +27020,11 @@ From the plugin %2
             <source>Resumed</source>
             <translation>חודש</translation>
         </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>ההתקן אינו מחובר. היציאה נפתחת שוב כשההתקן חוזר.</translation>
+        </message>
     </context>
     <context>
         <name>PortMenu</name>
@@ -26702,6 +27042,11 @@ From the plugin %2
             <location filename="../src/widgets/port_menu.cpp" line="88" />
             <source>From the plugin %1</source>
             <translation>מהתוסף %1</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Answer with a script...</source>
+            <translation>מענה באמצעות סקריפט...</translation>
         </message>
     </context>
     <context>
@@ -29344,6 +29689,419 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>תוספים</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotChart</name>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="56" />
+            <source>%1 s</source>
+            <translation>%1 ש׳</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="76" />
+            <source>Value %1</source>
+            <translation>ערך %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="102" />
+            <source>Plot</source>
+            <translation>גרף</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="104" />
+            <source>The numbers of the port against time. Left and Right move the marker that reads the values, and Escape removes it. The table has the latest values.</source>
+            <translation>המספרים של היציאה לאורך זמן. המקשים שמאלה וימינה מזיזים את הסמן שקורא את הערכים, ו-Escape מסיר אותו. הערכים האחרונים נמצאים בטבלה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="362" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotPanel</name>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="72" />
+            <source>Port to plot</source>
+            <translation>היציאה לגרף</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="77" />
+            <source>Automatic draws the first port that sends numbers.</source>
+            <translation>במצב אוטומטי מצוירת היציאה הראשונה ששולחת מספרים.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="79" />
+            <source>Time shown</source>
+            <translation>הזמן המוצג</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="80" />
+            <source>How much time the chart shows.</source>
+            <translation>כמה זמן הגרף מציג.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="81" />
+            <source>10 seconds</source>
+            <translation>10 שניות</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="82" />
+            <source>30 seconds</source>
+            <translation>30 שניות</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="83" />
+            <source>1 minute</source>
+            <translation>דקה אחת</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="84" />
+            <source>5 minutes</source>
+            <translation>5 דקות</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="86" />
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Pause</source>
+            <translation>השהיה</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="89" />
+            <source>Clear</source>
+            <translation>ניקוי</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="92" />
+            <source>Clear the plot</source>
+            <translation>ניקוי הגרף</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="100" />
+            <source>No numbers yet. Plot draws the numbers in lines of text, such as "21.5,40" or "temp:21.5".</source>
+            <translation>אין עדיין מספרים. הגרף מצייר את המספרים שבשורות טקסט, כגון "21.5,40" או "temp:21.5".</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="121" />
+            <source>Plotted values</source>
+            <translation>הערכים בגרף</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="123" />
+            <source>The key of the chart. Clear a check box to hide a line.</source>
+            <translation>מקרא הגרף. כדי להסתיר קו, בטלו את הסימון בתיבה.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Value</source>
+            <translation>ערך</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Latest</source>
+            <translation>אחרון</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Lowest</source>
+            <translation>הנמוך ביותר</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Highest</source>
+            <translation>הגבוה ביותר</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="126" />
+            <source>Direction</source>
+            <translation>כיוון</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="141" />
+            <source>Only the first %1 values are drawn.</source>
+            <translation>רק %1 הערכים הראשונים מצוירים.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="221" />
+            <location filename="../src/advanced/plot_panel.cpp" line="357" />
+            <source>Automatic</source>
+            <translation>אוטומטי</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Resume</source>
+            <translation>המשך</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="333" />
+            <source>Show the numbers that arrive again.</source>
+            <translation>הצגה מחודשת של המספרים המגיעים.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="334" />
+            <source>Hold the chart still. Numbers are still recorded.</source>
+            <translation>הקפאת הגרף. המספרים ממשיכים להירשם.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="355" />
+            <source>Automatic (%1)</source>
+            <translation>אוטומטי (%1)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="393" />
+            <source>RX</source>
+            <translation>RX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="394" />
+            <source>TX</source>
+            <translation>TX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="481" />
+            <source>The numbers in a port's text, drawn against time.</source>
+            <translation>המספרים שבטקסט של יציאה, מצוירים לאורך זמן.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ScriptDialog</name>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="112" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="114" />
+            <source>Apply</source>
+            <translation>החלה</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="203" />
+            <source>Saved %1.</source>
+            <translation>%1 נשמר.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="56" />
+            <source>Answer with a script</source>
+            <translation>מענה באמצעות סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="62" />
+            <source>The script answers what arrives on %1. It is saved in the setup.</source>
+            <translation>הסקריפט עונה למה שמגיע אל %1. הוא נשמר בתצורה.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="67" />
+            <location filename="../src/flows/script_dialog.cpp" line="122" />
+            <source>Open a script file</source>
+            <translation>פתיחת קובץ סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="68" />
+            <location filename="../src/flows/script_dialog.cpp" line="131" />
+            <source>Save as a script file</source>
+            <translation>שמירה כקובץ סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="76" />
+            <location filename="../src/flows/script_dialog.cpp" line="85" />
+            <source>Script</source>
+            <translation>סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="86" />
+            <source>The same text as a script file of vss_cli respond.</source>
+            <translation>אותו טקסט כמו בקובץ סקריפט של vss_cli respond.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="108" />
+            <source>Remove the script</source>
+            <translation>הסרת הסקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="123" />
+            <location filename="../src/flows/script_dialog.cpp" line="133" />
+            <source>Scripts (*.json);;All files (*)</source>
+            <translation>סקריפטים (*.json);;כל הקבצים (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="166" />
+            <source>This script cannot run yet: %1</source>
+            <translation>עדיין לא ניתן להפעיל את הסקריפט הזה: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="171" />
+            <source>Rules: %1.</source>
+            <translation>כללים: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="174" />
+            <source>Poll steps: %1.</source>
+            <translation>שלבי תשאול: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="186" />
+            <source>Studio could not read %1.</source>
+            <translation>Studio לא הצליח לקרוא את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="200" />
+            <source>Studio could not write %1.</source>
+            <translation>Studio לא הצליח לכתוב את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="215" />
+            <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
+            <translation>התקן הדמה הזה מהדהד את מה שהוא מקבל. יש לכבות את ההדהוד ואז להחיל את הסקריפט.</translation>
+        </message>
+    </context>
+    <context>
+        <name>HighlightDialog</name>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="55" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="56" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="65" />
+            <source>Highlight rules</source>
+            <translation>כללי הדגשה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="66" />
+            <source>Colour the rows of the Monitor that hold a text or some bytes. The first rule that matches a row colours it.</source>
+            <translation>צביעת השורות במוניטור שמכילות טקסט או בתים מסוימים. הכלל הראשון שמתאים לשורה צובע אותה.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="74" />
+            <source>There are no rules yet.</source>
+            <translation>אין עדיין כללים.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="80" />
+            <source>Hex needs pairs of digits, such as 48 65 6C 6C 6F.</source>
+            <translation>Hex דורש זוגות ספרות, כגון 48 65 6C 6C 6F.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="86" />
+            <source>Add a rule</source>
+            <translation>הוספת כלל</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="92" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="93" />
+            <source>Save</source>
+            <translation>שמירה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="126" />
+            <source>Kind of pattern</source>
+            <translation>סוג התבנית</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="127" />
+            <source>Text</source>
+            <translation>טקסט</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="128" />
+            <source>Hex</source>
+            <translation>Hex</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="133" />
+            <source>Pattern</source>
+            <translation>תבנית</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="134" />
+            <source>What to look for</source>
+            <translation>מה לחפש</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="139" />
+            <source>Colour</source>
+            <translation>צבע</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="140" />
+            <source>Amber</source>
+            <translation>ענבר</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="141" />
+            <source>Green</source>
+            <translation>ירוק</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="142" />
+            <source>Red</source>
+            <translation>אדום</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="143" />
+            <source>Violet</source>
+            <translation>סגול</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="146" />
+            <source>Remove</source>
+            <translation>הסרה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="147" />
+            <source>Remove this rule</source>
+            <translation>הסרת הכלל הזה</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 - לכידה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>לכידה %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>קורא את %1...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 גדול מכדי לפתוח. הקובץ הגדול ביותר הוא %2 MB.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio כותב לכידות .csv אך אינו קורא אותן. יש לפתוח קובץ .cap או .jsonl.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>לא ניתן לקרוא את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: %2 רשומות, %3 בתים.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>הקובץ אינו מציין מתי נוצר, ולכן הזמנים נספרים מתחילתו.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>שורות שלא ניתן היה לקרוא: %1.</translation>
         </message>
     </context>
 </TS>

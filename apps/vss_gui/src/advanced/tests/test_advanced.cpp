@@ -863,6 +863,31 @@ TEST_CASE("json: every schema error names the line of its field")
     REQUIRE_EQ(vss_test::require_value(unnamed.problem).line, 3);
 }
 
+TEST_CASE("json: a script that cannot run is refused at its port")
+{
+    using namespace vss::gui;
+
+    const QString text =
+        QStringLiteral("{\n"
+                       "  \"version\": 1,\n"
+                       "  \"name\": \"lab\",\n"
+                       "  \"ports\": [\n"
+                       "    { \"name\": \"a\", \"kind\": \"mock\" },\n"
+                       "    { \"name\": \"b\", \"kind\": \"mock\",\n"
+                       "      \"script\": { \"rules\": [ { \"match\": \"01\", "
+                       "\"%1\": \"02\" } ] } }\n"
+                       "  ]\n"
+                       "}\n");
+    REQUIRE(validate_json_document(text.arg(QStringLiteral("reply"))).valid());
+    const json_validation bad =
+        validate_json_document(text.arg(QStringLiteral("replay")));
+    REQUIRE(!bad.valid());
+    const json_problem problem = vss_test::require_value(bad.problem);
+    REQUIRE_EQ(problem.line, 7);
+    REQUIRE(problem.detail.contains(QStringLiteral("ports[1].script")));
+    REQUIRE(problem.detail.contains(QStringLiteral("replay")));
+}
+
 TEST_CASE("json editor: apply only when valid and dirty")
 {
     using namespace vss::gui;

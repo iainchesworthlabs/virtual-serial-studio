@@ -30,6 +30,12 @@ add_library(vss_gui_advanced STATIC
   link_settings_dialog.hpp
   owner_bar.cpp
   owner_bar.hpp
+  plot_chart.cpp
+  plot_chart.hpp
+  plot_data.cpp
+  plot_data.hpp
+  plot_panel.cpp
+  plot_panel.hpp
   port_settings_dialog.cpp
   port_settings_dialog.hpp
   wiring_dialog.cpp

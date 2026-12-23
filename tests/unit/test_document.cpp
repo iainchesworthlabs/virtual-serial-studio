@@ -938,6 +938,39 @@ TEST_CASE("document: a virtual port can ask for its COM number")
     REQUIRE(*parsed == value);
 }
 
+TEST_CASE("document: a port keeps its script, as one object of the file")
+{
+    const std::string head = R"({"version":1,"name":"s","ports":[{"name":"p",)";
+    std::string problem;
+    const auto read =
+        from_json(head + R"("script": { "seed": 7, "rules": [ ] }}]})");
+    REQUIRE(read.has_value());
+    REQUIRE_EQ(read->ports[0].script, std::string(R"({"seed":7,"rules":[]})"));
+    const auto written = to_json(*read);
+    REQUIRE(written.has_value());
+    const auto again = from_json(*written);
+    REQUIRE(again.has_value());
+    REQUIRE(*again == *read);
+
+    // Not an object, or nested past the limit.
+    REQUIRE(!from_json(head + R"("script":"a.json"}]})", problem));
+    REQUIRE(problem.find("ports[0].script") != std::string::npos);
+    REQUIRE(!from_json(head + R"("script":{"a":[[[[[[[[1]]]]]]]]}}]})"));
+
+    // A port without one is written as before.
+    document plain = *read;
+    plain.ports[0].script.clear();
+    const auto text = to_json(plain);
+    REQUIRE(text.has_value());
+    REQUIRE_EQ(text->find("script\": {"), std::string::npos);
+
+    const auto pretty = format_port_script(R"({"seed":7})", true);
+    REQUIRE(pretty.has_value());
+    REQUIRE_EQ(vss_test::require_value(format_port_script(*pretty)),
+               std::string(R"({"seed":7})"));
+    REQUIRE(!format_port_script("[1]"));
+}
+
 TEST_CASE("document: a port can be paused, and a file without it means running")
 {
     document value;
@@ -1848,4 +1881,97 @@ TEST_CASE("document: wire timing in a hand written file")
         R"({"mode":"bus","members":["a","b"],"wire_timing":{"bit_rate":9600}})");
     REQUIRE(!bus);
     REQUIRE(bus.error() == make_error_code(errc::config_error));
+}
+
+TEST_CASE("document: a link's wiring round trips, and the cable stays out")
+{
+    const auto read = [](const std::string& extra)
+    {
+        return from_json(R"({"version":1,"ports":[{"name":"a"},{"name":"b"}],)"
+                         R"("links":[{"mode":"duplex","sources":["a"],)"
+                         R"("targets":["b"])" +
+                         extra + "}]}");
+    };
+
+    // A file without it, as every file from before is, has the cable.
+    const auto plain = read("");
+    REQUIRE(plain);
+    REQUIRE(plain->links[0].wiring == modem_wiring{});
+    REQUIRE(to_json(*plain)->find("wiring") == std::string::npos);
+
+    const auto wired = read(R"(,"wiring":{"dtr":["ri"],"rts":["dcd","cts"]})");
+    REQUIRE(wired);
+    modem_wiring wanted;
+    wanted.dtr_to_dsr = false;
+    wanted.dtr_to_dcd = false;
+    wanted.dtr_to_ri = true;
+    wanted.rts_to_dcd = true;
+    REQUIRE(wired->links[0].wiring == wanted);
+    const auto text = to_json(*wired);
+    REQUIRE(text);
+    REQUIRE(from_json(*text) == *wired);
+
+    // A list that is left out drives nothing.
+    const auto cut = read(R"(,"wiring":{})");
+    REQUIRE(cut);
+    REQUIRE(cut->links[0].wiring.apply(control_lines{}) == control_lines{});
+    REQUIRE(!cut->links[0].wiring.rts_to_cts);
+    REQUIRE(from_json(*to_json(*cut)) == *cut);
+
+    REQUIRE(!read(R"(,"wiring":{"dtr":["rts"]})"));
+    REQUIRE(!read(R"(,"wiring":{"dtr":["dsr","dsr"]})"));
+    REQUIRE(!read(R"(,"wiring":{"cts":["rts"]})"));
+    REQUIRE(!read(R"(,"wiring":["dsr"])"));
+    // There is nothing to wire without modem lines.
+    REQUIRE(!read(R"(,"emulate_modem_lines":false,"wiring":{"dtr":["ri"]})"));
+}
+
+TEST_CASE(
+    "document: what the window shows round trips, and stays out when none")
+{
+    const auto read = [](const std::string& window)
+    {
+        return from_json(R"({"version":1,"ports":[{"name":"a"},{"name":"b"}])" +
+                         window + "}");
+    };
+    const auto plain = read("");
+    REQUIRE(plain);
+    REQUIRE(plain->window.empty());
+    REQUIRE(to_json(*plain)->find("window") == std::string::npos);
+
+    const auto noted =
+        read(R"(,"window":{"diagram":[{"port":"b","x":-40,"y":120}],)"
+             R"("jobs":[{"port":"a","name":"Weighbridge","show_data":true}]})");
+    REQUIRE(noted);
+    REQUIRE_EQ(noted->window.diagram.size(), std::size_t{1});
+    REQUIRE((noted->window.diagram[0] == diagram_place{"b", -40, 120}));
+    REQUIRE(
+        (noted->window.jobs[0] == job_note{"a", "Weighbridge", false, true}));
+    REQUIRE(from_json(*to_json(*noted)) == *noted);
+
+    // About a port that is not there, twice about one, out of range, and
+    // members that do not exist.
+    for (const char* wrong :
+         {R"({"diagram":[{"port":"c","x":0,"y":0}]})",
+          R"({"diagram":[{"port":"a"},{"port":"a"}]})",
+          R"({"diagram":[{"port":"a","x":1000001}]})",
+          R"({"diagram":[{"port":"a","x":1.5}]})",
+          R"({"diagram":[{"port":"a","z":1}]})", R"({"diagram":["a"]})",
+          R"({"jobs":[{"port":"c","name":"x"}]})",
+          R"({"jobs":[{"port":"a","name":"two\nlines"}]})",
+          R"({"jobs":[{"port":"a"},{"port":"a"}]})", R"({"zoom":2})", "[]"})
+        REQUIRE(!read(std::string(R"(,"window":)") + wrong));
+
+    std::string problem;
+    REQUIRE(!from_json(R"({"version":1,"ports":[{"name":"a"}],)"
+                       R"("window":{"jobs":[{"port":"a","nmae":"x"}]}})",
+                       problem));
+    REQUIRE_EQ(problem,
+               std::string("window.jobs[0].nmae is not a member of a setup"));
+
+    window_notes notes = noted->window;
+    notes.rename_port("b", "c");
+    REQUIRE_EQ(notes.diagram[0].port, std::string("c"));
+    notes.forget_port("a");
+    REQUIRE(notes.jobs.empty());
 }

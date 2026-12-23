@@ -36,9 +36,27 @@ on the same address. The clients connect again.
 The **Network endpoint** dialog can bridge a real device. Its **Device
 settings** give the baud rate and framing that Studio opens the device with.
 The default is 115200 baud. Choose **Change** and set the speed of the device,
-for example 9600 baud. A program that connects to an RFC 2217 server does not
-change the speed of a real device. Set it in the dialog, or in **Settings**
-for the port.
+for example 9600 baud.
+
+A program that connects to an RFC 2217 server can set the speed of a real
+device. The choice is **Let the program that connects set the speed of the
+device** in the dialog. It is on for a new RFC 2217 server in front of a device.
+For a device that is in Studio already, open **Settings** for its port and
+choose **Let the program that uses the device set its speed**. These rules
+apply:
+
+- The device takes the baud rate, data bits, parity and stop bits. It does not
+  take the flow control.
+- The device starts with its own settings. It keeps them until a program sets
+  others.
+- If more than one port can write to the device, it keeps its speed, and the log
+  says so. If the ports share it with one owner at a time, the owner sets the
+  speed.
+- All the clients of one server count as one port. The last client that sets a
+  speed wins.
+- If the device refuses a speed, it goes back to the speed before, and the log
+  says why. Studio cannot set mark or space parity this way.
+- The setup file keeps the choice, and the speed that the device starts with.
 
 ## An RFC 2217 client
 

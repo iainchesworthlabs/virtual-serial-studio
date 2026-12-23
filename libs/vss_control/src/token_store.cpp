@@ -7,9 +7,9 @@
 // on disk is in token_file.cpp; this file is the rules.
 //
 // The rule that matters most is in `verify`: whatever is wrong with what was
-// presented, one secret is hashed and one digest is compared in constant
-// time, so the work done does not say whether the id exists, whether the
-// token was revoked or whether only the secret was wrong.
+// presented, one signature is checked, so the work done does not say whether
+// the id exists, whether the token was revoked or whether only the secret was
+// wrong.
 //
 
 #include <vss/control/token_store.hpp>
@@ -113,9 +113,15 @@ error_code refused_file(std::string text)
         refused_sentences().remember(std::move(text)), category));
 }
 
-/// What a presented secret is compared with when there is no record: a
-/// digest no secret hashes to in practice.  It only has to cost a compare.
-constexpr token_digest dummy_digest{};
+/// The key an answer is checked with when there is no record.  It is the key
+/// of a text that is no secret of a token, because the check of a key that is
+/// not a point of the curve ends early.
+const token_key& key_of_nobody()
+{
+    static const token_key key =
+        token_public_key(secret_string(std::string_view("nobody")));
+    return key;
+}
 
 /// True when `label` is text a list can show: valid UTF-8 without control
 /// characters, and not too long.
@@ -245,7 +251,7 @@ public:
         record.transports = request.transports;
         record.created = now;
         record.expires = now + request.life;
-        record.hash = hash_token_secret(secret);
+        record.key = token_public_key(secret);
 
         content_.tokens.push_back(record);
         if (const error_code failed = save(now))
@@ -261,29 +267,29 @@ public:
         return out;
     }
 
-    token_verdict verify(const secret_string& presented, transport via)
+    token_verdict verify(std::string_view id, std::string_view place,
+                         const token_challenge& challenge,
+                         const token_signature& signature, transport via)
     {
         token_verdict verdict;
-        auto parts = parse_token(presented);
+        const bool well_formed = valid_token_id(id);
 
         const std::lock_guard lock(mutex_);
         const auto now = current_time();
-        const token_record* const record = parts ? find(parts->id) : nullptr;
+        const token_record* const record = well_formed ? find(id) : nullptr;
 
-        // The same work on every path: one hash, one compare.  Something
-        // that is not a token is hashed as it is.
-        const token_digest digest =
-            hash_token_secret(parts ? parts->secret : presented);
-        hashes_.fetch_add(1);
-        const bool matches = same_digest(
-            digest, record != nullptr ? record->hash : dummy_digest);
+        // The same work on every path: one check of a signature.
+        const bool matches =
+            is_answer(record != nullptr ? record->key : key_of_nobody(), id,
+                      place, challenge, signature);
+        checked_.fetch_add(1);
 
-        if (!parts)
+        if (!well_formed)
         {
             verdict.outcome = token_check::malformed;
             return verdict;
         }
-        verdict.id = parts->id;
+        verdict.id = std::string(id);
         if (record == nullptr)
             verdict.outcome = token_check::unknown;
         else if (!matches)
@@ -302,7 +308,7 @@ public:
             verdict.outcome = token_check::accepted;
             verdict.scopes = record->scopes;
             verdict.expires = record->expires;
-            used(parts->id, now);
+            used(id, now);
         }
         return verdict;
     }
@@ -348,7 +354,10 @@ public:
         return content_.tokens;
     }
 
-    std::uint64_t hashes_computed() const noexcept { return hashes_.load(); }
+    std::uint64_t signatures_checked() const noexcept
+    {
+        return checked_.load();
+    }
 
 private:
     /// The time, never earlier than the latest this store has seen.  The
@@ -419,7 +428,7 @@ private:
     token_file_content content_;
     /// The latest time that is in the file.
     wall_clock::time_point saved_latest_;
-    std::atomic<std::uint64_t> hashes_{0};
+    std::atomic<std::uint64_t> checked_{0};
 };
 
 token_store::token_store(std::unique_ptr<impl> state) : impl_(std::move(state))
@@ -456,9 +465,20 @@ result<new_token> token_store::create(const token_request& request)
     return impl_->create(request);
 }
 
-token_verdict token_store::verify(const secret_string& presented, transport via)
+result<token_challenge> token_store::make_challenge()
 {
-    return impl_->verify(presented, via);
+    token_challenge out{};
+    if (const error_code failed = platform::random_bytes(out))
+        return failed;
+    return out;
+}
+
+token_verdict token_store::verify(std::string_view id, std::string_view place,
+                                  const token_challenge& challenge,
+                                  const token_signature& signature,
+                                  transport via)
+{
+    return impl_->verify(id, place, challenge, signature, via);
 }
 
 token_check token_store::standing(std::string_view id)
@@ -476,9 +496,9 @@ std::vector<token_record> token_store::list()
     return impl_->list();
 }
 
-std::uint64_t token_store::hashes_computed() const noexcept
+std::uint64_t token_store::signatures_checked() const noexcept
 {
-    return impl_->hashes_computed();
+    return impl_->signatures_checked();
 }
 
 } // namespace vss::control

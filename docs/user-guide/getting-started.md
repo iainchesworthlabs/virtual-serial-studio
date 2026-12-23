@@ -17,7 +17,7 @@ level.
 | Add a virtual port, a linked pair or a real device | Jobs on the job grid | The launcher, the **Ports** menu and the toolbox |
 | Connect ports, share a device, watch traffic | Jobs (and the Topology menu) | The **Topology** menu, the toolbox, and the diagram itself |
 | Send text and see traffic | **Type to** and **Data going through** on a setup's page | The Send panel and the Monitor |
-| Control lines, Break, line wiring, faults, owner, benchmark, Export as command, Log, Topology JSON | Hidden | Shown |
+| Control lines, Break, line wiring, faults, owner, benchmark, Export as command, Plot, Log, Topology JSON | Hidden | Shown |
 | Network endpoint and mock fixture | Hidden | Shown |
 | Dialogs | Guided, with defaults | Editable addresses and More options |
 
@@ -109,7 +109,8 @@ mode". The entry has a button that turns Advanced mode on.
 - **Send** (right): use it to write bytes into an open port.
 - **Monitor** (bottom): traffic rows with time, port, direction, bytes and a
   preview. **Log** and **Topology JSON** are panes of their own that start in
-  the same tabs at the bottom. Show or hide each one from **View → Panes**. The
+  the same tabs at the bottom. The **Plot** opens there too, from **View → Panes
+  → Plot** (see [Plotting numbers](monitor-and-capture.md#plotting-numbers)). Show or hide each one from **View → Panes**. The
   **Log** has a port picker, an **Events** menu (**Errors**, **Started**,
   **Stopped** and **Other**), a search box and **Clear**. When the JSON has an
   error, the editor names the line and marks it. **Go to line** moves to that
@@ -128,8 +129,8 @@ mode". The entry has a button that turns Advanced mode on.
 
 ### Moving the panes
 
-**Ports**, **Inspector**, **Send**, **Monitor**, **Log**, **Topology JSON** and
-the links list are panes that you can move. The topology stays in the middle.
+**Ports**, **Inspector**, **Send**, **Monitor**, **Plot**, **Log**, **Topology
+JSON** and the links list are panes that you can move. The topology stays in the middle.
 Each pane has a title bar with a menu and a close button.
 
 To move a pane with the pointer, drag the title bar or a tab. Drop guides appear:
@@ -206,7 +207,7 @@ A job opens a form. The parts of the form depend on the job:
   from this window** or **Send everything straight back**. The second choice
   makes a mock fixture that echoes.
 - **Device speed (baud rate)** and **Other device settings**.
-- **Name (optional)**.
+- **Name (optional)**. The setup file keeps the name and the tick boxes below.
 - Tick boxes such as **Let me type to the device from this window** and **Show
   me the data going through**.
 

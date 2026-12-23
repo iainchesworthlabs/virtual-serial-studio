@@ -152,6 +152,7 @@ TEST_CASE("remote studio: settings and link options arrive whole")
     settings.stop_bits = vss::stop_bits_mode::two;
     settings.flow_control = vss::flow_control_mode::hardware;
     settings.read_timeout = 25ms;
+    settings.follow_program = true;
     const auto device = env.remote->create_mock_port("m", settings, "sensor");
     REQUIRE(device);
     REQUIRE(env.port(*device).settings == settings);
@@ -286,6 +287,29 @@ TEST_CASE("remote studio: a setup goes both ways")
     REQUIRE_EQ(refused.error(), vss::config::validate(bad));
 }
 
+TEST_CASE("remote studio: a port script and the window's notes go both ways")
+{
+    const fixture env;
+    const vss::endpoint_id port = env.loopback("p");
+    const std::string script = R"({"rules":[{"match":"01","reply":"02"}]})";
+    REQUIRE(env.remote->set_port_script(port, vss::as_bytes(script)));
+    REQUIRE(!env.app.port_script(port).empty());
+    REQUIRE_EQ(vss::to_string(env.remote->port_script(port)),
+               env.app.port_script(port));
+    const auto counts = env.remote->port_script_stats(port);
+    REQUIRE(counts.has_value());
+    REQUIRE_EQ(counts->matches, std::uint64_t{0});
+    REQUIRE(env.remote->set_port_script(port, {}));
+    REQUIRE(env.remote->port_script(port).empty());
+
+    vss::config::window_notes notes;
+    notes.diagram = {{"p", -40, 60}};
+    notes.jobs = {{"p", "Z\u00e4hler", true, false}};
+    REQUIRE(env.remote->set_window_notes(notes));
+    REQUIRE(env.app.window_notes() == notes);
+    REQUIRE(env.remote->window_notes() == notes);
+}
+
 TEST_CASE("remote studio: a refusal keeps its code")
 {
     fixture env;
@@ -353,11 +377,15 @@ TEST_CASE("remote studio: every function has an answer in the agent")
     note(studio.inject_fault(none, vss::fault_kind::hangup));
     note(studio.set_fixture_echo(none, true));
     note(studio.share_serial("", 1));
-    note(studio.bridge("", ""));
+    note(studio.bridge("", "", false));
+    note(studio.set_port_script(none, vss::as_bytes("{}")));
     REQUIRE(refusals.size() > 20);
     for (const vss::error_code& refusal : refusals)
         REQUIRE(refusal.category() != agent::protocol_category());
     REQUIRE(!studio.fixture_echo(none));
+    REQUIRE(studio.port_script(none).empty());
+    REQUIRE(!studio.port_script_stats(none));
+    REQUIRE_EQ(studio.queued_bytes(none), std::uint64_t{0});
     REQUIRE(!studio.driver_holder(none));
     REQUIRE(studio.lost_ports().empty());
     REQUIRE(studio.running());

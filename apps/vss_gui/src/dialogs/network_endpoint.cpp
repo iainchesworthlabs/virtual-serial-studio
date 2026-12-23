@@ -19,6 +19,7 @@
 #include "widgets/controls.hpp"
 #include "widgets/notes.hpp"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFrame>
 #include <QGridLayout>
@@ -347,6 +348,22 @@ void NetworkEndpointDialog::build()
             [this] { show_firewall_dialog(); });
     layout->addWidget(firewall_button_, 0, Qt::AlignLeft);
     // RFC 2217 has no password, so warn when the address is open to anyone.
+    // RFC 2217 carries the speed and framing the program chose, so the device
+    // can run at them.
+    follow_check_ = new QCheckBox(
+        tr("Let the program that connects set the speed of the device"), body);
+    follow_check_->setObjectName(QStringLiteral("networkFollowProgram"));
+    follow_check_->setAccessibleName(follow_check_->text());
+    follow_check_->setToolTip(
+        tr("The device runs at the baud rate, data bits, parity and stop bits "
+           "that the RFC 2217 client asks for. It starts with the device "
+           "settings above."));
+    follow_check_->setChecked(true);
+    follow_check_->hide();
+    connect(follow_check_, &QCheckBox::toggled, this,
+            [this] { update_address_blocks(); });
+    layout->addWidget(follow_check_);
+
     open_note_ = new NoteBanner(
         NoteBanner::kind::warn,
         tr("RFC 2217 has no password. Anyone who can reach this port can use "
@@ -965,8 +982,16 @@ QString NetworkEndpointDialog::command() const
 {
     if (source_uri().isEmpty())
         return {};
-    return QStringLiteral("vss_cli bridge %1 %2")
-        .arg(source_uri(), effective_uri());
+    return QStringLiteral("vss_cli bridge %1 %2%3")
+        .arg(source_uri(), effective_uri(),
+             follows_program() ? QStringLiteral(" --follow-program")
+                               : QString());
+}
+
+bool NetworkEndpointDialog::follows_program() const
+{
+    return follow_check_ != nullptr && !follow_check_->isHidden() &&
+           follow_check_->isChecked();
 }
 
 void NetworkEndpointDialog::update_address_blocks()
@@ -984,6 +1009,10 @@ void NetworkEndpointDialog::update_address_blocks()
                            (editing_ != 0 || no_port_selected());
         device_card_->setVisible(device || speed);
     }
+    if (follow_check_ != nullptr)
+        follow_check_->setVisible(backend_.caps().follow_program &&
+                                  transport_ == network_transport::rfc2217 &&
+                                  server_selected() && !source_uri().isEmpty());
     if (address_block_ == nullptr)
         return;
     address_block_->set_text(effective_uri(), tr("Address"));
@@ -1190,7 +1219,7 @@ bool NetworkEndpointDialog::create(bool keep_trying)
     }
     else
     {
-        const auto linked = backend_.bridge(source, target);
+        const auto linked = backend_.bridge(source, target, follows_program());
         if (linked)
             link = *linked;
         else

@@ -25,6 +25,7 @@ enum class port_menu_action
     toggle_repeat,
     open_monitor,
     decode_as,
+    edit_script,
     toggle_generator,
     toggle_echo
 };
@@ -59,6 +60,9 @@ struct port_menu_state
     bool echoing = false;
     /// The build can echo (`Capabilities::fixture_echo`).
     bool echo_available = false;
+    /// The build can answer with a script (`Capabilities::port_scripts`); an
+    /// Advanced entry of every port.
+    bool script_available = false;
     /// "Decode as..." is shown (Advanced): a plugin with a decoder is
     /// installed and on, or was and cannot be used now.
     bool decode_shown = false;

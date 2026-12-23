@@ -4,9 +4,6 @@
 # programs over a local pipe or socket, and is itself a client of the agent.
 # See docs/remote-control.md.
 #
-# It is not installed yet: the installers are not changed until the design in
-# docs/remote-control.md is built.
-#
 
 add_executable(vss_gate main.cpp)
 target_compile_features(vss_gate PRIVATE cxx_std_23)
@@ -31,3 +28,6 @@ vss_set_warnings(vss_gate)
 set_target_properties(vss_gate PROPERTIES
   VSS_ICON "${CMAKE_SOURCE_DIR}/apps/vss_gui/assets/icon/vss_gui.ico"
   VSS_FILE_DESCRIPTION "Virtual Serial Studio control gateway")
+
+install(TARGETS vss_gate RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  COMPONENT runtime)

@@ -273,6 +273,9 @@ struct responder::state : std::enable_shared_from_this<state>
 {
     std::shared_ptr<endpoint> target;
     responder_script script;
+    /// Set for a device at the end of the endpoint's links; empty for what
+    /// stands in for a program.
+    std::function<void(bytes_view)> say;
     std::shared_ptr<detail::timed_queue> queue;
     time_point origin{};
     hub* engine = nullptr;
@@ -307,7 +310,10 @@ struct responder::state : std::enable_shared_from_this<state>
         queue->at(when, [self, data, &counter] {
             if (self->stopped.load())
                 return;
-            self->target->write(data);
+            if (self->say)
+                self->say(bytes_view(data));
+            else
+                self->target->write(data);
             counter.fetch_add(1);
         });
     }
@@ -330,7 +336,8 @@ struct responder::state : std::enable_shared_from_this<state>
     {
         VSS_PROFILE_ZONE("studio.responder.match");
         if (stopped.load() || event.kind != event_kind::data || !event.data ||
-            event.direction != data_direction::rx ||
+            event.direction !=
+                (say ? data_direction::tx : data_direction::rx) ||
             event.endpoint != target->id())
             return;
 
@@ -439,6 +446,24 @@ responder::~responder()
 result<std::shared_ptr<responder>> responder::start(
     hub& engine, std::shared_ptr<endpoint> target, const responder_script& script)
 {
+    return start_at(engine, std::move(target), script, {});
+}
+
+result<std::shared_ptr<responder>>
+responder::start_as_device(hub& engine, std::shared_ptr<endpoint> target,
+                           const responder_script& script,
+                           std::function<void(bytes_view)> say)
+{
+    if (!say)
+        return make_error_code(errc::invalid_argument);
+    return start_at(engine, std::move(target), script, std::move(say));
+}
+
+result<std::shared_ptr<responder>>
+responder::start_at(hub& engine, std::shared_ptr<endpoint> target,
+                    const responder_script& script,
+                    std::function<void(bytes_view)> say)
+{
     VSS_PROFILE_ZONE("studio.responder.start");
     if (!target || (script.rules.empty() && !script.poll))
         return make_error_code(errc::invalid_argument);
@@ -455,6 +480,7 @@ result<std::shared_ptr<responder>> responder::start(
     shared->engine = &engine;
     shared->target = std::move(target);
     shared->script = script;
+    shared->say = std::move(say);
     shared->queue = std::make_shared<detail::timed_queue>(engine.executor());
     if (script.seed)
         shared->generator.seed(*script.seed);

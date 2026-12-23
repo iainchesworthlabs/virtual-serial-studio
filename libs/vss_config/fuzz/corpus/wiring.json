@@ -1,0 +1,33 @@
+{
+    "version": 1,
+    "ports": [
+        {
+            "name": "a",
+            "kind": "virtual"
+        },
+        {
+            "name": "b",
+            "kind": "virtual"
+        }
+    ],
+    "links": [
+        {
+            "mode": "duplex",
+            "sources": [
+                "a"
+            ],
+            "targets": [
+                "b"
+            ],
+            "wiring": {
+                "dtr": [
+                    "dsr",
+                    "dcd"
+                ],
+                "rts": [
+                    "cts"
+                ]
+            }
+        }
+    ]
+}

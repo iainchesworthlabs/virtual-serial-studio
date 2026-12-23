@@ -9,6 +9,8 @@
 #include "backend/view_types.hpp"
 
 #include <vss/core/profile.hpp>
+#include <vss/studio/responder.hpp>
+#include <vss/studio/studio.hpp>
 
 #include <QCoreApplication>
 #include <QHash>
@@ -1433,6 +1435,34 @@ json_validation validate_json_document(const QString& text, bool shared_bus,
             {},
             {},
             engine_line};
+        return out;
+    }
+    // The script of a port is read by the studio, not by the setup format.
+    if (std::string problem; !vss::check_port_scripts(*parsed, problem))
+    {
+        const auto scripted = std::ranges::find_if(
+            parsed->ports,
+            [](const vss::config::port_entry& port)
+            {
+                return !port.script.empty() &&
+                       !vss::parse_responder_script(port.script);
+            });
+        const int script_line = lines.line(
+            QStringLiteral("ports/%1/script")
+                .arg(std::distance(parsed->ports.begin(), scripted)));
+        out.schema_valid = false;
+        out.checks.push_back(
+            {QCoreApplication::translate("TopologyJson",
+                                         "The script of a port cannot run"),
+             check_state::failed});
+        out.problem = json_problem{
+            with_line(script_line,
+                      QCoreApplication::translate(
+                          "TopologyJson", "The script of a port cannot run")),
+            QString::fromStdString(problem),
+            {},
+            {},
+            script_line};
         return out;
     }
     // Take the name and counts from the parsed document, since that is what

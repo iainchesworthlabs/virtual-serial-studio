@@ -749,11 +749,14 @@ port_entry_of(const StudioBackend& backend, const QString& name)
     return std::nullopt;
 }
 
-vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
-                                        const vss::config::port_entry& entry,
-                                        const QString& name)
+namespace
 {
-    VSS_PROFILE_ZONE("gui.backend.canvas.make_port");
+
+/// The port of an entry, without the script it answers with.
+vss::result<vss::endpoint_id>
+make_port_unscripted(StudioBackend& backend,
+                     const vss::config::port_entry& entry, const QString& name)
+{
     vss::result<vss::endpoint_id> made = failure();
     if (entry.kind == "mock")
     {
@@ -796,6 +799,21 @@ vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
     // again here, as Undo does.
     if (made)
         record_plugins(backend, *made, entry);
+    return made;
+}
+
+} // namespace
+
+vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
+                                        const vss::config::port_entry& entry,
+                                        const QString& name)
+{
+    VSS_PROFILE_ZONE("gui.backend.canvas.make_port");
+    const auto made = make_port_unscripted(backend, entry, name);
+    // The script came from a running port, so it is one that can run.
+    if (made && !entry.script.empty())
+        static_cast<void>(backend.set_port_script(
+            *made, QString::fromStdString(entry.script)));
     return made;
 }
 

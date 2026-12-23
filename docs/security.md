@@ -80,7 +80,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div class="vss-two">
 <div>
 <h2 id="gateway">Controlling Studio from a script</h2>
-<p>The control gateway lets a test script on the same computer make ports, send bytes and wait for replies. It is built from source and is not in a package yet.</p>
+<p>The control gateway lets a test script on the same computer make ports, send bytes and wait for replies. It is in the packages from 1.0.0 and runs only when you start it.</p>
 <ul class="vss-ticks">
 <li>It listens on a named pipe on Windows or a Unix socket on Linux and macOS that only the user who started it can open. Nothing listens on the network.</li>
 <li>A program of that user can only look, unless the gateway is started to let it control.</li>

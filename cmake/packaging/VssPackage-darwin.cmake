@@ -4,11 +4,12 @@
 # Included by cmake/VssPackage.cmake.
 #
 # The volume holds vss_gui.app, a link to /Applications to drag it onto, and the
-# rest of the runtime component: bin/vss_cli and the licence texts. The command
-# line tool is not inside the application bundle on purpose. The bundle is
-# sealed by macdeployqt (and later by tools/macos/sign-and-notarize.sh), and a
-# file added to it afterwards breaks the seal. The CLI therefore sits beside the
-# app and the user copies it to a directory on PATH (docs/releasing.md).
+# rest of the runtime component: bin/vss_cli, bin/vss_agent, bin/vss_gate, the
+# Python client and the licence texts. The command line programs are not inside
+# the application bundle on purpose. The bundle is sealed by macdeployqt (and
+# later by tools/macos/sign-and-notarize.sh), and a file added to it afterwards
+# breaks the seal. They therefore sit beside the app and the user copies them to
+# a directory on PATH (docs/releasing.md).
 #
 # The image is arm64: that is the only macOS package the release builds.
 # Signing is not done here. When VSS_SIGN_IDENTITY and VSS_NOTARY_PROFILE are in

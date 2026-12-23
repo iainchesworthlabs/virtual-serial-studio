@@ -131,6 +131,23 @@ public:
         return or_nothing(ask<bool>(quick_, "fixture_echo", id));
     }
 
+    byte_buffer port_script(endpoint_id id) const override
+    {
+        return or_nothing(ask<byte_buffer>(quick_, "port_script", id));
+    }
+
+    std::optional<port_script_counts>
+    port_script_stats(endpoint_id id) const override
+    {
+        return or_nothing(ask<std::optional<port_script_counts>>(
+            quick_, "port_script_stats", id));
+    }
+
+    std::uint64_t queued_bytes(endpoint_id id) const override
+    {
+        return or_nothing(ask<std::uint64_t>(quick_, "queued_bytes", id));
+    }
+
     std::optional<driver_peer_info> driver_holder(endpoint_id id) const override
     {
         return or_nothing(
@@ -385,9 +402,24 @@ public:
         return ask<void>(quick_, "set_fixture_echo", id, on);
     }
 
+    result<void> set_port_script(endpoint_id id, bytes_view script) override
+    {
+        return ask<void>(quick_, "set_port_script", id, script);
+    }
+
     result<config::document> snapshot() const override
     {
         return ask<config::document>(quick_, "snapshot");
+    }
+
+    config::window_notes window_notes() const override
+    {
+        return or_nothing(ask<config::window_notes>(quick_, "window_notes"));
+    }
+
+    result<void> set_window_notes(const config::window_notes& notes) override
+    {
+        return ask<void>(quick_, "set_window_notes", notes);
     }
 
     result<void> apply(const config::document& value,
@@ -408,9 +440,10 @@ public:
     }
 
     result<link_id> bridge(const std::string& from_uri,
-                           const std::string& to_uri) override
+                           const std::string& to_uri,
+                           bool follow_program) override
     {
-        return ask<link_id>(slow_, "bridge", from_uri, to_uri);
+        return ask<link_id>(slow_, "bridge", from_uri, to_uri, follow_program);
     }
 
     /// The run needs its progress and its cancel to cross the connection,

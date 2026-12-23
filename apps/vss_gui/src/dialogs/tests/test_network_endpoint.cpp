@@ -15,6 +15,7 @@
 #include <boost/asio/error.hpp>
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QPoint>
@@ -817,4 +818,40 @@ TEST_CASE("network dialog: a network port is changed in place and keeps its "
     // A port that is not a network port cannot be edited here.
     vss::gui::NetworkEndpointDialog other(backend, true);
     REQUIRE(!other.edit_port(*served));
+}
+
+TEST_CASE("network dialog: an RFC 2217 client may set the speed of the device")
+{
+    vss::gui::FakeStudioBackend backend;
+    configure(backend, true);
+    auto caps = backend.caps();
+    caps.bridge = true;
+    caps.follow_program = true;
+    backend.set_capabilities(caps);
+    vss::gui::NetworkEndpointDialog dialog(backend);
+    show(dialog);
+    auto* follow = dialog.follow_check();
+    REQUIRE(follow != nullptr);
+
+    // TCP carries no speed, so there is nothing to choose.
+    dialog.set_role(vss::gui::network_role::server);
+    dialog.set_transport(vss::gui::network_transport::tcp);
+    REQUIRE(follow->isHidden());
+    REQUIRE(!dialog.command().contains(QStringLiteral("--follow-program")));
+
+    dialog.set_transport(vss::gui::network_transport::rfc2217);
+    dialog.set_port(7001);
+    REQUIRE(!follow->isHidden());
+    REQUIRE(follow->isChecked());
+    REQUIRE(dialog.command().endsWith(QStringLiteral(" --follow-program")));
+    follow->setChecked(false);
+    REQUIRE(!dialog.command().contains(QStringLiteral("--follow-program")));
+    follow->setChecked(true);
+
+    REQUIRE(dialog.submit());
+    const auto ports = backend.ports();
+    const auto device = std::ranges::find(ports, vss::endpoint_kind::physical,
+                                          &vss::gui::port_view::kind);
+    REQUIRE(device != ports.end());
+    REQUIRE(device->serial.follow_program);
 }

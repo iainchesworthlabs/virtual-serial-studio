@@ -9,8 +9,8 @@
 # Needs docker. The release workflow runs it after cpack; it runs the same way
 # on a machine with docker and the two packages.
 #
-# The images are the oldest systems the packages claim to support: Ubuntu 26.04
-# (glibc 2.42, GCC 16) and Fedora 44.
+# The images are the oldest systems the packages claim to support, Ubuntu 24.04
+# (glibc 2.39, GCC 13), Debian 13 and Fedora 44, and the newest Ubuntu LTS.
 
 set -euo pipefail
 
@@ -18,7 +18,7 @@ dist=$(cd "${1:?usage: check_linux_packages.sh <directory> [tag]}" && pwd)
 tag=${2:-}
 # What docker is told to mount, when it is not the path this shell sees (a Windows docker beside a POSIX shell).
 mount=${VSS_DOCKER_MOUNT:-$dist}
-ubuntu_image=${VSS_UBUNTU_IMAGE:-ubuntu:26.04}
+read -ra debian_images <<<"${VSS_DEBIAN_IMAGES:-ubuntu:24.04 debian:13 ubuntu:26.04}"
 fedora_image=${VSS_FEDORA_IMAGE:-fedora:44}
 
 deb=$(ls "$dist"/*.deb)
@@ -82,10 +82,22 @@ inside=$(cat <<'EOF'
 set -euxo pipefail
 root=/opt/virtual-serial-studio
 
-# Both programs are on PATH, are the files in /opt, and the GUI finds its libraries.
-test "$(readlink -f "$(command -v vss_cli)")" = "$root/bin/vss_cli"
-test "$(readlink -f "$(command -v vss_gui)")" = "$root/bin/vss_gui"
+# The programs are on PATH, are the files in /opt, and the GUI finds its libraries.
+for program in vss_cli vss_gui vss_agent vss_gate; do
+  test "$(readlink -f "$(command -v "$program")")" = "$root/bin/$program"
+done
 vss_cli selftest
+
+# The agent and the control gateway run from the package and talk to each other, and the wheel
+# of the Python client is there.
+vss_agent & agent=$!
+vss_gate --local-role=control & gate=$!
+for _ in $(seq 50); do vss_cli control ping && break; sleep 0.2; done
+vss_cli control port create check
+vss_cli control stop
+vss_cli agent stop
+wait "$agent" "$gate"
+test -s "$root"/share/virtual_serial_studio/python/vss_control-*-py3-none-any.whl
 
 # No library that the programs, the Qt libraries they load and the plug-ins Studio uses (the xcb
 # platform with its GL integrations, the image formats and the SVG icon engine) need is missing
@@ -94,7 +106,7 @@ vss_cli selftest
 # that Qt skips when their libraries are absent, so they are not checked.
 missing=$(
   cd "$root"
-  ldd bin/vss_gui bin/vss_cli lib/libQt6Core.so.6 lib/libQt6DBus.so.6 lib/libQt6Gui.so.6 \
+  ldd bin/vss_gui bin/vss_cli bin/vss_agent bin/vss_gate lib/libQt6Core.so.6 lib/libQt6DBus.so.6 lib/libQt6Gui.so.6 \
     lib/libQt6Network.so.6 lib/libQt6OpenGL.so.6 lib/libQt6CanvasPainter.so.6 lib/libQt6Svg.so.6 lib/libQt6Widgets.so.6 \
     lib/libQt6XcbQpa.so.6 plugins/platforms/*.so plugins/xcbglintegrations/*.so \
     plugins/imageformats/*.so plugins/iconengines/*.so 2>&1 | grep 'not found' || true
@@ -130,8 +142,9 @@ xvfb-run -a vss_gui --check-tls
 EOF
 )
 
-echo "== Debian: $ubuntu_image"
-docker run --rm -v "$mount:/dist:ro" "$ubuntu_image" bash -euc "
+for image in "${debian_images[@]}"; do
+echo "== Debian: $image"
+docker run --rm -v "$mount:/dist:ro" "$image" bash -euc "
   export DEBIAN_FRONTEND=noninteractive
   rm -f /etc/dpkg/dpkg.cfg.d/excludes   # the image leaves out /usr/share/doc, where the licence texts are
   apt-get update -qq
@@ -142,6 +155,7 @@ docker run --rm -v "$mount:/dist:ro" "$ubuntu_image" bash -euc "
   test ! -e /opt/virtual-serial-studio/bin/vss_gui
   test ! -e /usr/bin/vss_gui
 "
+done
 
 echo "== Red Hat: $fedora_image"
 docker run --rm -v "$mount:/dist:ro" "$fedora_image" bash -euc "
