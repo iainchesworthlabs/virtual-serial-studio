@@ -4822,10 +4822,10 @@ TEST_CASE("control gateway: an answer that was given for another port is "
     std::thread middle(
         [&]
         {
-            boost::asio::ip::tcp::socket near(io);
-            boost::asio::ip::tcp::socket far(io);
-            trap.accept(near);
-            far.connect(
+            boost::asio::ip::tcp::socket caller(io);
+            boost::asio::ip::tcp::socket onward(io);
+            trap.accept(caller);
+            onward.connect(
                 {boost::asio::ip::address_v4::loopback(), port_of(env)});
             const auto pass = [](boost::asio::ip::tcp::socket& from,
                                  boost::asio::ip::tcp::socket& to)
@@ -4847,8 +4847,8 @@ TEST_CASE("control gateway: an answer that was given for another port is "
                 to.shutdown(boost::asio::ip::tcp::socket::shutdown_both,
                             ignored);
             };
-            std::thread back([&] { pass(far, near); });
-            pass(near, far);
+            std::thread back([&] { pass(onward, caller); });
+            pass(caller, onward);
             back.join();
         });
     control::client_options fooled;

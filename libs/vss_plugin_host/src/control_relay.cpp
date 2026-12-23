@@ -1182,10 +1182,10 @@ private:
                            std::move(problem));
             return;
         }
-        open_connection(std::move(*created));
+        open_connection(*created);
     }
 
-    void open_connection(control::token_created_reply created)
+    void open_connection(const control::token_created_reply& created)
     {
         const std::string token_id = created.entry.id;
         auto parts = control::parse_token(created.token);
@@ -1264,6 +1264,12 @@ private:
     void answer(std::uint64_t number, session& current,
                 const control::challenge_reply& asked)
     {
+        if (!current.token)
+        {
+            greeting_failed(number,
+                            "The control gateway asked for the token twice.");
+            return;
+        }
         control::request sending;
         sending.id = prove_id;
         control::hello_prove_request proof;
