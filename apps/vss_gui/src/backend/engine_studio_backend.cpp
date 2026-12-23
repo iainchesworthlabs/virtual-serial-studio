@@ -1118,6 +1118,14 @@ vss::result<void> EngineStudioBackend::send(vss::endpoint_id id,
     return {};
 }
 
+qint64 EngineStudioBackend::queued_bytes(vss::endpoint_id id) const
+{
+    const auto endpoint = studio_.engine().find_endpoint(id);
+    if (!endpoint)
+        return 0;
+    return static_cast<qint64>(endpoint->write_queue().bytes);
+}
+
 vss::result<void> EngineStudioBackend::set_line(vss::endpoint_id id,
                                                 vss::control_line line,
                                                 bool state)

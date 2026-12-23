@@ -135,8 +135,18 @@ the selected port. The list beside **Send** can change the port. **Pin** keeps
 the port that **Send** uses when you select another port.
 
 To send text, type it. To send hexadecimal, tick **Hex** and type the bytes.
-Studio checks the hexadecimal as you type. Leave **Add CRLF** ticked to end the
-line. Press **Send**.
+Studio checks the hexadecimal as you type. The list beside it adds **CR LF**,
+**LF** or **CR** after the bytes, or nothing. Press **Send**.
+
+In the advanced view, the checksum list adds a checksum of the bytes, before the
+line ending: a one-byte sum, a one-byte XOR, or the CRC-16 of Modbus with its low
+byte first. The panel then shows the bytes that it will send. For a Modbus RTU
+request, also choose **No ending**.
+
+**Send a file** (advanced view) sends the bytes of a file as they are, with no line
+ending and no checksum. Studio gives the port the next piece when it has written
+the last one. While a file is on its way, you cannot send anything else from that
+port. **Stop file** ends it, but the bytes that the port already has still go out.
 
 In the advanced view, **Break** sends a serial break from the port. The box beside it
 sets the length in microseconds, from 1 to 10,000,000. A fixture speaks the break as
