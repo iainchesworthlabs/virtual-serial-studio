@@ -78,7 +78,7 @@ CaptureWindow::CaptureWindow(StudioBackend& backend, const QString& path,
         summary_->setText(
             tr("%1 is too big to open. The largest file is %2 MB.")
                 .arg(name)
-                .arg(kMaxFileBytes / (1024 * 1024)));
+                .arg(kMaxFileBytes / (qint64{1024} * 1024)));
         return;
     }
 

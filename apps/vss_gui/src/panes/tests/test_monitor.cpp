@@ -1290,7 +1290,7 @@ std::vector<vss::capture_record> sample_records()
     return records;
 }
 
-const auto kCaptureStart =
+constexpr auto kCaptureStart =
     std::chrono::system_clock::time_point{} + std::chrono::hours(500'000);
 
 QString write_sample(const QTemporaryDir& directory, const QString& name,

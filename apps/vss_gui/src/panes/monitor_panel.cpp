@@ -1129,6 +1129,7 @@ void MonitorPanel::refresh_ports()
     if (port_filter_ != nullptr)
     {
         std::vector<std::pair<QString, QVariant>> choices;
+        choices.reserve(ports.size());
         for (const auto& [id, name] : ports)
             choices.emplace_back(name, QVariant::fromValue<qulonglong>(id));
         // The choice stays when its port is still there.
