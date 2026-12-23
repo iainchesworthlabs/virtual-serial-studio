@@ -1038,7 +1038,7 @@ TEST_CASE("monitor model: Gap is the time since the row above, and passes over "
           "a row with no engine time")
 {
     using namespace std::chrono_literals;
-    constexpr int gap = MonitorModel::gap_column;
+    constexpr int kGap = MonitorModel::gap_column;
     const auto start = vss::time_point{} + 10s;
     MonitorModel model;
     model.append_events(
@@ -1048,15 +1048,15 @@ TEST_CASE("monitor model: Gap is the time since the row above, and passes over "
                          // A write stamped a little before the row above.
                          timed_event(start + 2001400us, "d")});
     const QLocale locale;
-    REQUIRE(cell(model, 0, gap).isEmpty());
-    REQUIRE_EQ(cell(model, 1, gap), locale.toString(1.5, 'f', 3) + " ms");
-    REQUIRE(cell(model, 2, gap).isEmpty());
-    REQUIRE_EQ(cell(model, 3, gap), locale.toString(2.0, 'f', 3) + " s");
-    REQUIRE_EQ(cell(model, 4, gap), locale.toString(0.0, 'f', 3) + " ms");
+    REQUIRE(cell(model, 0, kGap).isEmpty());
+    REQUIRE_EQ(cell(model, 1, kGap), locale.toString(1.5, 'f', 3) + " ms");
+    REQUIRE(cell(model, 2, kGap).isEmpty());
+    REQUIRE_EQ(cell(model, 3, kGap), locale.toString(2.0, 'f', 3) + " s");
+    REQUIRE_EQ(cell(model, 4, kGap), locale.toString(0.0, 'f', 3) + " ms");
 
     // The gap is to the row above in the table, so a filter changes it.
     model.set_filters(0, true, true, true, QStringLiteral("c"));
-    REQUIRE_EQ(cell(model, 0, gap), QString());
+    REQUIRE_EQ(cell(model, 0, kGap), QString());
 }
 
 TEST_CASE("monitor model: the first highlight rule that matches colours a row, "
