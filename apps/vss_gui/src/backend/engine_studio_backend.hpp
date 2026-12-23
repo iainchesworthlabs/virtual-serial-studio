@@ -163,6 +163,7 @@ public:
 
     vss::result<void> send(vss::endpoint_id id,
                            const QByteArray& data) override;
+    qint64 queued_bytes(vss::endpoint_id id) const override;
     vss::result<void> set_line(vss::endpoint_id id, vss::control_line line,
                                bool state) override;
     void refresh_lines(vss::endpoint_id id) override;

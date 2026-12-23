@@ -28,6 +28,8 @@ add_library(vss_gui_panes STATIC
   ports_panel.cpp
   ports_panel.hpp
   selection_service.hpp
+  send_payload.cpp
+  send_payload.hpp
   send_panel.cpp
   send_panel.hpp)
 
