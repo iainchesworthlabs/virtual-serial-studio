@@ -25,6 +25,10 @@ namespace
 
 /// How long the event thread waits before it looks whether it is to stop.
 constexpr std::chrono::milliseconds event_wait{100};
+/// Between two tries to reach an agent that is starting, and between two
+/// times that one is started.
+constexpr std::chrono::milliseconds connect_pause{50};
+constexpr std::chrono::milliseconds start_pause{2000};
 
 /// One connection, used by one call at a time.
 struct line
@@ -83,26 +87,25 @@ public:
             event_thread_.join();
     }
 
+    /// Connects, and starts an agent first where that is asked for.
     error_code open()
     {
-        auto events = make_client(options_.quick_timeout);
-        if (!events)
-            return events.error();
-        const auto listening =
-            (*events)->subscribe(true, options_.event_interval_ms);
-        if (!listening)
-            return listening.error();
-        auto quick = make_client(options_.quick_timeout);
-        if (!quick)
-            return quick.error();
-        auto slow = make_client(options_.slow_timeout);
-        if (!slow)
-            return slow.error();
-        quick_.connection = std::move(*quick);
-        slow_.connection = std::move(*slow);
-        connected_.store(true);
-        event_thread_ = std::thread([this, events = std::move(*events)]
-                                    { follow(*events); });
+        const auto until = clock::now() + options_.start_timeout;
+        auto next_start = clock::now();
+        for (;;)
+        {
+            const error_code failed = connect(events_);
+            if (!failed)
+                break;
+            // Only an agent that is not there, or is on its way out, is worth
+            // a wait.  One of another version stays that.
+            if (!options_.start_agent || !worth_another_try(failed) ||
+                clock::now() >= until)
+                return failed;
+            start_when_due(failed, next_start);
+            std::this_thread::sleep_for(connect_pause);
+        }
+        event_thread_ = std::thread([this] { follow(); });
         return {};
     }
 
@@ -426,6 +429,49 @@ public:
     }
 
 private:
+    using clock = std::chrono::steady_clock;
+
+    static bool worth_another_try(const error_code& failed)
+    {
+        return failed == protocol_errc::not_running ||
+               failed == protocol_errc::connection_closed ||
+               failed == errc::timeout;
+    }
+
+    void start_when_due(const error_code& failed, clock::time_point& next)
+    {
+        if (failed != protocol_errc::not_running || clock::now() < next)
+            return;
+        options_.start_agent();
+        next = clock::now() + start_pause;
+    }
+
+    /// Makes the three connections, or changes nothing.
+    error_code connect(std::unique_ptr<client>& events)
+    {
+        auto listening = make_client(options_.quick_timeout);
+        if (!listening)
+            return listening.error();
+        const auto subscribed =
+            (*listening)->subscribe(true, options_.event_interval_ms);
+        if (!subscribed)
+            return subscribed.error();
+        auto quick = make_client(options_.quick_timeout);
+        if (!quick)
+            return quick.error();
+        auto slow = make_client(options_.slow_timeout);
+        if (!slow)
+            return slow.error();
+        {
+            const std::scoped_lock lock(quick_.mutex, slow_.mutex);
+            quick_.connection = std::move(*quick);
+            slow_.connection = std::move(*slow);
+        }
+        events = std::move(*listening);
+        connected_.store(true);
+        return {};
+    }
+
     result<std::unique_ptr<client>>
     make_client(std::chrono::milliseconds timeout) const
     {
@@ -477,28 +523,25 @@ private:
         }
     }
 
-    /// The event thread: gives each event to every sink, until the access goes
-    /// or the agent does.
-    void follow(client& events) noexcept
+    /// The event thread: gives each event to every sink, and looks after the
+    /// agent where that is asked for, until the access goes.
+    void follow() noexcept
     {
         try
         {
             while (!stopping_.load())
             {
-                auto batch = events.next_events(event_wait);
-                if (batch)
-                {
-                    for (event_record& record : batch->events)
-                        give(to_event(std::move(record)));
-                    continue;
-                }
-                if (batch.error() == errc::timeout)
-                    continue;
-                break;
+                listen();
+                connected_.store(false);
+                if (stopping_.load())
+                    return;
+                if (options_.on_lost)
+                    options_.on_lost();
+                if (!options_.start_agent || !connect_again())
+                    return;
+                if (options_.on_back)
+                    options_.on_back();
             }
-            connected_.store(false);
-            if (!stopping_.load() && options_.on_lost)
-                options_.on_lost();
         }
         catch (...)
         {
@@ -506,6 +549,39 @@ private:
             // agent that has gone.
             connected_.store(false);
         }
+    }
+
+    /// Until the access goes or the agent does.
+    void listen()
+    {
+        // A call that waited too long gave the agent up as well.
+        while (!stopping_.load() && connected_.load())
+        {
+            auto batch = events_->next_events(event_wait);
+            if (batch)
+            {
+                for (event_record& record : batch->events)
+                    give(to_event(std::move(record)));
+                continue;
+            }
+            if (batch.error() != errc::timeout)
+                return;
+        }
+    }
+
+    /// False when the access goes first.
+    bool connect_again()
+    {
+        auto next_start = clock::now();
+        while (!stopping_.load())
+        {
+            const error_code failed = connect(events_);
+            if (!failed)
+                return true;
+            start_when_due(failed, next_start);
+            std::this_thread::sleep_for(connect_pause);
+        }
+        return false;
     }
 
     void give(const endpoint_event& event)
@@ -527,6 +603,8 @@ private:
     std::atomic<bool> stopping_{false};
     mutable line quick_;
     mutable line slow_;
+    /// Used by the event thread alone, once it runs.
+    std::unique_ptr<client> events_;
     std::mutex sinks_mutex_;
     std::unordered_map<subscriber_id, std::shared_ptr<event_sink>> sinks_;
     subscriber_id next_sink_ = 1;

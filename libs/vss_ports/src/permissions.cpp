@@ -778,7 +778,8 @@ std::string program_is_ours(const firewall_rule_spec& spec,
     };
     const auto program = split(spec.program);
     const auto helper = split(helper_path);
-    if (program.second != "vss_gui.exe" && program.second != "vss_cli.exe")
+    if (program.second != "vss_gui.exe" && program.second != "vss_cli.exe" &&
+        program.second != "vss_agent.exe")
         return "the program is not one of ours";
     if (helper.first.empty() || program.first != helper.first)
         return "the program is not in the folder of the helper";

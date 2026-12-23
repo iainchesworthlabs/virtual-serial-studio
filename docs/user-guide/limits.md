@@ -93,8 +93,10 @@ of these as things that a licence adds.
   of Studio on or off. Studio reads and shows the licence. The plugin host asks
   if the licence covers an official plugin before it starts one.
 - **The agent and the control gateway in a package.** `vss_agent` and `vss_gate`
-  are built from source and started manually. No installer or package holds
-  them, and Studio does not use the agent.
+  are built from source. No installer or package holds them. Studio uses the
+  agent only when you turn that on.
+- **Everything in Studio with the ports in the agent.** Plugins, the benchmark
+  and debug access do not work while the background agent runs your ports.
 
 The reasons and the plan for each are in
 [gui-design/docs/08-engine-gaps.md](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/docs/gui-design/docs/08-engine-gaps.md).

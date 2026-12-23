@@ -21,11 +21,13 @@ namespace vss::gui::support
 
 /// What the operating system is asked about: the listeners the studio has now.
 /// A listener is a port whose path is a `tcp-listen://` or `udp-listen://`
-/// address.  The program is this one.
+/// address.  The program is this one, or the background agent where that runs
+/// the ports.
 vss::permissions::context permission_context(const StudioBackend& backend);
 
 /// The same, for one listener the user is about to open.
-vss::permissions::context permission_context_for(const QString& uri);
+vss::permissions::context permission_context_for(const StudioBackend& backend,
+                                                 const QString& uri);
 
 /// Adds the rows the permission facts call for to the Setup check.  Facts for
 /// another system are not in the list, so they add nothing.  The row of a fact

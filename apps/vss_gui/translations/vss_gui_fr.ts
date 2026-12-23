@@ -1407,6 +1407,11 @@
             <source>%1: sent %2, received %3, lost %4, throughput %5.</source>
             <translation>%1 : envoyé %2, reçu %3, perdu %4, débit %5.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/benchmark_dialog.cpp" line="351" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>Non disponible tant que l'agent en arrière-plan exécute vos ports</translation>
+        </message>
     </context>
     <context>
         <name>Bundle</name>
@@ -7657,6 +7662,21 @@ Réseaux : %5</translation>
             <source>The tab is in Advanced mode. Turn that on in General.</source>
             <translation>L'onglet se trouve en mode Avancé. Activez-le dans Général.</translation>
         </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="403" />
+            <source>Run the ports in the background agent</source>
+            <translation>Exécuter les ports dans l'agent en arrière-plan</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="415" />
+            <source>The ports then keep running if Studio itself stops unexpectedly. Plugins, the benchmark and debug access are not available while this is on. A change applies the next time Studio starts.</source>
+            <translation>Les ports continuent alors de fonctionner si Studio s'arrête de façon inattendue. Les plugins, le test de performance et l'accès de débogage ne sont pas disponibles tant que cette option est activée. Un changement s'applique au prochain démarrage de Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1058" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>Non disponible tant que l'agent en arrière-plan exécute vos ports</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10663,6 +10683,46 @@ Réseaux : %5</translation>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>Ce panneau n'est pas disponible. Son plugin doit être activé et en cours d'exécution.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="738" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>Non disponible tant que l'agent en arrière-plan exécute vos ports</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="990" />
+            <source>Dismiss</source>
+            <translation>Masquer</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5121" />
+            <source>Your ports kept running while Studio was not: %1 ports, %2 links.</source>
+            <translation>Vos ports ont continué de fonctionner pendant l'arrêt de Studio : %1 ports, %2 liens.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5143" />
+            <source>The background agent stopped, and the ports with it. Studio is starting it again.</source>
+            <translation>L'agent en arrière-plan s'est arrêté, et les ports avec lui. Studio le redémarre.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5175" />
+            <source>The background agent keeps stopping, so Studio did not start the ports again.</source>
+            <translation>L'agent en arrière-plan s'arrête sans cesse ; Studio n'a donc pas redémarré les ports.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5180" />
+            <source>The ports are not running</source>
+            <translation>Les ports ne fonctionnent pas</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5181" />
+            <source>Open Studio to start them again.</source>
+            <translation>Ouvrez Studio pour les redémarrer.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5194" />
+            <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
+            <translation>L'agent en arrière-plan n'a pas pu être utilisé ; vos ports fonctionnent donc dans cette fenêtre et s'arrêtent avec elle. %1</translation>
         </message>
     </context>
     <context>

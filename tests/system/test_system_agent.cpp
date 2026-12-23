@@ -467,8 +467,36 @@ TEST_CASE("agent system: a stop signal ends the agent cleanly")
                            "connecting to a stopped agent");
 }
 
+TEST_CASE("agent system: an idle agent ends itself, one with a port stays")
+{
+    const std::string instance = unique_instance();
+    child_process agent(VSS_AGENT_PROGRAM,
+                        {"--instance=" + instance, "--exit-when-idle=1"});
+    REQUIRE(agent.read_line(long_limit));
+    vss::endpoint_id port = 0;
+    {
+        auto maker = connect_client(instance);
+        const auto created = maker->create_port("a");
+        require_ok(created, "creating port a");
+        port = *created;
+    }
+    // No client is left, and the port keeps the agent.
+    REQUIRE(!agent.wait(2500ms));
+    {
+        auto remover = connect_client(instance);
+        require_ok(remover->remove_port(port), "removing port a");
+    }
+    REQUIRE(agent.wait(long_limit) == 0);
+}
+
 TEST_CASE("agent system: bad command lines are refused with code 2")
 {
+    for (const char* idle : {"--exit-when-idle=", "--exit-when-idle=0",
+                             "--exit-when-idle=5x", "--exit-when-idle=86401"})
+    {
+        child_process bad(VSS_AGENT_PROGRAM, {idle});
+        REQUIRE(bad.wait(long_limit) == 2);
+    }
     {
         child_process bad(VSS_AGENT_PROGRAM, {"--instance=bad/name"});
         REQUIRE(bad.wait(long_limit) == 2);

@@ -99,8 +99,22 @@ Several PRs and an engine-side library.
 
 **Chosen (2026-11-06): A now, built so B can replace it.** The model above is the same in both, so B later changes no
 screen and no string: only which process runs the engine. `StudioBackend` is already the one seam B needs. B is the
-"Background agent" row in `08-engine-gaps.md`. Its design, the decisions it needs and a first slice (`vss_agent`,
-`vss_cli agent`, loopback ports only) are in `docs/agent.md`; Studio does not use the agent yet.
+"Background agent" row in `08-engine-gaps.md`, and its design is in `docs/agent.md`.
+
+**B, behind a setting.** The Running page has the switch **Run the ports in the background agent** (`ui/portsInAgent`,
+off by default). Its hint says what it gives, what it takes away and that it applies at the next start. Where no
+`vss_agent` is beside Studio, the switch is off and disabled with "Not available in this build". The model above does not
+change, apart from these messages:
+
+| When | Studio says |
+|---|---|
+| The window ended without a Quit and starts again | Status bar: "Your ports kept running while Studio was not: 3 ports, 2 links." |
+| The agent ended | Status bar: "The background agent stopped, and the ports with it. Studio is starting it again." Then the message of a running setup that starts |
+| It ended three times in two minutes | Status bar: "The background agent keeps stopping, so Studio did not start the ports again." The Start again banner shows, and a hidden Studio notifies |
+| It could not be used at start | A warning banner with **Dismiss**: "The background agent could not be used, so your ports run in this window and stop if it does." and the reason |
+
+Plugins, debug access and Benchmark are disabled in this mode with "Not available while the background agent runs your
+ports".
 
 ## Where it lives
 

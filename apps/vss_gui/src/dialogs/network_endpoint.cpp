@@ -758,7 +758,7 @@ void NetworkEndpointDialog::show_firewall_dialog()
     // Ask now, for the listener as it is in the form.  A transport without a
     // server role (RFC 2217) never gets here.
     const auto facts = vss::permissions::probe(
-        support::permission_context_for(effective_uri()));
+        support::permission_context_for(backend_, effective_uri()));
     const auto fact = support::firewall_fact(facts);
     if (!fact)
         return;

@@ -474,6 +474,9 @@ TEST_CASE("permissions: the helper makes rules for Studio and nothing else")
     spec.program = "c:/studio/bin/VSS_CLI.EXE";
     REQUIRE(program_is_ours(spec, helper).empty());
 
+    spec.program = "C:\\Studio\\bin\\vss_agent.exe";
+    REQUIRE(program_is_ours(spec, helper).empty());
+
     spec.program = "C:\\Windows\\System32\\cmd.exe";
     REQUIRE(!program_is_ours(spec, helper).empty());
     spec.program = "C:\\Users\\x\\Downloads\\vss_gui.exe";

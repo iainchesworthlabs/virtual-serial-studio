@@ -8,6 +8,7 @@
 add_library(vss_gui_backend STATIC
   studio_backend.cpp
   engine_studio_backend.cpp
+  agent_link.cpp
   fake_studio_backend.cpp
   event_bridge.cpp
   background_work.cpp
@@ -37,6 +38,7 @@ add_library(vss_gui_backend STATIC
   plugin_mapping.hpp
   studio_backend.hpp
   engine_studio_backend.hpp
+  agent_link.hpp
   fake_studio_backend.hpp
   event_bridge.hpp
   background_work.hpp
@@ -53,7 +55,7 @@ add_library(vss_gui_backend STATIC
 target_include_directories(vss_gui_backend PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-target_link_libraries(vss_gui_backend PUBLIC Vss::studio Vss::license Vss::plugin Vss::plugin_host Vss::machine Qt6::Core)
+target_link_libraries(vss_gui_backend PUBLIC Vss::studio Vss::agent_core Vss::license Vss::plugin Vss::plugin_host Vss::machine Qt6::Core)
 target_compile_features(vss_gui_backend PUBLIC cxx_std_23)
 target_compile_definitions(vss_gui_backend PRIVATE QT_NO_KEYWORDS)
 icl_platform_sources(vss_gui_backend
@@ -103,5 +105,12 @@ if(VSS_BUILD_TESTS)
   target_compile_definitions(vss_gui_backend_tests PRIVATE
     VSS_TEST_PLUGIN_PROGRAM="$<TARGET_FILE:vss_test_plugin>"
     VSS_TEST_PLUGIN_RUNTIME="${_vss_backend_plugin_runtime}")
+  # The agent is one of the tools, which a build of the window can leave out.
+  if(TARGET vss_agent)
+    target_sources(vss_gui_backend_tests PRIVATE tests/test_agent_link.cpp)
+    add_dependencies(vss_gui_backend_tests vss_agent)
+    target_compile_definitions(vss_gui_backend_tests PRIVATE
+      VSS_TEST_AGENT_PROGRAM="$<TARGET_FILE:vss_agent>")
+  endif()
   vss_set_warnings(vss_gui_backend_tests)
 endif()

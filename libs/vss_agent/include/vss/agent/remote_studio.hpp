@@ -35,6 +35,16 @@ struct remote_studio_options
     /// Runs once, on a thread of the access, when the agent has gone.  Every
     /// later call fails with `protocol_errc::connection_closed`.
     std::function<void()> on_lost;
+    /// Starts an agent.  With it the access looks after its agent: when none
+    /// runs, `connect_studio` calls this and waits for one, and an agent that
+    /// goes away is started again and connected to again.  It may run on a
+    /// thread of the access, more than once, and must not wait.
+    std::function<void()> start_agent;
+    /// The longest wait of `connect_studio` for the agent it started.
+    std::chrono::milliseconds start_timeout{10000};
+    /// Runs after `on_lost`, on the same thread, once there is an agent again.
+    /// It is a new one, without the ports of the old, when the old one ended.
+    std::function<void()> on_back;
 };
 
 /// Access to the studio in the user's agent.

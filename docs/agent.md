@@ -15,9 +15,14 @@ has two forms: `make_local_access` for a studio in the same process, and `vss::a
 agent. The second sends each function as a `call` ([section 4](#calls-of-the-studio-slice)), so the agent can now do what the
 window does, with every kind of port. A benchmark is the exception.
 
-**What is not built.** Studio does not use the agent yet: the ports in its window are in its own process, and the agent and
+**The window on the agent.** Studio runs its ports in the agent when *Run the ports in the background agent* is on
+(`ui/portsInAgent`). It is off by default. `AgentLink` (`apps/vss_gui/src/backend/agent_link.cpp`) starts the agent that
+is beside Studio, connects, and starts it again when it ends. `EngineStudioBackend` is the same class in both modes. The
+agent and the gateway then see the ports of the window. Section 2, "Studio and its agent", has the rules.
+
+**What is not built.** With the setting off, the ports in the window are in its own process, and the agent and
 the gateway do not see them. The `create_port` request, which `vss_cli agent` and the gateway use, still makes loopback
-ports only. Nothing starts it on demand, and it does not exit when idle, restore a running setup, refuse to run
+ports only. The window keeps the running setup, not the agent. The agent does not refuse to run
 elevated or carry the plugin host (Studio's own process does). It is not in the installers or packages: the owner has
 decided that `vss_agent` and `vss_gate` will be, and `apps/vss_agent/CMakeLists.txt` says it is not installed yet. The marks below say
 the same line by line.
@@ -97,17 +102,18 @@ Non-goals:
 ### Who starts the agent, and when
 
 Recommended, the same on every system: **the first client starts it on demand**, and the existing "Start when I sign
-in" entry starts it at sign-in. **[paper]**
+in" entry starts it at sign-in. The first half is **[slice]** for Studio with its setting on; the second is **[paper]**.
 
 - A client that finds no agent starts the `vss_agent` that sits beside its own program file, detached, and retries
   the connection for a few seconds. Two clients that do this at once start two agents; the second finds the first
   (section 3) and exits with code 3, and both clients connect to the first. The exit code and the rule are
-  **[slice]**; the starting is **[paper]**.
+  **[slice]**, and Studio does the starting **[slice]**. `vss_cli` starts no agent.
 - The sign-in entries that exist today (`HKCU\...\Run` on Windows, `autostart/virtual-serial-studio.desktop` on
   Linux) change their command from `vss_gui --background` to `vss_agent`. The agent applies the running setup when
   it starts.
 - An agent with no ports and no clients exits after a minute, so a person who opened Studio once does not keep a
-  resident process. An agent with ports stays.
+  resident process. An agent with ports stays. **[slice]**: `--exit-when-idle=<seconds>` turns this on, and Studio starts
+  the agent with 60. An agent that a person starts by hand stays until it is stopped.
 
 Rejected:
 
@@ -117,6 +123,22 @@ Rejected:
 | A systemd user unit as the only way on Linux | Not every session has a user manager (containers, WSL, some desktops). It is a good **addition**: `Restart=on-failure` restarts a crashed agent at once. PR 9 adds the unit file as an option |
 | A launchd agent as the only way on macOS | A plist in `~/Library/LaunchAgents` works for a program that is not sandboxed, and `KeepAlive` restarts it. It needs the signing and notarising steps to cover a third program first. PR 9 |
 | The agent inside `vss_gui` (a hidden Studio is the agent) | That is option A. A crash in Qt or in a screen still takes the ports |
+
+### Studio and its agent **[slice]**
+
+| Event | What happens |
+|---|---|
+| Studio starts | It connects to the agent, and starts one first when none runs. It waits 10 seconds at most |
+| The agent cannot be had (no program beside Studio, another version, no answer) | The ports run in the window, as with the setting off. A banner says so and gives the reason |
+| The window closes with ports | As with the setting off: Studio stays in the notification area |
+| Studio ends without a Quit | The ports run on. The next Studio finds them, and takes the name and the unsaved mark of the setup from `running-setup.json` |
+| Quit, or a restart as administrator | The agent closes every port and ends. A Quit without ports leaves an idle agent, which ends after a minute |
+| The agent ends | The window keeps its last view, starts a new agent and starts the running setup in it. After three times in two minutes it stops trying, and the Start again banner offers the setup |
+
+Plugins, debug access and the benchmark need a hub in the window's process. They are disabled in this mode and say why.
+On macOS the agent is not inside the application bundle, so the switch is disabled there.
+
+A call from the window waits 5 seconds at most for a quick answer. An agent that does not answer by then counts as gone.
 
 ### One agent for each user
 
@@ -477,7 +499,7 @@ the agent by default is decision 6.
 | Server | The server and clients in one process (`tests/unit/test_agent_server.cpp`): handshake and its failures, `busy`, a silent client, a flood, a client that never reads, a client that goes away, events in batches, the revision. A stress case runs several clients against traffic and stops the server under them; the TSan leg runs it at -O1 | [slice] |
 | Two processes | `tests/system/test_system_agent.cpp` starts `vss_agent` and `vss_cli` as real processes: client A makes two ports and a link and exits; client B lists them, writes, and reads the bytes on the far port. Then: kill a client; kill the agent; a second agent; a clean stop | [slice] |
 | Waiting | Tests wait for a condition with a time limit, never for a fixed time | [slice] |
-| The window on the agent | `FakeStudioBackend` stays the double for screens. The remote backend is tested against a real agent in one process, offscreen | [paper] |
+| The window on the agent | `FakeStudioBackend` stays the double for screens, also for an agent that goes (`test_shell.cpp`). The backend is tested over a real `vss_agent` (`test_agent_link.cpp`): ports that outlive the window, an agent that ends, a Quit, an idle agent | [slice] |
 
 What these cannot cover:
 
@@ -501,6 +523,7 @@ The slice came out at a little more than one line of test for each line of code,
 |---|---|---|
 | 1 (this slice, built) | This page; `libs/vss_agent_proto`; `libs/vss_agent` (transport, server, client); `vss_agent`; `vss_cli agent`; the tests of section 9. Loopback ports only, not in the installers yet | 10 700 measured: 4 800 of code, 5 400 of tests and the fuzz harness, 500 of documents |
 | 2 to 4, in part (built) | `studio_access`, the `call` request and `connect_studio`. They replace a request for each operation, so the snapshot, the quick and the slow operations and the error table of these rows are done. Progress, cancel, the benchmark, `batch` and the single writer are not | 2 800 |
+| 6 to 8, in part (built) | The window on the agent behind a setting, start on demand, exit when idle. The running setup stays with the window. Not built: refusing to run elevated, the restart prompt for another version, and the agent as the default | 1 300 |
 | 2 | The whole snapshot (full port and link views, capabilities by name), the rest of the quick operations, the error table for Asio and serial categories | 4 000 |
 | 3 | Late replies: progress, cancel, the asynchronous client; driver ports, COM numbers, `attach_serial`, `share`, `bridge`, `apply`, the benchmark | 5 000 |
 | 4 | `batch` with rollback and the single writer; the free-COM-number search in the agent | 2 500 |

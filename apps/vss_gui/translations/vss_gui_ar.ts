@@ -1407,6 +1407,11 @@
             <source>%1: sent %2, received %3, lost %4, throughput %5.</source>
             <translation>%1: أُرسل %2، استُلم %3، فُقد %4، معدل النقل %5.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/benchmark_dialog.cpp" line="351" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>غير متاح أثناء تشغيل الوكيل الخلفي لمنافذك</translation>
+        </message>
     </context>
     <context>
         <name>Bundle</name>
@@ -7671,6 +7676,21 @@ Networks: %5</source>
             <source>The tab is in Advanced mode. Turn that on in General.</source>
             <translation>التبويب موجود في الوضع المتقدم. فعّله من «عام».</translation>
         </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="403" />
+            <source>Run the ports in the background agent</source>
+            <translation>تشغيل المنافذ في الوكيل الخلفي</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="415" />
+            <source>The ports then keep running if Studio itself stops unexpectedly. Plugins, the benchmark and debug access are not available while this is on. A change applies the next time Studio starts.</source>
+            <translation>عندئذ تستمر المنافذ في العمل إذا توقف Studio نفسه بشكل غير متوقع. لا تتوفر الإضافات واختبار الأداء والوصول لتصحيح الأخطاء أثناء تشغيل هذا الخيار. يسري التغيير عند بدء Studio في المرة التالية.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1058" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>غير متاح أثناء تشغيل الوكيل الخلفي لمنافذك</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10689,6 +10709,46 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>هذه اللوحة غير متاحة. يجب أن يكون ملحقها مشغّلًا وقيد التشغيل.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="738" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>غير متاح أثناء تشغيل الوكيل الخلفي لمنافذك</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="990" />
+            <source>Dismiss</source>
+            <translation>إخفاء</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5121" />
+            <source>Your ports kept running while Studio was not: %1 ports, %2 links.</source>
+            <translation>استمرت منافذك في العمل أثناء توقف Studio: %1 منافذ، %2 روابط.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5143" />
+            <source>The background agent stopped, and the ports with it. Studio is starting it again.</source>
+            <translation>توقف الوكيل الخلفي، وتوقفت المنافذ معه. يقوم Studio بتشغيله من جديد.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5175" />
+            <source>The background agent keeps stopping, so Studio did not start the ports again.</source>
+            <translation>يتوقف الوكيل الخلفي باستمرار، لذلك لم يبدأ Studio المنافذ مرة أخرى.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5180" />
+            <source>The ports are not running</source>
+            <translation>المنافذ لا تعمل</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5181" />
+            <source>Open Studio to start them again.</source>
+            <translation>افتح Studio لتشغيلها مرة أخرى.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5194" />
+            <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
+            <translation>تعذر استخدام الوكيل الخلفي، لذلك تعمل منافذك في هذه النافذة وتتوقف إذا توقفت. %1</translation>
         </message>
     </context>
     <context>

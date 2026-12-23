@@ -10,6 +10,7 @@
 
 #include "test_framework.hpp"
 
+#include "backend/fake_studio_backend.hpp"
 #include "support/firewall_dialog.hpp"
 #include "support/permission_rows.hpp"
 #include "support/setup_facts.hpp"
@@ -175,13 +176,14 @@ TEST_CASE("permission rows: the administrator row says whether Windows will "
 
 TEST_CASE("permission rows: listeners come from listen addresses only")
 {
+    vss::gui::FakeStudioBackend backend;
     const auto ask = support::permission_context_for(
-        QStringLiteral("tcp-listen://0.0.0.0:4001"));
+        backend, QStringLiteral("tcp-listen://0.0.0.0:4001"));
     REQUIRE_EQ(ask.listeners.size(), std::size_t{1});
     REQUIRE_EQ(ask.listeners.front().port, std::uint16_t{4001});
-    REQUIRE(
-        support::permission_context_for(QStringLiteral("tcp://10.0.0.5:4001"))
-            .listeners.empty());
+    REQUIRE(support::permission_context_for(
+                backend, QStringLiteral("tcp://10.0.0.5:4001"))
+                .listeners.empty());
 }
 
 TEST_CASE("firewall dialog: the rule is shown exactly and nothing runs unasked")

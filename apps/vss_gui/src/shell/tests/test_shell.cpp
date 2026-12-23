@@ -1651,6 +1651,82 @@ TEST_CASE("background: the ports that ran before a restart start again")
     clear_settings();
 }
 
+TEST_CASE("background agent: the ports come back with a new agent")
+{
+    clear_settings();
+    QTemporaryDir directory;
+    write_running(running_file(directory), false);
+
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::ShellWindow window(backend);
+    window.enable_background(running_file(directory), false);
+    wait_applied(window);
+    REQUIRE(backend.ports().size() == 2);
+
+    const auto lose_agent = [&]
+    {
+        Q_EMIT backend.engine_lost();
+        // The new agent has no ports, and the window must not keep that as
+        // the setup that runs.
+        REQUIRE(backend.replace({}));
+        QApplication::processEvents();
+        window.save_running_now();
+        Q_EMIT backend.engine_back(true);
+        wait_applied(window);
+        QApplication::processEvents();
+    };
+    lose_agent();
+    REQUIRE(backend.ports().size() == 2);
+    REQUIRE(window.windowTitle().startsWith(QStringLiteral("lab.json*")));
+    lose_agent();
+    REQUIRE(backend.ports().size() == 2);
+
+    // A third time in two minutes: the ports may be what ends it, so they
+    // wait for the person.
+    lose_agent();
+    REQUIRE(backend.ports().empty());
+    REQUIRE(!window.resume_banner()->isHidden());
+    REQUIRE(window.needed_in_background());
+    REQUIRE(
+        vss::gui::support::load_running_state(running_file(directory)).stopped);
+    clear_settings();
+}
+
+TEST_CASE("background agent: a new window takes the ports that kept running")
+{
+    clear_settings();
+    QTemporaryDir directory;
+    write_running(running_file(directory), false);
+
+    // The agent has the ports already when the window starts.
+    vss::gui::FakeStudioBackend backend;
+    const auto setup =
+        vss::gui::support::load_running_setup(running_file(directory));
+    REQUIRE(setup.has_value());
+    REQUIRE(backend.apply(setup->document, true));
+    vss::gui::ShellWindow window(backend);
+    window.enable_background(running_file(directory), false);
+    REQUIRE(!window.applying());
+    REQUIRE(backend.ports().size() == 2);
+    REQUIRE(window.windowTitle().startsWith(QStringLiteral("lab.json*")));
+    REQUIRE(!window.stops_ports());
+    clear_settings();
+}
+
+TEST_CASE("background agent: a window without its agent says so")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::ShellWindow window(backend);
+    auto* banner =
+        window.findChild<vss::gui::NoteBanner*>(QStringLiteral("agentBanner"));
+    REQUIRE(banner != nullptr);
+    REQUIRE(banner->isHidden());
+    window.show_agent_missing(QStringLiteral("Not supported."));
+    REQUIRE(!banner->isHidden());
+    clear_settings();
+}
+
 TEST_CASE("background: the start message is not drawn over by the counters")
 {
     clear_settings();

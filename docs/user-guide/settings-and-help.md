@@ -16,13 +16,16 @@ button.
 - **General** has *Advanced mode*, *Default baud rate* and *Ask before discarding
   an unsaved setup*. Studio offers the default baud rate first when you attach a
   device. The **Updates** group is at the foot of the page. It is described below.
-- **Running** has *When I close the window* and *Start when I sign in*. *When I
+- **Running** has *When I close the window*, *Start when I sign in* and *Run the
+  ports in the background agent*. *When I
   close the window* offers *Keep the ports running in the background* or *Stop
   the ports and quit*. *Start when I sign in* starts Studio hidden in the
   notification area. It also starts the ports that ran before. See
   [When the window is closed](setups.md#when-the-window-is-closed). Where a build
   cannot start at sign-in, the switch is off and disabled, with the tooltip "Not
-  available in this build".
+  available in this build". *Run the ports in the background agent* is off by
+  default. It keeps the ports when Studio itself stops unexpectedly. See
+  [When Studio stops unexpectedly](setups.md#when-studio-stops-unexpectedly).
 - **Appearance** has *Theme* (follow the system, light or dark), *Density*
   (comfortable or compact) and *Link lines* (curved, the default, or right
   angles with rounded corners). Text size, display scale, high contrast and reduced

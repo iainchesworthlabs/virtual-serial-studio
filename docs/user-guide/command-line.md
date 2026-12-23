@@ -212,7 +212,7 @@ manually, and they are in no installer or package. Build them from source as
 Without them, `control` prints `Remote
 control: off` and exits with 3. `agent` says that there is no agent and exits
 with 3. The ports that the gateway and the agent make are not the ports that you
-make in Studio's window. See [Controlling Studio from a script](../control-how-to.md)
+make in Studio's window, unless Studio runs its ports in the agent. See [Controlling Studio from a script](../control-how-to.md)
 for the steps, the roles and scopes, tokens and the Python client.
 
 `vss_cli control` takes its options as `--name=value`. A token is never given on
@@ -243,4 +243,5 @@ These subcommands also exist: `remove-port <name>`, `connect <first> <second>
 [--one-way]` and `write <port> <text> [--hex]`.
 
 `--instance=<name>` names the agent to use. The agent makes loopback ports only.
-Studio does not use it yet. [The agent](../agent.md) describes it.
+Studio uses it when you turn on *Run the ports in the background agent*. The
+command then sees the ports of the window. [The agent](../agent.md) describes it.

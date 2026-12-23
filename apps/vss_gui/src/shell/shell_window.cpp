@@ -733,7 +733,10 @@ void ShellWindow::build_actions()
     if (QAction* plugins = registry_.action(QStringLiteral("tools.plugins"));
         plugins != nullptr && !backend_.caps().plugins)
     {
-        plugins->setToolTip(tr("Not available in this build"));
+        plugins->setToolTip(
+            backend_.caps().background_agent
+                ? tr("Not available while the background agent runs your ports")
+                : tr("Not available in this build"));
     }
     if (QAction* share = registry_.action(QStringLiteral("topology.share"));
         share != nullptr && !backend_.caps().share)
@@ -981,6 +984,12 @@ void ShellWindow::build_central()
                              [this] { recreate_lost_ports(); });
     lost_banner_->setVisible(false);
     body_layout->addWidget(lost_banner_);
+    agent_banner_ = new NoteBanner(NoteBanner::kind::warn, QString(), body);
+    agent_banner_->setObjectName(QStringLiteral("agentBanner"));
+    agent_banner_->set_action(tr("Dismiss"),
+                              [this] { agent_banner_->setVisible(false); });
+    agent_banner_->setVisible(false);
+    body_layout->addWidget(agent_banner_);
     // The licence notice sits below the "Recreate ports" banner.
     licence_notice_ = new LicenceNotice(backend_, body);
     connect(licence_notice_, &LicenceNotice::licence_requested, this,
@@ -4888,6 +4897,7 @@ void ShellWindow::closeEvent(QCloseEvent* event)
         // The Studio that replaces this one (as administrator) starts the
         // same ports again, so this is not a Quit.
         save_layout();
+        stops_ports_ = !backend_.ports().empty();
         if (background_)
         {
             save_running_now(false);
@@ -4962,6 +4972,7 @@ void ShellWindow::finish_quit()
         save_layout();
     if (!background_)
         return;
+    stops_ports_ = !backend_.ports().empty();
     save_running_now(true);
     if (running_save_ != nullptr)
         running_save_->stop();
@@ -5020,6 +5031,11 @@ void ShellWindow::enable_background(const QString& running_path, bool use_tray)
         tray_->show();
     }
 
+    connect(&backend_, &StudioBackend::engine_lost, this,
+            &ShellWindow::on_engine_lost);
+    connect(&backend_, &StudioBackend::engine_back, this,
+            &ShellWindow::on_engine_back);
+
     bool damaged = false;
     const auto setup = load_running_setup(running_path_, &damaged);
     if (damaged)
@@ -5029,8 +5045,13 @@ void ShellWindow::enable_background(const QString& running_path, bool use_tray)
         status_->showMessage(text, 10000);
         log_local(text);
     }
-    if (setup && !setup->state.stopped && backend_.ports().empty())
-        start_running_setup(true);
+    if (setup && !setup->state.stopped)
+    {
+        if (backend_.ports().empty())
+            start_running_setup(true);
+        else
+            take_running_setup(setup->state);
+    }
     update_resume_banner();
     update_tray();
 }
@@ -5064,6 +5085,8 @@ void ShellWindow::save_running_now(bool stopped)
 {
     if (!background_ || running_path_.isEmpty())
         return;
+    if (engine_away_ && !stopped)
+        return;
     if (backend_.ports().empty() && !stopped)
     {
         // Nothing runs: keep a stopped setup that can still be started
@@ -5083,6 +5106,96 @@ void ShellWindow::save_running_now(bool stopped)
         return;
     if (support::save_running_setup(running_path_, document, state))
         running_written_ = key;
+}
+
+void ShellWindow::take_running_setup(const support::running_state& state)
+{
+    // Studio ended without a Quit and the background agent kept its ports.
+    document_path_ = state.document_path;
+    title_override_.clear();
+    last_signature_ = document_signature();
+    dirty_ = state.dirty;
+    update_title();
+    const QString text =
+        tr("Your ports kept running while Studio was not: %1 ports, %2 links.")
+            .arg(static_cast<qulonglong>(backend_.ports().size()))
+            .arg(static_cast<qulonglong>(backend_.links().size()));
+    status_->showMessage(text, 6000);
+    log_local(text);
+    show_workspace();
+    status_->refresh();
+}
+
+void ShellWindow::on_engine_lost()
+{
+    // What the timer still had to write is the setup that has to come back.
+    if (!engine_away_ && running_save_ != nullptr && running_save_->isActive())
+    {
+        running_save_->stop();
+        save_running_now(false);
+    }
+    engine_away_ = true;
+    const auto now = std::chrono::steady_clock::now();
+    std::erase_if(engine_losses_, [now](const auto& when)
+                  { return now - when > std::chrono::minutes(2); });
+    engine_losses_.push_back(now);
+    const QString text = tr("The background agent stopped, and the ports with "
+                            "it. Studio is starting it again.");
+    status_->showMessage(text, 10000);
+    log_local(text);
+    status_->refresh();
+}
+
+void ShellWindow::on_engine_back(bool empty)
+{
+    // The ids of the new studio say nothing about the steps of the old one.
+    undo_.clear();
+    if (!empty)
+    {
+        engine_away_ = false;
+        return;
+    }
+    // One change at a time: what the window was doing failed with the agent
+    // and is about to say so.
+    if (setup_busy())
+    {
+        QTimer::singleShot(200, this, [this] { on_engine_back(true); });
+        return;
+    }
+    engine_away_ = false;
+    constexpr std::size_t kLossesInARow = 3;
+    if (engine_losses_.size() >= kLossesInARow)
+    {
+        support::running_state state =
+            support::load_running_state(running_path_);
+        state.stopped = true;
+        support::save_running_state(running_path_, state);
+        const QString text =
+            tr("The background agent keeps stopping, so Studio did not start "
+               "the ports again.");
+        status_->showMessage(text, 10000);
+        log_local(text);
+        if (tray_ != nullptr && !isVisible())
+            tray_->notify(tr("The ports are not running"),
+                          tr("Open Studio to start them again."), true);
+        restore_failed_ = true;
+        // The backend shows the empty studio after this.
+        QTimer::singleShot(0, this, [this] { update_resume_banner(); });
+        return;
+    }
+    if (background_ && !support::load_running_state(running_path_).stopped)
+        start_running_setup(true);
+}
+
+void ShellWindow::show_agent_missing(const QString& reason)
+{
+    const QString text =
+        tr("The background agent could not be used, so your ports run in this "
+           "window and stop if it does. %1")
+            .arg(reason);
+    agent_banner_->set_text(text);
+    agent_banner_->setVisible(true);
+    log_local(text);
 }
 
 void ShellWindow::start_running_setup(bool automatic)

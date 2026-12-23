@@ -26,6 +26,7 @@ constexpr const char* kDefaultBaud = "ui/defaultBaud";
 constexpr const char* kAskOnDiscard = "ui/askOnDiscard";
 constexpr const char* kCloseAction = "ui/closeAction";
 constexpr const char* kProfileOnStart = "ui/profileOnStart";
+constexpr const char* kPortsInAgent = "ui/portsInAgent";
 constexpr const char* kRenderMode = "ui/renderMode";
 constexpr const char* kMonitorRows = "ui/monitorRows";
 constexpr const char* kMonitorPayloadMb = "ui/monitorPayloadMb";
@@ -62,6 +63,8 @@ ui_settings load_ui_settings()
     settings.keep_running_on_close =
         store.value(QLatin1String(kCloseAction), QStringLiteral("background"))
             .toString() != QLatin1String("quit");
+    settings.ports_in_agent =
+        store.value(QLatin1String(kPortsInAgent), false).toBool();
     settings.profile_on_start =
         store.value(QLatin1String(kProfileOnStart), false).toBool();
     settings.render_mode = rendering::mode_from_key(
@@ -94,6 +97,7 @@ void save_ui_settings(const ui_settings& settings)
     store.setValue(QLatin1String(kCloseAction),
                    settings.keep_running_on_close ? QStringLiteral("background")
                                                   : QStringLiteral("quit"));
+    store.setValue(QLatin1String(kPortsInAgent), settings.ports_in_agent);
     store.setValue(QLatin1String(kProfileOnStart), settings.profile_on_start);
     store.setValue(QLatin1String(kRenderMode),
                    rendering::mode_key(settings.render_mode));

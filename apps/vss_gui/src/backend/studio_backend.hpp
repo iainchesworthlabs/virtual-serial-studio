@@ -541,6 +541,13 @@ Q_SIGNALS:
     void batch_ready(const vss::gui::event_batch& events);
     /// The licence in use, or the list of licence files, changed.
     void licence_changed();
+    /// The program that runs the ports has gone, and the ports with it.  The
+    /// backend keeps showing what it saw last until `engine_back`.  Only for
+    /// a studio in another process (`capabilities::background_agent`).
+    void engine_lost();
+    /// There is a studio again.  `empty` when it has no port, so the ports
+    /// have to be started again; it is sent before the backend shows that.
+    void engine_back(bool empty);
 };
 
 /// Writes what `set_port_plugins` recorded into `document`, which is the
