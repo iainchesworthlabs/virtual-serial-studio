@@ -2714,6 +2714,11 @@ Networks: %5</source>
             <source>The generator stopped: %1</source>
             <translation>המחולל נעצר: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="231" />
+            <source>A script answers on this port. Remove the script, then turn the echo on.</source>
+            <translation>סקריפט עונה ביציאה זו. יש להסיר את הסקריפט ואז להפעיל את ההדהוד.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3323,6 +3328,11 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="814" />
             <source>Decode as</source>
             <translation>פענוח כ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1111" />
+            <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
+            <translation>סקריפט עונה ביציאה זו. בקשות שזוהו: %1. תשובות שנשלחו: %2. שלבי תשאול שנשלחו: %3.</translation>
         </message>
     </context>
     <context>
@@ -10664,6 +10674,26 @@ Networks: %5</source>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>הלוח הזה אינו זמין. התוסף שלו חייב להיות מופעל ופועל.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3556" />
+            <source>Change the script</source>
+            <translation>שינוי הסקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3562" />
+            <source>A script answers on %1.</source>
+            <translation>סקריפט עונה ב-%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3563" />
+            <source>The script of %1 is removed.</source>
+            <translation>הסקריפט של %1 הוסר.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4448" />
+            <source>The script of a port in this setup cannot run.</source>
+            <translation>לא ניתן להפעיל סקריפט של יציאה בתצורה זו.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -11874,6 +11904,12 @@ Networks: %5</source>
             <location filename="../src/advanced/json_validation.cpp" line="414" />
             <source>Use true or false.</source>
             <translation>יש להשתמש ב-true או ב-false.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/json_validation.cpp" line="1455" />
+            <location filename="../src/advanced/json_validation.cpp" line="1459" />
+            <source>The script of a port cannot run</source>
+            <translation>לא ניתן להפעיל סקריפט של יציאה</translation>
         </message>
     </context>
     <context>
@@ -26703,6 +26739,11 @@ From the plugin %2
             <source>From the plugin %1</source>
             <translation>מהתוסף %1</translation>
         </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Answer with a script...</source>
+            <translation>מענה באמצעות סקריפט...</translation>
+        </message>
     </context>
     <context>
         <name>WireTimingFields</name>
@@ -29344,6 +29385,98 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>תוספים</translation>
+        </message>
+    </context>
+    <context>
+        <name>ScriptDialog</name>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="112" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="114" />
+            <source>Apply</source>
+            <translation>החלה</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="203" />
+            <source>Saved %1.</source>
+            <translation>%1 נשמר.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="56" />
+            <source>Answer with a script</source>
+            <translation>מענה באמצעות סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="62" />
+            <source>The script answers what arrives on %1. It is saved in the setup.</source>
+            <translation>הסקריפט עונה למה שמגיע אל %1. הוא נשמר בתצורה.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="67" />
+            <location filename="../src/flows/script_dialog.cpp" line="122" />
+            <source>Open a script file</source>
+            <translation>פתיחת קובץ סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="68" />
+            <location filename="../src/flows/script_dialog.cpp" line="131" />
+            <source>Save as a script file</source>
+            <translation>שמירה כקובץ סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="76" />
+            <location filename="../src/flows/script_dialog.cpp" line="85" />
+            <source>Script</source>
+            <translation>סקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="86" />
+            <source>The same text as a script file of vss_cli respond.</source>
+            <translation>אותו טקסט כמו בקובץ סקריפט של vss_cli respond.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="108" />
+            <source>Remove the script</source>
+            <translation>הסרת הסקריפט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="123" />
+            <location filename="../src/flows/script_dialog.cpp" line="133" />
+            <source>Scripts (*.json);;All files (*)</source>
+            <translation>סקריפטים (*.json);;כל הקבצים (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="166" />
+            <source>This script cannot run yet: %1</source>
+            <translation>עדיין לא ניתן להפעיל את הסקריפט הזה: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="171" />
+            <source>Rules: %1.</source>
+            <translation>כללים: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="174" />
+            <source>Poll steps: %1.</source>
+            <translation>שלבי תשאול: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="186" />
+            <source>Studio could not read %1.</source>
+            <translation>Studio לא הצליח לקרוא את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="200" />
+            <source>Studio could not write %1.</source>
+            <translation>Studio לא הצליח לכתוב את %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="215" />
+            <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
+            <translation>התקן הדמה הזה מהדהד את מה שהוא מקבל. יש לכבות את ההדהוד ואז להחיל את הסקריפט.</translation>
         </message>
     </context>
 </TS>

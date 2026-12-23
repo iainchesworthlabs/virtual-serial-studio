@@ -938,6 +938,39 @@ TEST_CASE("document: a virtual port can ask for its COM number")
     REQUIRE(*parsed == value);
 }
 
+TEST_CASE("document: a port keeps its script, as one object of the file")
+{
+    const std::string head = R"({"version":1,"name":"s","ports":[{"name":"p",)";
+    std::string problem;
+    const auto read =
+        from_json(head + R"("script": { "seed": 7, "rules": [ ] }}]})");
+    REQUIRE(read.has_value());
+    REQUIRE_EQ(read->ports[0].script, std::string(R"({"seed":7,"rules":[]})"));
+    const auto written = to_json(*read);
+    REQUIRE(written.has_value());
+    const auto again = from_json(*written);
+    REQUIRE(again.has_value());
+    REQUIRE(*again == *read);
+
+    // Not an object, or nested past the limit.
+    REQUIRE(!from_json(head + R"("script":"a.json"}]})", problem));
+    REQUIRE(problem.find("ports[0].script") != std::string::npos);
+    REQUIRE(!from_json(head + R"("script":{"a":[[[[[[[[1]]]]]]]]}}]})"));
+
+    // A port without one is written as before.
+    document plain = *read;
+    plain.ports[0].script.clear();
+    const auto text = to_json(plain);
+    REQUIRE(text.has_value());
+    REQUIRE_EQ(text->find("script\": {"), std::string::npos);
+
+    const auto pretty = format_port_script(R"({"seed":7})", true);
+    REQUIRE(pretty.has_value());
+    REQUIRE_EQ(vss_test::require_value(format_port_script(*pretty)),
+               std::string(R"({"seed":7})"));
+    REQUIRE(!format_port_script("[1]"));
+}
+
 TEST_CASE("document: a port can be paused, and a file without it means running")
 {
     document value;

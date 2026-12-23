@@ -44,6 +44,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <ul>
 <li>A mock fixture that echoes, or sends a text line, a pattern, a counter or random bytes at a rate you choose.</li>
 <li><code>vss_cli respond</code> runs a script of rules that say what to send when certain bytes arrive, after a delay and jitter. It also runs a poll list that makes a port act as a master.</li>
+<li>A setup can hold the script of a port. The port then answers in the window and with <code>vss_cli run</code>.</li>
 <li>Response timing rules that a test can reach. <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
 

@@ -2714,6 +2714,11 @@ Networks: %5</source>
             <source>The generator stopped: %1</source>
             <translation>توقف المولّد: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="231" />
+            <source>A script answers on this port. Remove the script, then turn the echo on.</source>
+            <translation>برنامج نصي يجيب على هذا المنفذ. أزل البرنامج النصي ثم شغّل الصدى.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3325,6 +3330,11 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="814" />
             <source>Decode as</source>
             <translation>فك الترميز بصيغة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1111" />
+            <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
+            <translation>برنامج نصي يجيب على هذا المنفذ. الطلبات المطابقة: %1. الردود المرسلة: %2. خطوات الاستطلاع المرسلة: %3.</translation>
         </message>
     </context>
     <context>
@@ -10690,6 +10700,26 @@ Networks: %5</source>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>هذه اللوحة غير متاحة. يجب أن يكون ملحقها مشغّلًا وقيد التشغيل.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3556" />
+            <source>Change the script</source>
+            <translation>تغيير البرنامج النصي</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3562" />
+            <source>A script answers on %1.</source>
+            <translation>برنامج نصي يجيب على %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3563" />
+            <source>The script of %1 is removed.</source>
+            <translation>أُزيل البرنامج النصي الخاص بـ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4448" />
+            <source>The script of a port in this setup cannot run.</source>
+            <translation>لا يمكن تشغيل البرنامج النصي لأحد المنافذ في هذا الإعداد.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -11904,6 +11934,12 @@ Networks: %5</source>
             <location filename="../src/advanced/json_validation.cpp" line="414" />
             <source>Use true or false.</source>
             <translation>استخدم true أو false.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/json_validation.cpp" line="1455" />
+            <location filename="../src/advanced/json_validation.cpp" line="1459" />
+            <source>The script of a port cannot run</source>
+            <translation>لا يمكن تشغيل البرنامج النصي لأحد المنافذ</translation>
         </message>
     </context>
     <context>
@@ -26889,6 +26925,11 @@ From the plugin %2
             <source>From the plugin %1</source>
             <translation>من الملحق %1</translation>
         </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Answer with a script...</source>
+            <translation>الرد ببرنامج نصي...</translation>
+        </message>
     </context>
     <context>
         <name>WireTimingFields</name>
@@ -29550,6 +29591,98 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>الإضافات</translation>
+        </message>
+    </context>
+    <context>
+        <name>ScriptDialog</name>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="112" />
+            <source>Cancel</source>
+            <translation>إلغاء</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="114" />
+            <source>Apply</source>
+            <translation>تطبيق</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="203" />
+            <source>Saved %1.</source>
+            <translation>تم حفظ %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="56" />
+            <source>Answer with a script</source>
+            <translation>الرد ببرنامج نصي</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="62" />
+            <source>The script answers what arrives on %1. It is saved in the setup.</source>
+            <translation>يجيب البرنامج النصي على ما يصل إلى %1. ويُحفظ في الإعداد.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="67" />
+            <location filename="../src/flows/script_dialog.cpp" line="122" />
+            <source>Open a script file</source>
+            <translation>فتح ملف برنامج نصي</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="68" />
+            <location filename="../src/flows/script_dialog.cpp" line="131" />
+            <source>Save as a script file</source>
+            <translation>حفظ كملف برنامج نصي</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="76" />
+            <location filename="../src/flows/script_dialog.cpp" line="85" />
+            <source>Script</source>
+            <translation>البرنامج النصي</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="86" />
+            <source>The same text as a script file of vss_cli respond.</source>
+            <translation>النص نفسه الموجود في ملف برنامج نصي لأمر vss_cli respond.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="108" />
+            <source>Remove the script</source>
+            <translation>إزالة البرنامج النصي</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="123" />
+            <location filename="../src/flows/script_dialog.cpp" line="133" />
+            <source>Scripts (*.json);;All files (*)</source>
+            <translation>برامج نصية (*.json);;كل الملفات (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="166" />
+            <source>This script cannot run yet: %1</source>
+            <translation>لا يمكن تشغيل هذا البرنامج النصي بعد: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="171" />
+            <source>Rules: %1.</source>
+            <translation>القواعد: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="174" />
+            <source>Poll steps: %1.</source>
+            <translation>خطوات الاستطلاع: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="186" />
+            <source>Studio could not read %1.</source>
+            <translation>تعذر على Studio قراءة %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="200" />
+            <source>Studio could not write %1.</source>
+            <translation>تعذر على Studio كتابة %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="215" />
+            <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
+            <translation>يعيد جهاز المحاكاة هذا ما يستلمه. أوقف الصدى ثم طبّق البرنامج النصي.</translation>
         </message>
     </context>
 </TS>

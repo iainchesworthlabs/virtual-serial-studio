@@ -298,6 +298,11 @@ public:
                   const std::atomic<bool>* cancel) override;
     vss::result<void> set_echo(vss::endpoint_id id, bool on) override;
     bool echo(vss::endpoint_id id) const override;
+    vss::result<void> set_port_script(vss::endpoint_id id,
+                                      const QString& script) override;
+    QString port_script(vss::endpoint_id id) const override;
+    std::optional<vss::port_script_counts>
+    port_script_stats(vss::endpoint_id id) const override;
     vss::result<void> inject_fault(vss::endpoint_id id,
                                    vss::fault_kind fault) override;
     vss::result<void> send_break(vss::endpoint_id id, int length_us) override;
@@ -395,6 +400,7 @@ private:
     std::vector<QByteArray> sent_;
     std::vector<vss::endpoint_id> sent_to_;
     std::vector<vss::endpoint_id> echoing_;
+    std::map<vss::endpoint_id, std::string> scripts_;
     std::vector<vss::fault_kind> injected_;
     std::vector<std::pair<vss::endpoint_id, int>> breaks_sent_;
     QHash<vss::link_id, line_wiring> wiring_;

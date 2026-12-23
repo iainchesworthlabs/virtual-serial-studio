@@ -32,7 +32,7 @@ abstraction that lets the transport be replaced.
 | Watch traffic without disturbing it | One-way `monitor` links and a bounded traffic ring buffer |
 | Put several programs on one multi-drop line | A `bus` link: each port hears every other and never itself, with a `join` to a listen-only tap |
 | Record traffic with exact times | `vss_cli capture` and the monitor's **Export capture** write every byte as `.cap`, CSV or JSON Lines |
-| Script a device | `vss_cli respond` makes a port answer from a JSON script of rules, and the serial library's mock backend is exposed as an endpoint (**Ports, Mock fixture**) |
+| Script a device | `vss_cli respond` makes a port answer from a JSON script of rules, a setup can hold the script of a port, and the serial library's mock backend is exposed as an endpoint (**Ports, Mock fixture**) |
 | Run a plugin | **Tools, Plugins...** decides about and switches on an installed plugin, and `vss_cli plugin run <id>` runs one. A plugin is a program of its own, in a sandbox on Windows and without one on Linux and macOS. Three official Pro plugins are in the private Pro release 1.0.0-beta.6 (see [docs/plugins.md](docs/plugins.md)) |
 | Save and reload a topology | Validated JSON documents, opened by the GUI and by `vss_cli run` |
 | Measure the data path | `vss_cli bench` and a CI performance suite with enforced floors |

@@ -401,6 +401,27 @@ public:
     /// True while the fixture echoes.
     virtual bool echo(vss::endpoint_id /*id*/) const { return false; }
 
+    // -- port scripts (capability: port_scripts) ----------------------------
+
+    /// Makes a port answer by itself with a script, or ends it with an empty
+    /// text.  See `vss::studio::set_port_script`.  The default is
+    /// `unsupported`.
+    virtual vss::result<void> set_port_script(vss::endpoint_id /*id*/,
+                                              const QString& /*script*/)
+    {
+        return vss::make_error_code(vss::errc::unsupported);
+    }
+
+    /// The script of a port as compact JSON, or empty for none.
+    virtual QString port_script(vss::endpoint_id /*id*/) const { return {}; }
+
+    /// What the script of a port has done, or nothing when it has none.
+    virtual std::optional<vss::port_script_counts>
+    port_script_stats(vss::endpoint_id /*id*/) const
+    {
+        return std::nullopt;
+    }
+
     // -- licence (capability: licences) -------------------------------------
 
     /// The licence Studio is using and the other files it found. The default

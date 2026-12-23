@@ -283,6 +283,8 @@ private:
     void add_program_port();
     vss::link_id share_link_of_selection() const;
     void show_rename(vss::endpoint_id id);
+    /// The script that answers on a port, from the port's menu.
+    void show_script(vss::endpoint_id id);
     /// Stops or starts a port that was made from an address.
     void set_port_running(vss::endpoint_id id, bool run);
     void set_port_paused(vss::endpoint_id id, bool pause);

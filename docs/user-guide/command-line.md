@@ -133,8 +133,10 @@ vss_cli respond <script.json> [<topology.json>] (--uri=<uri> | --port=<name>)
 
 `respond` makes one port act as a device, or as a master that polls, with no
 program behind it. The behaviour is in a script. A script is a JSON file of its
-own. The topology file and its schema do not change. The port is chosen as for
-`play`. It is the end that a program opens.
+own. The port is chosen as for `play`. It is the end that a program opens.
+
+A setup can also hold the script of a port, and `vss_cli run` then runs it with
+the setup. See [A script in a setup file](setups.md#a-script-in-a-setup-file).
 
 ```json
 {

@@ -442,6 +442,27 @@ TEST_CASE("engine backend: a fixture can echo, and a plain port cannot")
     REQUIRE(!backend.echo(*fixture));
 }
 
+TEST_CASE("engine backend: a port answers with a script the setup keeps")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    REQUIRE(backend.caps().port_scripts);
+    const auto fixture = backend.create_mock_port(QStringLiteral("device"), {},
+                                                  QStringLiteral("scripted"));
+    REQUIRE(fixture.has_value());
+    REQUIRE(!backend.port_script_stats(*fixture).has_value());
+    const QString script =
+        QStringLiteral(R"({"rules":[{"match":"01","reply":"02"}]})");
+    REQUIRE(backend.set_port_script(*fixture, script).has_value());
+    REQUIRE_EQ(backend.port_script(*fixture), script);
+    REQUIRE(backend.port_script_stats(*fixture).has_value());
+    REQUIRE_EQ(backend.snapshot().ports.front().script, script.toStdString());
+    REQUIRE(
+        !backend.set_port_script(*fixture, QStringLiteral("{")).has_value());
+    REQUIRE(backend.set_port_script(*fixture, {}).has_value());
+    REQUIRE(backend.snapshot().ports.front().script.empty());
+}
+
 TEST_CASE("event bridge: a flood is delivered in slices, none of them larger "
           "than the limit")
 {

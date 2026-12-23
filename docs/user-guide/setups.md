@@ -49,6 +49,30 @@ You can replay the same file without the window:
 vss_cli run topology.json --seconds=60
 ```
 
+### A script in a setup file
+
+A port in a setup file can have an object named `script`. The port then answers
+by itself in the window and with `vss_cli run`. The object is the same as in a
+script file for [`vss_cli
+respond`](command-line.md#scripted-devices-with-vss_cli-respond), up to 1 MiB
+and 8 levels.
+
+```json
+{ "version": 1, "name": "scripted meter",
+  "ports": [
+    { "name": "meter", "kind": "mock",
+      "script": {
+        "rules": [
+          { "match": "02 31", "reply": "02 31 41 03", "delay_ms": 50 }
+        ] } }
+  ] }
+```
+
+You can also write the script in the window. See [Answer with a
+script](adding-ports.md#answer-with-a-script-advanced). A script that cannot run
+is an error, and Studio does not open the setup. The message says which rule is
+wrong. Version 1.0.0-rc.2 and earlier do not open a setup with a script.
+
 ### Plugins in a setup file
 
 A port or a link in a setup file can have a list named `plugins`. The list

@@ -26,6 +26,9 @@ constexpr std::size_t max_plugin_bindings = 16;
 /// JSON, and how deep they may nest.
 constexpr std::size_t max_binding_params_size = std::size_t{64} * 1024;
 constexpr std::size_t max_binding_params_depth = 8;
+/// The same limits for the script of a port.
+constexpr std::size_t max_port_script_size = std::size_t{1024} * 1024;
+constexpr std::size_t max_port_script_depth = 8;
 
 /// What a plugin provides at a port or a link, as a saved topology records
 /// it.  It is there so that a setup that is shared says which plugins it
@@ -98,6 +101,14 @@ struct port_entry
     /// it is the list `plugins`, left out when empty, so a port without
     /// plugins is written as before.
     std::vector<plugin_binding> plugins;
+    /// What makes the port answer by itself: the text of a script for
+    /// `vss::responder`, or empty for none.  In the file it is the object
+    /// `script`, left out when empty, so a port without one is written as
+    /// before.  This library checks that it is one JSON object inside
+    /// `max_port_script_size` and `max_port_script_depth`;
+    /// `vss::check_port_scripts` checks what it says.  After a read it is
+    /// compact JSON with the keys in the order of the file.
+    std::string script;
 
     friend bool operator==(const port_entry&, const port_entry&) = default;
 };
@@ -159,6 +170,12 @@ struct document
 
     friend bool operator==(const document&, const document&) = default;
 };
+
+/// The text of a port's script as `port_entry::script` holds it (compact), or
+/// indented as `to_json` writes it.  `errc::config_error` for text that is not
+/// one JSON object inside the limits.
+result<std::string> format_port_script(std::string_view text,
+                                       bool pretty = false);
 
 /// Serialises to a stable, human editable JSON shape.
 result<std::string> to_json(const document& value, bool pretty = true);
