@@ -27,7 +27,7 @@ Virtual Serial Studio runs on Windows, Linux and macOS.
 
 - **Windows:** x86-64 only. There is no Arm build. The virtual COM port driver is test-signed with a certificate from the certificate authority of Iain Chesworth Labs. Windows accepts it only on a computer where that authority is installed. On any other computer the installer installs Studio but not the driver.
 - **macOS:** Apple silicon only. The files are not signed or notarised, so macOS asks you to confirm before it opens Studio.
-- **Linux:** x86-64, with glibc 2.42 or newer and the C++ library from GCC 16. This is Ubuntu 26.04 or later. On Ubuntu 24.04 the packages do not install and the archive does not start.
+- **Linux:** x86-64, with glibc 2.38 or newer and the C++ library from GCC 13.2 or newer. This is Ubuntu 24.04, Debian 13, or later. On an older system the packages do not install and the archive does not start.
 
 The guide has the steps for [getting started](user-guide/getting-started.md) and [what this build cannot do](user-guide/limits.md).
 
