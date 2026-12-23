@@ -138,6 +138,19 @@ void FakeStudioBackend::set_peer_state(vss::endpoint_id id, peer_state state)
     }
 }
 
+void FakeStudioBackend::set_waiting_for_device(vss::endpoint_id id,
+                                               bool waiting)
+{
+    if (port_view* view = find_port(id))
+    {
+        view->waiting_for_device = waiting;
+        view->open = !waiting;
+        view->state =
+            waiting ? vss::endpoint_state::failed : vss::endpoint_state::open;
+        refresh();
+    }
+}
+
 void FakeStudioBackend::set_stoppable(vss::endpoint_id id, bool stoppable)
 {
     if (port_view* view = find_port(id))

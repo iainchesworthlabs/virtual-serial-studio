@@ -11,15 +11,16 @@ At the moment, these cases apply:
   cover these actions: add or remove a port with the menus and dialogs or with a
   wizard, and apply JSON. Any of those actions starts a new history, because a
   port that is made again is a different port.
-- **Reconnection from the start.** A port that stops shows *Failed* or *Closed*
-  and keeps its links. `vss_cli run --reconnect` opens a `tcp://` or
+- **Reconnection from the start.** A network port that stops shows *Failed* or
+  *Closed* and keeps its links. `vss_cli run --reconnect` opens a `tcp://` or
   `rfc2217://` client again automatically. The window turns reconnection on only
   for a client that waits. It makes such a client when you choose **Create anyway
   and keep trying**, or when a saved setup has a server that is not there. Until
-  then, a client that drops stays down. To open a real device or a network port
-  again, choose **Stop** and then **Start**. These are in the port's menu on the
-  diagram, and in the Inspector. The **Recreate ports** banner is for Windows
-  driver ports that a restart took away (see *When the ports are taken away*).
+  then, a client that drops stays down. An unplugged device is different: the
+  window always waits for it. To open a network port again, choose **Stop** and
+  then **Start**. These are in the port's menu on the diagram, and in the
+  Inspector. The **Recreate ports** banner is for Windows driver ports that a
+  restart took away (see *When the ports are taken away*).
 - **"In use" for a device.** The window shows this only if the engine can prove
   it. The engine cannot prove it, so a busy device fails when you attach it.
 - **Real-device templates.** They need the attach dialog to open from a

@@ -336,6 +336,8 @@ try
     {
         vss::studio_options options;
         auto studio = std::make_unique<vss::studio>(options);
+        // A device that is unplugged opens again when it is back.
+        studio->set_device_reconnect(true);
         vss::gui::EngineStudioBackend backend(*studio);
         {
             // The licence files on this computer. They are read from disk

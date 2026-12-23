@@ -166,6 +166,9 @@ struct port_view
     /// Paused by the user (capability `port_pause`): closed like a stopped
     /// port, but a pause is saved in the setup.  Never set with `stopped`.
     bool paused = false;
+    /// The serial device went away, and the port opens again by itself when
+    /// the device is back.
+    bool waiting_for_device = false;
     /// The names of the ports on a shared link that run at a different baud
     /// rate or framing from this one.  Empty when they all agree or the
     /// formats are not known.

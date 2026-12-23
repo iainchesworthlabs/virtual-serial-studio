@@ -6081,6 +6081,11 @@ Netzwerke: %5</translation>
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>Wartet auf Gerät</translation>
+        </message>
     </context>
     <context>
         <name>PortReadyDialog</name>
@@ -26684,6 +26689,11 @@ Aus dem Plug-in %2
         <message>
             <source>Resumed</source>
             <translation>Fortgesetzt</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>Das Gerät ist nicht da. Der Port wird wieder geöffnet, wenn das Gerät zurück ist.</translation>
         </message>
     </context>
     <context>

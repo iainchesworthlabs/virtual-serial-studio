@@ -6081,6 +6081,11 @@ Networks: %5</source>
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>ממתין להתקן</translation>
+        </message>
     </context>
     <context>
         <name>PortReadyDialog</name>
@@ -26684,6 +26689,11 @@ From the plugin %2
         <message>
             <source>Resumed</source>
             <translation>חודש</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>ההתקן אינו מחובר. היציאה נפתחת שוב כשההתקן חוזר.</translation>
         </message>
     </context>
     <context>

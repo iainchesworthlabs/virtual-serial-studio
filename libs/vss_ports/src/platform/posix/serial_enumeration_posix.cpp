@@ -64,6 +64,10 @@ std::vector<serial_device_info> platform_enumerate_serial_devices()
         serial_device_info device;
         device.path = entry.path().string();
         device.description = name;
+        // Linux keeps this directory; macOS has none, and puts the serial
+        // number in the name of the port.
+        device.identity = usb_identity(std::filesystem::path("/sys/class/tty") /
+                                       name / "device");
         device.virtual_device = false;
         devices.push_back(std::move(device));
     }

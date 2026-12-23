@@ -3077,6 +3077,17 @@ TEST_CASE("ports: a driver port shows both program states and nothing else")
     REQUIRE(vss::gui::PortModel::state_kind(port) ==
             vss::gui::port_state_kind::waiting);
 
+    // Without its device the port waits, and is not called failed.
+    backend.set_waiting_for_device(id, true);
+    port = vss_test::require_value(backend.port(id));
+    REQUIRE_EQ(vss::gui::PortModel::state_text(port),
+               QStringLiteral("Waiting for device"));
+    REQUIRE(vss::gui::PortModel::state_kind(port) ==
+            vss::gui::port_state_kind::waiting);
+    REQUIRE(vss::gui::PortModel::status_text(port).contains(
+        QStringLiteral("opens again when the device is back")));
+    backend.set_waiting_for_device(id, false);
+
     backend.set_peer_state(id, vss::gui::peer_state::open);
     port = vss_test::require_value(backend.port(id));
     REQUIRE_EQ(vss::gui::PortModel::state_text(port),

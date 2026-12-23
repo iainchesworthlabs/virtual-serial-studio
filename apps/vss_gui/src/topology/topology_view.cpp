@@ -522,6 +522,8 @@ void TopologyView::rebuild_items()
         node.tooltip = topology_text::node_tooltip(port, node.unlinked);
         node.stopped = port.stopped;
         node.paused = port.paused;
+        if (port.waiting_for_device)
+            node.connection = node_data::connect::busy;
         if (port.connection)
         {
             switch (port.connection->phase)
