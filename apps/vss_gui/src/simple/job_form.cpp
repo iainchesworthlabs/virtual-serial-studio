@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace vss::gui::simple
 {
@@ -768,7 +769,7 @@ void JobForm::build()
                                (each.category() == QChar::Other_Format &&
                                 code != 0x200c && code != 0x200d);
                     });
-                prefs_.name = name;
+                prefs_.name = std::move(name);
             });
     name_row->addRow(tr("Name (optional)"), name_);
     layout->addLayout(name_row);

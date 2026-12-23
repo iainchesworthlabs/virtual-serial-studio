@@ -831,7 +831,7 @@ void TopologyView::publish_places()
     }
     if (now == places_)
         return;
-    places_ = now;
+    places_ = std::move(now);
     Q_EMIT places_changed(places_);
 }
 
