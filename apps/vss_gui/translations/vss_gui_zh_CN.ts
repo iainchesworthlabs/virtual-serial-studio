@@ -7269,11 +7269,6 @@ Networks: %5</source>
             <translation>Hex</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>添加 CRLF</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>重复</translation>
@@ -7402,6 +7397,138 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" />
             <source>Sent a break of %1 µs from %2.</source>
             <translation>已从 %2 发送 %1 µs 的 Break。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="777" />
+            <source>Will send: %1</source>
+            <translation>将发送：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="788" />
+            <source>Send a file</source>
+            <translation>发送文件</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="802" />
+            <location filename="../src/panes/send_panel.cpp" line="853" />
+            <source>Could not read %1.</source>
+            <translation>无法读取 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="807" />
+            <source>%1 is empty.</source>
+            <translation>%1 是空的。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="851" />
+            <source>Sent %1 from %2.</source>
+            <translation>已从 %2 发送 %1。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="891" />
+            <source>Sending %1 from %2: %3%</source>
+            <translation>正在从 %2 发送 %1：%3%</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="166" />
+            <source>Line ending</source>
+            <translation>行尾</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="167" />
+            <source>What is added after the bytes.</source>
+            <translation>在字节之后添加的内容。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="168" />
+            <source>Add CR LF</source>
+            <translation>添加 CR LF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="169" />
+            <source>Add LF</source>
+            <translation>添加 LF</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="170" />
+            <source>Add CR</source>
+            <translation>添加 CR</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="171" />
+            <source>No ending</source>
+            <translation>无行尾</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="196" />
+            <source>Checksum</source>
+            <translation>校验和</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="198" />
+            <source>A checksum of the bytes, added before the line ending.</source>
+            <translation>字节的校验和，添加在行尾之前。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="199" />
+            <source>No checksum</source>
+            <translation>无校验和</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="201" />
+            <source>Sum, 1 byte</source>
+            <translation>求和，1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="203" />
+            <source>XOR, 1 byte</source>
+            <translation>XOR，1 字节</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="205" />
+            <source>CRC-16 Modbus</source>
+            <translation>CRC-16 Modbus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="215" />
+            <source>Bytes that will be sent</source>
+            <translation>将发送的字节</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="269" />
+            <source>Send a file...</source>
+            <translation>发送文件...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="271" />
+            <source>Send the bytes of a file as they are, with no line ending and no checksum.</source>
+            <translation>按原样发送文件的字节，不加行尾和校验和。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="283" />
+            <source>File status</source>
+            <translation>文件状态</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="285" />
+            <source>Stop file</source>
+            <translation>停止文件</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="319" />
+            <source>Stopped sending the file.</source>
+            <translation>已停止发送文件。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="422" />
+            <source>The file stopped because %1 is gone.</source>
+            <translation>文件发送已停止，因为 %1 已不存在。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="524" />
+            <location filename="../src/panes/send_panel.cpp" line="549" />
+            <source>A file is being sent from this port.</source>
+            <translation>正在从此端口发送文件。</translation>
         </message>
     </context>
     <context>
@@ -17204,11 +17331,6 @@ Networks: %5</source>
             <location filename="../src/panes/send_panel.cpp" line="124" />
             <source>Hex</source>
             <translation>Hex</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>添加 CRLF</translation>
         </message>
         <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />

@@ -1050,10 +1050,11 @@ private:
             headers_.push_back(received.header);
             count = headers_.size();
         }
-        if (count != 1 || how_ != behaviour::wrong_principal)
+        if (count > 2 || how_ != behaviour::wrong_principal)
             return;
-        // The first frame is the hello: answer it as the user, with the local
-        // role, as a gateway that did not take the token would.
+        // The first frame is the hello, which gets a challenge.  The answer to
+        // it gets the user, with the local role, as a gateway that did not
+        // take the token would.
         const auto asked = control::decode_request(received);
         if (!asked)
             return;
@@ -1063,7 +1064,10 @@ private:
         welcome.scopes = {"monitor"};
         control::reply answer;
         answer.id = asked->id;
-        answer.body = welcome;
+        if (count == 1)
+            answer.body = control::challenge_reply{};
+        else
+            answer.body = welcome;
         auto bytes = vss::agent::encode_frame(control::encode(answer));
         if (!bytes)
             return;
@@ -1119,13 +1123,17 @@ TEST_CASE("plugin control relay: a gateway that answers as another principal "
     REQUIRE_EQ(rig.session_count(), std::size_t{0});
     wait_until_revoked(gateway, 1);
 
-    // The fake was sent the hello and nothing else.
-    REQUIRE(fake.wait_for_frames(1));
+    // The fake was sent the hello and the proof, and nothing else.
+    REQUIRE(fake.wait_for_frames(2));
     const auto seen = fake.received();
-    REQUIRE_EQ(seen.size(), std::size_t{1});
+    REQUIRE_EQ(seen.size(), std::size_t{2});
     REQUIRE(contains(seen[0], "\"op\":\"hello\""));
-    REQUIRE(contains(seen[0], "vsst1_"));
-    REQUIRE(!contains(rig.everything_said(), "vsst1"));
+    REQUIRE(contains(seen[0], "\"token_id\":"));
+    REQUIRE(contains(seen[1], "\"op\":\"hello.prove\""));
+    // Whatever listens there never gets the token.
+    REQUIRE(!contains(seen[0], "vsst2"));
+    REQUIRE(!contains(seen[1], "vsst2"));
+    REQUIRE(!contains(rig.everything_said(), "vsst2"));
 }
 
 TEST_CASE("plugin control relay: a gateway that does not answer hello gets no "

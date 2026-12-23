@@ -154,7 +154,7 @@ fails for any reason refuses the connection.
 `Client.connect(loopback_port=5800, token_file="rig.token")` connects to
 `127.0.0.1` at that port, where `vss_gate --loopback-port=5800` listens. There
 is no host parameter: the client cannot be pointed at another computer, because
-a token must not be sent over a connection that is not encrypted. The client
+what follows the token's proof is not encrypted. The client
 sends the 8 bytes `VSSCTL` 0 1 first, and then says hello as usual.
 
 Nobody is identified over TCP: the checks of the section above (who serves the
@@ -169,9 +169,15 @@ is a `TransportError` with the code `not_running`. Everything else is as on the
 local endpoint: the limits on frames, the time limit of each call, and that the
 token is never in an error or an attribute.
 
+When another computer reaches the gateway through a tunnel, such as `ssh -L`,
+use the same port number at both ends. The client signs the port that it
+connects to, and the gateway accepts only its own.
+
 ## Tokens
 
-A token is sent in the first request, and the client keeps no copy: no
+A token is never sent. The first request names it by its public id, the gateway
+answers with a challenge, and the client signs the challenge with the token. The
+client keeps no copy of the token: no
 attribute holds it, and no error text, `repr` or message contains it. Python
 cannot wipe a string, so a copy can stay in memory until it is collected.
 Prefer `token_file`, so the token is not in the script.

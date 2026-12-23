@@ -9,8 +9,8 @@
 # Needs docker. The release workflow runs it after cpack; it runs the same way
 # on a machine with docker and the two packages.
 #
-# The images are the oldest systems the packages claim to support: Ubuntu 26.04
-# (glibc 2.42, GCC 16) and Fedora 44.
+# The images are the oldest systems the packages claim to support, Ubuntu 24.04
+# (glibc 2.39, GCC 13), Debian 13 and Fedora 44, and the newest Ubuntu LTS.
 
 set -euo pipefail
 
@@ -18,7 +18,7 @@ dist=$(cd "${1:?usage: check_linux_packages.sh <directory> [tag]}" && pwd)
 tag=${2:-}
 # What docker is told to mount, when it is not the path this shell sees (a Windows docker beside a POSIX shell).
 mount=${VSS_DOCKER_MOUNT:-$dist}
-ubuntu_image=${VSS_UBUNTU_IMAGE:-ubuntu:26.04}
+read -ra debian_images <<<"${VSS_DEBIAN_IMAGES:-ubuntu:24.04 debian:13 ubuntu:26.04}"
 fedora_image=${VSS_FEDORA_IMAGE:-fedora:44}
 
 deb=$(ls "$dist"/*.deb)
@@ -130,8 +130,9 @@ xvfb-run -a vss_gui --check-tls
 EOF
 )
 
-echo "== Debian: $ubuntu_image"
-docker run --rm -v "$mount:/dist:ro" "$ubuntu_image" bash -euc "
+for image in "${debian_images[@]}"; do
+echo "== Debian: $image"
+docker run --rm -v "$mount:/dist:ro" "$image" bash -euc "
   export DEBIAN_FRONTEND=noninteractive
   rm -f /etc/dpkg/dpkg.cfg.d/excludes   # the image leaves out /usr/share/doc, where the licence texts are
   apt-get update -qq
@@ -142,6 +143,7 @@ docker run --rm -v "$mount:/dist:ro" "$ubuntu_image" bash -euc "
   test ! -e /opt/virtual-serial-studio/bin/vss_gui
   test ! -e /usr/bin/vss_gui
 "
+done
 
 echo "== Red Hat: $fedora_image"
 docker run --rm -v "$mount:/dist:ro" "$fedora_image" bash -euc "
