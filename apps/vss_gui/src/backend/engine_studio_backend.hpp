@@ -27,9 +27,7 @@ class QTimer;
 
 namespace vss
 {
-class studio;
-struct endpoint_info;
-struct link_info;
+class studio_access;
 } // namespace vss
 
 namespace vss::gui
@@ -46,6 +44,9 @@ class EngineStudioBackend final : public StudioBackend
 {
 public:
     explicit EngineStudioBackend(vss::studio& studio,
+                                 QObject* parent = nullptr);
+    /// Over a studio that may be in another process.
+    explicit EngineStudioBackend(std::unique_ptr<vss::studio_access> studio,
                                  QObject* parent = nullptr);
     ~EngineStudioBackend() override;
 
@@ -87,16 +88,16 @@ public:
     std::vector<device_view> devices() const override;
     std::optional<std::vector<unsigned>> reserved_com_numbers() const override
     {
-        return studio_.reserved_com_numbers();
+        return vss::unavailable_com_numbers();
     }
     std::optional<std::vector<unsigned>> kept_com_numbers() const override
     {
-        return studio_.kept_com_numbers();
+        return vss::reserved_com_numbers();
     }
     std::optional<std::vector<vss::com_number_holder>>
     com_number_holders() const override
     {
-        return studio_.com_number_holders();
+        return vss::com_number_holders();
     }
     std::vector<traffic_view> traffic(int limit) const override;
     setup_facts facts() const override;
@@ -213,21 +214,22 @@ public:
 private:
     /// Makes a virtual port, asking the Windows driver for a COM number that
     /// is not a legacy port (see `com_numbers.hpp`) where it has one to give.
-    vss::result<std::shared_ptr<vss::endpoint>>
+    vss::result<vss::endpoint_id>
     create_port_with_com_number(const QString& name,
-                                vss::virtual_port_kind kind,
-                                const vss::endpoint_options& options);
+                                vss::virtual_port_kind kind, bool capture);
 
     void rebuild();
     /// Remembers why a network client failed, from an engine event.
     void note_failure(const gui_event& event);
     /// The target and state of a network client, or empty for any other port.
-    std::optional<connection_view> connection_of(const port_view& port);
+    std::optional<connection_view>
+    connection_of(const port_view& port,
+                  const std::optional<vss::studio::connection_status>& status);
     /// Looks at the engine soon, once for however many batches arrive until
     /// then.  The slices of a flood would otherwise each pay for a look.
     void schedule_rebuild();
 
-    vss::studio& studio_;
+    std::unique_ptr<vss::studio_access> studio_;
     std::unique_ptr<EventBridge> bridge_;
     /// Looks for a program that opened a pseudo terminal; null where the
     /// platform cannot tell.
@@ -278,6 +280,9 @@ private:
     /// for it instead of taking another number.
     std::mutex removed_mutex_;
     std::map<unsigned, std::chrono::steady_clock::time_point> removed_numbers_;
+    /// The last setup the studio gave, for when it is in another process and
+    /// has gone: a window must not save an empty setup over it.
+    mutable vss::config::document last_snapshot_;
     std::vector<port_view> ports_;
     std::vector<link_view> links_;
 };

@@ -10,9 +10,14 @@ processes. Two requests came after the slice and are built too: taking a link aw
 and a connection can be marked read-only. The control gateway (`apps/vss_gate`, `libs/vss_control`;
 [remote-control.md](remote-control.md)) is a client of the agent and uses all of this.
 
-**What is not built.** Studio does not use the agent: the ports in its window are in its own process, and the agent and
-the gateway do not see them. The agent makes loopback ports only (no pseudo terminals, no driver ports, no serial
-devices). Nothing starts it on demand, and it does not exit when idle, restore a running setup, refuse to run
+**The window's calls.** `vss::studio_access` (`libs/vss_studio`) is the one interface between the window and a studio. It
+has two forms: `make_local_access` for a studio in the same process, and `vss::agent::connect_studio` for the one in the
+agent. The second sends each function as a `call` ([section 4](#calls-of-the-studio-slice)), so the agent can now do what the
+window does, with every kind of port. A benchmark is the exception.
+
+**What is not built.** Studio does not use the agent yet: the ports in its window are in its own process, and the agent and
+the gateway do not see them. The `create_port` request, which `vss_cli agent` and the gateway use, still makes loopback
+ports only. Nothing starts it on demand, and it does not exit when idle, restore a running setup, refuse to run
 elevated or carry the plugin host (Studio's own process does). It is not in the installers or packages: the owner has
 decided that `vss_agent` and `vss_gate` will be, and `apps/vss_agent/CMakeLists.txt` says it is not installed yet. The marks below say
 the same line by line.
@@ -274,6 +279,29 @@ connection that said `read_only` in its `hello` is refused both, as it is refuse
 ports of Studio's own window are not the agent's. The control gateway and the Python client make their ports through
 this request, so the same holds for them.
 
+### Calls of the studio **[slice]**
+
+```
+client:  {"id": 8, "op": "call", "method": "remove_port", "arguments": 3} + [7]
+agent:   {"id": 8, "reply": "value", "value": 4} + null
+```
+
+A `call` runs one function of `vss::studio_access` by its name. The arguments are a JSON array in the blob, and the number
+in the header is its length. The bytes of traffic and the text of a setup follow the array, in the order the arguments name
+them. The answer has the same form.
+
+* **The types are described once** (`libs/vss_agent/src/studio_codec.hpp`), as a list of the members of each struct. Both
+  directions follow from that list. A new member of `serial_settings` is one line there and a new protocol version.
+* **The agent checks everything.** The number of arguments, their types, the range of each enumeration, the size of each
+  list and text, and that each byte belongs to one argument. A call that fails a check costs an error, not the
+  connection.
+* **A connection that only looks may not call**, not even to read.
+* **Slow calls have a connection of their own.** The requests of one client run in order, so the window has three
+  connections: quick calls, slow calls and events. A COM port that takes a minute to appear then holds up nothing else.
+  This replaces the late replies below for the window, except for progress and cancel.
+* **A frame holds 1 MiB.** `traffic` gives the newest chunks that fit. A setup over that size is refused with
+  `oversized_frame`.
+
 ### Errors **[slice]**
 
 An error crosses as the name of its category, its value and the agent's message. On the client it becomes an error
@@ -281,8 +309,8 @@ code again: `vss` (the engine's `errc`), `vss.agent` (the protocol's own: `versi
 `busy` and so on), `system` and `generic` keep category and value, because both ends run on one computer. So
 `vss::result` is the same on both sides of the connection, and the window's recovery actions, which switch on those
 codes (`driver_error.cpp`), keep working. A category the client does not know becomes `errc::io_error` with the
-agent's message kept for display. **[paper]**: the categories of Boost.Asio and of the serial library are added to
-that table by name before the window uses it.
+agent's message kept for display. The categories of Boost.Asio and of the serial library cross too, so a refused
+connection is explained as it is today.
 
 ### Events **[slice]**
 
@@ -472,6 +500,7 @@ The slice came out at a little more than one line of test for each line of code,
 | PR | What | Size |
 |---|---|---|
 | 1 (this slice, built) | This page; `libs/vss_agent_proto`; `libs/vss_agent` (transport, server, client); `vss_agent`; `vss_cli agent`; the tests of section 9. Loopback ports only, not in the installers yet | 10 700 measured: 4 800 of code, 5 400 of tests and the fuzz harness, 500 of documents |
+| 2 to 4, in part (built) | `studio_access`, the `call` request and `connect_studio`. They replace a request for each operation, so the snapshot, the quick and the slow operations and the error table of these rows are done. Progress, cancel, the benchmark, `batch` and the single writer are not | 2 800 |
 | 2 | The whole snapshot (full port and link views, capabilities by name), the rest of the quick operations, the error table for Asio and serial categories | 4 000 |
 | 3 | Late replies: progress, cancel, the asynchronous client; driver ports, COM numbers, `attach_serial`, `share`, `bridge`, `apply`, the benchmark | 5 000 |
 | 4 | `batch` with rollback and the single writer; the free-COM-number search in the agent | 2 500 |

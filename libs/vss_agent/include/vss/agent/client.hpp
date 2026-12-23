@@ -75,6 +75,10 @@ public:
     result<void>
     subscribe(bool data, std::uint32_t interval_ms = default_event_interval_ms);
     /// Asks the agent to close every port and exit.
+    /// Calls one function of the studio in the agent: `connect_studio` gives a
+    /// `studio_access` made of these.
+    result<value_reply> call_studio(call_request asked);
+
     result<void> shutdown();
 
     /// The next batch of events, waiting up to `limit` for it.

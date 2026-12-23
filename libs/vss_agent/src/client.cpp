@@ -6,6 +6,8 @@
 
 #include <vss/agent/client.hpp>
 
+#include "local_error.hpp"
+
 #include <vss/agent/local_stream.hpp>
 #include <vss/agent/proto/frame.hpp>
 #include <vss/core/profile.hpp>
@@ -102,7 +104,7 @@ public:
             if (refused != nullptr)
             {
                 last_message = refused->error.message;
-                return from_wire(refused->error);
+                return local_error(refused->error);
             }
             return std::move(answer.body);
         }
@@ -370,6 +372,17 @@ result<void> client::subscribe(bool data, std::uint32_t interval_ms)
     if (!answer)
         return answer.error();
     return {};
+}
+
+result<value_reply> client::call_studio(call_request asked)
+{
+    auto answer = impl_->call(std::move(asked));
+    if (!answer)
+        return answer.error();
+    auto* given = std::get_if<value_reply>(&*answer);
+    if (given == nullptr)
+        return make_error_code(protocol_errc::malformed_message);
+    return std::move(*given);
 }
 
 result<void> client::shutdown()

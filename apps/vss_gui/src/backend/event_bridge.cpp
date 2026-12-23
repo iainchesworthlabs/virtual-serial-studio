@@ -8,6 +8,7 @@
 
 #include <vss/core/hub.hpp>
 #include <vss/core/profile.hpp>
+#include <vss/studio/studio_access.hpp>
 
 #include <QElapsedTimer>
 #include <QMetaType>
@@ -101,7 +102,27 @@ EventBridge::EventBridge(vss::hub& hub, QObject* parent)
 }
 
 EventBridge::EventBridge(vss::hub& hub, options settings, QObject* parent)
-    : QObject(parent), hub_(hub), state_(std::make_shared<state>()),
+    : EventBridge([&hub](vss::event_sink sink)
+                  { return hub.subscribe({}, std::move(sink)); },
+                  [&hub](vss::subscriber_id id) { hub.unsubscribe(id); },
+                  settings, parent)
+{
+}
+
+EventBridge::EventBridge(vss::studio_access& studio, QObject* parent)
+    : EventBridge([&studio](vss::event_sink sink)
+                  { return studio.subscribe(std::move(sink)); },
+                  [&studio](vss::subscriber_id id) { studio.unsubscribe(id); },
+                  options{}, parent)
+{
+}
+
+EventBridge::EventBridge(
+    std::function<vss::subscriber_id(vss::event_sink)> subscribe,
+    std::function<void(vss::subscriber_id)> unsubscribe, options settings,
+    QObject* parent)
+    : QObject(parent), subscribe_(std::move(subscribe)),
+      unsubscribe_(std::move(unsubscribe)), state_(std::make_shared<state>()),
       names_(std::make_unique<name_cache>())
 {
     state_->max_events = std::max<std::size_t>(settings.max_events, 1);
@@ -131,8 +152,7 @@ void EventBridge::start()
     }
     state_->accepting.store(true);
 
-    subscription_ = hub_.subscribe(
-        {},
+    subscription_ = subscribe_(
         [state = state_](const vss::endpoint_event& event)
         {
             if (!state->accepting.load())
@@ -156,7 +176,7 @@ void EventBridge::stop()
     state_->accepting.store(false);
     if (subscription_ != 0)
     {
-        hub_.unsubscribe(subscription_);
+        unsubscribe_(subscription_);
         subscription_ = 0;
     }
     timer_->stop();
