@@ -31,6 +31,7 @@
 #include "flows/release_port_dialog.hpp"
 #include "flows/rename_dialog.hpp"
 #include "flows/watch_dialog.hpp"
+#include "panes/capture_window.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/inspector_panel.hpp"
 #include "panes/monitor_model.hpp"
@@ -62,9 +63,9 @@
 #include "support/help_contents_dialog.hpp"
 #include "support/licence_dialog.hpp"
 #include "support/plugin_panel.hpp"
-#include "support/plugin_text.hpp"
 #include "support/plugin_parts.hpp"
 #include "support/plugin_prompts.hpp"
+#include "support/plugin_text.hpp"
 #include "support/plugins_dialog.hpp"
 #include "support/remote_dialog.hpp"
 #include "support/running_setup.hpp"
@@ -353,6 +354,9 @@ void ShellWindow::build_actions()
             if (!recent.isEmpty())
                 open_path(recent.first());
         });
+    add(QStringLiteral("file.openCapture"), tr("Open capture..."),
+        tr("open capture recording traffic log monitor"), {}, {},
+        action_level::advanced, [this] { open_capture(); });
     add(QStringLiteral("file.templates"), tr("Setups and templates"),
         tr("template setup"), {}, {}, action_level::simple,
         [this] { open_templates(); });
@@ -780,6 +784,7 @@ void ShellWindow::build_menus()
     add(file, QStringLiteral("file.new"));
     add(file, QStringLiteral("file.open"));
     add(file, QStringLiteral("file.recent"));
+    add(file, QStringLiteral("file.openCapture"));
     add(file, QStringLiteral("file.templates"));
     file->addSeparator();
     add(file, QStringLiteral("file.save"));
@@ -4385,6 +4390,18 @@ void ShellWindow::new_document()
     log_local(tr("Started a new setup."));
     show_launcher();
     status_->refresh();
+}
+
+void ShellWindow::open_capture()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open capture"), QString(),
+        tr("Captures (*.cap *.jsonl *.ndjson);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    auto* window = new CaptureWindow(backend_, path, this);
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    window->show();
 }
 
 void ShellWindow::open_document()

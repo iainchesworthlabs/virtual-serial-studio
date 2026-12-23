@@ -354,6 +354,8 @@ private:
 
     void new_document();
     void open_document();
+    /// Asks for a capture file and shows it in a window of its own.
+    void open_capture();
     void open_path(const QString& path);
     /// Puts `document` into the engine on a worker thread, with the window
     /// locked and a progress bar showing, then runs `finished` on the GUI

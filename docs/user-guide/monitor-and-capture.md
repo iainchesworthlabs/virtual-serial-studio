@@ -124,6 +124,15 @@ millisecond have the same offset. `.csv` and `.jsonl` also have the offset in
 nanoseconds. The order of the lines is the order in which the engine delivered
 them.
 
+**To read a capture again**, choose **File > Open capture** (Advanced) and pick a
+`.cap` or a `.jsonl` file. It opens in a window of its own with the tools of the
+Monitor: the filters, the search, **Gap**, **Marks** and **Export**. The running
+setup is not touched, and you can open more than one file. A `.cap` file has no
+port names and no start time that Studio can read, so its port is **Unnamed
+port** and its times count from the start of the file. Studio does not read
+`.csv` captures, and it does not open a file of more than 256 MB. To send the
+bytes of a capture to a port, use `vss_cli play`.
+
 **A break is a record of its own**, in the same file as the bytes around it. A
 serial break has no bytes. It has a time and a length. The record is written
 when the break ends, and its offset is the time the break began.

@@ -4702,6 +4702,11 @@ Netzwerke: %5</translation>
             <source>%1 s</source>
             <translation>%1 s</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>Port ohne Namen</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4973,6 +4978,11 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="407" />
             <source>Export capture...</source>
             <translation>Aufzeichnung exportieren...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>Diese Datei enthält keinen Datenverkehr.</translation>
         </message>
     </context>
     <context>
@@ -10769,6 +10779,26 @@ Netzwerke: %5</translation>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>Dieser Bereich ist nicht verfügbar. Sein Plugin muss eingeschaltet sein und laufen.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>Aufzeichnung öffnen</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>Aufzeichnungen (*.cap *.jsonl *.ndjson);;Alle Dateien (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>Aufzeichnung öffnen...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>aufzeichnung öffnen mitschnitt datenverkehr protokoll monitor</translation>
         </message>
     </context>
     <context>
@@ -29550,6 +29580,54 @@ Programm: %4</translation>
             <location filename="../src/panes/highlight_dialog.cpp" line="147" />
             <source>Remove this rule</source>
             <translation>Diese Regel entfernen</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 – Aufzeichnung</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>Aufzeichnung %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>%1 wird gelesen...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 ist zu groß zum Öffnen. Eine Datei darf höchstens %2 MB groß sein.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio schreibt .csv-Aufzeichnungen, liest sie aber nicht. Öffnen Sie eine .cap- oder .jsonl-Datei.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>%1 konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: %2 Datensätze, %3 Bytes.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>Die Datei gibt nicht an, wann sie entstanden ist. Die Zeiten zählen daher ab ihrem Anfang.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>Nicht lesbare Zeilen: %1.</translation>
         </message>
     </context>
 </TS>

@@ -20,6 +20,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QCheckBox;
@@ -61,6 +62,10 @@ public:
     /// filter now shows the port.
     bool show_only_port(vss::endpoint_id id);
     void refresh_ports();
+    /// Makes this the reader of a capture file: it shows the records of the
+    /// file, with the Advanced controls that make sense for one, and no longer
+    /// follows the backend. A panel stays a reader.
+    void show_capture(const vss::capture_file& capture);
     void handle_events(const event_batch& events);
 
     /// Where decoded frames come from. While a decoder runs, the Monitor
@@ -120,6 +125,9 @@ private:
     /// from what the user chose.
     void apply_column_widths();
     void restore_column_widths();
+    /// The ports the rows can be from, with their names: those of the setup,
+    /// or those of the file.
+    std::vector<std::pair<vss::endpoint_id, QString>> shown_ports() const;
     /// The width a column's own delegate asks for `sample`.
     int cell_width(int column, const QString& sample);
     /// Widens or narrows a column by `delta` pixels, from the keyboard.
@@ -208,6 +216,7 @@ private:
     QPushButton* pause_ = nullptr;
     QPushButton* simple_pause_ = nullptr;
     QPushButton* clear_ = nullptr;
+    QPushButton* advanced_clear_ = nullptr;
     QPushButton* export_ = nullptr;
     QPlainTextEdit* log_ = nullptr;
     QLabel* json_ = nullptr;
@@ -216,6 +225,8 @@ private:
     /// What each port's own dropped counter was at the last look.
     QHash<vss::endpoint_id, std::uint64_t> previous_port_drops_;
     bool advanced_ = false;
+    /// The rows are those of a capture file. See `show_capture`.
+    bool reads_capture_ = false;
     /// Whether the view follows the newest rows. Set only by `set_follow`.
     bool follow_enabled_ = true;
     /// True from the moment rows are about to leave the model until the view
