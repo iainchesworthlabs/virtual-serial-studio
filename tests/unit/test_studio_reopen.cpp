@@ -1079,7 +1079,9 @@ TEST_CASE("unplugged device: off, stopped or removed, nothing opens it")
 
     // Turning a policy for network clients off does not end the wait.
     app.set_reconnect_policy(reconnect_policy{});
-    REQUIRE(app.connection(id)->retrying);
+    const auto still = app.connection(id);
+    REQUIRE(still.has_value());
+    REQUIRE(still->retrying);
 
     REQUIRE(app.remove_port(id));
     bench.plug("/dev/ttyUSB1", "usb:a");

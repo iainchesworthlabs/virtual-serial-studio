@@ -716,7 +716,9 @@ TEST_CASE("engine backend: a port says that it waits for its device")
         QStringLiteral("device"), QStringLiteral("serial:///dev/ttyUSB0"), {},
         true);
     REQUIRE(id.has_value());
-    REQUIRE(!backend.port(*id)->waiting_for_device);
+    const auto before = backend.port(*id);
+    REQUIRE(before.has_value());
+    REQUIRE(!before->waiting_for_device);
 
     {
         const std::lock_guard lock(mutex);

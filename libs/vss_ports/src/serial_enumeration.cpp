@@ -159,9 +159,17 @@ std::string usb_identity(const std::filesystem::path& directory)
         if (vendor.empty())
             continue;
         const std::string serial = read(at / "serial");
-        return "usb:" + vendor + ':' + read(at / "idProduct") +
-               (serial.empty() ? '@' + at.filename().string() : ':' + serial) +
-               ':' + interface_number + ':' + port;
+        std::string identity = "usb:";
+        identity += vendor;
+        identity += ':';
+        identity += read(at / "idProduct");
+        identity += serial.empty() ? '@' : ':';
+        identity += serial.empty() ? at.filename().string() : serial;
+        identity += ':';
+        identity += interface_number;
+        identity += ':';
+        identity += port;
+        return identity;
     }
     return {};
 }

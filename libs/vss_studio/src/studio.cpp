@@ -1526,10 +1526,10 @@ namespace
 /// The device a `serial://` address opens, without the settings after it.
 std::string device_path_of(const std::string& uri)
 {
-    static constexpr std::string_view kMark = "://";
+    static constexpr std::string_view mark = "://";
     std::string_view path = uri;
-    if (const auto scheme = path.find(kMark); scheme != std::string_view::npos)
-        path.remove_prefix(scheme + kMark.size());
+    if (const auto scheme = path.find(mark); scheme != std::string_view::npos)
+        path.remove_prefix(scheme + mark.size());
     return std::string(path.substr(0, path.find('?')));
 }
 
