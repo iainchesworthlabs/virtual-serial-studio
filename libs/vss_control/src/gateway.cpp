@@ -1055,6 +1055,12 @@ private:
     void prove(const session_ptr& client, std::uint64_t id,
                const hello_prove_request& proof)
     {
+        if (!client->challenged)
+        {
+            refuse_connection(client, id, api_errc::unauthenticated,
+                              "no_challenge");
+            return;
+        }
         const session::greeting greeting = std::move(*client->challenged);
         client->challenged.reset();
         auto authenticated = authenticate(*client, greeting, proof);
