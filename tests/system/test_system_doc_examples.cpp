@@ -64,8 +64,8 @@ constexpr std::chrono::milliseconds cli_limit{30000};
 /// The commands of `vss_cli` that read their own options, so the shared
 /// parser does not know them.  Their examples are checked for the command
 /// word only.
-constexpr std::array<std::string_view, 6> own_parser_commands{
-    "agent", "control", "debug", "licence", "permissions", "plugin"};
+constexpr std::array<std::string_view, 7> own_parser_commands{
+    "agent", "control", "debug", "licence", "mcp", "permissions", "plugin"};
 
 /// One example taken from a page, with where it is.
 struct doc_example
