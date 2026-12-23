@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Strip footer
+
+# A cloud session puts a tool footer at the end of each pull request and issue body it writes. The
+# squash merge uses the pull request body as the commit message, so the footer must not stay. This
+# workflow runs tools/ci/strip_footer.py on the body after each write.
+#
+# The edit is made with GITHUB_TOKEN, which starts no workflow. So this cannot loop, and it does not
+# start CI again: a run that began before the edit read the old body. Open the pull request as a
+# draft; marking it ready starts a run that reads the clean one.
+
+on:
+  issues:
+    types: [opened, edited]
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+# One at a time for each body, so that two runs do not write over each other.
+concurrency: strip-footer-${{ github.event.number || github.event.issue.number }}
+
+jobs:
+  strip:
+    name: Strip footer
+    # No runner is taken when the body has nothing to remove. The token is read-only for a pull
+    # request from a fork, so one is left alone.
+    if: >-
+      (github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository)
+      && (contains(github.event.pull_request.body || github.event.issue.body, 'Claude Code')
+      || contains(github.event.pull_request.body || github.event.issue.body, 'claude.ai/code/session_')
+      || contains(github.event.pull_request.body || github.event.issue.body, 'noreply@anthropic.com'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Clean the body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.number || github.event.issue.number }}
+        run: python3 tools/ci/strip_footer.py --repo "$GITHUB_REPOSITORY" --number "$NUMBER"

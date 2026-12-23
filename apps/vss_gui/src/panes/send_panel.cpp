@@ -15,6 +15,9 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -25,6 +28,9 @@
 #include <QStringList>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <utility>
 
 namespace vss::gui
 {
@@ -56,7 +62,28 @@ bool parse_hex(const QString& text, QByteArray& out)
     return true;
 }
 
+constexpr auto kEndingSetting = "ui/sendEnding";
+constexpr auto kChecksumSetting = "ui/sendChecksum";
+
+/// How often a file that is being sent looks at the port, and the pieces it
+/// gives it. The largest and the time between two bound the speed at about
+/// 3 MB a second.
+constexpr int kFileTickMs = 20;
+constexpr qint64 kSmallestPiece = 1024;
+constexpr qint64 kLargestPiece = qint64{64} * 1024;
+
+/// Puts the choice of the last time back, when there is one.
+void choose_saved(QComboBox* box, const char* setting)
+{
+    const QVariant saved = QSettings().value(QLatin1String(setting));
+    const int index = saved.isValid() ? box->findData(saved.toInt()) : -1;
+    if (index >= 0)
+        box->setCurrentIndex(index);
+}
+
 } // namespace
+
+SendPanel::~SendPanel() = default;
 
 SendPanel::SendPanel(StudioBackend& backend, QWidget* parent)
     : QWidget(parent), backend_(backend)
@@ -135,10 +162,16 @@ void SendPanel::build()
     auto* options = new QHBoxLayout();
     options->setSpacing(16);
     hex_ = new QCheckBox(tr("Hex"), this);
-    crlf_ = new QCheckBox(tr("Add CRLF"), this);
-    crlf_->setChecked(true);
+    ending_ = new QComboBox(this);
+    ending_->setAccessibleName(tr("Line ending"));
+    ending_->setToolTip(tr("What is added after the bytes."));
+    ending_->addItem(tr("Add CR LF"), static_cast<int>(line_ending::crlf));
+    ending_->addItem(tr("Add LF"), static_cast<int>(line_ending::lf));
+    ending_->addItem(tr("Add CR"), static_cast<int>(line_ending::cr));
+    ending_->addItem(tr("No ending"), static_cast<int>(line_ending::none));
+    choose_saved(ending_, kEndingSetting);
     options->addWidget(hex_);
-    options->addWidget(crlf_);
+    options->addWidget(ending_);
     repeat_ = new QCheckBox(tr("Repeat"), this);
     interval_ = new QSpinBox(this);
     interval_->setRange(50, 5000);
@@ -150,6 +183,40 @@ void SendPanel::build()
     options->addWidget(interval_);
     options->addStretch(1);
     layout->addLayout(options);
+
+    // A checksum over the typed bytes, before the line ending. What goes out is
+    // shown under it, so nobody has to guess the order or the byte order.
+    checksum_row_ = new QWidget(this);
+    auto* checksum_layout = new QVBoxLayout(checksum_row_);
+    checksum_layout->setContentsMargins(0, 0, 0, 0);
+    checksum_layout->setSpacing(4);
+    auto* checksum_line = new QHBoxLayout();
+    checksum_line->setSpacing(8);
+    checksum_ = new QComboBox(checksum_row_);
+    checksum_->setAccessibleName(tr("Checksum"));
+    checksum_->setToolTip(
+        tr("A checksum of the bytes, added before the line ending."));
+    checksum_->addItem(tr("No checksum"),
+                       static_cast<int>(checksum_kind::none));
+    checksum_->addItem(tr("Sum, 1 byte"),
+                       static_cast<int>(checksum_kind::sum8));
+    checksum_->addItem(tr("XOR, 1 byte"),
+                       static_cast<int>(checksum_kind::xor8));
+    checksum_->addItem(tr("CRC-16 Modbus"),
+                       static_cast<int>(checksum_kind::crc16_modbus));
+    choose_saved(checksum_, kChecksumSetting);
+    checksum_line->addWidget(checksum_);
+    checksum_line->addStretch(1);
+    checksum_layout->addLayout(checksum_line);
+    preview_ = new QLabel(checksum_row_);
+    preview_->setFont(Theme::instance().font(text_style::caption));
+    preview_->setWordWrap(true);
+    preview_->setProperty("muted", true);
+    preview_->setAccessibleName(tr("Bytes that will be sent"));
+    polish(preview_);
+    preview_->hide();
+    checksum_layout->addWidget(preview_);
+    layout->addWidget(checksum_row_);
 
     // A break: a button and a length in microseconds. It is advanced-only. The
     // button is off, with the reason in its tooltip, for a port that cannot
@@ -198,6 +265,28 @@ void SendPanel::build()
     repeat_row_->setVisible(false);
     layout->addWidget(repeat_row_);
 
+    // A file: a button, and a status row with a stop while one is on its way.
+    file_choose_ = new QPushButton(tr("Send a file..."), this);
+    file_choose_->setAccessibleDescription(
+        tr("Send the bytes of a file as they are, with no line ending and no "
+           "checksum."));
+    file_choose_->setToolTip(file_choose_->accessibleDescription());
+    layout->addWidget(file_choose_, 0, Qt::AlignLeft);
+    file_row_ = new QWidget(this);
+    auto* file_layout = new QHBoxLayout(file_row_);
+    file_layout->setContentsMargins(0, 0, 0, 0);
+    file_layout->setSpacing(8);
+    file_status_ = new QLabel(file_row_);
+    file_status_->setTextFormat(Qt::PlainText);
+    file_status_->setFont(Theme::instance().font(text_style::caption));
+    file_status_->setWordWrap(true);
+    file_status_->setAccessibleName(tr("File status"));
+    file_layout->addWidget(file_status_, 1);
+    file_stop_ = new QPushButton(tr("Stop file"), file_row_);
+    file_layout->addWidget(file_stop_);
+    file_row_->setVisible(false);
+    layout->addWidget(file_row_);
+
     // Saved sends are filled in by load_saved_sends() and are advanced-only.
     auto* saved_row = new QHBoxLayout();
     saved_row->setSpacing(8);
@@ -218,6 +307,18 @@ void SendPanel::build()
     repeat_timer_->setInterval(interval_->value());
     connect(repeat_timer_, &QTimer::timeout, this, [this] { send_repeat(); });
 
+    file_timer_ = new QTimer(this);
+    file_timer_->setInterval(kFileTickMs);
+    connect(file_timer_, &QTimer::timeout, this, [this] { file_tick(); });
+    connect(file_choose_, &QPushButton::clicked, this,
+            [this] { choose_file(); });
+    connect(file_stop_, &QPushButton::clicked, this,
+            [this]
+            {
+                stop_file();
+                Q_EMIT status_message(tr("Stopped sending the file."));
+            });
+
     // Wiring. Anything that changes what would be sent re-validates the hex
     // and recomputes whether Send may be pressed.
     connect(send_, &QPushButton::clicked, this, [this] { send_now(); });
@@ -234,6 +335,20 @@ void SendPanel::build()
             {
                 validate_hex();
                 update_send_enabled();
+            });
+    connect(ending_, &QComboBox::currentIndexChanged, this,
+            [this]
+            {
+                QSettings().setValue(QLatin1String(kEndingSetting),
+                                     ending_->currentData());
+                update_preview();
+            });
+    connect(checksum_, &QComboBox::currentIndexChanged, this,
+            [this]
+            {
+                QSettings().setValue(QLatin1String(kChecksumSetting),
+                                     checksum_->currentData());
+                update_preview();
             });
     // Ticking Repeat starts it at once; unticking stops it. The interval box
     // is only shown in advanced mode while Repeat is on.
@@ -275,6 +390,8 @@ void SendPanel::set_advanced(bool advanced)
     advanced_ = advanced;
     repeat_->setVisible(advanced);
     break_row_->setVisible(advanced);
+    checksum_row_->setVisible(advanced);
+    file_choose_->setVisible(advanced);
     interval_->setVisible(advanced && repeat_->isChecked());
     saved_label_->setVisible(advanced);
     saved_->setVisible(advanced);
@@ -282,7 +399,9 @@ void SendPanel::set_advanced(bool advanced)
     {
         repeat_->setChecked(false);
         stop_repeat();
+        stop_file();
     }
+    update_preview();
 }
 
 void SendPanel::refresh_ports()
@@ -294,6 +413,14 @@ void SendPanel::refresh_ports()
         stop_repeat();
         Q_EMIT error_message(
             tr("The repeat stopped because %1 is gone.").arg(name));
+    }
+
+    if (file_ && !backend_.port(file_port_))
+    {
+        const QString name = file_port_name_;
+        stop_file();
+        Q_EMIT error_message(
+            tr("The file stopped because %1 is gone.").arg(name));
     }
 
     QStringList signature;
@@ -390,9 +517,16 @@ void SendPanel::update_send_enabled()
 {
     const bool has_port = selected_port() != 0;
     const bool has_text = !input_->text().isEmpty();
-    send_->setEnabled(has_port && has_text && error_->isHidden());
-    send_->setToolTip(has_port ? QString() : tr("Select a port to send to."));
+    // Bytes sent now would land in the middle of the file.
+    const bool file_here = file_ && selected_port() == file_port_;
+    send_->setEnabled(has_port && has_text && error_->isHidden() && !file_here);
+    send_->setToolTip(!has_port   ? tr("Select a port to send to.")
+                      : file_here ? tr("A file is being sent from this port.")
+                                  : QString());
+    repeat_->setEnabled(!file_);
+    file_choose_->setEnabled(has_port && !file_);
     update_break();
+    update_preview();
 }
 
 void SendPanel::update_break()
@@ -401,7 +535,8 @@ void SendPanel::update_break()
         return;
     const vss::endpoint_id id = selected_port();
     const auto port = id != 0 ? backend_.port(id) : std::nullopt;
-    const bool can = port && port->can_send_break && port->open;
+    const bool file_here = file_ && file_port_ == id;
+    const bool can = port && port->can_send_break && port->open && !file_here;
     break_->setEnabled(can);
     if (!port)
         break_->setToolTip(tr("Select a port to send to."));
@@ -409,6 +544,8 @@ void SendPanel::update_break()
         break_->setToolTip(tr("This port cannot show a break."));
     else if (!port->open)
         break_->setToolTip(tr("This port is not open."));
+    else if (file_here)
+        break_->setToolTip(tr("A file is being sent from this port."));
     else
         break_->setToolTip(
             tr("Send a break of the length beside this button."));
@@ -477,8 +614,15 @@ QByteArray SendPanel::payload(bool& ok) const
         bytes = input_->text().toUtf8();
         ok = true;
     }
-    if (crlf_->isChecked())
-        bytes.append("\r\n");
+    // Simple mode has no checksum control, so it adds none.
+    if (advanced_)
+    {
+        bytes += checksum_bytes(
+            static_cast<checksum_kind>(checksum_->currentData().toInt()),
+            bytes);
+    }
+    bytes += line_ending_bytes(
+        static_cast<line_ending>(ending_->currentData().toInt()));
     return bytes;
 }
 
@@ -487,7 +631,7 @@ void SendPanel::send_now()
     if (refreshing_)
         return;
     const vss::endpoint_id id = selected_port();
-    if (id == 0)
+    if (id == 0 || (file_ && file_port_ == id))
         return;
     send_to(id);
 }
@@ -576,7 +720,7 @@ void SendPanel::send_from(vss::endpoint_id id)
 
 void SendPanel::toggle_repeat(vss::endpoint_id id)
 {
-    if (!advanced_)
+    if (!advanced_ || file_)
         return;
     if (repeat_port_ == id && id != 0)
     {
@@ -595,6 +739,154 @@ void SendPanel::toggle_repeat(vss::endpoint_id id)
     if (repeating())
         stop_repeat();
     repeat_->setChecked(true);
+}
+
+void SendPanel::set_line_ending(line_ending ending)
+{
+    ending_->setCurrentIndex(ending_->findData(static_cast<int>(ending)));
+}
+
+void SendPanel::set_checksum(checksum_kind kind)
+{
+    checksum_->setCurrentIndex(checksum_->findData(static_cast<int>(kind)));
+}
+
+QString SendPanel::preview_text() const
+{
+    return preview_->isHidden() ? QString() : preview_->text();
+}
+
+void SendPanel::update_preview()
+{
+    bool ok = false;
+    const bool wanted = advanced_ && !input_->text().isEmpty() &&
+                        checksum_->currentData().toInt() !=
+                            static_cast<int>(checksum_kind::none);
+    const QByteArray bytes = wanted ? payload(ok) : QByteArray();
+    if (ok)
+    {
+        // The end is the part that matters here.
+        constexpr qsizetype kShown = 32;
+        const QString hex = QString::fromLatin1(
+            bytes.last(std::min(bytes.size(), kShown)).toHex(' ').toUpper());
+        preview_->setText(
+            tr("Will send: %1")
+                .arg(isolate_name(bytes.size() > kShown
+                                      ? QStringLiteral("... ") + hex
+                                      : hex)));
+    }
+    preview_->setVisible(ok);
+}
+
+void SendPanel::choose_file()
+{
+    const QString path =
+        QFileDialog::getOpenFileName(this, tr("Send a file"), QString());
+    if (!path.isEmpty())
+        send_file(path);
+}
+
+bool SendPanel::send_file(const QString& path)
+{
+    const vss::endpoint_id id = selected_port();
+    if (id == 0 || file_)
+        return false;
+    const QString name = QFileInfo(path).fileName();
+    auto file = std::make_unique<QFile>(path);
+    if (!QFileInfo(path).isFile() || !file->open(QIODevice::ReadOnly))
+    {
+        Q_EMIT error_message(tr("Could not read %1.").arg(name));
+        return false;
+    }
+    if (file->size() == 0)
+    {
+        Q_EMIT error_message(tr("%1 is empty.").arg(name));
+        return false;
+    }
+    // A repeat would put its bytes in the middle of the file.
+    if (repeat_port_ == id)
+        stop_repeat();
+    file_ = std::move(file);
+    file_port_ = id;
+    file_port_name_ = port_label(id);
+    file_piece_ = kSmallestPiece;
+    file_timer_->start();
+    update_file_status();
+    update_send_enabled();
+    return true;
+}
+
+void SendPanel::file_tick()
+{
+    if (!file_)
+        return;
+    const qint64 queued = backend_.queued_bytes(file_port_);
+    // Pieces grow while the port keeps up. A slow port stays at small ones, so
+    // Stop takes effect soon and the write queue never fills.
+    if (queued >= file_piece_)
+    {
+        file_piece_ = std::max(file_piece_ / 2, kSmallestPiece);
+        return;
+    }
+    if (queued == 0)
+        file_piece_ = std::min(file_piece_ * 2, kLargestPiece);
+
+    // Done means that the port has written it, not that it has been given it.
+    if (file_->atEnd() && queued > 0)
+        return;
+
+    const QString name = QFileInfo(file_->fileName()).fileName();
+    const QByteArray piece = file_->read(file_piece_);
+    if (piece.isEmpty())
+    {
+        // Before the end this is a file that went away under us.
+        const bool complete = file_->error() == QFileDevice::NoError;
+        const QString port = file_port_name_;
+        stop_file();
+        if (complete)
+            Q_EMIT status_message(tr("Sent %1 from %2.").arg(name, port));
+        else
+            Q_EMIT error_message(tr("Could not read %1.").arg(name));
+        return;
+    }
+    if (const auto sent_result = backend_.send(file_port_, piece); !sent_result)
+    {
+        stop_file();
+        Q_EMIT error_message(error_text(sent_result.error()));
+        return;
+    }
+    update_file_status();
+}
+
+void SendPanel::stop_file()
+{
+    file_timer_->stop();
+    file_.reset();
+    file_port_ = 0;
+    file_port_name_.clear();
+    update_file_status();
+    update_send_enabled();
+}
+
+QString SendPanel::file_text() const
+{
+    return file_ ? file_status_->text() : QString();
+}
+
+void SendPanel::update_file_status()
+{
+    file_row_->setVisible(file_ != nullptr);
+    if (!file_)
+    {
+        file_status_->clear();
+        return;
+    }
+    const qint64 size = std::max<qint64>(file_->size(), 1);
+    file_status_->setText(
+        tr("Sending %1 from %2: %3%")
+            .arg(isolate_name(QFileInfo(file_->fileName()).fileName()),
+                 file_port_name_)
+            .arg(std::min<qint64>(100, file_->pos() * 100 / size)));
 }
 
 void SendPanel::focus_input()

@@ -11,9 +11,9 @@ shared publish workflow adds the checks.
 
 | Package | Built on | Holds |
 |---|---|---|
-| `virtual-serial-studio-<tag>-linux-x86_64.tar.gz` | Ubuntu 26.04 | `bin/vss_gui`, `bin/vss_cli`, `bin/vss_agent`, `bin/vss_gate`, the Python client, the Qt libraries in `lib/` and `plugins/`, the licence texts. Needs glibc 2.42 or newer |
-| `virtual-serial-studio_<version>-1_amd64.deb` | Ubuntu 26.04 | The same programs and Qt libraries in `/opt/virtual-serial-studio`, links in `/usr/bin`, a launcher entry, an icon, the licence texts in `/usr/share/doc/virtual-serial-studio`. For Debian and Ubuntu; see [Linux packages](#linux-packages) |
-| `virtual-serial-studio-<version>-<release>.x86_64.rpm` | Ubuntu 26.04 | The same files, for Fedora and Red Hat |
+| `virtual-serial-studio-<tag>-linux-x86_64.tar.gz` | Ubuntu 24.04 | `bin/vss_gui`, `bin/vss_cli`, `bin/vss_agent`, `bin/vss_gate`, the Python client, the Qt libraries in `lib/` and `plugins/`, the licence texts. Needs glibc 2.38 or newer |
+| `virtual-serial-studio_<version>-1_amd64.deb` | Ubuntu 24.04 | The same programs and Qt libraries in `/opt/virtual-serial-studio`, links in `/usr/bin`, a launcher entry, an icon, the licence texts in `/usr/share/doc/virtual-serial-studio`. For Debian and Ubuntu; see [Linux packages](#linux-packages) |
+| `virtual-serial-studio-<version>-<release>.x86_64.rpm` | Ubuntu 24.04 | The same files, for Fedora and Red Hat |
 | `virtual-serial-studio-<tag>-macos-arm64.tar.gz` | macOS 26 | `vss_gui.app`, `bin/vss_cli`, `bin/vss_agent`, `bin/vss_gate`, the Python client, the licence texts |
 | `virtual-serial-studio-<tag>-macos-arm64.dmg` | macOS 26 | A disk image with `vss_gui.app`, an `Applications` link to drag it onto, the programs in `bin`, the Python client and the licence texts. The same files as the tar.gz, made by CPack (below) |
 | `virtual-serial-studio-<tag>-windows-x86_64.zip` | Windows 2025 | `bin/vss_gui.exe`, `bin/vss_cli.exe`, `bin/vss_agent.exe`, `bin/vss_gate.exe`, the Python client, the Qt DLLs, the licence texts, and in `bin/driver` the user-mode COM port driver, its helper service and the set-up scripts |
@@ -201,7 +201,7 @@ projects in this organisation, so a reader sees the same thing every time:
    Relative links are rewritten to the tagged files.
 3. **`## Install`**: a table of the file for each system and how to install it
    (the installer, then the archive), what is signed and what is not, the
-   machine requirements (glibc 2.42 on Linux; the Windows driver and what to do
+   machine requirements (glibc 2.38 on Linux; the Windows driver and what to do
    when it is not trusted; Gatekeeper on macOS), and how to check a download
    (`SHA512SUMS`, the `.asc` signatures and `gh attestation verify`, with a link to
    `SECURITY.md`).
@@ -360,8 +360,8 @@ distributions the packages are for. Depending on the distribution's Qt would run
 something the release job did not test. The cost is size, and that a Qt fix reaches
 users with a new Studio package, not with the distribution's update.
 
-**Dependencies.** The packages depend on what they do not carry: glibc 2.42 or newer
-(the same floor as the `check-glibc-floor` step), `libstdc++` from GCC 16, and the
+**Dependencies.** The packages depend on what they do not carry: glibc 2.38 or newer
+(the same floor as the `check-glibc-floor` step), `libstdc++` from GCC 13.2, and the
 system libraries that Qt, its `xcb` plug-in and its image and font code load, with
 the xcb libraries listed under Known gaps. `pkexec` (Debian: `pkexec`, Red Hat:
 `polkit`) is recommended: Studio uses it to offer to add the user to the serial group.
@@ -382,9 +382,8 @@ in the code:
 | AppArmor and SELinux | The Setup check prints the lines to add when a profile blocks Studio. The packages ship no profile or policy. A Fedora system with SELinux enforcing was not tried: the container checks run without it, so the labels files under `/opt` get by default are unchecked |
 
 **What the workflow checks.** `tools/ci/check_linux_packages.sh` prints the metadata,
-checks that no file name has a character GitHub would change, checks the version against the tag, then installs the deb in an Ubuntu 26.04 container
-and the rpm in a Fedora 44 container (both with glibc 2.42 or newer and GCC 16, the
-oldest systems the packages claim), runs `vss_cli selftest`, runs `ldd` on the programs,
+checks that no file name has a character GitHub would change, checks the version against the tag, then installs the deb in Ubuntu 24.04, Debian 13 and Ubuntu 26.04 containers
+and the rpm in a Fedora 44 container. Ubuntu 24.04 is the oldest system that the packages claim. In each, it runs `vss_cli selftest`, runs `ldd` on the programs,
 the Qt libraries and the plug-ins Studio uses to find a missing dependency, validates the launcher
 entry, starts `vss_gui --version` under Xvfb (which loads the `xcb` plug-in), runs
 `vss_gui --check-tls` (which loads Qt's TLS plug-in and the system's OpenSSL 3, as the check
@@ -396,15 +395,14 @@ tools/ci/check_linux_packages.sh <directory with the .deb and .rpm> v1.0.0-beta.
 
 ## Known gaps
 
-- The Linux package needs glibc 2.42 or newer, which is Ubuntu 26.04 or later.
-  Boost.Asio's serial port code calls `cfsetspeed`, and glibc 2.42 gave that
-  function a new symbol version, so a program built there will not start on
-  Ubuntu 24.04 (glibc 2.39). The release workflow passes `allowed: "2.42"` to
-  the `check-glibc-floor` action for this reason. The package also relies on the
-  system's libstdc++ from GCC 16. Building on an older system, or linking the C++
-  runtime statically, would lower the floor; neither is done yet. The deb and rpm
-  declare the same floors (glibc 2.42, libstdc++ 16), so a system below them
-  refuses to install them.
+- The Linux package needs glibc 2.38 or newer and libstdc++ from GCC 13.2 or newer.
+  Ubuntu 24.04, Debian 13 and later systems have them. The release job builds on Ubuntu
+  24.04 with the GCC 13 of that system. A program runs only where both libraries
+  are at least as new as on the machine that built it. A build on Ubuntu 26.04 needs
+  glibc 2.42, because Boost.Asio's serial port code calls `cfsetspeed` and glibc 2.42
+  gave that function a new version. The pull request legs still use the pinned GCC 16
+  and Clang 23. The `ubuntu-24.04` cell of the platform matrix runs the whole suite with
+  the compiler that the packages use.
 - The Linux package carries the `xcb` Qt platform plugin only, and that plugin needs
   `libxcb-cursor0` and the other xcb libraries from the system. On Ubuntu:
   `sudo apt install libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1

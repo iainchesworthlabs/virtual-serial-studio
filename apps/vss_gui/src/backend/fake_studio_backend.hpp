@@ -287,6 +287,12 @@ public:
 
     vss::result<void> send(vss::endpoint_id id,
                            const QByteArray& data) override;
+    qint64 queued_bytes(vss::endpoint_id /*id*/) const override
+    {
+        return queued_bytes_;
+    }
+    /// What `queued_bytes` answers: a port that is slower than what it gets.
+    void set_queued_bytes(qint64 bytes) { queued_bytes_ = bytes; }
     vss::result<void> set_line(vss::endpoint_id id, vss::control_line line,
                                bool state) override;
     void refresh_lines(vss::endpoint_id id) override;
@@ -394,6 +400,7 @@ private:
     std::chrono::milliseconds probe_cache_age_{};
     std::vector<QByteArray> sent_;
     std::vector<vss::endpoint_id> sent_to_;
+    qint64 queued_bytes_ = 0;
     std::vector<vss::endpoint_id> echoing_;
     std::vector<vss::fault_kind> injected_;
     std::vector<std::pair<vss::endpoint_id, int>> breaks_sent_;
