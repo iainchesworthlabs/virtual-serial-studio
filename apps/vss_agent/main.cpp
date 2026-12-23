@@ -151,10 +151,11 @@ try
         if (argument.starts_with(idle_option))
         {
             const std::string_view text = argument.substr(idle_option.size());
-            const char* const end = text.data() + text.size();
             int seconds = 0;
-            const auto parsed = std::from_chars(text.data(), end, seconds);
-            if (parsed.ec != std::errc{} || parsed.ptr != end || seconds < 1 ||
+            const auto parsed = std::from_chars(
+                text.data(), text.data() + text.size(), seconds);
+            if (parsed.ec != std::errc{} ||
+                parsed.ptr != text.data() + text.size() || seconds < 1 ||
                 seconds > longest_idle)
             {
                 std::fputs("vss_agent: --exit-when-idle takes 1 to 86400 "
