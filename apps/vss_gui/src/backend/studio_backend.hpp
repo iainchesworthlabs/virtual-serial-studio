@@ -308,6 +308,9 @@ public:
     /// `send_finished` on the GUI thread.
     virtual vss::result<void> send(vss::endpoint_id id,
                                    const QByteArray& data) = 0;
+    /// The bytes given to `send` that the port has not written yet, so a long
+    /// send can keep pace with a slow port. 0 when it is not known.
+    virtual qint64 queued_bytes(vss::endpoint_id /*id*/) const { return 0; }
     virtual vss::result<void> set_line(vss::endpoint_id id,
                                        vss::control_line line, bool state) = 0;
     virtual void refresh_lines(vss::endpoint_id id) = 0;

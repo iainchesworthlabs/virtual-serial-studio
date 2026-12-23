@@ -1,0 +1,1 @@
+**The Send panel has more line endings, a checksum and files.** Choose **CR LF**, **LF**, **CR** or no ending in place of **Add CRLF**. In Advanced mode it can add a one-byte sum, a one-byte XOR or a Modbus CRC-16 and shows the bytes that will go out, and **Send a file** sends a file as it is at the pace of the port.
