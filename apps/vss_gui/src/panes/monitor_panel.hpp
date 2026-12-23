@@ -9,6 +9,7 @@
 
 #include "backend/studio_backend.hpp"
 #include "panes/monitor_cell_delegate.hpp"
+#include "panes/monitor_model.hpp"
 
 #include <QElapsedTimer>
 #include <QHash>
@@ -26,6 +27,7 @@ class QComboBox;
 class QLabel;
 class QHBoxLayout;
 class QLineEdit;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QStandardItemModel;
@@ -38,7 +40,6 @@ class QVBoxLayout;
 namespace vss::gui
 {
 
-class MonitorModel;
 class PaneHeader;
 class PluginBackend;
 class SegmentedControl;
@@ -135,6 +136,11 @@ private:
     void update_drop_rows();
     void append_log(const gui_event& event);
     void toggle_pause();
+    /// The bookmark actions and Highlight rules..., as they stand now.
+    void fill_marks_menu(QMenu& menu);
+    void toggle_bookmark();
+    void go_to_bookmark(bool forward);
+    void edit_highlights();
     void export_visible();
     void export_capture();
     void follow_if_enabled();
@@ -197,11 +203,12 @@ private:
     QCheckBox* follow_ = nullptr;
     QCheckBox* advanced_follow_ = nullptr;
     SegmentedControl* mode_ = nullptr;
+    /// Bookmarks and highlight rules, in the Advanced bar.
+    QPushButton* marks_ = nullptr;
     QPushButton* pause_ = nullptr;
     QPushButton* simple_pause_ = nullptr;
     QPushButton* clear_ = nullptr;
     QPushButton* export_ = nullptr;
-    QPushButton* export_capture_ = nullptr;
     QPlainTextEdit* log_ = nullptr;
     QLabel* json_ = nullptr;
     QLabel* all_ports_ = nullptr;
@@ -236,11 +243,11 @@ private:
     /// One row of sample texts, for measuring what a column has to show.
     QStandardItemModel* measure_model_ = nullptr;
     QTimer* column_save_timer_ = nullptr;
-    /// The width the user gave each of the first four columns, as a number of
+    /// The width the user gave each column but Preview, as a number of
     /// "0" characters of the data font, so it still fits after the text size
     /// changes; 0 means not set, and the column follows its heading and
     /// contents.
-    std::array<double, 4> user_widths_ = {};
+    std::array<double, MonitorModel::column_count> user_widths_ = {};
     bool applying_widths_ = false;
     bool applying_metrics_ = false;
 };
