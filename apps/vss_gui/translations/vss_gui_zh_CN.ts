@@ -4668,6 +4668,37 @@ Networks: %5</source>
             <source>port did not take the write</source>
             <translation>串口未接受写入</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="957" />
+            <location filename="../src/panes/monitor_model.cpp" line="546" />
+            <source>%1 ms</source>
+            <translation>%1 毫秒</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="642" />
+            <source>%1, bookmarked</source>
+            <translation>%1，已加书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="645" />
+            <source>%1, highlighted for %2</source>
+            <translation>%1，因 %2 突出显示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="668" />
+            <source>The time since the row above.</source>
+            <translation>距上一行的时间。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="684" />
+            <source>Gap</source>
+            <translation>间隔</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="547" />
+            <source>%1 s</source>
+            <translation>%1 秒</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4864,6 +4895,81 @@ Networks: %5</source>
         <message>
             <source>Decoded</source>
             <translation>已解码</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="379" />
+            <source>Marks</source>
+            <translation>标记</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="382" />
+            <source>Bookmarks, and rules that colour the rows.</source>
+            <translation>书签以及为行着色的规则。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1516" />
+            <source>Remove bookmark</source>
+            <translation>移除书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1517" />
+            <source>Bookmark this row</source>
+            <translation>为此行添加书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1521" />
+            <source>Next bookmark</source>
+            <translation>下一个书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1524" />
+            <source>Previous bookmark</source>
+            <translation>上一个书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1527" />
+            <source>Remove all bookmarks</source>
+            <translation>移除所有书签</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1530" />
+            <source>Highlight rules...</source>
+            <translation>突出显示规则...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1538" />
+            <source>Choose a row to bookmark.</source>
+            <translation>请选择要添加书签的行。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1542" />
+            <source>Bookmark added.</source>
+            <translation>已添加书签。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1543" />
+            <source>Bookmark removed.</source>
+            <translation>已移除书签。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1552" />
+            <source>No row shown has a bookmark.</source>
+            <translation>显示的行中没有书签。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="401" />
+            <source>Save the rows shown as text, or as a capture file.</source>
+            <translation>将显示的行保存为文本或捕获文件。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="405" />
+            <source>Export as text...</source>
+            <translation>导出为文本...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="407" />
+            <source>Export capture...</source>
+            <translation>导出捕获...</translation>
         </message>
     </context>
     <context>
@@ -29291,6 +29397,106 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>插件</translation>
+        </message>
+    </context>
+    <context>
+        <name>HighlightDialog</name>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="55" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="56" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="65" />
+            <source>Highlight rules</source>
+            <translation>突出显示规则</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="66" />
+            <source>Colour the rows of the Monitor that hold a text or some bytes. The first rule that matches a row colours it.</source>
+            <translation>为监视器中包含某段文本或某些字节的行着色。第一条匹配的规则决定该行的颜色。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="74" />
+            <source>There are no rules yet.</source>
+            <translation>还没有规则。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="80" />
+            <source>Hex needs pairs of digits, such as 48 65 6C 6C 6F.</source>
+            <translation>Hex 需要成对的数字，例如 48 65 6C 6C 6F。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="86" />
+            <source>Add a rule</source>
+            <translation>添加规则</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="92" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="93" />
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="126" />
+            <source>Kind of pattern</source>
+            <translation>模式类型</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="127" />
+            <source>Text</source>
+            <translation>文本</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="128" />
+            <source>Hex</source>
+            <translation>Hex</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="133" />
+            <source>Pattern</source>
+            <translation>模式</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="134" />
+            <source>What to look for</source>
+            <translation>要查找的内容</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="139" />
+            <source>Colour</source>
+            <translation>颜色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="140" />
+            <source>Amber</source>
+            <translation>琥珀色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="141" />
+            <source>Green</source>
+            <translation>绿色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="142" />
+            <source>Red</source>
+            <translation>红色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="143" />
+            <source>Violet</source>
+            <translation>紫色</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="146" />
+            <source>Remove</source>
+            <translation>移除</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="147" />
+            <source>Remove this rule</source>
+            <translation>移除此规则</translation>
         </message>
     </context>
 </TS>

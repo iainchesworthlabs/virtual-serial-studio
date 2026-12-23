@@ -1039,7 +1039,7 @@ TEST_CASE("monitor: payloads kept for the capture export are bounded")
     REQUIRE_EQ(model.export_capture().records.size(), std::size_t{32});
 }
 
-TEST_CASE("monitor panel: Export capture is named and follows the rows")
+TEST_CASE("monitor panel: Export offers text and a capture, and follows the rows")
 {
     vss::gui::FakeStudioBackend backend;
     vss::gui::MonitorPanel panel(backend);
@@ -1051,13 +1051,16 @@ TEST_CASE("monitor panel: Export capture is named and follows the rows")
     QPushButton* button = nullptr;
     for (QPushButton* candidate : panel.findChildren<QPushButton*>())
     {
-        if (candidate->text() == QStringLiteral("Export capture"))
+        if (candidate->text() == QStringLiteral("Export"))
             button = candidate;
     }
     REQUIRE(button != nullptr);
-    REQUIRE_EQ(button->accessibleName(), QStringLiteral("Export capture"));
     REQUIRE(!button->accessibleDescription().isEmpty());
-    // Nothing to export yet, the same as the text export beside it.
+    REQUIRE(button->menu() != nullptr);
+    REQUIRE_EQ(button->menu()->actions().size(), qsizetype{2});
+    REQUIRE_EQ(button->menu()->actions().at(1)->text(),
+               QStringLiteral("Export capture..."));
+    // Nothing to export yet.
     REQUIRE(!button->isEnabled());
 
     panel.handle_events(
@@ -1228,7 +1231,7 @@ TEST_CASE("monitor panel: the controls share the title row when it fits")
     QPushButton* button = nullptr;
     for (QPushButton* candidate : pane.findChildren<QPushButton*>())
     {
-        if (candidate->text() == QStringLiteral("Export capture"))
+        if (candidate->text() == QStringLiteral("Export"))
             button = candidate;
     }
     REQUIRE(button != nullptr);
