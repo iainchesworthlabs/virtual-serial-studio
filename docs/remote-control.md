@@ -6,9 +6,8 @@ slices that build it; each slice says in its own pull request what it built and 
 ## What is built today
 
 Part of this design is built, in the gateway `vss_gate`, the library `libs/vss_control`, `vss_cli control` and the
-Python client in `adapters/python`. `vss_gate`, `vss_agent` and the Python client are not in the installers yet: they
-are built from source, so an installed `vss_cli` has the `control` and `agent` commands and nothing to talk to. The
-owner has decided that `vss_agent` and `vss_gate` will be in the installers and packages.
+Python client in `adapters/python`. The installers and packages hold all of them
+from 1.0.0. Nothing starts `vss_gate` or `vss_agent` for the user yet.
 
 - **Built:** the local endpoint (L1) and loopback TCP (L2); tokens, scopes and ceilings; the audit log; the
   read-only monitor (`events.subscribe`, `traffic.subscribe`); `ports.create`, `ports.remove`, `ports.rename`,

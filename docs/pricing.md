@@ -23,7 +23,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <li>Studio, the desktop application, for Windows, macOS and Linux</li>
 <li>The command line, for scripts and test jobs</li>
 <li>Virtual COM ports on Windows, with a driver that is test-signed</li>
-<li>Control from a Python script, built from source today</li>
+<li>Control from a Python script</li>
 <li>Plugins that you choose to trust</li>
 <li>The source code, and signed releases with a bill of materials</li>
 <li>Help from other users on GitHub, with no promised response time</li>
@@ -71,7 +71,7 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr><th scope="row">Studio, with ports, links, the Monitor and capture export</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">The command line</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Virtual COM ports on Windows, with a driver test-signed by Iain Chesworth Labs</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
-<tr><th scope="row">Control from a Python script and JUnit reports, on one computer (built from source)</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
+<tr><th scope="row">Control from a Python script and JUnit reports, on one computer</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Plugins that you choose to trust</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">The source, and signed releases with a bill of materials</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr class="vss-group"><th scope="colgroup" colspan="4">In the beta</th></tr>
