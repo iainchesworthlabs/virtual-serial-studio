@@ -9,6 +9,8 @@ add_library(vss_gui_panes STATIC
   fixture_panel.cpp
   fixture_panel.hpp
   format.hpp
+  capture_window.cpp
+  capture_window.hpp
   highlight_dialog.cpp
   highlight_dialog.hpp
   inspector_panel.cpp

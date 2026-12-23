@@ -10,17 +10,29 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QHash>
 #include <QLocale>
 #include <QStringList>
 #include <QTime>
+#include <QTimeZone>
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <utility>
 #include <vector>
 
 namespace vss::gui
 {
+namespace
+{
+
+/// The engine time given to offset zero of a capture file. It is not the
+/// clock's own zero, which means that a row has no engine time.
+constexpr vss::time_point kCaptureOrigin =
+    vss::time_point{} + std::chrono::hours(1);
+
+} // namespace
 
 QByteArrayView traffic_row::preview() const noexcept
 {
@@ -261,6 +273,73 @@ void MonitorModel::clear()
     retained_bytes_ = 0;
     visible_.clear();
     endResetModel();
+}
+
+void MonitorModel::load_capture(const vss::capture_file& capture)
+{
+    VSS_PROFILE_ZONE("gui.monitor.load_capture");
+    beginResetModel();
+    queued_.clear();
+    raw_ = {};
+    frames_ = {};
+    retained_bytes_ = 0;
+    max_rows_ = std::numeric_limits<int>::max();
+    max_retained_bytes_ = std::numeric_limits<qint64>::max();
+    capture_ports_.clear();
+    capture_started_ =
+        capture.started.value_or(std::chrono::system_clock::now());
+    const QDateTime start =
+        capture.started
+            ? QDateTime::fromMSecsSinceEpoch(
+                  std::chrono::duration_cast<std::chrono::milliseconds>(
+                      capture.started->time_since_epoch())
+                      .count())
+            : QDateTime(QDate(2000, 1, 1), QTime(0, 0), QTimeZone::UTC);
+    QHash<QString, vss::endpoint_id> ids;
+    for (const vss::capture_record& record : capture.records)
+    {
+        const std::int64_t offset = vss::capture_offset_ns(record);
+        traffic_row row;
+        row.port = QString::fromStdString(record.port);
+        vss::endpoint_id& id = ids[row.port];
+        if (id == 0)
+        {
+            id = static_cast<vss::endpoint_id>(ids.size());
+            capture_ports_.emplace_back(id, row.port);
+        }
+        row.endpoint = id;
+        row.time = start.addMSecs(offset / 1'000'000);
+        row.when = kCaptureOrigin +
+                   std::chrono::duration_cast<vss::clock_type::duration>(
+                       std::chrono::nanoseconds(offset));
+        row.direction = record.direction == vss::data_direction::tx
+                            ? traffic_direction::tx
+                            : traffic_direction::rx;
+        if (record.kind == vss::capture_record_kind::line_break)
+        {
+            row.is_break = true;
+            row.length = std::chrono::nanoseconds(record.duration_ns);
+            // A break the capture stopped in was at least this long.
+            row.measured = record.measured && !record.open;
+        }
+        else
+        {
+            row.data = event_payload(
+                QByteArray(reinterpret_cast<const char*>(record.data.data()),
+                           static_cast<qsizetype>(record.data.size())));
+            row.bytes = record.data.size();
+            retained_bytes_ += row.data.size();
+        }
+        row.order = next_order_++;
+        raw_.rows.push_back(std::move(row));
+    }
+    rebuild_visible();
+    endResetModel();
+}
+
+QString MonitorModel::port_text(const QString& name)
+{
+    return name.isEmpty() ? tr("Unnamed port") : name;
 }
 
 void MonitorModel::set_max_rows(int rows)
@@ -574,7 +653,7 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
         case 0:
             return row.time.toString(QStringLiteral("HH:mm:ss.zzz"));
         case 1:
-            return row.port;
+            return port_text(row.port);
         case 2:
             switch (row.direction)
             {
@@ -626,14 +705,15 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
             : row.direction == traffic_direction::tx ? tr("sent")
                                                      : tr("dropped");
         const QString when = row.time.toString(QStringLiteral("HH:mm:ss.zzz"));
-        QString text = row.is_break
-                           ? tr("%1, %2, %3, %4")
-                                 .arg(when, row.port, dir, preview_for(row))
-                           : tr("%1, %2, %3, %4 bytes, %5")
-                                 .arg(when, row.port, dir,
-                                      QLocale().toString(
-                                          static_cast<qulonglong>(row.bytes)),
-                                      preview_for(row));
+        QString text =
+            row.is_break
+                ? tr("%1, %2, %3, %4")
+                      .arg(when, port_text(row.port), dir, preview_for(row))
+                : tr("%1, %2, %3, %4 bytes, %5")
+                      .arg(when, port_text(row.port), dir,
+                           QLocale().toString(
+                               static_cast<qulonglong>(row.bytes)),
+                           preview_for(row));
         // The mark and the colour are said in words as well.
         if (row.bookmarked)
             text = tr("%1, bookmarked").arg(text);
@@ -830,12 +910,18 @@ capture_export MonitorModel::export_capture() const
         return out;
     }
 
-    // The wall clock at offset zero: how long ago the first row happened,
-    // counted back from now on both clocks.
-    out.started =
-        std::chrono::system_clock::now() -
-        std::chrono::duration_cast<std::chrono::system_clock::duration>(
-            vss::clock_type::now() - origin);
+    // The wall clock at offset zero. Rows of a file count from the file's own
+    // start. For live rows it is how long ago the first one happened, counted
+    // back from now on both clocks.
+    const auto wall = [](vss::clock_type::duration length)
+    {
+        return std::chrono::duration_cast<std::chrono::system_clock::duration>(
+            length);
+    };
+    out.started = capture_started_
+                      ? *capture_started_ + wall(origin - kCaptureOrigin)
+                      : std::chrono::system_clock::now() -
+                            wall(vss::clock_type::now() - origin);
 
     for (const traffic_row& row : raw_.rows)
     {

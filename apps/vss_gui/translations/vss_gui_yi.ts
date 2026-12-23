@@ -4702,6 +4702,11 @@ Networks: %5</source>
             <source>%1 s</source>
             <translation>%1 סעק</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>פּאָרט אָן אַ נאָמען</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4973,6 +4978,11 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="407" />
             <source>Export capture...</source>
             <translation>עקספּאָרטירן קאַפּטשער...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>עס איז נישטאָ קיין טראַפֿיק אין דער טעקע.</translation>
         </message>
     </context>
     <context>
@@ -10911,6 +10921,26 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>דער פּאַנעל איז נישט בנימצא. זײַן פּלאַגין מוז זײַן אָנגעשטעלט און לויפֿן.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>עפֿענען קאַפּטשער</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>קאַפּטשערס (*.cap *.jsonl *.ndjson);;אַלע טעקעס (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>עפֿענען קאַפּטשער...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>עפֿענען קאַפּטשער רעקאָרדירונג טראַפֿיק מאָניטאָר</translation>
         </message>
     </context>
     <context>
@@ -29707,6 +29737,54 @@ Program: %4</source>
             <location filename="../src/panes/highlight_dialog.cpp" line="147" />
             <source>Remove this rule</source>
             <translation>אַראָפּנעמען דעם כּלל</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 - קאַפּטשער</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>קאַפּטשער %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>לייענט %1...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 איז צו גרויס צו עפֿענען. די גרעסטע טעקע איז %2 MB.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio שרײַבט .csv קאַפּטשערס אָבער לייענט זיי נישט. עפֿנט אַ .cap אָדער .jsonl טעקע.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>מען האָט נישט געקענט לייענען %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: %2 רעקאָרדס, %3 בײַטן.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>די טעקע זאָגט נישט ווען מען האָט זי געמאַכט, און די צײַטן ציילן זיך פֿון איר אָנהייב.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>שורות וואָס מען האָט נישט געקענט לייענען: %1.</translation>
         </message>
     </context>
 </TS>

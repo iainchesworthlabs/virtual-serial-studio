@@ -4708,6 +4708,11 @@ Networks: %5</source>
             <source>%1 s</source>
             <translation>%1 ث</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>منفذ بلا اسم</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4979,6 +4984,11 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="407" />
             <source>Export capture...</source>
             <translation>تصدير الالتقاط...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>لا توجد حركة بيانات في هذا الملف.</translation>
         </message>
     </context>
     <context>
@@ -10937,6 +10947,26 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>هذه اللوحة غير متاحة. يجب أن يكون ملحقها مشغّلًا وقيد التشغيل.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>فتح التقاط</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>ملفات الالتقاط (*.cap *.jsonl *.ndjson);;كل الملفات (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>فتح التقاط...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>فتح التقاط تسجيل حركة سجل مراقب</translation>
         </message>
     </context>
     <context>
@@ -29913,6 +29943,54 @@ Program: %4</source>
             <location filename="../src/panes/highlight_dialog.cpp" line="147" />
             <source>Remove this rule</source>
             <translation>إزالة هذه القاعدة</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 - التقاط</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>الالتقاط %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>جارٍ قراءة %1...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 أكبر من أن يُفتح. أكبر ملف مسموح به هو %2 ميغابايت.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>يكتب Studio ملفات التقاط ‎.csv لكنه لا يقرؤها. افتح ملف ‎.cap أو ‎.jsonl.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>تعذرت قراءة %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: ‏%2 سجلات، %3 بايت.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>لا يذكر الملف وقت إنشائه، لذا تُحسب الأوقات من بدايته.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>الأسطر التي تعذرت قراءتها: %1.</translation>
         </message>
     </context>
 </TS>

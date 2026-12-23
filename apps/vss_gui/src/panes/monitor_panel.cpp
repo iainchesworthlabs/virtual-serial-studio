@@ -386,9 +386,9 @@ void MonitorPanel::build()
                                                   colour_role::ink, 16));
     pause_->setProperty("size", QStringLiteral("small"));
     polish(pause_);
-    auto* advanced_clear = new QPushButton(tr("Clear"), advanced_bar_);
-    advanced_clear->setProperty("size", QStringLiteral("small"));
-    polish(advanced_clear);
+    advanced_clear_ = new QPushButton(tr("Clear"), advanced_bar_);
+    advanced_clear_->setProperty("size", QStringLiteral("small"));
+    polish(advanced_clear_);
     advanced_follow_ = new QCheckBox(tr("Follow"), advanced_bar_);
     advanced_follow_->setChecked(true);
     export_ = new QPushButton(tr("Export"), advanced_bar_);
@@ -418,7 +418,7 @@ void MonitorPanel::build()
     advanced_layout->addWidget(marks_);
     advanced_layout->addStretch(1);
     advanced_layout->addWidget(pause_);
-    advanced_layout->addWidget(advanced_clear);
+    advanced_layout->addWidget(advanced_clear_);
     advanced_layout->addWidget(advanced_follow_);
     advanced_layout->addWidget(export_);
     advanced_bar_->setVisible(false);
@@ -593,7 +593,7 @@ void MonitorPanel::build()
     connect(pause_, &QPushButton::clicked, this, [this] { toggle_pause(); });
     connect(simple_pause_, &QPushButton::clicked, this,
             [this] { toggle_pause(); });
-    connect(advanced_clear, &QPushButton::clicked, this,
+    connect(advanced_clear_, &QPushButton::clicked, this,
             [this]
             {
                 model_->clear();
@@ -932,9 +932,9 @@ void MonitorPanel::apply_column_widths()
     // delegate, which knows the font, the padding and the room the style keeps
     // beside the text, so the cell never has to cut the text.
     QString longest_port;
-    for (const auto& port : backend_.ports())
+    for (const auto& [id, port_name] : shown_ports())
     {
-        const QString name = port.name.left(kLongestPortName);
+        const QString name = port_name.left(kLongestPortName);
         if (caption_metrics.horizontalAdvance(name) >
             caption_metrics.horizontalAdvance(longest_port))
             longest_port = name;
@@ -1077,14 +1077,49 @@ bool MonitorPanel::show_only_port(vss::endpoint_id id)
     return true;
 }
 
+void MonitorPanel::show_capture(const vss::capture_file& capture)
+{
+    // Nothing of the running setup belongs among the rows of a file.
+    QObject::disconnect(&backend_, nullptr, this, nullptr);
+    commit_timer_->stop();
+    reads_capture_ = true;
+    set_show_advanced_tabs(false);
+    set_advanced(true);
+    set_follow(false);
+    for (QWidget* control : std::initializer_list<QWidget*>{
+             drop_, pause_, advanced_clear_, advanced_follow_})
+        control->setVisible(false);
+    model_->load_capture(capture);
+    refresh_ports();
+    table_->scrollToTop();
+}
+
+std::vector<std::pair<vss::endpoint_id, QString>>
+MonitorPanel::shown_ports() const
+{
+    std::vector<std::pair<vss::endpoint_id, QString>> ports;
+    if (reads_capture_)
+    {
+        for (const auto& [id, name] : model_->capture_ports())
+            ports.emplace_back(id, MonitorModel::port_text(name));
+    }
+    else
+    {
+        for (const auto& port : backend_.ports())
+            ports.emplace_back(port.id, port.name);
+    }
+    return ports;
+}
+
 void MonitorPanel::refresh_ports()
 {
+    const auto ports = shown_ports();
     QStringList signature;
-    for (const auto& port : backend_.ports())
+    for (const auto& [id, name] : ports)
     {
         signature << QStringLiteral("%1|%2")
-                         .arg(static_cast<qulonglong>(port.id))
-                         .arg(port.name);
+                         .arg(static_cast<qulonglong>(id))
+                         .arg(name);
     }
     if (signature == port_signature_)
         return;
@@ -1094,11 +1129,9 @@ void MonitorPanel::refresh_ports()
     if (port_filter_ != nullptr)
     {
         std::vector<std::pair<QString, QVariant>> choices;
-        for (const auto& port : backend_.ports())
-        {
-            choices.emplace_back(port.name,
-                                 QVariant::fromValue<qulonglong>(port.id));
-        }
+        choices.reserve(ports.size());
+        for (const auto& [id, name] : ports)
+            choices.emplace_back(name, QVariant::fromValue<qulonglong>(id));
         // The choice stays when its port is still there.
         fill_filter_choices(port_filter_, tr("All ports"),
                             QVariant::fromValue<qulonglong>(0), choices);
@@ -1395,9 +1428,10 @@ void MonitorPanel::update_empty()
             ? static_cast<vss::endpoint_id>(
                   port_filter_->currentData().toULongLong())
             : 0;
-    const auto chosen_port = chosen != 0 && search_->text().isEmpty()
-                                 ? backend_.port(chosen)
-                                 : std::optional<port_view>{};
+    const auto chosen_port =
+        !reads_capture_ && chosen != 0 && search_->text().isEmpty()
+            ? backend_.port(chosen)
+            : std::optional<port_view>{};
     if (chosen_port)
     {
         QString text = tr("No traffic on %1 yet. %2.")
@@ -1411,6 +1445,10 @@ void MonitorPanel::update_empty()
     else if (model_->total_rows() > 0)
     {
         empty_->setText(tr("No traffic matches these filters."));
+    }
+    else if (reads_capture_)
+    {
+        empty_->setText(tr("There is no traffic in this file."));
     }
     else
     {

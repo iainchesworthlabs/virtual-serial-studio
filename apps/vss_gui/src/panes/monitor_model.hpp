@@ -24,6 +24,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace vss::gui
@@ -187,6 +189,20 @@ public:
     void set_selected_port(vss::endpoint_id id);
     vss::endpoint_id selected_port() const noexcept { return selected_; }
 
+    /// Shows the records of a capture file in place of any rows: every one of
+    /// them, whatever the limits were. Without a start in the file, the times
+    /// count from midnight.
+    void load_capture(const vss::capture_file& capture);
+    /// The ports of the capture, in the order they first appear. The name is
+    /// empty when the file does not say it.
+    const std::vector<std::pair<vss::endpoint_id, QString>>&
+    capture_ports() const noexcept
+    {
+        return capture_ports_;
+    }
+    /// The words for a port, also for one the capture has no name for.
+    static QString port_text(const QString& name);
+
     /// The rules that colour the rows; the first that matches wins. A rule
     /// that cannot be used is left out.
     void set_highlights(const std::vector<highlight_rule>& rules);
@@ -313,6 +329,9 @@ private:
     bool hex_ = false;
     bool decoded_view_ = false;
     QSet<vss::endpoint_id> decoded_ports_;
+    std::vector<std::pair<vss::endpoint_id, QString>> capture_ports_;
+    /// The wall clock at `kCaptureOrigin`, when the rows are from a file.
+    std::optional<std::chrono::system_clock::time_point> capture_started_;
     std::vector<highlight_matcher> highlights_;
     /// Which set of rules `highlights_` is, for the rows that remember theirs.
     std::uint64_t highlight_set_ = 1;

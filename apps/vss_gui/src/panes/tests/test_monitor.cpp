@@ -12,10 +12,12 @@
 #include "test_framework.hpp"
 
 #include "qt_input.hpp"
+#include "qt_wait.hpp"
 
 #include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "language/language_choice.hpp"
+#include "panes/capture_window.hpp"
 #include "panes/highlight_dialog.hpp"
 #include "panes/monitor_highlight.hpp"
 #include "panes/monitor_model.hpp"
@@ -44,6 +46,7 @@
 #include <QShortcut>
 #include <QStyleOptionViewItem>
 #include <QTableView>
+#include <QTemporaryDir>
 #include <QTranslator>
 
 #include <algorithm>
@@ -1258,4 +1261,158 @@ TEST_CASE("monitor panel: a highlight is painted over every cell of its row")
         REQUIRE_EQ(colour_at(marked, column), violet);
         REQUIRE(colour_at(marked - 1, column) != violet);
     }
+}
+
+namespace
+{
+
+/// Two ports, a break and bytes that are not text, starting at a known time.
+std::vector<vss::capture_record> sample_records()
+{
+    const auto record = [](std::int64_t offset_ns, const char* port,
+                           vss::data_direction direction, vss::byte_buffer data)
+    {
+        vss::capture_record made;
+        made.offset_ns = offset_ns;
+        made.offset_ms = offset_ns / 1'000'000;
+        made.port = port;
+        made.direction = direction;
+        made.data = std::move(data);
+        return made;
+    };
+    std::vector<vss::capture_record> records = {
+        record(0, "meter", vss::data_direction::rx, {0x01, 0x03, 0x00}),
+        record(1'500'000, "logger", vss::data_direction::tx, {0x41, 0x42}),
+        record(4'000'000, "meter", vss::data_direction::rx, {}),
+        record(9'000'000, "meter", vss::data_direction::rx, {0x0d})};
+    records[2].kind = vss::capture_record_kind::line_break;
+    records[2].duration_ns = 2'000'000;
+    return records;
+}
+
+constexpr auto kCaptureStart =
+    std::chrono::system_clock::time_point{} + std::chrono::hours(500'000);
+
+QString write_sample(const QTemporaryDir& directory, const QString& name,
+                     vss::capture_format format)
+{
+    const QString path = directory.filePath(name);
+    vss::capture_header header;
+    header.started = kCaptureStart;
+    REQUIRE(static_cast<bool>(vss::write_capture_file(
+        path.toStdString(), format, header, sample_records())));
+    return path;
+}
+
+} // namespace
+
+TEST_CASE("monitor model: a capture that is loaded and exported again is the "
+          "same capture")
+{
+    vss::capture_file file;
+    file.started = kCaptureStart;
+    file.records = sample_records();
+    MonitorModel model;
+    // The limits are for live traffic. A file is shown whole.
+    model.set_max_rows(2);
+    model.load_capture(file);
+    REQUIRE_EQ(model.rowCount(), 4);
+    REQUIRE_EQ(model.capture_ports().size(), std::size_t{2});
+    REQUIRE_EQ(cell(model, 1, MonitorModel::gap_column),
+               QLocale().toString(1.5, 'f', 3) + " ms");
+
+    const vss::gui::capture_export out = model.export_capture();
+    REQUIRE(out.started == kCaptureStart);
+    REQUIRE_EQ(out.records.size(), file.records.size());
+    for (std::size_t at = 0; at < out.records.size(); ++at)
+    {
+        REQUIRE_EQ(out.records[at].offset_ns, file.records[at].offset_ns);
+        REQUIRE_EQ(out.records[at].port, file.records[at].port);
+        REQUIRE(out.records[at].direction == file.records[at].direction);
+        REQUIRE(out.records[at].kind == file.records[at].kind);
+        REQUIRE_EQ(out.records[at].duration_ns, file.records[at].duration_ns);
+        REQUIRE(out.records[at].data == file.records[at].data);
+    }
+
+    // Only the later rows: the start moves with the first of them.
+    model.set_filters(model.capture_ports()[1].first, true, true, true, {});
+    REQUIRE_EQ(model.rowCount(), 1);
+    REQUIRE(model.export_capture().started ==
+            kCaptureStart + std::chrono::microseconds(1500));
+}
+
+TEST_CASE("capture window: it shows the file with filters by its own ports, "
+          "and live traffic stays out")
+{
+    const theme_guard guard;
+    QTemporaryDir directory;
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::CaptureWindow window(
+        backend,
+        write_sample(directory, QStringLiteral("L\u00e4ngs \u6e2c.jsonl"),
+                     vss::capture_format::jsonl));
+    window.show();
+    REQUIRE(vss_test::wait_until([&window]
+                                 { return window.panel() != nullptr; }, 10000));
+    REQUIRE(window.summary().contains(QStringLiteral("4")));
+    auto* model = static_cast<MonitorModel*>(window.panel()->table()->model());
+    REQUIRE_EQ(model->rowCount(), 4);
+
+    Q_EMIT backend.batch_ready({data_event(1, QStringLiteral("COM9"),
+                                           vss::data_direction::rx, "live")});
+    QApplication::processEvents();
+    REQUIRE_EQ(model->rowCount(), 4);
+
+    QStringList ports;
+    for (auto* box : window.findChildren<QComboBox*>())
+    {
+        for (int at = 0; at < box->count(); ++at)
+            ports << box->itemText(at);
+    }
+    REQUIRE(ports.contains(QStringLiteral("meter")));
+    REQUIRE(ports.contains(QStringLiteral("logger")));
+    // Nothing arrives, so there is nothing to pause, clear or follow.
+    for (auto* button : window.findChildren<QPushButton*>())
+    {
+        if (button->text() == QStringLiteral("Pause") ||
+            button->text() == QStringLiteral("Clear"))
+            REQUIRE(!button->isVisible());
+    }
+}
+
+TEST_CASE("capture window: a .cap file has no port names or start, and a file "
+          "that cannot be read says so")
+{
+    QTemporaryDir directory;
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::CaptureWindow plain(
+        backend, write_sample(directory, QStringLiteral("a.cap"),
+                              vss::capture_format::cap));
+    REQUIRE(vss_test::wait_until([&plain] { return plain.panel() != nullptr; },
+                                 10000));
+    auto* model = static_cast<MonitorModel*>(plain.panel()->table()->model());
+    REQUIRE_EQ(cell(*model, 0, MonitorModel::time_column),
+               QStringLiteral("00:00:00.000"));
+    REQUIRE_EQ(cell(*model, 0, MonitorModel::port_column),
+               QStringLiteral("Unnamed port"));
+    REQUIRE(plain.summary().contains(QStringLiteral("does not say when")));
+    // The column has room for the words that stand in for a name.
+    QTableView* table = plain.panel()->table();
+    REQUIRE(table->columnWidth(MonitorModel::port_column) >=
+            cell_hint(table, 0, MonitorModel::port_column));
+
+    vss::gui::CaptureWindow csv(backend,
+                                write_sample(directory, QStringLiteral("a.csv"),
+                                             vss::capture_format::csv));
+    REQUIRE(vss_test::wait_until(
+        [&csv] { return csv.summary().contains(QStringLiteral(".jsonl")); },
+        10000));
+    REQUIRE(csv.panel() == nullptr);
+
+    vss::gui::CaptureWindow gone(
+        backend, directory.filePath(QStringLiteral("gone.cap")));
+    REQUIRE(vss_test::wait_until(
+        [&gone]
+        { return gone.summary().contains(QStringLiteral("Could not read")); },
+        10000));
 }
