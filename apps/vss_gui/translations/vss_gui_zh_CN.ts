@@ -5302,6 +5302,16 @@ Networks: %5</source>
             <source>The port could not take these settings</source>
             <translation>串口无法使用这些设置</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>让连接的程序设置设备的速度</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>设备以 RFC 2217 客户端请求的波特率、数据位、校验和停止位运行。开始时使用上面的设备设置。</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -6182,6 +6192,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>等待设备</translation>
         </message>
     </context>
     <context>
@@ -22569,6 +22584,16 @@ Networks: %5</source>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>取自 %1。监视器以其所监视端口的速度运行。</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>让使用该设备的程序设置其速度</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>设备从与其链接的端口获取波特率、数据位、校验和停止位，例如 RFC 2217 客户端打开的网络端口。如果有多个端口可以写入该设备，它将保留上面的设置。</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26864,6 +26889,11 @@ From the plugin %2
         <message>
             <source>Resumed</source>
             <translation>已恢复</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>设备不在。设备恢复后，端口会重新打开。</translation>
         </message>
     </context>
     <context>

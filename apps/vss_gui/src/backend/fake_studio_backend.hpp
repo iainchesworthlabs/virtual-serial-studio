@@ -53,6 +53,8 @@ public:
         const QString& name,
         const std::vector<vss::config::plugin_binding>& plugins) override;
     void set_peer_state(vss::endpoint_id id, peer_state state);
+    /// Unplugs the device of a serial port, or plugs it in again.
+    void set_waiting_for_device(vss::endpoint_id id, bool waiting);
     /// Lets a port be stopped and started, as a port made from an address
     /// can be.
     void set_stoppable(vss::endpoint_id id, bool stoppable);
@@ -324,7 +326,8 @@ public:
     vss::result<share_view> share_serial(const QString& uri,
                                          int listeners) override;
     vss::result<vss::link_id> bridge(const QString& from_uri,
-                                     const QString& to_uri) override;
+                                     const QString& to_uri,
+                                     bool follow_program) override;
     vss::result<network_attach_view> attach_network(vss::endpoint_id existing,
                                                     const QString& name,
                                                     const QString& uri,

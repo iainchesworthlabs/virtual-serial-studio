@@ -95,7 +95,7 @@ void print_usage(std::FILE* out)
         "      listen-only port that hears every member and sends to none.\n"
         "      Runs until Ctrl-C or SIGTERM, or for N seconds.\n"
         "\n"
-        "  vss_cli bridge <uri> <uri> [--seconds=N]\n"
+        "  vss_cli bridge <uri> <uri> [--follow-program] [--seconds=N]\n"
         "      Join two transports back to back (for example serial to tcp).\n"
         "      tcp-listen://host:port and udp-listen://host:port wait for "
         "other\n"
@@ -140,7 +140,8 @@ void print_usage(std::FILE* out)
         "      or for N seconds.  A virtual port with a\n"
         "      \"com_number\" gets that COM number from the Windows driver.\n"
         "      --reconnect opens a tcp:// or rfc2217:// client again when its\n"
-        "      connection drops, after 1 s and then twice as long up to 30 s.\n"
+        "      connection drops, after 1 s and then twice as long up to 30 s,\n"
+        "      and a serial device again when it is plugged back in.\n"
         "\n"
         "  vss_cli capture [<topology.json>] [--uri=<uri>...] --out=<file>\n"
         "                  [--format=cap|csv|jsonl] "
@@ -623,7 +624,8 @@ int command_bridge(const arguments& args)
 
     catch_stop_signals();
     studio app;
-    const auto link = app.bridge(args.positional[1], args.positional[2]);
+    const auto link = app.bridge(args.positional[1], args.positional[2],
+                                 args.has("--follow-program"));
     if (!link)
     {
         std::fprintf(stderr, "bridge failed: %s\n",
@@ -950,6 +952,7 @@ int command_run(const arguments& args)
         vss::reconnect_policy policy;
         policy.enabled = true;
         app.set_reconnect_policy(policy);
+        app.set_device_reconnect(true);
     }
 
     print_topology(app);

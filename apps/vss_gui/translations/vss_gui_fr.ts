@@ -5305,6 +5305,16 @@ Réseaux : %5</translation>
             <source>The port could not take these settings</source>
             <translation>Le port n'a pas pu prendre ces paramètres en compte</translation>
         </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>Laisser le programme qui se connecte régler la vitesse de l'appareil</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>L'appareil fonctionne avec le débit en bauds, les bits de données, la parité et les bits d'arrêt que demande le client RFC 2217. Il commence avec les réglages de l'appareil ci-dessus.</translation>
+        </message>
     </context>
     <context>
         <name>NoteBanner</name>
@@ -6186,6 +6196,11 @@ Réseaux : %5</translation>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>En attente de l'appareil</translation>
         </message>
     </context>
     <context>
@@ -22597,6 +22612,16 @@ Réseaux : %5</translation>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>Repris de %1. Un moniteur fonctionne à la vitesse du port qu'il surveille.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>Laisser le programme qui utilise l'appareil régler sa vitesse</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>L'appareil prend le débit en bauds, les bits de données, la parité et les bits d'arrêt du port auquel il est lié, par exemple un port réseau ouvert par un client RFC 2217. Si plusieurs ports peuvent y écrire, il garde les réglages ci-dessus.</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26912,6 +26937,11 @@ Du module %2
         <message>
             <source>Resumed</source>
             <translation>Repris</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>L'appareil n'est pas là. Le port s'ouvre à nouveau quand l'appareil revient.</translation>
         </message>
     </context>
     <context>

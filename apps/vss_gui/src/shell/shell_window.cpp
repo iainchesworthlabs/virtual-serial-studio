@@ -2232,7 +2232,9 @@ QString ShellWindow::document_signature() const
                                   serial.read_timeout.count()))
                               .arg(static_cast<qlonglong>(
                                   serial.write_timeout.count()))
-                              .arg(serial.exclusive ? 1 : 0));
+                              .arg(serial.exclusive ? 1 : 0) +
+                          (serial.follow_program ? QStringLiteral("/F")
+                                                 : QString()));
     }
     for (const auto& link : backend_.links())
     {

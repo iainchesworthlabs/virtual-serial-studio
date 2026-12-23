@@ -9,12 +9,15 @@
 #include <vss/ports/peer_open.hpp>
 #include <vss/ports/process_control.hpp>
 #include <vss/ports/virtual_port.hpp>
+#include <vss/studio/studio.hpp>
 
 #include <vss/testkit/harness.hpp>
 
 #include "test_framework.hpp"
 
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/write.hpp>
 
 #include <fcntl.h>
 #include <poll.h>
@@ -288,6 +291,61 @@ TEST_CASE("pseudo terminal: the baud rate and framing a program sets are reporte
     created->port->close();
     // A closed port reports nothing.
     REQUIRE(!created->port->peer_format().has_value());
+}
+
+TEST_CASE("serial port: a device follows the speed an RFC 2217 client sets")
+{
+    // The slave of a pseudo terminal stands in for the device.
+    boost::asio::io_context io;
+    const auto created =
+        create_virtual_port(io.get_executor(), virtual_port_kind::pty, "dev");
+    REQUIRE(created);
+    const int probe =
+        ::open(created->path.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
+    REQUIRE(probe >= 0);
+    const auto runs_at = [probe](speed_t speed)
+    {
+        struct termios settings{};
+        return ::tcgetattr(probe, &settings) == 0 &&
+               ::cfgetospeed(&settings) == speed;
+    };
+
+    studio app;
+    serial_settings settings;
+    settings.baud_rate = 57600;
+    settings.follow_program = true;
+    const auto device =
+        app.attach_serial("device", "serial://" + created->path, settings);
+    REQUIRE(device);
+    REQUIRE(runs_at(B57600));
+    const auto server =
+        app.attach_serial("server", "rfc2217-listen://127.0.0.1:0");
+    REQUIRE(server);
+    REQUIRE(app.engine().connect((*device)->id(), (*server)->id()));
+
+    // IAC WILL COM-PORT, then SET-BAUDRATE 9600.
+    const std::string path = (*server)->public_path();
+    const auto port = static_cast<unsigned short>(
+        std::stoi(path.substr(path.rfind(':') + 1)));
+    boost::asio::ip::tcp::socket client(io);
+    client.connect({boost::asio::ip::make_address("127.0.0.1"), port});
+    const std::string request("\xff\xfb\x2c"
+                              "\xff\xfa\x2c\x01\x00\x00\x25\x80\xff\xf0",
+                              13);
+    boost::asio::write(client, boost::asio::buffer(request));
+    REQUIRE(vss::testkit::wait_until([&] { return runs_at(B9600); },
+                                     std::chrono::seconds(5)));
+
+    // The port says what it runs at, and a saved setup what it opens with.
+    REQUIRE(vss::testkit::wait_until(
+        [&]
+        {
+            const auto format = (*device)->info().peer_format;
+            return format && format->baud_rate == 9600;
+        },
+        std::chrono::seconds(5)));
+    REQUIRE_EQ(app.snapshot().ports[0].serial.baud_rate, 57600u);
+    ::close(probe);
 }
 
 TEST_CASE("process control: there is nothing to ask where there is no driver")
