@@ -10690,6 +10690,17 @@ Networks: %5</source>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>هذه اللوحة غير متاحة. يجب أن يكون ملحقها مشغّلًا وقيد التشغيل.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="610" />
+            <location filename="../src/shell/shell_window.cpp" line="1490" />
+            <source>Plot</source>
+            <translation>الرسم البياني</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="611" />
+            <source>chart graph numbers values telemetry</source>
+            <translation>رسم بياني مخطط أرقام قيم قياس عن بعد</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -29550,6 +29561,179 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>الإضافات</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotChart</name>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="56" />
+            <source>%1 s</source>
+            <translation>%1 ث</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="76" />
+            <source>Value %1</source>
+            <translation>القيمة %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="102" />
+            <source>Plot</source>
+            <translation>الرسم البياني</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="104" />
+            <source>The numbers of the port against time. Left and Right move the marker that reads the values, and Escape removes it. The table has the latest values.</source>
+            <translation>أرقام المنفذ عبر الزمن. يحرّك السهمان الأيسر والأيمن المؤشر الذي يقرأ القيم، ويزيله مفتاح Escape. يحتوي الجدول على أحدث القيم.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="362" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotPanel</name>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="72" />
+            <source>Port to plot</source>
+            <translation>منفذ الرسم البياني</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="77" />
+            <source>Automatic draws the first port that sends numbers.</source>
+            <translation>يرسم الخيار «تلقائي» أول منفذ يرسل أرقامًا.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="79" />
+            <source>Time shown</source>
+            <translation>المدة المعروضة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="80" />
+            <source>How much time the chart shows.</source>
+            <translation>مقدار الوقت الذي يعرضه الرسم.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="81" />
+            <source>10 seconds</source>
+            <translation>10 ثوانٍ</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="82" />
+            <source>30 seconds</source>
+            <translation>30 ثانية</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="83" />
+            <source>1 minute</source>
+            <translation>دقيقة واحدة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="84" />
+            <source>5 minutes</source>
+            <translation>5 دقائق</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="86" />
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Pause</source>
+            <translation>إيقاف مؤقت</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="89" />
+            <source>Clear</source>
+            <translation>مسح</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="92" />
+            <source>Clear the plot</source>
+            <translation>مسح الرسم البياني</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="100" />
+            <source>No numbers yet. Plot draws the numbers in lines of text, such as "21.5,40" or "temp:21.5".</source>
+            <translation>لا توجد أرقام بعد. يرسم الرسم البياني الأرقام الموجودة في أسطر النص، مثل "21.5,40" أو "temp:21.5".</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="121" />
+            <source>Plotted values</source>
+            <translation>القيم المرسومة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="123" />
+            <source>The key of the chart. Clear a check box to hide a line.</source>
+            <translation>مفتاح الرسم البياني. ألغِ تحديد خانة لإخفاء خط.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Value</source>
+            <translation>القيمة</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Latest</source>
+            <translation>الأحدث</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Lowest</source>
+            <translation>الأدنى</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Highest</source>
+            <translation>الأعلى</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="126" />
+            <source>Direction</source>
+            <translation>الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="141" />
+            <source>Only the first %1 values are drawn.</source>
+            <translation>تُرسم أول %1 قيم فقط.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="221" />
+            <location filename="../src/advanced/plot_panel.cpp" line="357" />
+            <source>Automatic</source>
+            <translation>تلقائي</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Resume</source>
+            <translation>استئناف</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="333" />
+            <source>Show the numbers that arrive again.</source>
+            <translation>عرض الأرقام الواردة من جديد.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="334" />
+            <source>Hold the chart still. Numbers are still recorded.</source>
+            <translation>تثبيت الرسم. يستمر تسجيل الأرقام.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="355" />
+            <source>Automatic (%1)</source>
+            <translation>تلقائي (%1)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="393" />
+            <source>RX</source>
+            <translation>RX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="394" />
+            <source>TX</source>
+            <translation>TX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="481" />
+            <source>The numbers in a port's text, drawn against time.</source>
+            <translation>الأرقام الموجودة في نص المنفذ، مرسومة عبر الزمن.</translation>
         </message>
     </context>
 </TS>

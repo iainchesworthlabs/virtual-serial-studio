@@ -10664,6 +10664,17 @@ Redes: %5</translation>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>Ese panel no está disponible. Su complemento debe estar activado y en ejecución.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="610" />
+            <location filename="../src/shell/shell_window.cpp" line="1490" />
+            <source>Plot</source>
+            <translation>Gráfico</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="611" />
+            <source>chart graph numbers values telemetry</source>
+            <translation>gráfico gráfica números valores telemetría</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -29344,6 +29355,179 @@ Programa: %4</translation>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>Complementos</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotChart</name>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="56" />
+            <source>%1 s</source>
+            <translation>%1 s</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="76" />
+            <source>Value %1</source>
+            <translation>Valor %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="102" />
+            <source>Plot</source>
+            <translation>Gráfico</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="104" />
+            <source>The numbers of the port against time. Left and Right move the marker that reads the values, and Escape removes it. The table has the latest values.</source>
+            <translation>Los números del puerto en el tiempo. Izquierda y Derecha mueven el marcador que lee los valores y Escape lo quita. La tabla tiene los últimos valores.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="362" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotPanel</name>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="72" />
+            <source>Port to plot</source>
+            <translation>Puerto del gráfico</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="77" />
+            <source>Automatic draws the first port that sends numbers.</source>
+            <translation>Automático dibuja el primer puerto que envía números.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="79" />
+            <source>Time shown</source>
+            <translation>Tiempo mostrado</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="80" />
+            <source>How much time the chart shows.</source>
+            <translation>Cuánto tiempo muestra el gráfico.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="81" />
+            <source>10 seconds</source>
+            <translation>10 segundos</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="82" />
+            <source>30 seconds</source>
+            <translation>30 segundos</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="83" />
+            <source>1 minute</source>
+            <translation>1 minuto</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="84" />
+            <source>5 minutes</source>
+            <translation>5 minutos</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="86" />
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Pause</source>
+            <translation>Pausar</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="89" />
+            <source>Clear</source>
+            <translation>Borrar</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="92" />
+            <source>Clear the plot</source>
+            <translation>Borrar el gráfico</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="100" />
+            <source>No numbers yet. Plot draws the numbers in lines of text, such as "21.5,40" or "temp:21.5".</source>
+            <translation>Todavía no hay números. El gráfico dibuja los números de líneas de texto como «21.5,40» o «temp:21.5».</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="121" />
+            <source>Plotted values</source>
+            <translation>Valores del gráfico</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="123" />
+            <source>The key of the chart. Clear a check box to hide a line.</source>
+            <translation>La leyenda del gráfico. Desmarque una casilla para ocultar una línea.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Value</source>
+            <translation>Valor</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Latest</source>
+            <translation>Último</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Lowest</source>
+            <translation>Mínimo</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Highest</source>
+            <translation>Máximo</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="126" />
+            <source>Direction</source>
+            <translation>Dirección</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="141" />
+            <source>Only the first %1 values are drawn.</source>
+            <translation>Solo se dibujan los primeros %1 valores.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="221" />
+            <location filename="../src/advanced/plot_panel.cpp" line="357" />
+            <source>Automatic</source>
+            <translation>Automático</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Resume</source>
+            <translation>Reanudar</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="333" />
+            <source>Show the numbers that arrive again.</source>
+            <translation>Volver a mostrar los números que llegan.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="334" />
+            <source>Hold the chart still. Numbers are still recorded.</source>
+            <translation>Detener el gráfico. Los números se siguen registrando.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="355" />
+            <source>Automatic (%1)</source>
+            <translation>Automático (%1)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="393" />
+            <source>RX</source>
+            <translation>RX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="394" />
+            <source>TX</source>
+            <translation>TX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="481" />
+            <source>The numbers in a port's text, drawn against time.</source>
+            <translation>Los números del texto de un puerto, dibujados en el tiempo.</translation>
         </message>
     </context>
 </TS>

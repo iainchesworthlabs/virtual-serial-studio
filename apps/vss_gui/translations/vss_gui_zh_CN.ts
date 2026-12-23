@@ -10656,6 +10656,17 @@ Networks: %5</source>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>该面板不可用。其插件必须已打开并正在运行。</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="610" />
+            <location filename="../src/shell/shell_window.cpp" line="1490" />
+            <source>Plot</source>
+            <translation>图表</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="611" />
+            <source>chart graph numbers values telemetry</source>
+            <translation>图表 曲线 数值 遥测</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -29291,6 +29302,179 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>插件</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotChart</name>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="56" />
+            <source>%1 s</source>
+            <translation>%1 秒</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="76" />
+            <source>Value %1</source>
+            <translation>值 %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="102" />
+            <source>Plot</source>
+            <translation>图表</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="104" />
+            <source>The numbers of the port against time. Left and Right move the marker that reads the values, and Escape removes it. The table has the latest values.</source>
+            <translation>端口的数值随时间的变化。左右键移动读取数值的标记，Esc 键将其移除。表格中有最新的值。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="362" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotPanel</name>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="72" />
+            <source>Port to plot</source>
+            <translation>要绘制的端口</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="77" />
+            <source>Automatic draws the first port that sends numbers.</source>
+            <translation>“自动”会绘制第一个发送数值的端口。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="79" />
+            <source>Time shown</source>
+            <translation>显示的时间</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="80" />
+            <source>How much time the chart shows.</source>
+            <translation>图表显示多长时间。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="81" />
+            <source>10 seconds</source>
+            <translation>10 秒</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="82" />
+            <source>30 seconds</source>
+            <translation>30 秒</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="83" />
+            <source>1 minute</source>
+            <translation>1 分钟</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="84" />
+            <source>5 minutes</source>
+            <translation>5 分钟</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="86" />
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Pause</source>
+            <translation>暂停</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="89" />
+            <source>Clear</source>
+            <translation>清除</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="92" />
+            <source>Clear the plot</source>
+            <translation>清除图表</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="100" />
+            <source>No numbers yet. Plot draws the numbers in lines of text, such as "21.5,40" or "temp:21.5".</source>
+            <translation>还没有数值。图表会绘制文本行中的数值，例如“21.5,40”或“temp:21.5”。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="121" />
+            <source>Plotted values</source>
+            <translation>绘制的值</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="123" />
+            <source>The key of the chart. Clear a check box to hide a line.</source>
+            <translation>图表的图例。取消勾选可隐藏一条线。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Value</source>
+            <translation>值</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Latest</source>
+            <translation>最新</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Lowest</source>
+            <translation>最低</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Highest</source>
+            <translation>最高</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="126" />
+            <source>Direction</source>
+            <translation>方向</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="141" />
+            <source>Only the first %1 values are drawn.</source>
+            <translation>只绘制前 %1 个值。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="221" />
+            <location filename="../src/advanced/plot_panel.cpp" line="357" />
+            <source>Automatic</source>
+            <translation>自动</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Resume</source>
+            <translation>继续</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="333" />
+            <source>Show the numbers that arrive again.</source>
+            <translation>重新显示到达的数值。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="334" />
+            <source>Hold the chart still. Numbers are still recorded.</source>
+            <translation>使图表静止。数值仍会记录。</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="355" />
+            <source>Automatic (%1)</source>
+            <translation>自动 (%1)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="393" />
+            <source>RX</source>
+            <translation>RX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="394" />
+            <source>TX</source>
+            <translation>TX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="481" />
+            <source>The numbers in a port's text, drawn against time.</source>
+            <translation>端口文本中的数值随时间绘制。</translation>
         </message>
     </context>
 </TS>

@@ -7,7 +7,7 @@ One 48 high header row (the menus, then the action search and the Simple and Adv
 - Right column 320 wide, minimum 260: Inspector above Send (Send is 162 high). At the 960 by 640 minimum window the right column becomes one tabbed dock (Inspector, Send) 260 wide, the tool row becomes icon only with a More overflow, and the Monitor is 156 high.
 - Monitor pane bottom: 196 high, minimum 160.
 - Default window 1280 by 800, minimum 960 by 640. Dock sizes persist through `saveState`.
-- Every pane except the topology canvas (Ports, Inspector, Send, Monitor, Links list, Log, Topology JSON, and Debug access while it is on) is movable. The default is the grid above, with the last three tabbed together at the bottom (Debug access joins them while debug access is on, and is not in View, Panes); they can be split side by side or stacked, docked at a window edge or floated, and closed and opened again from View, Panes. Once a pane has been moved the small-window rule that tabs Inspector and Send no longer applies. The arrangement and which panes are open persist (`ui/windowState` with a layout version, `ui/panesOpen`); a saved state that does not restore leaves the default layout. View, Reset layout restores the default.
+- Every pane except the topology canvas (Ports, Inspector, Send, Monitor, Links list, Plot, Log, Topology JSON, and Debug access while it is on) is movable. The default is the grid above, with the last three tabbed together at the bottom (Debug access joins them while debug access is on, and is not in View, Panes); they can be split side by side or stacked, docked at a window edge or floated, and closed and opened again from View, Panes. Once a pane has been moved the small-window rule that tabs Inspector and Send no longer applies. The arrangement and which panes are open persist (`ui/windowState` with a layout version, `ui/panesOpen`); a saved state that does not restore leaves the default layout. View, Reset layout restores the default.
 
 ## Simple mode body
 In Simple mode the body is not the dock grid. It is the setups list and a page for the chosen job or setup, specified in `screens/08-simple-mode.md`; the job grid there replaces the launcher. View, Show launcher opens the job grid. The dock grid and the canvas are Advanced mode. Menu bar, toolbar and status bar are always visible.
@@ -24,7 +24,7 @@ Items marked **A** are visible only in Advanced mode and hidden in Simple. **new
 | Ports | Add port (Ctrl+Shift+N) *(new)*, Virtual port, Linked pair *(new)*, Attach real device, Network endpoint **A** *(new)*, Mock fixture **A**, Copy port name (Ctrl+Shift+C) *(new)*, Remove port, Remove setup |
 | Topology | Connect ports (Ctrl+L), Share a device *(new)*, Watch traffic *(new)*, Add a program port, Remove link, Link wiring **A** *(new)*, Owner **A** *(new)*, Fit (Ctrl+0) **A** |
 | Tools | Search actions (Ctrl+K) *(new)*, Setup check *(new)*, Benchmark **A** *(new)*, Refresh now (F5), Settings (Ctrl+,) |
-| View | Advanced mode (Ctrl+Shift+A) *(new shortcut)*, Monitor, Log **A**, Topology JSON **A**, Theme, Density *(new)*, Reset layout *(new)*, Show launcher *(new)* |
+| View | Advanced mode (Ctrl+Shift+A) *(new shortcut)*, Monitor, Plot **A**, Log **A**, Topology JSON **A**, Theme, Density *(new)*, Reset layout *(new)*, Show launcher *(new)* |
 | Help | Help contents (F1) *(new)*, Why is nothing arriving? *(new)*, Keyboard shortcuts *(new)*, Copy diagnostic information, About |
 
 The old Scenarios menu is retired. Share and bridge live under Topology and Ports, and the null-modem demo becomes a template. Menu items hidden in Simple still appear in the command palette with a "Needs Advanced mode" prompt.
@@ -44,7 +44,7 @@ Stored in settings and applied immediately. Advanced mode additions by area:
 | Topology | boxes and lines | link bar (policy, owner, Release, Give to), Fit |
 | Inspector | state, path, traffic, control lines read-only | switches for DTR and RTS, Break, link to line wiring and faults |
 | Send | text or hex, Add CRLF | saved sends, Repeat |
-| Monitor | Pause, Clear, Hex, Follow | filter by port and direction, search, ASCII or Hex segmented, Export, Log tab, Topology JSON tab |
+| Monitor | Pause, Clear, Hex, Follow | filter by port and direction, search, ASCII or Hex segmented, Export, Plot tab, Log tab, Topology JSON tab |
 | Dialogs | guided with defaults | editable address and command, More options sections |
 
 ## Persistence (QSettings keys, suggested)

@@ -65,7 +65,17 @@ enum class colour_role
     accentText,
     violet,
     violetSoft,
-    accentHover
+    accentHover,
+    /// The lines of a chart, in a fixed order that stays apart for people
+    /// who see fewer colours. For lines only, never for text.
+    plot1,
+    plot2,
+    plot3,
+    plot4,
+    plot5,
+    plot6,
+    plot7,
+    plot8
 };
 
 /// The type scale from `02-design-tokens.md`.

@@ -13,6 +13,7 @@
 #include "advanced/export_command_dialog.hpp"
 #include "advanced/json_editor.hpp"
 #include "advanced/owner_bar.hpp"
+#include "advanced/plot_panel.hpp"
 #include "advanced/wiring_dialog.hpp"
 #include "backend/place_name.hpp"
 #include "backend/share_edit.hpp"
@@ -62,9 +63,9 @@
 #include "support/help_contents_dialog.hpp"
 #include "support/licence_dialog.hpp"
 #include "support/plugin_panel.hpp"
-#include "support/plugin_text.hpp"
 #include "support/plugin_parts.hpp"
 #include "support/plugin_prompts.hpp"
+#include "support/plugin_text.hpp"
 #include "support/plugins_dialog.hpp"
 #include "support/remote_dialog.hpp"
 #include "support/running_setup.hpp"
@@ -606,6 +607,10 @@ void ShellWindow::build_actions()
         QStringLiteral("view.log"), tr("Log"), tr("events"), {}, {},
         action_level::advanced, [] {}, true);
     add(
+        QStringLiteral("view.plot"), tr("Plot"),
+        tr("chart graph numbers values telemetry"), {}, {},
+        action_level::advanced, [] {}, true);
+    add(
         QStringLiteral("view.json"), tr("Topology JSON"), tr("editor schema"),
         {}, {}, action_level::advanced, [] {}, true);
     add(
@@ -718,6 +723,7 @@ void ShellWindow::build_actions()
     send_action_ = registry_.action(QStringLiteral("view.send"));
     links_action_ = registry_.action(QStringLiteral("view.links"));
     log_action_ = registry_.action(QStringLiteral("view.log"));
+    plot_action_ = registry_.action(QStringLiteral("view.plot"));
     json_action_ = registry_.action(QStringLiteral("view.json"));
     if (QAction* toolbox = registry_.action(QStringLiteral("view.toolbox")))
     {
@@ -856,6 +862,7 @@ void ShellWindow::build_menus()
     add(panes, QStringLiteral("view.send"));
     add(panes, QStringLiteral("view.monitor"));
     add(panes, QStringLiteral("view.links"));
+    add(panes, QStringLiteral("view.plot"));
     add(panes, QStringLiteral("view.log"));
     add(panes, QStringLiteral("view.json"));
     // The panels of plugins go here, before the separator, as they appear.
@@ -1476,6 +1483,16 @@ void ShellWindow::build_docks()
     log_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
 
+    // The Plot is a tab beside the Monitor, closed until it is asked for:
+    // while it is closed it reads no traffic.
+    plot_ = new PlotPanel(backend_, this);
+    PaneHeader* plot_header = nullptr;
+    plot_dock_ = make_pane_dock(QStringLiteral("plotDock"), tr("Plot"), plot_,
+                                &plot_header);
+    plot_->attach_header(plot_header);
+    plot_dock_->setMinimumHeight(
+        Theme::instance().metric(QStringLiteral("layout.monitor.min")));
+
     json_editor_ = new TopologyJsonEditor(backend_, this);
     connect(json_editor_, &TopologyJsonEditor::message, this,
             [this](const QString& text)
@@ -1510,22 +1527,25 @@ void ShellWindow::build_docks()
     connect(&debug_access, &support::DebugAccess::tab_requested, this,
             [this] { show_debug_tab(); });
 
+    addDockWidget(Qt::BottomDockWidgetArea, plot_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, log_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, json_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, debug_dock_);
-    tabifyDockWidget(monitor_dock_, log_dock_);
+    tabifyDockWidget(monitor_dock_, plot_dock_);
+    tabifyDockWidget(plot_dock_, log_dock_);
     tabifyDockWidget(log_dock_, json_dock_);
     tabifyDockWidget(json_dock_, debug_dock_);
     debug_dock_->hide();
+    plot_dock_->hide();
     monitor_dock_->raise();
 
-    const auto wire_tab = [this](QAction* action, QDockWidget* dock)
+    const auto wire_tab = [this](QAction* action, QDockWidget* dock, bool open)
     {
         if (action == nullptr || dock == nullptr)
             return;
         {
             const QSignalBlocker blocker(action);
-            action->setChecked(true);
+            action->setChecked(open);
         }
         connect(action, &QAction::toggled, this,
                 [this, dock](bool shown)
@@ -1542,8 +1562,9 @@ void ShellWindow::build_docks()
                         dock->raise();
                 });
     };
-    wire_tab(log_action_, log_dock_);
-    wire_tab(json_action_, json_dock_);
+    wire_tab(plot_action_, plot_dock_, false);
+    wire_tab(log_action_, log_dock_, true);
+    wire_tab(json_action_, json_dock_, true);
 
     // The bottom panes can be dragged, tabbed, split and floated.
     dock_panes_ = new DockPanes(this);
@@ -1574,6 +1595,7 @@ void ShellWindow::build_docks()
     dock_panes_->manage(send_dock_);
     dock_panes_->manage(monitor_dock_);
     dock_panes_->manage(links_dock_);
+    dock_panes_->manage(plot_dock_);
     dock_panes_->manage(log_dock_);
     dock_panes_->manage(json_dock_);
     dock_panes_->manage(debug_dock_);
@@ -1854,6 +1876,16 @@ void ShellWindow::connect_backend()
                 if (event_log_ != nullptr)
                     event_log_->append(events);
             });
+    connect(&backend_, &StudioBackend::batch_ready, this,
+            [this](const event_batch& events)
+            {
+                VSS_PROFILE_ZONE("gui.shell.batch_plot");
+                // Behind another tab it still records; a closed one does not.
+                if (plot_dock_->isHidden())
+                    plot_->skip_traffic(events);
+                else
+                    plot_->append(events);
+            });
 }
 
 void ShellWindow::on_backend_changed()
@@ -1972,6 +2004,8 @@ QAction* ShellWindow::pane_action(const QDockWidget* dock) const
         return monitor_action_;
     if (dock == links_dock_)
         return links_action_;
+    if (dock == plot_dock_)
+        return plot_action_;
     if (dock == log_dock_)
         return log_action_;
     if (dock == json_dock_)
@@ -2021,7 +2055,7 @@ void ShellWindow::hide_all_docks()
     shell_hiding_docks_ = true;
     for (QDockWidget* dock :
          {ports_dock_, inspector_dock_, send_dock_, monitor_dock_, links_dock_,
-          log_dock_, json_dock_, debug_dock_})
+          plot_dock_, log_dock_, json_dock_, debug_dock_})
     {
         if (dock != nullptr)
             dock->hide();
@@ -4021,6 +4055,11 @@ void ShellWindow::sync_advanced_docks()
             each.dock->setVisible(level_.advanced() && !launcher_forced_ &&
                                   action != nullptr && action->isChecked());
     }
+    if (plot_dock_ != nullptr)
+    {
+        plot_dock_->setVisible(level_.advanced() && plot_action_ != nullptr &&
+                               plot_action_->isChecked());
+    }
     if (log_dock_ != nullptr)
     {
         log_dock_->setVisible(level_.advanced() && log_action_ != nullptr &&
@@ -4568,10 +4607,11 @@ void ShellWindow::save_layout()
     QStringList open;
     for (const auto& [name, action] :
          {std::pair{QStringLiteral("ports"), ports_action_},
-         std::pair{QStringLiteral("inspector"), inspector_action_},
-         std::pair{QStringLiteral("send"), send_action_},
-         std::pair{QStringLiteral("monitor"), monitor_action_},
+          std::pair{QStringLiteral("inspector"), inspector_action_},
+          std::pair{QStringLiteral("send"), send_action_},
+          std::pair{QStringLiteral("monitor"), monitor_action_},
           std::pair{QStringLiteral("links"), links_action_},
+          std::pair{QStringLiteral("plot"), plot_action_},
           std::pair{QStringLiteral("log"), log_action_},
           std::pair{QStringLiteral("json"), json_action_}})
     {
@@ -4620,10 +4660,11 @@ void ShellWindow::restore_layout()
             settings.value(QStringLiteral("ui/panesOpen")).toStringList();
         for (const auto& [name, action] :
              {std::pair{QStringLiteral("ports"), ports_action_},
-             std::pair{QStringLiteral("inspector"), inspector_action_},
-             std::pair{QStringLiteral("send"), send_action_},
-             std::pair{QStringLiteral("monitor"), monitor_action_},
+              std::pair{QStringLiteral("inspector"), inspector_action_},
+              std::pair{QStringLiteral("send"), send_action_},
+              std::pair{QStringLiteral("monitor"), monitor_action_},
               std::pair{QStringLiteral("links"), links_action_},
+              std::pair{QStringLiteral("plot"), plot_action_},
               std::pair{QStringLiteral("log"), log_action_},
               std::pair{QStringLiteral("json"), json_action_}})
         {
@@ -4641,8 +4682,9 @@ void ShellWindow::reset_layout()
     // front, and the panes that start open are open.
     if (dock_panes_ != nullptr)
     {
-        QVector<QDockWidget*> bottom = {monitor_dock_, links_dock_, log_dock_,
-                                        json_dock_, debug_dock_};
+        QVector<QDockWidget*> bottom = {monitor_dock_, links_dock_,
+                                        plot_dock_,    log_dock_,
+                                        json_dock_,    debug_dock_};
         for (const plugin_panel_entry& each : plugin_panels_)
             bottom.push_back(each.dock);
         for (QDockWidget* dock : bottom)
@@ -4659,8 +4701,8 @@ void ShellWindow::reset_layout()
             if (dock != nullptr && dock != monitor_dock_)
                 tabifyDockWidget(monitor_dock_, dock);
         }
-        // Every pane that starts open is open again; the links list starts
-        // closed.
+        // Every pane that starts open is open again; the links list and the
+        // Plot start closed.
         for (QAction* action : {ports_action_, inspector_action_, send_action_,
                                 monitor_action_, log_action_, json_action_})
         {
@@ -4669,6 +4711,8 @@ void ShellWindow::reset_layout()
         }
         if (links_action_ != nullptr)
             links_action_->setChecked(false);
+        if (plot_action_ != nullptr)
+            plot_action_->setChecked(false);
         // The panels of plugins are open again, as when their plugin loads.
         closed_panels_.clear();
         for (QAction* action : plugin_panel_actions_)

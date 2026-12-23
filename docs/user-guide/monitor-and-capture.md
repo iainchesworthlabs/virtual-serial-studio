@@ -76,7 +76,44 @@ and not the bytes, because the hub does not publish them.
   no bytes of their own, and **Export capture** does not save them. For a record
   that is not limited by what the window holds, use `vss_cli capture`.
 
-### Capture files
+### Plotting numbers
+
+At the Advanced level, **View → Panes → Plot** draws the numbers that a device
+sends as text. Use it to watch a sensor or to tune a control loop. The pane opens
+as a tab beside the Monitor. While it is closed, it reads no traffic.
+
+Each line of text is one point in time. Studio reads these lines:
+
+| Line | What it draws |
+| --- | --- |
+| `21.5` | One value, named **Value 1** |
+| `21.5,40;3` or `21.5 40 3` | **Value 1**, **Value 2** and **Value 3** |
+| `temp:21.5,humidity:40` | **temp** and **humidity** |
+| `temp = 21.5 C, supply = 3.3 V` | **temp** and **supply** |
+| `temp:21.5,status:ok` | **temp** only |
+
+Commas, semicolons, tabs and spaces separate the values. The decimal sign is a
+full stop. A line without names is drawn only when every part of it is a number,
+so messages such as `Boot v1.2` do not reach the chart. Studio does not draw
+binary data.
+
+- **Automatic** draws the first port that sends numbers, and shows its name. To
+  draw another port, choose it from the list. The chart then starts again.
+- The time list sets how much of the past the chart shows, from 10 seconds to
+  5 minutes. The right edge is the newest number.
+- **Pause** holds the chart still. Studio records the numbers that arrive, and
+  **Resume** shows them. **Clear** starts again.
+- The table is the key of the chart. It has the latest, lowest and highest value
+  of each line. To hide a line, clear its check box. The scale then fits the
+  lines that remain.
+- To read the values at one time, point at the chart. From the keyboard, move
+  to the chart and press `Left` or `Right`. `Esc` removes the marker.
+
+The chart draws the first eight values, with the newest 20,000 points of each. A
+fast stream can send more than the window can read. Studio then leaves some
+lines out of the chart. The ports are not affected.
+
+## Capture files
 
 A capture is the traffic, written with its exact time, in a form that another
 program can read. The monitor's **Export** is for reading. Its **Time** is when

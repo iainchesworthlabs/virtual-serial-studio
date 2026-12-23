@@ -41,6 +41,7 @@ namespace vss::gui
 {
 
 class EventLogPanel;
+class PlotPanel;
 class InspectorPanel;
 class Launcher;
 class LicenceNotice;
@@ -427,6 +428,7 @@ private:
     QDockWidget* monitor_dock_ = nullptr;
     QDockWidget* links_dock_ = nullptr;
     QDockWidget* log_dock_ = nullptr;
+    QDockWidget* plot_dock_ = nullptr;
     QDockWidget* json_dock_ = nullptr;
     /// The Debug access tab beside Monitor, Log and Topology JSON.  Shown
     /// only while debug access is on.
@@ -465,11 +467,13 @@ private:
     updates::UpdateService* update_service_ = nullptr;
     QThread* recreate_thread_ = nullptr;
     EventLogPanel* event_log_ = nullptr;
+    PlotPanel* plot_ = nullptr;
     TopologyJsonEditor* json_editor_ = nullptr;
     QAction* advanced_action_ = nullptr;
     QAction* monitor_action_ = nullptr;
     QAction* links_action_ = nullptr;
     QAction* log_action_ = nullptr;
+    QAction* plot_action_ = nullptr;
     QAction* json_action_ = nullptr;
     QAction* ports_action_ = nullptr;
     QAction* inspector_action_ = nullptr;
