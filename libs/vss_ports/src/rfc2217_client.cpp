@@ -775,7 +775,7 @@ error_code connect_in_time(asio::ip::tcp::socket& socket,
 {
     asio::io_context io;
     asio::ip::tcp::socket trying(io);
-    std::optional<error_code> outcome;
+    error_code outcome;
     asio::ip::tcp::endpoint reached;
     asio::async_connect(trying, results,
                         [&](error_code ec, const asio::ip::tcp::endpoint& peer)
@@ -784,16 +784,16 @@ error_code connect_in_time(asio::ip::tcp::socket& socket,
                             reached = peer;
                         });
     io.run_for(connect_limit);
-    if (!outcome)
+    // The context stops when it runs out of work, so not while a try waits.
+    if (!io.stopped())
     {
         error_code ignored;
         trying.close(ignored);
-        io.restart();
         io.run();
         return asio::error::timed_out;
     }
-    if (*outcome)
-        return *outcome;
+    if (outcome)
+        return outcome;
     error_code ec;
     const auto handle = trying.release(ec);
     if (!ec)
