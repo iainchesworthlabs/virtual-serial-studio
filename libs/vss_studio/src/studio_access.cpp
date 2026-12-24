@@ -410,6 +410,12 @@ public:
         return app_.snapshot();
     }
 
+    result<void> set_device_reconnect(bool enabled) override
+    {
+        app_.set_device_reconnect(enabled);
+        return {};
+    }
+
     config::window_notes window_notes() const override
     {
         return app_.window_notes();

@@ -23,6 +23,7 @@
 #include <QSet>
 #include <QString>
 
+#include <chrono>
 #include <functional>
 #include <vector>
 
@@ -36,6 +37,11 @@ class QProgressBar;
 class QThread;
 class QTimer;
 class QToolBar;
+
+namespace vss::gui::support
+{
+struct running_state;
+} // namespace vss::gui::support
 
 namespace vss::gui
 {
@@ -120,6 +126,14 @@ public:
     /// the second case the notification that says so, and the Start again
     /// banner behind it, are only there while Studio is.
     bool needed_in_background() const;
+
+    /// The background agent was to run the ports and could not be had, so they
+    /// run in this process: a banner says so, and why.
+    void show_agent_missing(const QString& reason);
+
+    /// The person quit Studio, or restarted it as administrator, while ports
+    /// ran: what runs them is to stop as well, wherever that is.
+    bool stops_ports() const { return stops_ports_; }
     /// True while a document is being applied to the engine on a worker
     /// thread (opening a setup, a template, or starting the ports again).
     bool applying() const noexcept { return apply_work_.busy(); }
@@ -410,6 +424,11 @@ private:
     /// Starts the running setup in `running_path_`.  `automatic` is the start
     /// after a restart; otherwise the user chose Start again.
     void start_running_setup(bool automatic);
+    /// The ports of the running setup run already, in the background agent:
+    /// takes the facts about it that only the last window knew.
+    void take_running_setup(const support::running_state& state);
+    void on_engine_lost();
+    void on_engine_back(bool empty);
     void update_resume_banner();
     void update_tray();
     void show_background_notice();
@@ -463,6 +482,7 @@ private:
     MonitorPanel* monitor_panel_ = nullptr;
     OwnerBar* owner_bar_ = nullptr;
     NoteBanner* lost_banner_ = nullptr;
+    NoteBanner* agent_banner_ = nullptr;
     LicenceNotice* licence_notice_ = nullptr;
     PluginNotice* plugin_notice_ = nullptr;
     support::PluginPromptQueue* plugin_prompts_ = nullptr;
@@ -534,8 +554,15 @@ private:
 
     bool background_ = false;
     bool quitting_ = false;
+    bool stops_ports_ = false;
     bool was_lost_ = false;
     bool restore_failed_ = false;
+    /// The agent that ran the ports has gone.  Until they run again, or could
+    /// not, the setup that ran is not written over.
+    bool engine_away_ = false;
+    /// When the agent went, lately: one that keeps going is not given the
+    /// same ports again and again.
+    std::vector<std::chrono::steady_clock::time_point> engine_losses_;
     QString running_path_;
     QByteArray running_written_;
     QTimer* running_save_ = nullptr;

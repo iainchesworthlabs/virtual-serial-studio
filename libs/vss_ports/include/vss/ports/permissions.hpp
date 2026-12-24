@@ -393,10 +393,10 @@ std::string validate(const firewall_rule_spec& spec);
 /// removal step deletes by this name only.
 std::string firewall_rule_name(const firewall_rule_spec& spec);
 
-/// Empty when `spec.program` is one of our two programs (`vss_gui.exe`,
-/// `vss_cli.exe`) in the same folder as `helper_path`, the elevated helper.
-/// The helper refuses any other program, so the step cannot be used to open the
-/// firewall for a program that is not Studio.
+/// Empty when `spec.program` is one of our programs that listen (`vss_gui.exe`,
+/// `vss_cli.exe`, `vss_agent.exe`) in the same folder as `helper_path`, the
+/// elevated helper. The helper refuses any other program, so the step cannot be
+/// used to open the firewall for a program that is not Studio.
 std::string program_is_ours(const firewall_rule_spec& spec,
                             std::string_view helper_path);
 

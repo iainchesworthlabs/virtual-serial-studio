@@ -1407,6 +1407,11 @@
             <source>%1: sent %2, received %3, lost %4, throughput %5.</source>
             <translation>%1: געשיקט %2, באקומען %3, פֿאַרלוירן %4, דורכגאַנג %5.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/benchmark_dialog.cpp" line="351" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>נישט פאַראַן בשעת דער הינטערגרונט־אַגענט פֿירט אײַערע פּאָרטן</translation>
+        </message>
     </context>
     <context>
         <name>Bundle</name>
@@ -7925,6 +7930,21 @@ Networks: %5</source>
             <source>The tab is in Advanced mode. Turn that on in General.</source>
             <translation>דער טאַב איז אין אַוואַנסירטן מאָדע. שאַלט אים אָן אין אַלגעמיין.</translation>
         </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="403" />
+            <source>Run the ports in the background agent</source>
+            <translation>לאָזן לויפֿן די פּאָרטן אינעם הינטערגרונט־אַגענט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="415" />
+            <source>The ports then keep running if Studio itself stops unexpectedly. Plugins, the benchmark and debug access are not available while this is on. A change applies the next time Studio starts.</source>
+            <translation>די פּאָרטן לויפֿן דעמאָלט ווײַטער אויב Studio אַליין שטעלט זיך אָפּ אומגעריכט. פּלאַגינס, דער בענטשמאַרק און דיבאַג־צוטריט זענען נישט פאַראַן בשעת דאָס איז אָנגעצונדן. אַ ענדערונג גילט ווען Studio הייבט זיך אָן דאָס קומענדיקע מאָל.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1058" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>נישט פאַראַן בשעת דער הינטערגרונט־אַגענט פֿירט אײַערע פּאָרטן</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10709,8 +10729,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>ווען איר האָט לעצטנס פֿאַרלאָזט, זענען געלאָפֿן %1 פּאָרטן און %2 פֿאַרבינדונגען.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>דאָס לעצטע מאָל זענען געלאָפֿן %1 פּאָרטן און %2 פֿאַרבינדונגען.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -10931,6 +10951,46 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>דער פּאַנעל איז נישט בנימצא. זײַן פּלאַגין מוז זײַן אָנגעשטעלט און לויפֿן.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="738" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>נישט פאַראַן בשעת דער הינטערגרונט־אַגענט פֿירט אײַערע פּאָרטן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="990" />
+            <source>Dismiss</source>
+            <translation>באַהאַלטן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5121" />
+            <source>Your ports kept running while Studio was not: %1 ports, %2 links.</source>
+            <translation>אײַערע פּאָרטן זענען ווײַטער געלאָפֿן בשעת Studio איז נישט געלאָפֿן: %1 פּאָרטן, %2 פֿאַרבינדונגען.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5143" />
+            <source>The background agent stopped, and the ports with it. Studio is starting it again.</source>
+            <translation>דער הינטערגרונט־אַגענט האָט זיך אָפּגעשטעלט, און די פּאָרטן מיט אים. Studio הייבט אים אָן נאָך אַ מאָל.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5175" />
+            <source>The background agent keeps stopping, so Studio did not start the ports again.</source>
+            <translation>דער הינטערגרונט־אַגענט שטעלט זיך כּסדר אָפּ, דערפֿאַר האָט Studio נישט ווידער אָנגעהויבן די פּאָרטן.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5180" />
+            <source>The ports are not running</source>
+            <translation>די פּאָרטן לויפֿן נישט</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5181" />
+            <source>Open Studio to start them again.</source>
+            <translation>עפֿנט Studio צו הייבן זיי אָן ווידער.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5194" />
+            <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
+            <translation>מען האָט נישט געקענט ניצן דעם הינטערגרונט־אַגענט, דערפֿאַר לויפֿן אײַערע פּאָרטן אין דעם פֿענצטער און שטעלן זיך אָפּ מיט אים. %1</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="610" />
@@ -19382,8 +19442,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>ווען איר האָט לעצטנס פֿאַרלאָזט, זענען געלאָפֿן %1 פּאָרטן און %2 פֿאַרבינדונגען.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>דאָס לעצטע מאָל זענען געלאָפֿן %1 פּאָרטן און %2 פֿאַרבינדונגען.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

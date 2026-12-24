@@ -347,7 +347,10 @@ QString BenchmarkDialog::block_reason() const
         return tr("These two ports are linked in Studio. Disconnect them "
                   "first.");
     if (!backend_.caps().benchmark)
-        return not_available_text();
+        return backend_.caps().background_agent
+                   ? tr("Not available while the background agent runs your "
+                        "ports")
+                   : not_available_text();
     return {};
 }
 

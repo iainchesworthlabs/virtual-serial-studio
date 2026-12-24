@@ -1407,6 +1407,11 @@
             <source>%1: sent %2, received %3, lost %4, throughput %5.</source>
             <translation>%1：已发送 %2，已接收 %3，丢失 %4，吞吐量 %5。</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/benchmark_dialog.cpp" line="351" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>后台代理运行您的端口时不可用</translation>
+        </message>
     </context>
     <context>
         <name>Bundle</name>
@@ -7920,6 +7925,21 @@ Networks: %5</source>
             <source>The tab is in Advanced mode. Turn that on in General.</source>
             <translation>该标签页在高级模式中。请在“常规”中开启高级模式。</translation>
         </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="403" />
+            <source>Run the ports in the background agent</source>
+            <translation>在后台代理中运行端口</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="415" />
+            <source>The ports then keep running if Studio itself stops unexpectedly. Plugins, the benchmark and debug access are not available while this is on. A change applies the next time Studio starts.</source>
+            <translation>这样即使 Studio 本身意外停止，端口也会继续运行。启用此项时，插件、基准测试和调试访问不可用。更改将在下次启动 Studio 时生效。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1058" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>后台代理运行您的端口时不可用</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10701,8 +10721,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>你上次退出时，有 %1 个串口和 %2 条链接正在运行。</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>上次有 %1 个串口和 %2 条链接正在运行。</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -10923,6 +10943,46 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>该面板不可用。其插件必须已打开并正在运行。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="738" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>后台代理运行您的端口时不可用</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="990" />
+            <source>Dismiss</source>
+            <translation>忽略</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5121" />
+            <source>Your ports kept running while Studio was not: %1 ports, %2 links.</source>
+            <translation>Studio 未运行期间，您的端口一直在运行：%1 个端口，%2 个链接。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5143" />
+            <source>The background agent stopped, and the ports with it. Studio is starting it again.</source>
+            <translation>后台代理已停止，端口也随之停止。Studio 正在重新启动它。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5175" />
+            <source>The background agent keeps stopping, so Studio did not start the ports again.</source>
+            <translation>后台代理反复停止，因此 Studio 没有再次启动端口。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5180" />
+            <source>The ports are not running</source>
+            <translation>端口未在运行</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5181" />
+            <source>Open Studio to start them again.</source>
+            <translation>打开 Studio 以再次启动它们。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5194" />
+            <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
+            <translation>无法使用后台代理，因此您的端口在此窗口中运行，窗口停止时端口也会停止。%1</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="610" />
@@ -19367,8 +19427,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>你上次退出时，有 %1 个串口和 %2 条链接正在运行。</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>上次有 %1 个串口和 %2 条链接正在运行。</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

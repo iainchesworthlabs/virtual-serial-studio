@@ -1407,6 +1407,11 @@
             <source>%1: sent %2, received %3, lost %4, throughput %5.</source>
             <translation>%1: 送信 %2、受信 %3、損失 %4、スループット %5。</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/benchmark_dialog.cpp" line="351" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>バックグラウンドエージェントがポートを実行している間は使用できません</translation>
+        </message>
     </context>
     <context>
         <name>Bundle</name>
@@ -7920,6 +7925,21 @@ Networks: %5</source>
             <source>The tab is in Advanced mode. Turn that on in General.</source>
             <translation>このタブは高度モードにあります。「一般」でオンにしてください。</translation>
         </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="403" />
+            <source>Run the ports in the background agent</source>
+            <translation>ポートをバックグラウンドエージェントで実行する</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="415" />
+            <source>The ports then keep running if Studio itself stops unexpectedly. Plugins, the benchmark and debug access are not available while this is on. A change applies the next time Studio starts.</source>
+            <translation>Studio 自体が予期せず停止しても、ポートは動作し続けます。これがオンの間は、プラグイン、ベンチマーク、デバッグアクセスは使用できません。変更は次回の Studio 起動時に適用されます。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1058" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>バックグラウンドエージェントがポートを実行している間は使用できません</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10701,8 +10721,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>前回終了したとき、ポート%1個とリンク%2個が動いていました。</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>前回は、ポート%1個とリンク%2個が動いていました。</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -10923,6 +10943,46 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>そのパネルは利用できません。プラグインをオンにして実行している必要があります。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="738" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>バックグラウンドエージェントがポートを実行している間は使用できません</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="990" />
+            <source>Dismiss</source>
+            <translation>非表示</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5121" />
+            <source>Your ports kept running while Studio was not: %1 ports, %2 links.</source>
+            <translation>Studio が動作していない間もポートは動作していました: ポート %1、リンク %2。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5143" />
+            <source>The background agent stopped, and the ports with it. Studio is starting it again.</source>
+            <translation>バックグラウンドエージェントが停止し、ポートも停止しました。Studio がエージェントを再起動しています。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5175" />
+            <source>The background agent keeps stopping, so Studio did not start the ports again.</source>
+            <translation>バックグラウンドエージェントが繰り返し停止するため、Studio はポートを再開しませんでした。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5180" />
+            <source>The ports are not running</source>
+            <translation>ポートは動作していません</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5181" />
+            <source>Open Studio to start them again.</source>
+            <translation>もう一度開始するには Studio を開いてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5194" />
+            <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
+            <translation>バックグラウンドエージェントを使用できなかったため、ポートはこのウィンドウで動作し、ウィンドウが停止すると停止します。%1</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="610" />
@@ -19367,8 +19427,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>前回終了したとき、ポート%1個とリンク%2個が動いていました。</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>前回は、ポート%1個とリンク%2個が動いていました。</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

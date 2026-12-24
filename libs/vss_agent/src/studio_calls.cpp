@@ -214,6 +214,7 @@ constexpr std::array table{
     call<&studio_access::inject_fault>("inject_fault", changes),
     call<&studio_access::set_fixture_echo>("set_fixture_echo", looks),
     call<&studio_access::set_port_script>("set_port_script", looks),
+    call<&studio_access::set_device_reconnect>("set_device_reconnect", looks),
     call<&studio_access::snapshot>("snapshot", looks),
     call<&studio_access::window_notes>("window_notes", looks),
     call<&studio_access::set_window_notes>("set_window_notes", looks),

@@ -202,6 +202,9 @@ public:
                   const benchmark_progress_handler& progress,
                   const std::atomic<bool>* cancel) = 0;
 
+    /// Whether a serial device that is unplugged opens again when it is back.
+    virtual result<void> set_device_reconnect(bool enabled) = 0;
+
     // -- setups --------------------------------------------------------------
 
     virtual result<config::document> snapshot() const = 0;

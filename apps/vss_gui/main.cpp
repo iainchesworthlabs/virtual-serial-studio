@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include "backend/agent_link.hpp"
 #include "backend/engine_studio_backend.hpp"
 #include "backend/licence_store.hpp"
 #include "backend/plugin_places.hpp"
@@ -35,6 +36,7 @@
 #include <vss/license/license.hpp>
 #include <vss/license/store.hpp>
 #include <vss/studio/studio.hpp>
+#include <vss/studio/studio_access.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -141,10 +143,9 @@ try
         bool declined =
             qEnvironmentVariable("VSS_PROFILE") == QLatin1String("0");
         for (int index = 1; index < argc; ++index)
-            declined = declined ||
-                       std::strcmp(argv[index], "--no-profile") == 0;
-        if (!declined &&
-            vss::gui::support::load_ui_settings().profile_on_start)
+            declined =
+                declined || std::strcmp(argv[index], "--no-profile") == 0;
+        if (!declined && vss::gui::support::load_ui_settings().profile_on_start)
         {
             auto remembered = profile;
             remembered.enable = true;
@@ -278,13 +279,12 @@ try
         }
         if (parser.isSet(version_option))
         {
-            std::fprintf(stdout, "%s %s\n",
-                         QCoreApplication::applicationName()
-                             .toLocal8Bit()
-                             .constData(),
-                         QCoreApplication::applicationVersion()
-                             .toLocal8Bit()
-                             .constData());
+            std::fprintf(
+                stdout, "%s %s\n",
+                QCoreApplication::applicationName().toLocal8Bit().constData(),
+                QCoreApplication::applicationVersion()
+                    .toLocal8Bit()
+                    .constData());
             std::fflush(stdout);
             return 0;
         }
@@ -334,11 +334,43 @@ try
 
     try
     {
-        vss::studio_options options;
-        auto studio = std::make_unique<vss::studio>(options);
-        // A device that is unplugged opens again when it is back.
-        studio->set_device_reconnect(true);
-        vss::gui::EngineStudioBackend backend(*studio);
+        // The ports run in this process, or in the background agent when the
+        // person chose that.  An agent that cannot be had is no reason to run
+        // nothing: the ports then run here, and the window says so.
+        std::unique_ptr<vss::studio> studio;
+        std::unique_ptr<vss::gui::AgentLink> agent;
+        std::unique_ptr<vss::studio_access> access;
+        QString agent_failure;
+        if (!headless && vss::gui::support::load_ui_settings().ports_in_agent)
+        {
+            agent = std::make_unique<vss::gui::AgentLink>();
+            auto connected = agent->connect_studio();
+            if (connected)
+            {
+                access = std::move(*connected);
+            }
+            else
+            {
+                agent_failure = vss::gui::error_text(connected.error());
+                agent.reset();
+            }
+        }
+        if (!access)
+        {
+            studio = std::make_unique<vss::studio>(vss::studio_options{});
+            // A device that is unplugged opens again when it is back.
+            studio->set_device_reconnect(true);
+            access = vss::make_local_access(*studio);
+        }
+        vss::gui::EngineStudioBackend backend(std::move(access));
+        if (agent)
+        {
+            backend.set_background_agent(true);
+            QObject::connect(agent.get(), &vss::gui::AgentLink::lost, &backend,
+                             &vss::gui::EngineStudioBackend::note_engine_lost);
+            QObject::connect(agent.get(), &vss::gui::AgentLink::back, &backend,
+                             &vss::gui::EngineStudioBackend::note_engine_back);
+        }
         {
             // The licence files on this computer. They are read from disk
             // and checked here; nothing is fetched or sent.
@@ -355,7 +387,10 @@ try
         // The plugin service of this process: it finds, checks, starts and
         // stops plugins on threads of its own, never the GUI thread. The
         // licence in use tells it whether an official plugin is licensed.
+        // A plugin works on a hub in this process, so with the ports in the
+        // agent there are none.
         vss::gui::ServicePluginBackend* plugin_host = nullptr;
+        if (studio)
         {
             vss::gui::service_plugin_options plugin_options =
                 vss::gui::default_service_plugin_options();
@@ -410,7 +445,7 @@ try
         }
         // Debug access (docs/debug-api.md): off until a person turns it on in
         // Settings. Not for a run that shows no window to a person.
-        if (!headless)
+        if (!headless && studio)
         {
             vss::gui::support::DebugAccess::instance().attach(
                 *studio, backend.plugin_backend());
@@ -438,10 +473,9 @@ try
         if (updates)
         {
             window.set_update_service(&updates->service());
-            QObject::connect(&window,
-                             &vss::gui::ShellWindow::update_dialog_requested,
-                             &window,
-                             &vss::gui::ShellWindow::show_update_dialog);
+            QObject::connect(
+                &window, &vss::gui::ShellWindow::update_dialog_requested,
+                &window, &vss::gui::ShellWindow::show_update_dialog);
             // The installer has started: Studio closes as Quit does, which
             // stops the running ports.
             QObject::connect(&updates->service(),
@@ -554,6 +588,8 @@ try
         QObject::connect(&instance,
                          &vss::gui::SingleInstance::activation_requested,
                          &window, &vss::gui::ShellWindow::bring_to_front);
+        if (!agent_failure.isEmpty())
+            window.show_agent_missing(agent_failure);
         if (hidden_start)
         {
             // Start at sign-in with nothing to run has nothing to do.  Ports
@@ -578,6 +614,8 @@ try
         // inside. Local only; see docs/profiling.md.
         const vss::gui::StallWatchdog stall_watchdog;
         const int exit_code = application.exec();
+        if (agent && window.stops_ports())
+            agent->stop_at_end();
         VSS_PROFILE_MESSAGE("gui.shutdown");
         // The window is gone from the screen: every plugin is asked to stop
         // and ended, which takes at most a few seconds, and nothing the

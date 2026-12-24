@@ -173,6 +173,10 @@ struct capabilities
     /// after they agree (Linux with pkexec installed).  False elsewhere; the
     /// dialog then only explains and shows the command.
     bool serial_group_step = false;
+    /// The ports run in the background agent and not in this process
+    /// (`ui/portsInAgent`).  Plugins, debug access and the benchmark need them
+    /// in this process, so they are off and say why.
+    bool background_agent = false;
     /// Read, import and remove licence files (`StudioBackend::licence`). A
     /// backend without it is the Community edition: the Licence page says so
     /// and shows Import disabled with "Not available in this build".

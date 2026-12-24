@@ -12,6 +12,7 @@
 #include <vss/agent/remote_studio.hpp>
 #include <vss/agent/server.hpp>
 #include <vss/core/bytes.hpp>
+#include <vss/ports/loopback_transport.hpp>
 #include <vss/studio/studio.hpp>
 #include <vss/studio/studio_access.hpp>
 #include <vss/testkit/harness.hpp>
@@ -53,7 +54,8 @@ struct fixture
     std::atomic<int> lost{0};
     std::unique_ptr<vss::studio_access> remote;
 
-    fixture() : server(app, options_for(instance))
+    explicit fixture(const vss::studio_options& studio = {})
+        : app(studio), server(app, options_for(instance))
     {
         REQUIRE(server.start());
         agent::remote_studio_options options;
@@ -308,6 +310,56 @@ TEST_CASE("remote studio: a port script and the window's notes go both ways")
     REQUIRE(env.remote->set_window_notes(notes));
     REQUIRE(env.app.window_notes() == notes);
     REQUIRE(env.remote->window_notes() == notes);
+}
+
+TEST_CASE("remote studio: the agent opens an unplugged device again")
+{
+    std::mutex mutex;
+    std::vector<vss::serial_device_info> devices(1);
+    devices.front().path = "/dev/ttyUSB0";
+    devices.front().identity = "usb:a";
+
+    // Only the device is made up: a loopback stands in for the open port.
+    vss::studio_options options;
+    options.device_wait_step = 20ms;
+    options.list_devices = [&]
+    {
+        const std::lock_guard lock(mutex);
+        return devices;
+    };
+    options.make_transport = [](const vss::transport::executor_type& executor,
+                                const std::string&, const vss::serial_settings*,
+                                vss::error_code&)
+    { return vss::loopback_transport::create(executor); };
+    fixture env(options);
+    REQUIRE(env.remote->set_device_reconnect(true));
+    const auto id = env.remote->attach_serial("device", "serial:///dev/ttyUSB0",
+                                              vss::serial_settings{}, false);
+    REQUIRE(id);
+    REQUIRE(env.port(*id).info.state == vss::endpoint_state::open);
+
+    {
+        const std::lock_guard lock(mutex);
+        devices.clear();
+    }
+    env.app.find("device")->close();
+    REQUIRE(vss::testkit::wait_until(
+        [&]
+        {
+            const vss::port_status now = env.port(*id);
+            return now.connection && now.connection->retrying;
+        },
+        long_wait));
+
+    {
+        const std::lock_guard lock(mutex);
+        devices.resize(1);
+        devices.front().path = "/dev/ttyUSB1";
+        devices.front().identity = "usb:a";
+    }
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return env.port(*id).info.state == vss::endpoint_state::open; },
+        long_wait));
 }
 
 TEST_CASE("remote studio: a refusal keeps its code")

@@ -1407,6 +1407,11 @@
             <source>%1: sent %2, received %3, lost %4, throughput %5.</source>
             <translation>%1: gesendet %2, empfangen %3, verloren %4, Durchsatz %5.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/benchmark_dialog.cpp" line="351" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>Nicht verfügbar, solange der Hintergrundagent Ihre Anschlüsse ausführt</translation>
+        </message>
     </context>
     <context>
         <name>Bundle</name>
@@ -7925,6 +7930,21 @@ Netzwerke: %5</translation>
             <source>The tab is in Advanced mode. Turn that on in General.</source>
             <translation>Die Registerkarte gibt es im Erweiterten Modus. Schalten Sie ihn unter Allgemein ein.</translation>
         </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="403" />
+            <source>Run the ports in the background agent</source>
+            <translation>Anschlüsse im Hintergrundagenten ausführen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="415" />
+            <source>The ports then keep running if Studio itself stops unexpectedly. Plugins, the benchmark and debug access are not available while this is on. A change applies the next time Studio starts.</source>
+            <translation>Die Anschlüsse laufen dann weiter, wenn Studio selbst unerwartet beendet wird. Plugins, der Benchmark und der Debug-Zugriff sind nicht verfügbar, solange dies eingeschaltet ist. Eine Änderung gilt ab dem nächsten Start von Studio.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/settings_dialog.cpp" line="1058" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>Nicht verfügbar, solange der Hintergrundagent Ihre Anschlüsse ausführt</translation>
+        </message>
     </context>
     <context>
         <name>SetupCheck</name>
@@ -10709,8 +10729,8 @@ Netzwerke: %5</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3651" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>Als Sie zuletzt beendet haben, liefen %1 Ports und %2 Verknüpfungen.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>Beim letzten Mal liefen %1 Ports und %2 Verknüpfungen.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="3666" />
@@ -10931,6 +10951,46 @@ Netzwerke: %5</translation>
             <location filename="../src/shell/shell_window.cpp" line="3882" />
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>Dieser Bereich ist nicht verfügbar. Sein Plugin muss eingeschaltet sein und laufen.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="738" />
+            <source>Not available while the background agent runs your ports</source>
+            <translation>Nicht verfügbar, solange der Hintergrundagent Ihre Anschlüsse ausführt</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="990" />
+            <source>Dismiss</source>
+            <translation>Ausblenden</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5121" />
+            <source>Your ports kept running while Studio was not: %1 ports, %2 links.</source>
+            <translation>Ihre Anschlüsse liefen weiter, während Studio nicht lief: %1 Anschlüsse, %2 Verbindungen.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5143" />
+            <source>The background agent stopped, and the ports with it. Studio is starting it again.</source>
+            <translation>Der Hintergrundagent wurde beendet und mit ihm die Anschlüsse. Studio startet ihn neu.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5175" />
+            <source>The background agent keeps stopping, so Studio did not start the ports again.</source>
+            <translation>Der Hintergrundagent wird immer wieder beendet, daher hat Studio die Anschlüsse nicht erneut gestartet.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5180" />
+            <source>The ports are not running</source>
+            <translation>Die Anschlüsse laufen nicht</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5181" />
+            <source>Open Studio to start them again.</source>
+            <translation>Öffnen Sie Studio, um sie erneut zu starten.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="5194" />
+            <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
+            <translation>Der Hintergrundagent konnte nicht verwendet werden. Ihre Anschlüsse laufen daher in diesem Fenster und enden, wenn es beendet wird. %1</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="610" />
@@ -19382,8 +19442,8 @@ Netzwerke: %5</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5026" />
-            <source>When you last quit, %1 ports and %2 links were running.</source>
-            <translation>Als Sie zuletzt beendet haben, liefen %1 Ports und %2 Verknüpfungen.</translation>
+            <source>Last time, %1 ports and %2 links were running.</source>
+            <translation>Beim letzten Mal liefen %1 Ports und %2 Verknüpfungen.</translation>
         </message>
         <message>
             <location filename="../src/shell/shell_window.cpp" line="5041" />

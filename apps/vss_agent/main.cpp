@@ -19,11 +19,15 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/signal_set.hpp>
 
+#include <charconv>
+#include <chrono>
 #include <csignal>
 #include <cstdio>
 #include <exception>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 
 namespace
@@ -35,12 +39,14 @@ constexpr int exit_failed = 1;
 constexpr int exit_usage = 2;
 constexpr int exit_already_running = 3;
 
+constexpr int longest_idle = 86400;
+
 void print_usage()
 {
     std::printf(
         "Virtual Serial Studio agent\n"
         "\n"
-        "  vss_agent [--instance=<name>]\n"
+        "  vss_agent [--instance=<name>] [--exit-when-idle=<seconds>]\n"
         "      Keep this user's virtual ports and links running, and serve\n"
         "      them to `vss_cli agent ...` over a pipe or socket that only\n"
         "      this user can open.  Nothing listens on the network.\n"
@@ -48,12 +54,36 @@ void print_usage()
         "      closes every port when it stops.  One agent runs per user;\n"
         "      --instance names a separate one (letters, digits, _ and -),\n"
         "      which the tests use.\n"
+        "      --exit-when-idle stops it once it had no port and no program\n"
+        "      connected for that long (1 to 86400).  Studio starts it so.\n"
         "\n"
         "  vss_agent --version\n"
         "\n"
         "Virtual Serial Studio is free software under the GNU General Public\n"
         "License, version 3 or later.  This program comes with ABSOLUTELY NO\n"
         "WARRANTY; see LICENSE for details.\n");
+}
+
+/// Waits until the agent is asked to stop, or until it had no port and no
+/// client for `idle`.  No `idle` is for ever.
+void wait_for_the_end(vss::agent::server& server, const vss::studio& app,
+                      std::optional<std::chrono::seconds> idle)
+{
+    if (!idle)
+    {
+        server.wait_for_stop_request();
+        return;
+    }
+    constexpr std::chrono::milliseconds look_every{250};
+    auto busy_at = std::chrono::steady_clock::now();
+    while (!server.wait_for_stop_request(look_every))
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (server.counters().clients != 0 || !app.snapshot().ports.empty())
+            busy_at = now;
+        else if (now - busy_at >= *idle)
+            return;
+    }
 }
 
 /// Calls `request_stop` on the server for Ctrl-C, SIGTERM and the system's
@@ -97,10 +127,12 @@ int main(int argc, char** argv)
 try
 {
     std::string instance;
+    std::optional<std::chrono::seconds> idle;
     for (int index = 1; index < argc; ++index)
     {
         const std::string_view argument = argv[index];
         constexpr std::string_view instance_option = "--instance=";
+        constexpr std::string_view idle_option = "--exit-when-idle=";
         if (argument == "--help" || argument == "-h")
         {
             print_usage();
@@ -114,6 +146,24 @@ try
         if (argument.starts_with(instance_option))
         {
             instance = argument.substr(instance_option.size());
+            continue;
+        }
+        if (argument.starts_with(idle_option))
+        {
+            const std::string_view text = argument.substr(idle_option.size());
+            int seconds = 0;
+            const auto parsed = std::from_chars(
+                text.data(), text.data() + text.size(), seconds);
+            if (parsed.ec != std::errc{} ||
+                parsed.ptr != text.data() + text.size() || seconds < 1 ||
+                seconds > longest_idle)
+            {
+                std::fputs("vss_agent: --exit-when-idle takes 1 to 86400 "
+                           "seconds\n",
+                           stderr);
+                return exit_usage;
+            }
+            idle = std::chrono::seconds(seconds);
             continue;
         }
         std::fprintf(stderr, "vss_agent: unknown option %s\n", argv[index]);
@@ -156,7 +206,7 @@ try
                     vss::agent::agent_version().c_str(),
                     server.address().c_str());
         std::fflush(stdout);
-        server.wait_for_stop_request();
+        wait_for_the_end(server, app, idle);
     }
     server.stop();
     std::puts("vss_agent stopped");

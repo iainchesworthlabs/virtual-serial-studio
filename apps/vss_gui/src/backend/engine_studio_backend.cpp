@@ -293,9 +293,42 @@ EngineStudioBackend::~EngineStudioBackend()
     bridge_->stop();
 }
 
+void EngineStudioBackend::note_engine_lost()
+{
+    away_.store(true);
+    Q_EMIT engine_lost();
+}
+
+void EngineStudioBackend::set_background_agent(bool on)
+{
+    background_agent_ = on;
+    if (on)
+        static_cast<void>(studio_->set_device_reconnect(true));
+}
+
+void EngineStudioBackend::note_engine_back()
+{
+    const auto status = studio_->status();
+    // It went again already, which is told as another loss.
+    if (!status)
+        return;
+    // The ids of the new studio start again, so nothing kept by id holds.
+    if (status->ports.empty())
+    {
+        histories_.clear();
+        last_errors_.clear();
+    }
+    // A new agent starts without it.
+    static_cast<void>(studio_->set_device_reconnect(true));
+    Q_EMIT engine_back(status->ports.empty());
+    away_.store(false);
+    rebuild();
+}
+
 capabilities EngineStudioBackend::caps() const
 {
     capabilities caps = capabilities{};
+    caps.background_agent = background_agent_;
     caps.licences = licences_ != nullptr;
     caps.plugins = plugins_ != nullptr;
     // The plugin host takes the messages of a fixture for a plugin that
@@ -1130,7 +1163,7 @@ vss::config::document EngineStudioBackend::snapshot() const
 {
     const auto taken = studio_->snapshot();
     const std::scoped_lock lock(snapshot_mutex_);
-    if (taken)
+    if (taken && !away_.load())
         last_snapshot_ = *taken;
     vss::config::document document = last_snapshot_;
     {
@@ -1538,6 +1571,8 @@ void EngineStudioBackend::rebuild()
     VSS_PROFILE_ZONE("gui.backend.rebuild");
     // A studio in another process may be gone.  The window then keeps showing
     // what it saw last, and says so elsewhere.
+    if (away_.load())
+        return;
     const auto status = studio_->status();
     if (!status)
         return;

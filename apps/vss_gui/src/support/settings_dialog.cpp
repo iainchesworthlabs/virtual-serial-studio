@@ -6,6 +6,7 @@
 
 #include "support/settings_dialog.hpp"
 
+#include "backend/agent_link.hpp"
 #include "profiling/profiling_controller.hpp"
 #include "rendering/render_state.hpp"
 #include "support/debug_access.hpp"
@@ -394,6 +395,28 @@ void SettingsDialog::build()
             "Settings",
             "Studio starts in the notification area and starts the ports that "
             "were running before the computer restarted."),
+        running));
+
+    // The agent is a program beside this one.  Without it the switch is off
+    // and disabled, with the reason in a tooltip.
+    ports_in_agent_ =
+        new Switch(QCoreApplication::translate(
+                       "Settings", "Run the ports in the background agent"),
+                   running);
+    ports_in_agent_->setObjectName(QStringLiteral("portsInAgentSwitch"));
+    const bool agent_available = !agent_program().isEmpty();
+    ports_in_agent_->setChecked(agent_available && settings_.ports_in_agent);
+    ports_in_agent_->setEnabled(agent_available);
+    if (!agent_available)
+        ports_in_agent_->setToolTip(QCoreApplication::translate(
+            "Settings", "Not available in this build"));
+    running_layout->addWidget(ports_in_agent_);
+    running_layout->addWidget(hint_label(
+        QCoreApplication::translate(
+            "Settings",
+            "The ports then keep running if Studio itself stops unexpectedly. "
+            "Plugins, the benchmark and debug access are not available while "
+            "this is on. A change applies the next time Studio starts."),
         running));
     running_layout->addStretch(1);
     pages_->addWidget(scroll_page(running, pages_));
@@ -810,6 +833,12 @@ void SettingsDialog::build()
                 settings_.keep_running_on_close = on;
                 persist();
             });
+    connect(ports_in_agent_, &Switch::toggled, this,
+            [this](bool on)
+            {
+                settings_.ports_in_agent = on;
+                persist();
+            });
     // Starting at sign-in changes the operating system, so it can fail. On
     // failure show the real state again, with signals blocked so that this
     // does not recurse, and say that nothing changed.
@@ -1023,8 +1052,15 @@ void SettingsDialog::sync_debug_access()
                               "General.")
             : QString());
     if (!access.available())
-        debug_access_->setToolTip(QCoreApplication::translate(
-            "Settings", "Not available in this build"));
+    {
+        debug_access_->setToolTip(
+            backend_.caps().background_agent
+                ? QCoreApplication::translate(
+                      "Settings", "Not available while the background agent "
+                                  "runs your ports")
+                : QCoreApplication::translate("Settings",
+                                              "Not available in this build"));
+    }
     QString text = access.summary();
     if (!access.last_error().isEmpty())
         text = access.last_error();
@@ -1135,6 +1171,9 @@ void SettingsDialog::reset_to_defaults()
         const QSignalBlocker block_quit(close_quit_);
         close_background_->setChecked(settings_.keep_running_on_close);
         close_quit_->setChecked(!settings_.keep_running_on_close);
+        const QSignalBlocker block_agent(ports_in_agent_);
+        ports_in_agent_->setChecked(ports_in_agent_->isEnabled() &&
+                                    settings_.ports_in_agent);
         refresh_->setValue(settings_.refresh_ms);
         const QSignalBlocker block_rows(monitor_rows_);
         const QSignalBlocker block_payload(monitor_payload_);

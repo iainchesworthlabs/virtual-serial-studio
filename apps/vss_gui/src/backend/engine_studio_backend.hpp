@@ -16,6 +16,7 @@
 #include <QVector>
 #include <QString>
 
+#include <atomic>
 #include <chrono>
 #include <map>
 #include <memory>
@@ -49,6 +50,14 @@ public:
     explicit EngineStudioBackend(std::unique_ptr<vss::studio_access> studio,
                                  QObject* parent = nullptr);
     ~EngineStudioBackend() override;
+
+    /// The studio is in the background agent: `caps()` says so, and the agent
+    /// opens an unplugged device again as a window does.
+    void set_background_agent(bool on);
+    /// The studio in the agent has gone, or there is one again.  Both on the
+    /// GUI thread.
+    void note_engine_lost();
+    void note_engine_back();
 
     capabilities caps() const override;
 
@@ -281,6 +290,10 @@ private:
         port_plugins_;
     QTimer* licence_timer_ = nullptr;
     bool rebuild_scheduled_ = false;
+    bool background_agent_ = false;
+    /// Between a studio that went and the window that knows of the next one:
+    /// its empty lists are not what the window shows yet.  Workers read it.
+    std::atomic<bool> away_{false};
     /// Guards `ports_` and `links_`: a job that runs off the GUI thread (making
     /// a port installs a device and takes seconds) rebuilds them too.
     mutable std::mutex snapshot_mutex_;
