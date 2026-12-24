@@ -503,11 +503,19 @@ vss::result<void> FakeStudioBackend::remove_port(vss::endpoint_id id)
     std::erase(echoing_, id);
     static_cast<void>(scripts_.erase(id));
 
-    // A bus loses the member and goes on while two are left, as in the engine.
+    // A bus loses the member and goes on while two are left, and a join goes
+    // on while one source is left, as in the studio.
     for (link_view& view : links_)
     {
         if (view.mode == vss::link_mode::bus && view.sources.size() > 2)
             view.sources.removeAll(id);
+        if (view.mode == vss::link_mode::one_way && view.sources.size() > 1 &&
+            view.sources.removeAll(id) > 0)
+        {
+            if (view.owner == id)
+                view.owner = 0;
+            set_one_way_shape(view);
+        }
     }
 
     std::vector<vss::link_id> removed_links;
