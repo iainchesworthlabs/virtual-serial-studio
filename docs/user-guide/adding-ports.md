@@ -270,3 +270,25 @@ serves both directions of the link. The setup file keeps the wiring. A
 port whose driver cannot set RI shows it in Studio only.
 
 <picture><source srcset="../../images/fixture-faults-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/fixture-faults-light.png" width="1100" height="760" alt="The line matrix and faults dialog for a fixture. It shows six Inject buttons, the Injected so far list and the control line state."></picture>
+
+### Answer with a script (Advanced)
+
+A port can act as a device with no program behind it. Choose **Answer with a
+script...** in the context menu of the port. Write the script, or open a script
+file, and press **Apply**. The dialog starts with a short example, and it says
+what is wrong while you type.
+
+- On a fixture, the script is the device at the end of the links of the port. It
+  answers what the links deliver.
+- On a virtual port, the script answers the program that opens the port.
+- On a real device or a network port, the script answers what arrives from the
+  other side.
+
+A script waits for fixed bytes and sends fixed bytes, after a delay. It can also
+send a list on a schedule. [Scripted
+devices](command-line.md#scripted-devices-with-vss_cli-respond) describes the
+format. The Inspector shows how many requests the script matched and how many
+replies it sent.
+
+The setup keeps the script, so it answers again when you open the setup. **Remove
+the script** ends it. A fixture cannot echo and have a script at the same time.

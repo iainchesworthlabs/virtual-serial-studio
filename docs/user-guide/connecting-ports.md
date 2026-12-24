@@ -46,7 +46,8 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   baud rate, data bits, parity, stop bits, flow control and timeouts. It shows
   only the settings that the kind of port has. The port actions are **Send
   bytes**, **Start repeat** and **Open in monitor**. **Decode as...** is also
-  there when a plugin that decodes is on. A fixture also has **Start
+  there when a plugin that decodes is on. In Advanced, **Answer with a
+  script...** makes the port act as a device. A fixture also has **Start
   generator** and **Echo received bytes**. **Share over the network...**,
   **Connect to a server...** and **Make a bus with...** are also in the menu. A
   port that is on no bus also has **Add to a bus**, which lists the buses it can
