@@ -213,7 +213,8 @@ The list is a source file chosen by CMake, not by the preprocessor:
 target, `vss_license_test_keys`, that only the test programs and the test mode
 of `vss_license` link. The release list holds the owner's two
 licence keys, `lic-2026-a` (which signs) and the standby `lic-2026-b`, each for
-licences and for revocation lists. A build with an empty list accepts no
+licences and for revocation lists. It also holds the shop's key,
+`vss-shop-2026-a`, and its standby, `vss-shop-2026-b`, for licences only. A build with an empty list accepts no
 licence and is the Community edition, which is the safe way for a list to be
 wrong.
 
@@ -666,11 +667,14 @@ customer as a file.
 | Signing key, `lic-<year>-a` | A secret of the `licence-signing` environment in the private repository. The environment allows the protected default branch only | Signing is gated by the merge, logged and repeatable, and the key is not on a laptop |
 | The same key, backup | Encrypted with a passphrase, on two offline media kept in two places | A lost GitHub account or secret must not end the ability to issue |
 | Standby key, `lic-<year>-b` | Offline only, the same two media. Never uploaded anywhere until it is needed | So that anything that exposes the online key cannot expose the standby too |
+| Shop key and its standby, `vss-shop-<year>-a` and `-b` | AWS KMS, region `ap-southeast-2`, under aliases of the same names. KMS never gives out the private half, so there is no backup | Shop licences are signed without the owner present. The keys sign licences only, and a release can withdraw them without touching the owner's keys |
 | Plugin signing key | Separate, with its own environment, in the plugin framework's design | Decided: separate keys |
 
-The owner generates the keys with `vss_license keygen` on their own computer,
+The owner generates the licence keys with `vss_license keygen` on their own computer,
 adds the secret and the environment, and adds the public halves to the trust
-list. No agent and no CI job creates a key, a secret or an environment.
+list. No agent and no CI job creates one of these keys, a secret or an environment. The
+shop keys are the exception: they were made in AWS KMS on 2026-12-24 with the
+owner's approval.
 
 The workflow pins every action to a full commit, takes no input from outside
 the repository, never runs on a pull request, and gives the job no permission
