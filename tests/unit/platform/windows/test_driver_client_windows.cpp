@@ -14,6 +14,8 @@
 #include <vss/ports/vcom_driver.hpp>
 #include <vss/studio/studio.hpp>
 
+#include <vss/testkit/harness.hpp>
+
 #include "test_framework.hpp"
 
 #include <boost/asio/buffer.hpp>
@@ -656,6 +658,91 @@ TEST_CASE("driver client: against the real driver, DTR and RTS cross a link betw
     REQUIRE(app.remove_port((*right)->id()));
     REQUIRE(wait_gone(name_a));
     REQUIRE(wait_gone(name_b));
+}
+
+// A second driver port stands in for a board: one Studio holds its hub end and
+// the other opens its COM port as a real device.  A program does the reset that
+// an upload tool does, and the board sees it.  test-client.ps1 runs it as C7.
+TEST_CASE("driver client: against the real driver, a device gets the DTR and "
+          "RTS of the program")
+{
+    char enabled[8]{};
+    const DWORD length =
+        ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled, sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP(
+            "needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    studio bench;
+    const auto board = bench.create_virtual_port(
+        "guest board", virtual_port_kind::windows_driver);
+    REQUIRE(board.has_value());
+    const std::string board_name = bench.driver_ports().at((*board)->id());
+
+    studio app;
+    serial_settings settings;
+    settings.follow_program = true;
+    const auto device =
+        app.attach_serial("device", "serial://" + board_name, settings);
+    REQUIRE(device.has_value());
+    const auto port = app.create_virtual_port(
+        "guest upload", virtual_port_kind::windows_driver);
+    REQUIRE(port.has_value());
+    REQUIRE(app.connect("device", "guest upload").has_value());
+    const std::string port_name = app.driver_ports().at((*port)->id());
+
+    const auto board_sees = [&board](bool dtr, bool rts)
+    {
+        return vss::testkit::wait_until(
+            [&]
+            {
+                const auto lines = (*board)->lines();
+                return lines.dtr() == dtr && lines.rts() == rts;
+            },
+            5s);
+    };
+    REQUIRE(board_sees(true, true));
+
+    const HANDLE program = open_com(port_name);
+    REQUIRE(program != INVALID_HANDLE_VALUE);
+    const auto set = [program](bool dtr, bool rts)
+    {
+        return ::EscapeCommFunction(program, dtr ? SETDTR : CLRDTR) != FALSE &&
+               ::EscapeCommFunction(program, rts ? SETRTS : CLRRTS) != FALSE;
+    };
+    for (int round = 0; round < 10; ++round)
+    {
+        REQUIRE(set(false, true)); // reset
+        REQUIRE(board_sees(false, true));
+        REQUIRE(set(true, false)); // boot pin held as the reset ends
+        REQUIRE(board_sees(true, false));
+        REQUIRE(set(false, false));
+        REQUIRE(board_sees(false, false));
+    }
+
+    // The speed goes with the lines, as it does for a faster upload.
+    DCB dcb{};
+    dcb.DCBlength = sizeof(dcb);
+    REQUIRE(::GetCommState(program, &dcb) != FALSE);
+    dcb.BaudRate = 460800;
+    REQUIRE(::SetCommState(program, &dcb) != FALSE);
+    REQUIRE(vss::testkit::wait_until(
+        [&]
+        {
+            const auto format = (*board)->peer_format();
+            return format && format->baud_rate == 460800;
+        },
+        5s));
+
+    // The program leaves, and Studio holds both lines high again.
+    ::CloseHandle(program);
+    REQUIRE(board_sees(true, true));
+
+    REQUIRE(app.remove_port((*device)->id()));
+    REQUIRE(app.remove_port((*port)->id()));
+    REQUIRE(bench.remove_port((*board)->id()));
+    REQUIRE(wait_gone(port_name));
+    REQUIRE(wait_gone(board_name));
 }
 
 TEST_CASE("driver client: without the driver it says so and takes nothing")

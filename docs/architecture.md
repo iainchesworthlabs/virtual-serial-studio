@@ -588,7 +588,7 @@ after the time that the pacer gave), `max_late_us` and `spin_refused` (see below
 `hub::find_link` shows them. They are zero for a link that is not paced. A release is late against the time that the
 wire gave it, not against when the program wrote.
 
-#### A device that runs at the speed of its program
+#### A device that follows its program
 
 `serial_settings::follow_program` lets a real serial port run at the format that the port on the other side reports
 (`transport::peer_format`). An RFC 2217 listener reports what its last client set. The option is off by default.
@@ -604,6 +604,17 @@ takes a link with its first bytes sets the speed before those bytes.
 **What the device reports.** Its own `peer_format` is then the format that it runs at. So the format check, the wire
 timing and the window use the real speed. `endpoint_info::serial` stays what the port opens with. The setup file has the
 member `follow_program` only when the option is on.
+
+**DTR and RTS.** The same option passes on the DTR and RTS of the program (`transport::program_lines`). The Windows
+driver reports them while a program has the port open. An RFC 2217 listener reports the ones that its last client
+commanded, until the last client leaves. A pseudo terminal reports none. `hub::settle_lines` gives them to the device
+under the same rule of one port, over a link that has `emulate_modem_lines` on.
+
+* With no program, both are high, as when the device opens.
+* `endpoint::follow_lines` moves one line at a time. RTS alone holds an ESP32 in reset. So the two lines pass through
+  that state only when the program asks for it.
+* The ports linked to the device see its DTR and RTS as high (`endpoint::lines_for_peers`). So the program does not read
+  its own lines back as DSR and CTS.
 
 #### Timer accuracy, spinning and what each platform gives
 

@@ -236,6 +236,21 @@ public:
     /// The same as #set_peer_format on the endpoint's strand, so in order with
     /// the writes.
     void follow_format(const line_format& format);
+    /// #transport::program_lines of the transport there is now.
+    std::optional<control_lines> program_lines() const;
+    /// Sets DTR and RTS to those of the one program that uses this device, on
+    /// the endpoint's strand.  Without a program both go high again, as a
+    /// device is opened.  It does nothing until `program` changes, so a line
+    /// that was set by hand stays until then.
+    void follow_lines(const std::optional<control_lines>& program);
+    /// The lines that go through a link's wiring to the ports on the other
+    /// side.  A device that follows its program shows DTR and RTS high: the
+    /// ones it has are the program's own, and would come back to it as CTS
+    /// and DSR.
+    control_lines lines_for_peers() const;
+    /// True the first time since the device last followed a program, so the
+    /// log says once that it does not (#hub::route_program_lines).
+    bool first_unfollowed_lines();
 
     /// Puts `stage` where it is shown every chunk the endpoint reads and
     /// every chunk the hub writes into it (see #read_stage), in place of the
@@ -301,6 +316,11 @@ private:
     /// Passes the format of the transport's program on to the linked endpoints
     /// when it has changed (on the strand only).
     void forward_format();
+    /// The same for the DTR and RTS of the transport's program.
+    void forward_program_lines();
+    /// What #follow_lines does, on the strand.
+    void apply_program_lines(const std::optional<control_lines>& program);
+    control_lines for_peers(control_lines lines) const;
     /// A break read from the transport, or made by #receive_break, on the
     /// strand.  \p generation is that of the transport that reported it.
     void on_break_read(std::uint64_t generation, const line_break& item);
@@ -370,6 +390,11 @@ private:
     /// The format last passed on to the endpoints this one is linked to (on
     /// the strand only).
     std::optional<line_format> forwarded_format_;
+    /// The program's lines last passed on, and as a device the ones last
+    /// followed (both on the strand only).
+    std::optional<control_lines> forwarded_lines_;
+    std::optional<control_lines> followed_lines_;
+    std::atomic<bool> unfollowed_logged_{false};
     time_point line_error_logged_{};
     std::uint64_t line_errors_unlogged_ = 0;
     /// Read and written on the strand only, so a read costs one test of it.

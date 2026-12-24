@@ -807,6 +807,14 @@ public:
         return lines_;
     }
 
+    /// DTR and RTS of the program that has the port open, as they were at the
+    /// last refresh.
+    std::optional<control_lines> program_lines() const override
+    {
+        std::lock_guard lock(mutex_);
+        return program_lines_;
+    }
+
     void refresh_lines() override
     {
         VSS_PROFILE_ZONE("ports.vcom.refresh_lines");
@@ -819,6 +827,14 @@ public:
             lines_.set(control_line::dtr, state.Dtr != 0);
             lines_.set(control_line::rts, state.Rts != 0);
             lines_.set(control_line::break_signal, state.Break != 0);
+            program_lines_.reset();
+            if (state.AppOpen != 0)
+            {
+                control_lines program;
+                program.set(control_line::dtr, state.Dtr != 0);
+                program.set(control_line::rts, state.Rts != 0);
+                program_lines_ = program;
+            }
         }
         apply_state(state);
     }
@@ -1688,6 +1704,7 @@ private:
     std::string name_;
     mutable std::mutex mutex_;
     control_lines lines_;
+    std::optional<control_lines> program_lines_;
     ULONG hub_lines_ = 0;
     ULONG generation_ = 0;
     driver_peer_info peer_;

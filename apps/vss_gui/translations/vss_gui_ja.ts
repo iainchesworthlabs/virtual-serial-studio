@@ -5329,13 +5329,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
-            <source>Let the program that connects set the speed of the device</source>
-            <translation>接続するプログラムにデバイスの速度の設定を任せる</translation>
+            <source>Let the program that connects set the speed, DTR and RTS of the device</source>
+            <translation>接続するプログラムにデバイスの速度、DTR、RTS の設定を任せる</translation>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
-            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
-            <translation>デバイスは RFC 2217 クライアントが要求するボーレート、データビット、パリティ、ストップビットで動作します。最初は上のデバイス設定で始まります。</translation>
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for, and its DTR and RTS follow the client. It starts with the device settings above.</source>
+            <translation>デバイスは RFC 2217 クライアントが要求するボーレート、データビット、パリティ、ストップビットで動作し、DTR と RTS もクライアントに従います。最初は上のデバイス設定で始まります。</translation>
         </message>
     </context>
     <context>
@@ -22728,13 +22728,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
-            <source>Let the program that uses the device set its speed</source>
-            <translation>デバイスを使うプログラムに速度の設定を任せる</translation>
+            <source>Let the program that uses the device set its speed, DTR and RTS</source>
+            <translation>デバイスを使うプログラムに速度、DTR、RTS の設定を任せる</translation>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
-            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
-            <translation>デバイスは、リンク先のポート（RFC 2217 クライアントが開いたネットワークポートなど）からボーレート、データビット、パリティ、ストップビットを受け取ります。複数のポートが書き込める場合は、上の設定のままになります。</translation>
+            <source>The device takes the baud rate, data bits, parity, stop bits, DTR and RTS from the port it is linked to. An upload tool can then restart an ESP32 or Arduino board. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>デバイスは、リンク先のポートからボーレート、データビット、パリティ、ストップビット、DTR、RTS を受け取ります。これにより、書き込みツールが ESP32 や Arduino のボードを再起動できます。複数のポートが書き込める場合は、上の設定のままになります。</translation>
         </message>
     </context>
     <context>

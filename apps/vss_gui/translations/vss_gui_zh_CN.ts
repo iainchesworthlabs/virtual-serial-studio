@@ -5329,13 +5329,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
-            <source>Let the program that connects set the speed of the device</source>
-            <translation>让连接的程序设置设备的速度</translation>
+            <source>Let the program that connects set the speed, DTR and RTS of the device</source>
+            <translation>让连接的程序设置设备的速度、DTR 和 RTS</translation>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
-            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
-            <translation>设备以 RFC 2217 客户端请求的波特率、数据位、校验和停止位运行。开始时使用上面的设备设置。</translation>
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for, and its DTR and RTS follow the client. It starts with the device settings above.</source>
+            <translation>设备以 RFC 2217 客户端请求的波特率、数据位、校验和停止位运行，其 DTR 和 RTS 跟随客户端。开始时使用上面的设备设置。</translation>
         </message>
     </context>
     <context>
@@ -22728,13 +22728,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
-            <source>Let the program that uses the device set its speed</source>
-            <translation>让使用该设备的程序设置其速度</translation>
+            <source>Let the program that uses the device set its speed, DTR and RTS</source>
+            <translation>让使用该设备的程序设置其速度、DTR 和 RTS</translation>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
-            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
-            <translation>设备从与其链接的端口获取波特率、数据位、校验和停止位，例如 RFC 2217 客户端打开的网络端口。如果有多个端口可以写入该设备，它将保留上面的设置。</translation>
+            <source>The device takes the baud rate, data bits, parity, stop bits, DTR and RTS from the port it is linked to. An upload tool can then restart an ESP32 or Arduino board. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>设备从与其链接的端口获取波特率、数据位、校验、停止位、DTR 和 RTS。这样，上传工具就可以重启 ESP32 或 Arduino 开发板。如果有多个端口可以写入该设备，它将保留上面的设置。</translation>
         </message>
     </context>
     <context>

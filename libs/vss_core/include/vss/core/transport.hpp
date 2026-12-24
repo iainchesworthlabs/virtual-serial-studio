@@ -109,11 +109,19 @@ public:
     /// Most transports have no use for it and ignore it.
     virtual void apply_peer_format(const line_format& /*format*/) {}
 
-    /// True for a transport whose device takes its baud rate and framing from
-    /// one program: a real serial port with `serial_settings::follow_program`.
-    /// It is told only the format of the one port that can write to it (see
-    /// #hub::settle_formats), on its endpoint's strand and before the bytes
-    /// that follow the change.
+    /// DTR and RTS as the program on the other side of this transport has set
+    /// them, when the transport can tell.  Empty when it cannot, or while no
+    /// program is there.  May be called from any thread.
+    virtual std::optional<control_lines> program_lines() const
+    {
+        return std::nullopt;
+    }
+
+    /// True for a transport whose device takes its baud rate, its framing and
+    /// its DTR and RTS from one program: a real serial port with
+    /// `serial_settings::follow_program`. It is told only what the one port
+    /// that can write to it reports (see #hub::settle_formats), on its
+    /// endpoint's strand and before the bytes that follow the change.
     virtual bool follows_peer_format() const noexcept { return false; }
 
     /// How many remote clients are connected, for a transport that waits for

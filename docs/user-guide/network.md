@@ -38,22 +38,24 @@ settings** give the baud rate and framing that Studio opens the device with.
 The default is 115200 baud. Choose **Change** and set the speed of the device,
 for example 9600 baud.
 
-A program that connects to an RFC 2217 server can set the speed of a real
-device. The choice is **Let the program that connects set the speed of the
-device** in the dialog. It is on for a new RFC 2217 server in front of a device.
-For a device that is in Studio already, open **Settings** for its port and
-choose **Let the program that uses the device set its speed**. These rules
+A program that connects to an RFC 2217 server can set the speed, DTR and RTS of
+a real device. The choice is **Let the program that connects set the speed, DTR
+and RTS of the device** in the dialog. It is on for a new RFC 2217 server in front of a device.
+For a device that is in Studio already, open **Settings** for its port. Choose
+**Let the program that uses the device set its speed, DTR and RTS**. These rules
 apply:
 
 - The device takes the baud rate, data bits, parity and stop bits. It does not
   take the flow control.
 - The device starts with its own settings. It keeps them until a program sets
   others.
-- If more than one port can write to the device, it keeps its speed, and the log
-  says so. If the ports share it with one owner at a time, the owner sets the
-  speed.
+- DTR and RTS of the device go high and low as the program sets them. While no
+  program is connected, both are high.
+- If more than one port can write to the device, it keeps its speed, DTR and RTS,
+  and the log says so. If the ports share it with one owner at a time, the owner
+  sets them.
 - All the clients of one server count as one port. The last client that sets a
-  speed wins.
+  speed or a line wins.
 - If the device refuses a speed, it goes back to the speed before, and the log
   says why. Studio cannot set mark or space parity this way.
 - The setup file keeps the choice, and the speed that the device starts with.

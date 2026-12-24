@@ -5332,13 +5332,13 @@ Réseaux : %5</translation>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
-            <source>Let the program that connects set the speed of the device</source>
-            <translation>Laisser le programme qui se connecte régler la vitesse de l'appareil</translation>
+            <source>Let the program that connects set the speed, DTR and RTS of the device</source>
+            <translation>Laisser le programme qui se connecte régler la vitesse, DTR et RTS de l'appareil</translation>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
-            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
-            <translation>L'appareil fonctionne avec le débit en bauds, les bits de données, la parité et les bits d'arrêt que demande le client RFC 2217. Il commence avec les réglages de l'appareil ci-dessus.</translation>
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for, and its DTR and RTS follow the client. It starts with the device settings above.</source>
+            <translation>L'appareil fonctionne avec le débit en bauds, les bits de données, la parité et les bits d'arrêt que demande le client RFC 2217, et ses lignes DTR et RTS suivent le client. Il commence avec les réglages de l'appareil ci-dessus.</translation>
         </message>
     </context>
     <context>
@@ -22756,13 +22756,13 @@ Réseaux : %5</translation>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
-            <source>Let the program that uses the device set its speed</source>
-            <translation>Laisser le programme qui utilise l'appareil régler sa vitesse</translation>
+            <source>Let the program that uses the device set its speed, DTR and RTS</source>
+            <translation>Laisser le programme qui utilise l'appareil régler sa vitesse, DTR et RTS</translation>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
-            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
-            <translation>L'appareil prend le débit en bauds, les bits de données, la parité et les bits d'arrêt du port auquel il est lié, par exemple un port réseau ouvert par un client RFC 2217. Si plusieurs ports peuvent y écrire, il garde les réglages ci-dessus.</translation>
+            <source>The device takes the baud rate, data bits, parity, stop bits, DTR and RTS from the port it is linked to. An upload tool can then restart an ESP32 or Arduino board. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>L'appareil prend le débit en bauds, les bits de données, la parité, les bits d'arrêt, DTR et RTS du port auquel il est lié. Un outil de téléversement peut alors redémarrer une carte ESP32 ou Arduino. Si plusieurs ports peuvent y écrire, il garde les réglages ci-dessus.</translation>
         </message>
     </context>
     <context>

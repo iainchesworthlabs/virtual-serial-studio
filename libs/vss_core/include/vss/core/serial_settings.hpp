@@ -57,7 +57,8 @@ struct serial_settings
     /// program on the other side of its link sets, an RFC 2217 client for
     /// example, instead of the ones above.  They stay what the port opens
     /// with, and what it keeps while no program has set any or while more
-    /// than one port can write to it.
+    /// than one port can write to it.  The device's DTR and RTS follow the ones
+    /// that program sets in the same way, and are high while there is none.
     bool follow_program = false;
 
     /// Bytes on the wire per second, including start, parity and stop bits.

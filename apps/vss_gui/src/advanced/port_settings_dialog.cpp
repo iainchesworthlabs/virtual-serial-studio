@@ -297,15 +297,17 @@ void PortSettingsDialog::build()
     if (kind_ == settings_kind::device)
     {
         follow_ = new QCheckBox(
-            tr("Let the program that uses the device set its speed"), this);
+            tr("Let the program that uses the device set its speed, DTR and "
+               "RTS"),
+            this);
         follow_->setObjectName(QStringLiteral("portSettingsFollow"));
         follow_->setAccessibleName(follow_->text());
         auto* choice = new FormRow(
             QString(), follow_,
-            tr("The device takes the baud rate, data bits, parity and stop "
-               "bits from the port it is linked to, for example a network "
-               "port that an RFC 2217 client opened. If more than one port "
-               "can write to it, it keeps the settings above."),
+            tr("The device takes the baud rate, data bits, parity, stop "
+               "bits, DTR and RTS from the port it is linked to. An upload "
+               "tool can then restart an ESP32 or Arduino board. If more "
+               "than one port can write to it, it keeps the settings above."),
             this);
         layout->addWidget(choice);
         if (!backend_.caps().follow_program)

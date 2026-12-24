@@ -5332,13 +5332,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
-            <source>Let the program that connects set the speed of the device</source>
-            <translation>לאפשר לתוכנית שמתחברת לקבוע את מהירות ההתקן</translation>
+            <source>Let the program that connects set the speed, DTR and RTS of the device</source>
+            <translation>לאפשר לתוכנית שמתחברת לקבוע את המהירות, DTR ו-RTS של ההתקן</translation>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
-            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
-            <translation>ההתקן פועל בקצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה שלקוח RFC 2217 מבקש. הוא מתחיל עם הגדרות ההתקן שלמעלה.</translation>
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for, and its DTR and RTS follow the client. It starts with the device settings above.</source>
+            <translation>ההתקן פועל בקצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה שלקוח RFC 2217 מבקש, וה-DTR וה-RTS שלו עוקבים אחר הלקוח. הוא מתחיל עם הגדרות ההתקן שלמעלה.</translation>
         </message>
     </context>
     <context>
@@ -22756,13 +22756,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
-            <source>Let the program that uses the device set its speed</source>
-            <translation>לאפשר לתוכנית שמשתמשת בהתקן לקבוע את המהירות שלו</translation>
+            <source>Let the program that uses the device set its speed, DTR and RTS</source>
+            <translation>לאפשר לתוכנית שמשתמשת בהתקן לקבוע את המהירות, DTR ו-RTS שלו</translation>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
-            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
-            <translation>ההתקן לוקח את קצב הבאוד, סיביות הנתונים, הזוגיות וסיביות העצירה מהיציאה שאליה הוא מקושר, למשל יציאת רשת שלקוח RFC 2217 פתח. אם יותר מיציאה אחת יכולה לכתוב אליו, הוא שומר על ההגדרות שלמעלה.</translation>
+            <source>The device takes the baud rate, data bits, parity, stop bits, DTR and RTS from the port it is linked to. An upload tool can then restart an ESP32 or Arduino board. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>ההתקן לוקח את קצב הבאוד, סיביות הנתונים, הזוגיות, סיביות העצירה, DTR ו-RTS מהיציאה שאליה הוא מקושר. כך כלי העלאה יכול להפעיל מחדש לוח ESP32 או Arduino. אם יותר מיציאה אחת יכולה לכתוב אליו, הוא שומר על ההגדרות שלמעלה.</translation>
         </message>
     </context>
     <context>

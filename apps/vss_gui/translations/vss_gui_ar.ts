@@ -5338,13 +5338,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
-            <source>Let the program that connects set the speed of the device</source>
-            <translation>السماح للبرنامج المتصل بضبط سرعة الجهاز</translation>
+            <source>Let the program that connects set the speed, DTR and RTS of the device</source>
+            <translation>السماح للبرنامج المتصل بضبط سرعة الجهاز وDTR وRTS</translation>
         </message>
         <message>
             <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
-            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
-            <translation>يعمل الجهاز بمعدل الباود وبتات البيانات والتماثل وبتات التوقف التي يطلبها عميل RFC 2217. ويبدأ بإعدادات الجهاز أعلاه.</translation>
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for, and its DTR and RTS follow the client. It starts with the device settings above.</source>
+            <translation>يعمل الجهاز بمعدل الباود وبتات البيانات والتماثل وبتات التوقف التي يطلبها عميل RFC 2217، ويتبع DTR وRTS فيه العميل. ويبدأ بإعدادات الجهاز أعلاه.</translation>
         </message>
     </context>
     <context>
@@ -22862,13 +22862,13 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
-            <source>Let the program that uses the device set its speed</source>
-            <translation>السماح للبرنامج الذي يستخدم الجهاز بضبط سرعته</translation>
+            <source>Let the program that uses the device set its speed, DTR and RTS</source>
+            <translation>السماح للبرنامج الذي يستخدم الجهاز بضبط سرعته وDTR وRTS</translation>
         </message>
         <message>
             <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
-            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
-            <translation>يأخذ الجهاز معدل الباود وبتات البيانات والتماثل وبتات التوقف من المنفذ المرتبط به، مثل منفذ شبكة فتحه عميل RFC 2217. إذا كان بإمكان أكثر من منفذ الكتابة إليه، فإنه يحتفظ بالإعدادات أعلاه.</translation>
+            <source>The device takes the baud rate, data bits, parity, stop bits, DTR and RTS from the port it is linked to. An upload tool can then restart an ESP32 or Arduino board. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>يأخذ الجهاز معدل الباود وبتات البيانات والتماثل وبتات التوقف وDTR وRTS من المنفذ المرتبط به. ويمكن لأداة الرفع عندئذ إعادة تشغيل لوحة ESP32 أو Arduino. إذا كان بإمكان أكثر من منفذ الكتابة إليه، فإنه يحتفظ بالإعدادات أعلاه.</translation>
         </message>
     </context>
     <context>
