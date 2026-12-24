@@ -287,6 +287,10 @@ The entry opens **Decode** and the name of the port. The question asks for the
 **Protocol**. It says which plugin the decoder comes from. It also says that the
 decoder will read the data that passes through the port.
 
+A decoder can read a port only once. If it already reads the port, the question lists it
+as disabled and says so. You can start a different decoder on the same port, for
+example Bus health beside a protocol decoder.
+
 **Start decoding** starts the decoder. The decoder only reads. It never changes or delays the data.
 
 The Monitor then changes to its **Decoded** view. The **Preview** column shows
