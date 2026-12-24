@@ -5,6 +5,7 @@
 //
 
 #include "platform/dead_peer_platform.hpp"
+#include "platform/timed_connect_platform.hpp"
 
 #include <vss/ports/rfc2217_client.hpp>
 #include <vss/trace/recorder.hpp>
@@ -17,7 +18,6 @@
 #include <boost/asio/connect.hpp>
 #include <boost/asio/dispatch.hpp>
 #include <boost/asio/error.hpp>
-#include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -768,37 +768,31 @@ namespace {
 constexpr std::chrono::seconds connect_limit{10};
 
 /// Connects `socket` to the first of `results` that answers, within
-/// #connect_limit. It runs on a context of its own, because the caller waits
-/// and can be a thread that `socket` needs.
+/// #connect_limit for all of them.
 error_code connect_in_time(asio::ip::tcp::socket& socket,
                            const asio::ip::tcp::resolver::results_type& results)
 {
-    asio::io_context io;
-    asio::ip::tcp::socket trying(io);
-    error_code outcome;
-    asio::ip::tcp::endpoint reached;
-    asio::async_connect(trying, results,
-                        [&](error_code ec, const asio::ip::tcp::endpoint& peer)
-                        {
-                            outcome = ec;
-                            reached = peer;
-                        });
-    io.run_for(connect_limit);
-    // The context stops when it runs out of work, so not while a try waits.
-    if (!io.stopped())
+    const auto end = std::chrono::steady_clock::now() + connect_limit;
+    error_code last = asio::error::host_not_found;
+    for (const auto& entry : results)
     {
+        const auto left = std::chrono::ceil<std::chrono::milliseconds>(
+            end - std::chrono::steady_clock::now());
+        if (left.count() <= 0)
+            break;
+        const asio::ip::tcp::endpoint where = entry.endpoint();
         error_code ignored;
-        trying.close(ignored);
-        io.run();
-        return asio::error::timed_out;
+        socket.close(ignored);
+        socket.open(where.protocol(), last);
+        if (last)
+            continue;
+        last = detail::platform_timed_connect(
+            static_cast<std::uintptr_t>(socket.native_handle()), where.data(),
+            where.size(), left);
+        if (!last)
+            break;
     }
-    if (outcome)
-        return outcome;
-    error_code ec;
-    const auto handle = trying.release(ec);
-    if (!ec)
-        socket.assign(reached.protocol(), handle, ec);
-    return ec;
+    return last;
 }
 
 /// Resolves the host of `target` and connects to it.
