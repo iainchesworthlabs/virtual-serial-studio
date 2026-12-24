@@ -11,6 +11,7 @@
 #include <QThread>
 
 #include <boost/system/errc.hpp>
+#include <vss/studio/responder.hpp>
 #include <vss/studio/studio.hpp>
 
 #include <algorithm>
@@ -500,6 +501,7 @@ vss::result<void> FakeStudioBackend::remove_port(vss::endpoint_id id)
     static_cast<void>(port_plugins_.erase(gone.toStdString()));
     window_notes_.forget_port(gone.toStdString());
     std::erase(echoing_, id);
+    static_cast<void>(scripts_.erase(id));
 
     std::vector<vss::link_id> removed_links;
     for (const auto& view : links_)
@@ -1028,6 +1030,8 @@ vss::result<void> FakeStudioBackend::set_echo(vss::endpoint_id id, bool on)
         return vss::make_error_code(vss::errc::not_found);
     if (!caps_.fixture_echo || view->kind != vss::endpoint_kind::mock)
         return vss::make_error_code(vss::errc::unsupported);
+    if (on && scripts_.contains(id))
+        return vss::make_error_code(vss::errc::unsupported);
     std::erase(echoing_, id);
     if (on)
         echoing_.push_back(id);
@@ -1037,6 +1041,45 @@ vss::result<void> FakeStudioBackend::set_echo(vss::endpoint_id id, bool on)
 bool FakeStudioBackend::echo(vss::endpoint_id id) const
 {
     return std::find(echoing_.begin(), echoing_.end(), id) != echoing_.end();
+}
+
+vss::result<void> FakeStudioBackend::set_port_script(vss::endpoint_id id,
+                                                     const QString& script)
+{
+    if (const auto error = take_error())
+        return *error;
+    if (find_port(id) == nullptr)
+        return vss::make_error_code(vss::errc::not_found);
+    if (!caps_.port_scripts || (!script.isEmpty() && echo(id)))
+        return vss::make_error_code(vss::errc::unsupported);
+    if (script.isEmpty())
+    {
+        static_cast<void>(scripts_.erase(id));
+        return {};
+    }
+    const std::string text = script.toStdString();
+    if (const auto read = vss::parse_responder_script(text); !read)
+        return read.error();
+    const auto compact = vss::config::format_port_script(text);
+    if (!compact)
+        return compact.error();
+    scripts_[id] = *compact;
+    return {};
+}
+
+QString FakeStudioBackend::port_script(vss::endpoint_id id) const
+{
+    const auto it = scripts_.find(id);
+    return it == scripts_.end() ? QString()
+                                : QString::fromStdString(it->second);
+}
+
+std::optional<vss::port_script_counts>
+FakeStudioBackend::port_script_stats(vss::endpoint_id id) const
+{
+    if (!scripts_.contains(id))
+        return std::nullopt;
+    return vss::port_script_counts{};
 }
 
 vss::result<void> FakeStudioBackend::send_break(vss::endpoint_id id,
@@ -1172,6 +1215,9 @@ vss::config::document FakeStudioBackend::snapshot() const
         vss::config::port_entry entry;
         entry.name = view.name.toStdString();
         entry.serial = view.serial;
+        if (const auto script = scripts_.find(view.id);
+            script != scripts_.end())
+            entry.script = script->second;
         // Where the address goes depends on the kind, as it does in the file:
         // a virtual port says whether it is a loopback pair, a mock names what
         // it is made to be, and the rest give a URI.
@@ -1452,6 +1498,8 @@ FakeStudioBackend::build_document(const vss::config::document& document,
             view.kind = *kind;
         }
         names.emplace_back(entry.name, view.id);
+        if (!entry.script.empty())
+            scripts_[view.id] = entry.script;
         next_ports.push_back(std::move(view));
     }
 

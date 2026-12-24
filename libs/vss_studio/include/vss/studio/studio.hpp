@@ -40,6 +40,7 @@ namespace vss
 {
 
 class reconnector;
+class responder;
 
 /// How long Windows may take to give a COM number back after the port that
 /// had it was removed.  The driver refuses the number with
@@ -114,6 +115,22 @@ struct rules_installation
     /// The seed the set draws from: its own, or the run's.
     std::uint64_t seed = 0;
 };
+
+/// What the script of a port has done.
+struct port_script_counts
+{
+    /// Requests the rules matched.
+    std::uint64_t matches = 0;
+    /// Replies and poll steps sent.
+    std::uint64_t replies = 0;
+    std::uint64_t polls = 0;
+};
+
+/// Checks what the scripts of a setup's ports say.  `errc::config_error` for
+/// one that `parse_responder_script` refuses, and `problem` then says which
+/// and why, such as `ports[1].script: rules[0]: "reply" is missing`.
+result<void> check_port_scripts(const config::document& value,
+                                std::string& problem);
 
 struct studio_options
 {
@@ -309,12 +326,31 @@ public:
 
     /// Makes a mock fixture answer every byte the hub writes to it with the
     /// same byte, as if the device had sent it back, or stops that.  The
-    /// same errors as `inject_data`.  Two echoing fixtures linked to each
+    /// same errors as `inject_data`, and `errc::unsupported` for a fixture
+    /// that has a script.  Two echoing fixtures linked to each
     /// other pass a byte back and forth for ever.
     result<void> set_fixture_echo(endpoint_id id, bool on);
 
     /// True while the fixture echoes.
     bool fixture_echo(endpoint_id id) const;
+
+    /// Makes a port answer by itself: `script` is the text of a script for
+    /// `responder`, and an empty text ends it.  The script takes the place of
+    /// the one that was there and starts at the call.  On a fixture it stands
+    /// as the device at the end of the port's links.  On any other port it
+    /// stands in for a program, so on a virtual port it answers whatever
+    /// opens the port.  `snapshot` saves it.
+    ///
+    /// `errc::config_error` for a text that is not a valid script, with the
+    /// reason in `detail`; `errc::unsupported` for a fixture that echoes (both
+    /// would answer); `errc::not_found` for an unknown port.  Nothing changes
+    /// on an error.
+    result<void> set_port_script(endpoint_id id, std::string_view script,
+                                 std::string* detail = nullptr);
+    /// The script of a port as compact JSON, or empty for none.
+    std::string port_script(endpoint_id id) const;
+    /// What the script of a port has done, or nothing when it has none.
+    std::optional<port_script_counts> port_script_stats(endpoint_id id) const;
 
     // -- response timing rules ---------------------------------------------
 
@@ -808,6 +844,9 @@ private:
         /// What plugins provide at this port, as the setup that was applied
         /// said.  Kept for `snapshot`; the studio runs none of it.
         std::vector<config::plugin_binding> plugins;
+        /// The port's script as compact JSON, and what carries it out.
+        std::string script;
+        std::shared_ptr<responder> scripted;
         /// For a port of the Windows driver: the number it was asked to have
         /// (0 for whichever Windows picked), and its transport, which the
         /// number is changed through.

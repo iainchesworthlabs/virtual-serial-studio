@@ -42,6 +42,10 @@ struct capabilities
     /// with "Not available in this build" and nothing simulates it.  The byte
     /// generator is not gated: it is plain sends on a timer in the GUI.
     bool fixture_echo = false;
+    /// A port can answer by itself with a script, which the setup keeps.  A
+    /// backend without it leaves this false, and "Answer with a script..." is
+    /// disabled with "Not available in this build".
+    bool port_scripts = false;
     /// Per-line wiring matrix.  False: the engine only has a boolean
     /// null-modem crossing.
     bool line_matrix = false;

@@ -30,6 +30,7 @@
 #include "flows/port_ready_dialog.hpp"
 #include "flows/release_port_dialog.hpp"
 #include "flows/rename_dialog.hpp"
+#include "flows/script_dialog.hpp"
 #include "flows/watch_dialog.hpp"
 #include "panes/capture_window.hpp"
 #include "panes/fixture_behaviour.hpp"
@@ -2713,6 +2714,7 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
     VSS_PROFILE_ZONE("gui.shell.port_menu_state");
     port_menu_state state;
     state.advanced = level_.advanced();
+    state.script_available = backend_.caps().port_scripts;
     state.repeating = send_panel_ != nullptr && send_panel_->repeating() &&
                       send_panel_->repeat_port() == id;
     if (behaviours_ != nullptr && behaviours_->is_fixture(id))
@@ -2915,6 +2917,9 @@ void ShellWindow::run_port_action(vss::endpoint_id id, port_menu_action action)
         break;
     case port_menu_action::decode_as:
         show_decode(id);
+        break;
+    case port_menu_action::edit_script:
+        show_script(id);
         break;
     case port_menu_action::toggle_generator:
         behaviours_->toggle_generator(id);
@@ -3607,6 +3612,30 @@ void ShellWindow::show_rename(vss::endpoint_id id)
     selection_.select_port(id);
     status_->showMessage(
         tr("Renamed %1 to %2.").arg(port->name, dialog.new_name()), 3000);
+}
+
+void ShellWindow::show_script(vss::endpoint_id id)
+{
+    const auto port = backend_.port(id);
+    if (!port || !backend_.caps().port_scripts)
+        return;
+
+    ScriptDialog dialog(backend_, id, this);
+    if (dialog.exec() != QDialog::Accepted ||
+        dialog.new_script() == dialog.old_script())
+        return;
+
+    const bool answers = !dialog.new_script().isEmpty();
+    undo_.push(script_step(backend_, id, dialog.old_script(),
+                           dialog.new_script(), tr("Change the script")));
+    // The script is part of the saved setup.
+    last_signature_ = document_signature();
+    set_dirty(true);
+    selection_.select_port(id);
+    status_->showMessage(
+        answers ? tr("A script answers on %1.").arg(port->name)
+                : tr("The script of %1 is removed.").arg(port->name),
+        3000);
 }
 
 void ShellWindow::show_com_number(vss::endpoint_id id)
@@ -4495,6 +4524,15 @@ void ShellWindow::open_path(const QString& path)
         ErrorDialog dialog(
             tr("Could not open %1").arg(QFileInfo(path).fileName()),
             error_text(document.error()), {}, this);
+        dialog.exec();
+        return;
+    }
+    if (std::string problem; !vss::check_port_scripts(*document, problem))
+    {
+        ErrorDialog dialog(
+            tr("Could not open %1").arg(QFileInfo(path).fileName()),
+            tr("The script of a port in this setup cannot run."),
+            QString::fromStdString(problem), this);
         dialog.exec();
         return;
     }

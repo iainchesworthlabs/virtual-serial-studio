@@ -1,0 +1,21 @@
+{
+    "version": 1,
+    "name": "scripted",
+    "ports": [
+        {
+            "name": "device",
+            "kind": "mock",
+            "script": {
+                "seed": 7,
+                "rules": [
+                    {
+                        "match": "02 31",
+                        "mask": "ff f0",
+                        "reply": "02 31 41 03",
+                        "delay_ms": 150
+                    }
+                ]
+            }
+        }
+    ]
+}

@@ -724,22 +724,34 @@ json::value parse_exact(std::string_view text, boost::system::error_code& ec)
     return json::parse(text, ec, {}, options);
 }
 
-/// The parameters of a binding as a JSON object, or nothing when the text is
-/// not one object inside the limits.
-std::optional<json::object> binding_params(std::string_view text)
+/// The text of one JSON object, or nothing when it is not one inside the
+/// limits.
+std::optional<json::object> bounded_object(std::string_view text,
+                                           std::size_t max_size,
+                                           std::size_t max_depth)
 {
-    if (text.size() > max_binding_params_size)
+    if (text.size() > max_size)
         return std::nullopt;
     boost::system::error_code ec;
     json::value parsed = parse_exact(text, ec);
-    if (ec || !parsed.is_object() ||
-        depth_of(parsed) > max_binding_params_depth)
+    if (ec || !parsed.is_object() || depth_of(parsed) > max_depth)
         return std::nullopt;
     // The limit is on the compact text, which is what a read gives back.
-    if (json::serialize(parsed).size() > max_binding_params_size)
+    if (json::serialize(parsed).size() > max_size)
         return std::nullopt;
-    json::object params = std::move(parsed.as_object());
-    return params;
+    json::object object = std::move(parsed.as_object());
+    return object;
+}
+
+std::optional<json::object> binding_params(std::string_view text)
+{
+    return bounded_object(text, max_binding_params_size,
+                          max_binding_params_depth);
+}
+
+std::optional<json::object> port_script(std::string_view text)
+{
+    return bounded_object(text, max_port_script_size, max_port_script_depth);
 }
 
 bool valid_binding(const plugin_binding& binding)
@@ -1052,6 +1064,8 @@ error_code validate(const document& value)
 
         if (!valid_bindings(port.plugins, true))
             return make_error_code(errc::config_error);
+        if (!port.script.empty() && !port_script(port.script))
+            return make_error_code(errc::config_error);
     }
 
     // Links: the mode must be known and the delay within its limit, and
@@ -1149,6 +1163,19 @@ error_code validate(const document& value)
     return {};
 }
 
+result<std::string> format_port_script(std::string_view text, bool pretty)
+{
+    auto script = port_script(text);
+    if (!script)
+        return make_error_code(errc::config_error);
+    if (!pretty)
+        return json::serialize(*script);
+    std::string out;
+    pretty_write(out, json::value(std::move(*script)), 0);
+    out += '\n';
+    return out;
+}
+
 void window_notes::forget_port(std::string_view name)
 {
     std::erase_if(diagram, [name](const diagram_place& place)
@@ -1203,6 +1230,9 @@ result<std::string> to_json(const document& value, bool pretty)
         if (port.paused)
             object["paused"] = true;
         bindings_to_json(port.plugins, object);
+        // validate() has passed, so the text is one object.
+        if (auto script = port_script(port.script))
+            object["script"] = std::move(*script);
         ports.push_back(std::move(object));
     }
     root["ports"] = std::move(ports);
@@ -1349,8 +1379,12 @@ result<document> from_json(std::string_view text, std::string& problem)
                     return parse_error;
             }
 
-            if (!bindings_from_json(entry, port.plugins) || !entry.done())
+            const json::object* script = nullptr;
+            if (!entry.object("script", script) ||
+                !bindings_from_json(entry, port.plugins) || !entry.done())
                 return refused();
+            if (script != nullptr)
+                port.script = json::serialize(*script);
 
             out.ports.push_back(std::move(port));
         }

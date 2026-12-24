@@ -425,6 +425,34 @@ TEST_CASE("cli: run ends by itself after --seconds")
     REQUIRE(contains(result.out, "ports: 2"));
 }
 
+TEST_CASE("cli: run carries out the scripts of a setup")
+{
+    scratch_directory scratch;
+    const fs::path topology = scratch.path() / "lab.json";
+    const auto write = [&topology](const std::string& reply)
+    {
+        std::ofstream file(topology);
+        file << R"({"version":1,"name":"lab","ports":[)"
+             << R"({"name":"master","kind":"mock"},)"
+             << R"({"name":"device","kind":"mock","script":{)"
+             << R"("poll":{"steps":[{"send":"01 02 03"}]},)"
+             << R"("rules":[{"match":"01",")" << reply << R"(":"02"}]}}],)"
+             << R"("links":[{"sources":["device"],"targets":["master"]}]})";
+    };
+
+    // The device sends its poll list, which the link delivers to the master.
+    write("reply");
+    const auto result =
+        run_cli({"run", topology.string(), "--seconds=2", "--verbose"});
+    REQUIRE_EQ(vss_test::require_value(result.code), 0);
+    REQUIRE(contains(result.out, "tx=3 B"));
+
+    write("replay");
+    const auto refused = run_cli({"run", topology.string(), "--seconds=1"});
+    REQUIRE_EQ(vss_test::require_value(refused.code), 1);
+    REQUIRE(contains(refused.err, "ports[1].script: rules[0]"));
+}
+
 TEST_CASE("cli: virtual --com is an error where the driver is not there")
 {
     // A COM number is the whole point of the option.  Where the driver is

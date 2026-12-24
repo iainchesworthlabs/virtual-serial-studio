@@ -921,6 +921,17 @@ int first_com_number(const vss::config::document& document)
     return 0;
 }
 
+/// Says which script of a setup cannot be used, and why.  True when all can.
+bool usable_scripts(const std::string& path,
+                    const vss::config::document& document)
+{
+    std::string problem;
+    if (vss::check_port_scripts(document, problem))
+        return true;
+    std::fprintf(stderr, "cannot use %s: %s\n", path.c_str(), problem.c_str());
+    return false;
+}
+
 int command_run(const arguments& args)
 {
     if (args.positional.size() < 2)
@@ -936,6 +947,9 @@ int command_run(const arguments& args)
                      document.error().message().c_str());
         return 1;
     }
+
+    if (!usable_scripts(args.positional[1], *document))
+        return 1;
 
     catch_stop_signals();
     studio app;
@@ -976,6 +990,8 @@ int open_ports(studio& app, const arguments& args, std::size_t topology_index)
                          document.error().message().c_str());
             return 1;
         }
+        if (!usable_scripts(path, *document))
+            return 1;
         if (const auto applied = app.apply(*document); !applied)
         {
             std::fprintf(stderr, "cannot apply the topology: %s\n",

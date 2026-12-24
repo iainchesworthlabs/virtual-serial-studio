@@ -484,3 +484,30 @@ TEST_CASE("canvas edit: a copy of a port a plugin provides has no part")
     REQUIRE_EQ(provided_at(backend, QStringLiteral("meter")).size(),
                std::size_t{1});
 }
+
+TEST_CASE("canvas edit: a script comes back with its port and goes to a copy")
+{
+    FakeStudioBackend backend;
+    capabilities caps;
+    caps.port_scripts = true;
+    backend.set_capabilities(caps);
+    const auto device = backend.create_mock_port(QStringLiteral("device"), {},
+                                                 QStringLiteral("scripted"));
+    REQUIRE(device.has_value());
+    const QString script =
+        QStringLiteral(R"({"rules":[{"match":"01","reply":"02"}]})");
+    REQUIRE(backend.set_port_script(*device, script).has_value());
+    backend.refresh();
+
+    const auto copied = duplicate_ports(backend, {*device});
+    REQUIRE(copied.has_value());
+    for (const port_view& port : backend.ports())
+        REQUIRE_EQ(backend.port_script(port.id), script);
+
+    const removal what = describe_removal(backend, {*device}, {});
+    REQUIRE(apply_removal(backend, what).has_value());
+    REQUIRE(restore_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{2});
+    for (const port_view& port : backend.ports())
+        REQUIRE_EQ(backend.port_script(port.id), script);
+}

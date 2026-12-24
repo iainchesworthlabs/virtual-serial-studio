@@ -3186,7 +3186,8 @@ TEST_CASE("port menu: Send, Monitor, repeat and the fixture actions")
     REQUIRE_EQ(vss::gui::port_menu_labels(advanced),
                QStringList({QStringLiteral("Send bytes"),
                             QStringLiteral("Start repeat"),
-                            QStringLiteral("Open in monitor")}));
+                            QStringLiteral("Open in monitor"),
+                            QStringLiteral("Answer with a script...")}));
     advanced.repeating = true;
     REQUIRE(vss::gui::port_menu_labels(advanced).contains(
         QStringLiteral("Stop repeat")));
@@ -3198,6 +3199,7 @@ TEST_CASE("port menu: Send, Monitor, repeat and the fixture actions")
                QStringList({QStringLiteral("Send bytes"),
                             QStringLiteral("Start repeat"),
                             QStringLiteral("Open in monitor"),
+                            QStringLiteral("Answer with a script..."),
                             QStringLiteral("Start generator"),
                             QStringLiteral("Echo received bytes")}));
     fixture.generating = true;

@@ -27,6 +27,8 @@ add_library(vss_gui_flows STATIC
   watch_dialog.hpp
   rename_dialog.cpp
   rename_dialog.hpp
+  script_dialog.cpp
+  script_dialog.hpp
   release_port_dialog.cpp
   release_port_dialog.hpp)
 

@@ -181,6 +181,11 @@ public:
     vss::result<void> send_break(vss::endpoint_id id, int length_us) override;
     vss::result<void> set_echo(vss::endpoint_id id, bool on) override;
     bool echo(vss::endpoint_id id) const override;
+    vss::result<void> set_port_script(vss::endpoint_id id,
+                                      const QString& script) override;
+    QString port_script(vss::endpoint_id id) const override;
+    std::optional<vss::port_script_counts>
+    port_script_stats(vss::endpoint_id id) const override;
 
     vss::config::document snapshot() const override;
     vss::config::window_notes window_notes() const override;
