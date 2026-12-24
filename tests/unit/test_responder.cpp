@@ -659,21 +659,22 @@ TEST_CASE("port script: a fixture answers what its links deliver")
 
 TEST_CASE("port script: a port answers the program on its other end")
 {
-    std::shared_ptr<cable_end> far;
+    std::shared_ptr<cable_end> program_end;
     studio_options options;
-    options.make_transport = [&far](const transport::executor_type& executor,
-                                    const std::string&, const serial_settings*,
-                                    error_code&) -> std::shared_ptr<transport>
+    options.make_transport =
+        [&program_end](const transport::executor_type& executor,
+                       const std::string&, const serial_settings*,
+                       error_code&) -> std::shared_ptr<transport>
     {
-        auto [near, other] = cable_end::make_pair(executor, "line");
-        far = std::move(other);
-        return near;
+        auto [port_end, other] = cable_end::make_pair(executor, "line");
+        program_end = std::move(other);
+        return port_end;
     };
     studio app(options);
     REQUIRE(app.apply(scripted_setup("physical", ping_script)));
-    REQUIRE(far);
-    const auto program =
-        app.engine().add_endpoint("program", endpoint_kind::virtual_port, far);
+    REQUIRE(program_end);
+    const auto program = app.engine().add_endpoint(
+        "program", endpoint_kind::virtual_port, program_end);
     REQUIRE(program);
 
     event_recorder events;
