@@ -15,6 +15,7 @@
 
 #include "../vcom_driver_platform.hpp"
 #include "../../tx_order.hpp"
+#include "device_control.hpp"
 
 #include <vss/core/error.hpp>
 #include <vss/trace/recorder.hpp>
@@ -54,6 +55,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -266,38 +268,7 @@ HANDLE open_hub(const std::wstring& path, DWORD& error)
     return handle;
 }
 
-/// A control request on an overlapped handle, waited for here. The low bit of
-/// the event handle keeps the completion off the I/O completion port that asio
-/// reads, which would not know what to do with it.
-bool control(HANDLE handle, DWORD code, void* input, DWORD input_size,
-             void* output, DWORD output_size, DWORD* returned = nullptr)
-{
-    const auto event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (event == nullptr)
-        return false;
-
-    OVERLAPPED overlapped{};
-    // Setting the low bit of OVERLAPPED::hEvent keeps the completion off the
-    // I/O completion port, as the Win32 documentation describes.
-    // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    overlapped.hEvent = reinterpret_cast<HANDLE>(
-        reinterpret_cast<ULONG_PTR>(event) | 1);
-
-    DWORD count = 0;
-    BOOL ok = ::DeviceIoControl(handle, code, input, input_size, output,
-                                output_size, nullptr, &overlapped);
-    if (!ok && ::GetLastError() != ERROR_IO_PENDING)
-    {
-        ::CloseHandle(event);
-        return false;
-    }
-    ok = ::GetOverlappedResult(handle, &overlapped, &count, TRUE);
-    ::CloseHandle(event);
-
-    if (returned != nullptr)
-        *returned = count;
-    return ok != FALSE;
-}
+using detail::control;
 
 bool read_state(HANDLE handle, VSSCOM_HUB_STATE& state)
 {
@@ -564,8 +535,8 @@ public:
                      unique_handle lease = {}, port_origin origin = {})
         : executor_(executor), handle_(executor, handle), raw_(handle),
           port_(std::move(port)), name_(std::move(name)),
-          lease_(std::move(lease)), origin_(std::move(origin)),
-          flight_(std::make_shared<flight>())
+          stop_watching_(make_stop_event()), lease_(std::move(lease)),
+          origin_(std::move(origin)), flight_(std::make_shared<flight>())
     {
         refresh_lines();
         start_watch(raw_);
@@ -1457,9 +1428,18 @@ private:
 
     // -- The state the driver announces ------------------------------------
 
+    static unique_handle make_stop_event()
+    {
+        unique_handle made(::CreateEventW(nullptr, TRUE, FALSE, nullptr));
+        if (!made)
+            throw std::system_error(static_cast<int>(::GetLastError()),
+                                    std::system_category(), "CreateEvent");
+        return made;
+    }
+
     void start_watch(HANDLE handle)
     {
-        watching_ = true;
+        ::ResetEvent(stop_watching_.get());
         watcher_ = std::thread(
             [this, handle]
             {
@@ -1472,18 +1452,20 @@ private:
     {
         if (!watcher_.joinable())
             return;
-        watching_ = false;
-        // Cancels the wait for a change, and whatever else is on the handle.
-        // The caller closes the handle next, or takes the reads and writes
-        // back through the flight.
-        HANDLE handle;
-        {
-            std::lock_guard lock(mutex_);
-            handle = raw_;
-        }
-        if (handle != INVALID_HANDLE_VALUE)
-            ::CancelIoEx(handle, nullptr);
+        // The event stays set, so it also ends a wait for a change that the
+        // thread has not started yet. Cancelling what is on the handle would
+        // miss that one, and the thread would never end. The caller cancels
+        // the reads and writes.
+        ::SetEvent(stop_watching_.get());
         watcher_.join();
+    }
+
+    /// True when the watch is to end, at once or within `wait`.
+    bool watch_stopped(std::chrono::milliseconds wait) const
+    {
+        return ::WaitForSingleObject(stop_watching_.get(),
+                                     static_cast<DWORD>(wait.count())) ==
+               WAIT_OBJECT_0;
     }
 
     void watch(HANDLE handle)
@@ -1493,21 +1475,21 @@ private:
             std::lock_guard lock(mutex_);
             known = generation_;
         }
-        while (watching_.load())
+        while (!watch_stopped(std::chrono::milliseconds(0)))
         {
             VSSCOM_HUB_STATE state{};
             DWORD returned = 0;
             if (!control(handle, static_cast<DWORD>(IOCTL_VSSCOM_HUB_WAIT_STATE),
-                         &known, sizeof(known), &state, sizeof(state), &returned) ||
+                         &known, sizeof(known), &state, sizeof(state), &returned,
+                         stop_watching_.get()) ||
                 returned != sizeof(state))
             {
                 // Cancelled by a stop, or by a cancel() of the transport, or the
                 // port went away. Only a stop ends the watch; the rest is tried
                 // again until the transport closes, so that the answer stays
                 // current when a cancel was all it was.
-                if (!watching_.load())
+                if (watch_stopped(std::chrono::milliseconds(200)))
                     return;
-                std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 continue;
             }
             known = state.Generation;
@@ -1694,7 +1676,8 @@ private:
     bool peer_known_ = false;
     notice_sink notice_;
     std::atomic<bool> open_{true};
-    std::atomic<bool> watching_{false};
+    /// Set to end the watch thread.
+    unique_handle stop_watching_;
     std::thread watcher_;
     std::mutex rename_mutex_;
     unique_handle lease_;
