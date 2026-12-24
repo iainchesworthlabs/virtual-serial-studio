@@ -2731,16 +2731,28 @@ studio::make_port(const config::port_entry& port)
             record != records_.end())
             record->second.plugins = port.plugins;
     }
-    if (!port.script.empty())
+    return added;
+}
+
+result<void> studio::start_scripts(
+    const std::vector<std::pair<endpoint_id, std::string>>& scripts)
+{
+    // The ports that only answer come first, so that they hear the first
+    // message of a port that polls.
+    for (const bool polls : {false, true})
     {
-        if (const auto scripted = set_port_script((*added)->id(), port.script);
-            !scripted)
+        for (const auto& [id, script] : scripts)
         {
-            static_cast<void>(remove_port((*added)->id()));
-            return scripted.error();
+            const auto parsed = parse_responder_script(script);
+            if (!parsed)
+                return parsed.error();
+            if (parsed->poll.has_value() != polls)
+                continue;
+            if (const auto started = set_port_script(id, script); !started)
+                return started.error();
         }
     }
-    return added;
+    return {};
 }
 
 result<void>
@@ -3008,11 +3020,14 @@ result<void> studio::replace(const config::document& value)
                 number != made_numbers.end())
                 freed[number->second] = std::chrono::steady_clock::now();
         }
+        std::vector<std::pair<endpoint_id, std::string>> scripts;
         for (const auto* port : taken_away)
         {
             const auto again = make_after_removal(port->entry);
             if (!again)
                 continue;
+            if (!port->entry.script.empty())
+                scripts.emplace_back((*again)->id(), port->entry.script);
             if (port->entry.paused)
                 static_cast<void>(pause_port((*again)->id()));
             std::lock_guard lock(record_mutex_);
@@ -3029,6 +3044,7 @@ result<void> studio::replace(const config::document& value)
         std::vector<link_id> restored;
         for (const auto& link : taken_links)
             static_cast<void>(make_links({link}, now, restored));
+        static_cast<void>(start_scripts(scripts));
         std::lock_guard lock(record_mutex_);
         setup_name_ = old_name;
         setup_description_ = old_description;
@@ -3066,6 +3082,7 @@ result<void> studio::replace(const config::document& value)
 
     // The ports that are missing, then the links of the document that are not
     // running, by name, to a kept port or a new one.
+    std::vector<std::pair<endpoint_id, std::string>> scripts;
     for (const auto* wanted : missing)
     {
         const auto added = make_after_removal(*wanted);
@@ -3081,11 +3098,19 @@ result<void> studio::replace(const config::document& value)
         if (wanted->kind == "virtual" && wanted->com_number != 0)
             made_numbers.emplace((*added)->id(), wanted->com_number);
         ids.emplace(wanted->name, (*added)->id());
+        if (!wanted->script.empty())
+            scripts.emplace_back((*added)->id(), wanted->script);
     }
     if (const auto linked = make_links(to_make, ids, made_links); !linked)
     {
         put_back();
         return linked.error();
+    }
+    // Only now, so that the links carry the first message of a script.
+    if (const auto started = start_scripts(scripts); !started)
+    {
+        put_back();
+        return started.error();
     }
 
     // The setup is the document's: its ports in its order, its name and its
@@ -3119,6 +3144,7 @@ result<void> studio::apply(const config::document& value,
     // links can refer to ports by name and a failure can undo the ports.
     std::vector<endpoint_id> created;
     std::unordered_map<std::string, endpoint_id> ids;
+    std::vector<std::pair<endpoint_id, std::string>> scripts;
 
     const auto rollback = [&]()
     {
@@ -3141,6 +3167,8 @@ result<void> studio::apply(const config::document& value,
         }
         created.push_back((*added)->id());
         ids.emplace(port.name, (*added)->id());
+        if (!port.script.empty())
+            scripts.emplace_back((*added)->id(), port.script);
         // A paused port is made, then held, as it was when the setup was
         // written.  A port that cannot be held (a pause is only for ports
         // made from an address) stays as made.
@@ -3153,6 +3181,12 @@ result<void> studio::apply(const config::document& value,
     {
         rollback();
         return linked.error();
+    }
+    // Only now, so that the links carry the first message of a script.
+    if (const auto started = start_scripts(scripts); !started)
+    {
+        rollback();
+        return started.error();
     }
 
     // The ports are in the order of the document, which is the order they

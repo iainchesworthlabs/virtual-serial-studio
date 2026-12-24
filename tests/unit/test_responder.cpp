@@ -657,6 +657,58 @@ TEST_CASE("port script: a fixture answers what its links deliver")
         5000ms));
 }
 
+TEST_CASE("port script: the links of a setup carry the first message")
+{
+    // The device speaks once, as soon as its script starts.  The ports after
+    // it take time to make, so a script that started with its port would
+    // speak before the link is there.
+    auto setup =
+        scripted_setup("mock", R"({"poll":{"steps":[{"send":"01"}]}})");
+    config::link_entry link;
+    link.sources = {"device"};
+    link.targets = {"tool"};
+    setup.links.push_back(link);
+    for (int index = 0; index < 100; ++index)
+    {
+        config::port_entry other;
+        other.name = "other " + std::to_string(index);
+        other.kind = "mock";
+        setup.ports.push_back(other);
+    }
+    config::port_entry tool;
+    tool.name = "tool";
+    tool.kind = "mock";
+    setup.ports.push_back(tool);
+
+    const auto tool_received = [](const studio& app)
+    {
+        const auto port = app.find("tool");
+        return port && port->stats().bytes_tx == 1;
+    };
+
+    studio opened;
+    REQUIRE(opened.apply(setup));
+    REQUIRE(wait_until([&] { return tool_received(opened); }, 5000ms));
+
+    studio replaced;
+    REQUIRE(replaced.replace(setup));
+    REQUIRE(wait_until([&] { return tool_received(replaced); }, 5000ms));
+}
+
+TEST_CASE("port script: a paused port of a setup keeps its script")
+{
+    studio app;
+    auto setup = scripted_setup("physical", ping_script);
+    setup.ports.front().uri = "tcp://127.0.0.1:1";
+    setup.ports.front().kind = "tcp";
+    setup.ports.front().paused = true;
+    REQUIRE(app.apply(setup));
+    const auto port = app.find("device");
+    REQUIRE(port);
+    REQUIRE(!app.port_script(port->id()).empty());
+    REQUIRE(app.snapshot().ports.front().paused);
+}
+
 TEST_CASE("port script: a port answers the program on its other end")
 {
     std::shared_ptr<cable_end> program_end;
