@@ -54,8 +54,8 @@ struct fixture
     std::atomic<int> lost{0};
     std::unique_ptr<vss::studio_access> remote;
 
-    explicit fixture(vss::studio_options studio = {})
-        : app(std::move(studio)), server(app, options_for(instance))
+    explicit fixture(const vss::studio_options& studio = {})
+        : app(studio), server(app, options_for(instance))
     {
         REQUIRE(server.start());
         agent::remote_studio_options options;
