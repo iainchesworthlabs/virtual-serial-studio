@@ -1223,15 +1223,19 @@ private:
         pump_reads();
     }
 
-    /// The watch thread saw the driver announce a change: a break may have
-    /// begun or ended with no byte to carry it.
-    void poll_marks()
+    /// The watch thread saw the driver announce a change.  The program may have
+    /// moved DTR or RTS or chosen another baud rate, so the endpoint's read is
+    /// completed with no bytes, which is how the endpoint learns to look at the
+    /// lines and the format again.  A break may also have begun or ended with
+    /// no byte to carry it.
+    void announce_change()
     {
         std::string notice;
         {
             const std::lock_guard lock(rx_mutex_);
             if (!open_.load())
                 return;
+            state_changed_ = true;
             notice = fetch_marks_locked();
             queue_pieces(order_.take());
         }
@@ -1246,6 +1250,8 @@ private:
         {
             const std::lock_guard lock(rx_mutex_);
             order_.restart();
+            // The program may have moved its lines while there was no handle.
+            state_changed_ = true;
             notice = fetch_marks_locked();
             LARGE_INTEGER now{};
             ::QueryPerformanceCounter(&now);
@@ -1269,7 +1275,15 @@ private:
             const std::lock_guard lock(rx_mutex_);
             if (!parked_)
                 return;
-            if (!queue_.empty())
+            if (state_changed_)
+            {
+                // Before the bytes that wait: a program sets its lines and its
+                // baud rate first and then writes.
+                state_changed_ = false;
+                slot.emplace(std::move(*parked_));
+                parked_.reset();
+            }
+            else if (!queue_.empty())
             {
                 slot.emplace(std::move(*parked_));
                 parked_.reset();
@@ -1498,8 +1512,7 @@ private:
             }
             known = state.Generation;
             apply_state(state);
-            // A break that began or ended may have no byte to travel with.
-            poll_marks();
+            announce_change();
         }
     }
 
@@ -1640,6 +1653,7 @@ private:
             start_read(read->buffer, std::move(read->handler));
         if (write)
             start_write(write->buffer, std::move(write->handler));
+        pump_reads();
         return true;
     }
 
@@ -1694,6 +1708,8 @@ private:
     std::deque<ready_item> queue_;
     std::optional<flight::read_slot> parked_;
     bool raw_reading_ = false;
+    /// The driver announced a change that the endpoint has not been told of.
+    bool state_changed_ = false;
     std::optional<boost::system::error_code> pending_error_;
     std::vector<std::uint8_t> raw_buffer_ = std::vector<std::uint8_t>(64 * 1024);
     std::unique_ptr<VSSCOM_HUB_MARKS> marks_;
