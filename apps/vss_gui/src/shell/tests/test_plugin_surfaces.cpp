@@ -18,6 +18,7 @@
 #include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "backend/plugin_backend.hpp"
+#include "flows/decode_dialog.hpp"
 #include "panes/inspector_panel.hpp"
 #include "shell/canvas_controller.hpp"
 #include "shell/plugin_notice.hpp"
@@ -32,12 +33,13 @@
 #include "widgets/notes.hpp"
 
 #include <QAction>
-#include <QDockWidget>
-#include <QFile>
-#include <QJsonArray>
 #include <QApplication>
+#include <QComboBox>
+#include <QDockWidget>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QFile>
+#include <QJsonArray>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMimeData>
@@ -208,6 +210,63 @@ TEST_CASE("decoders: a decoder that names no place setting is given `place`")
     REQUIRE_EQ(choices.size(), std::size_t{1});
     REQUIRE(choices[0].usable);
     REQUIRE_EQ(choices[0].place_setting, QStringLiteral("place"));
+}
+
+TEST_CASE("decoders: a decoder that reads the port already is not offered for "
+          "it again, and another decoder is")
+{
+    plugin_view plugin = all_samples().plugins.front();
+    plugin.state = plugin_state::available;
+    plugin.adds.clear();
+    plugin.instances.clear();
+    for (const char* name : {"Aqualink", "Modbus"})
+    {
+        plugin_addition one;
+        one.kind = plugin_addition_kind::link_behaviour;
+        one.type_name = QString::fromLatin1(name);
+        one.type_id = one.type_name.toLower();
+        one.decoder = true;
+        plugin.adds.push_back(one);
+    }
+    plugin_instance_view reading;
+    reading.number = 7;
+    reading.point_id = QStringLiteral("aqualink");
+    reading.point_name = QStringLiteral("Aqualink");
+    reading.places = {QStringLiteral("bus")};
+    reading.state = plugin_instance_state::running;
+    reading.decoder = true;
+    plugin.instances.push_back(reading);
+    plugin_snapshot snapshot;
+    snapshot.plugins = {plugin};
+
+    const auto again = decoder_choices_for(snapshot, QStringLiteral("bus"));
+    REQUIRE_EQ(again.size(), std::size_t{2});
+    REQUIRE(!again[0].usable);
+    REQUIRE_EQ(again[0].reason,
+               QStringLiteral("bus is already decoded as Aqualink."));
+    REQUIRE(again[1].usable);
+
+    // The question starts on the decoder that can be started.
+    vss::gui::DecodeDialog dialog(QStringLiteral("bus"), again);
+    REQUIRE(dialog.chosen() != nullptr);
+    REQUIRE_EQ(dialog.chosen()->type_id, QStringLiteral("modbus"));
+    dialog.protocol_combo()->setCurrentIndex(0);
+    REQUIRE(dialog.chosen() == nullptr);
+    REQUIRE(!dialog.start_button()->isEnabled());
+
+    // Another port has no decoder yet.
+    REQUIRE(decoder_choices_for(snapshot, QStringLiteral("spare"))[0].usable);
+
+    // "Change..." takes the decoder away first, so it may be chosen again,
+    // unless a second one reads the port too.
+    REQUIRE(
+        decoder_choices_for(snapshot, QStringLiteral("bus"), plugin.id, 7)[0]
+            .usable);
+    reading.number = 8;
+    snapshot.plugins[0].instances.push_back(reading);
+    REQUIRE(
+        !decoder_choices_for(snapshot, QStringLiteral("bus"), plugin.id, 7)[0]
+             .usable);
 }
 
 TEST_CASE("plugin tiles: only what the user switched on shows, enabled only "

@@ -26344,6 +26344,11 @@ Del complemento %2
             <translation>%1 necesita ajustes que se configuran en Complementos.</translation>
         </message>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="750" />
+            <source>%1 is already decoded as %2.</source>
+            <translation>%1 ya se decodifica como %2.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="328" />
             <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 no tiene permiso para escribir archivos, por lo que rechazará lo que elija aquí. Para cambiarlo, abra Complementos y elija %2.</translation>

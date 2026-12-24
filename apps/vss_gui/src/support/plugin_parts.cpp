@@ -719,10 +719,37 @@ std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
             decoder_in_use use;
             use.plugin_id = plugin.id;
             use.plugin_name = plain_text(plugin.name);
+            use.type_id = instance.point_id;
             use.type_name = plain_text(instance.point_name);
             use.instance = instance.number;
             use.state = instance.state;
             out.push_back(std::move(use));
+        }
+    }
+    return out;
+}
+
+std::vector<decoder_choice> decoder_choices_for(const plugin_snapshot& snapshot,
+                                                const QString& place,
+                                                const QString& replaced_plugin,
+                                                quint64 replaced_instance)
+{
+    std::vector<decoder_choice> out = decoder_choices(snapshot);
+    for (const decoder_in_use& use : decoders_reading(snapshot, place))
+    {
+        if (use.plugin_id == replaced_plugin &&
+            use.instance == replaced_instance)
+            continue;
+        for (decoder_choice& choice : out)
+        {
+            // A decoder that cannot be used for another reason keeps it.
+            if (!choice.usable || choice.plugin_id != use.plugin_id ||
+                choice.type_id != use.type_id)
+                continue;
+            choice.usable = false;
+            choice.reason = QCoreApplication::translate(
+                                "PluginToolbox", "%1 is already decoded as %2.")
+                                .arg(place, choice.type_name);
         }
     }
     return out;

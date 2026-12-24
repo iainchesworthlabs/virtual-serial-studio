@@ -26344,6 +26344,11 @@ Du module %2
             <translation>%1 a besoin de paramètres qui se règlent dans Modules.</translation>
         </message>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="750" />
+            <source>%1 is already decoded as %2.</source>
+            <translation>%1 est déjà décodé en tant que %2.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="328" />
             <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 n’est pas autorisé à écrire des fichiers, il refusera donc ce que vous choisissez ici. Pour changer cela, ouvrez Modules et choisissez %2.</translation>
