@@ -71,11 +71,19 @@ AgentLink::~AgentLink()
 {
     if (!stop_at_end_)
         return;
-    vss::agent::client_options asked;
-    asked.instance = options_.instance.toStdString();
-    asked.name = "vss_gui";
-    if (const auto agent = vss::agent::client::connect(asked))
-        static_cast<void>((*agent)->shutdown());
+    try
+    {
+        vss::agent::client_options asked;
+        asked.instance = options_.instance.toStdString();
+        asked.name = "vss_gui";
+        if (const auto agent = vss::agent::client::connect(asked))
+            static_cast<void>((*agent)->shutdown());
+    }
+    catch (...)
+    {
+        // Best effort: a destructor must not throw.  An agent that was not
+        // told to stop goes on with its ports, as after a crash.
+    }
 }
 
 vss::result<std::unique_ptr<vss::studio_access>> AgentLink::connect_studio()
