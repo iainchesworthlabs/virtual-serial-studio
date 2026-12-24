@@ -669,7 +669,7 @@ TEST_CASE("endpoint: a refresh while a peer drives the inputs loses none of them
     auto added = hub->add_endpoint("device", endpoint_kind::mock, device,
                                    test_options());
     REQUIRE(added);
-    const std::shared_ptr<endpoint> port = *added;
+    const std::shared_ptr<endpoint>& port = *added;
 
     // The refresh comes from another thread between the endpoint taking the
     // inputs and the transport getting them.  It may wait for the transport,
