@@ -9,19 +9,19 @@
 #include "backend/com_numbers.hpp"
 #include "backend/connection_text.hpp"
 #include "backend/driver_versions.hpp"
-#include "backend/driver_versions.hpp"
 #include "backend/event_bridge.hpp"
 #include "backend/platform/com0com_platform.hpp"
 
-#include <vss/core/hub.hpp>
 #include <vss/core/profile.hpp>
 #include <vss/ports/com0com.hpp>
 #include <vss/ports/driver_setup.hpp>
 #include <vss/ports/peer_open.hpp>
 #include <vss/ports/permissions.hpp>
 #include <vss/ports/process_control.hpp>
+#include <vss/ports/serial_enumeration.hpp>
 #include <vss/ports/vcom_driver.hpp>
 #include <vss/studio/studio.hpp>
+#include <vss/studio/studio_access.hpp>
 
 #include <QMetaObject>
 #include <QString>
@@ -33,7 +33,6 @@
 #include <cstddef>
 #include <mutex>
 #include <thread>
-#include <unordered_map>
 #include <utility>
 
 namespace vss::gui
@@ -100,11 +99,9 @@ bool driver_installed()
     return installed;
 }
 
-port_view make_port(
-    const vss::endpoint_info& info,
-    const std::unordered_map<vss::endpoint_id, vss::peer_open_state>& peers,
-    const std::unordered_map<vss::endpoint_id, std::string>& drivers)
+port_view make_port(const vss::port_status& status)
 {
+    const vss::endpoint_info& info = status.info;
     port_view view;
     view.id = info.id;
     view.name = QString::fromStdString(info.name);
@@ -126,12 +123,17 @@ port_view make_port(
     // Only a pseudo terminal on a platform that can inspect other processes has
     // a definite answer.  Every other port stays unknown, and the GUI must
     // not claim what it cannot know.
-    if (const auto found = peers.find(info.id); found != peers.end())
-        view.peer = to_peer_state(found->second);
-    if (const auto found = drivers.find(info.id); found != drivers.end())
+    view.peer = to_peer_state(status.peer);
+    if (status.driver_name)
     {
         view.driver_port = true;
-        view.com_number = com_number_of(found->second);
+        view.com_number = com_number_of(*status.driver_name);
+    }
+    if (status.stopped)
+    {
+        view.can_stop = true;
+        view.stopped = *status.stopped;
+        view.paused = status.paused;
     }
     return view;
 }
@@ -247,8 +249,14 @@ QString platform_name()
 } // namespace
 
 EngineStudioBackend::EngineStudioBackend(vss::studio& studio, QObject* parent)
-    : StudioBackend(parent), studio_(studio),
-      bridge_(std::make_unique<EventBridge>(studio.engine()))
+    : EngineStudioBackend(vss::make_local_access(studio), parent)
+{
+}
+
+EngineStudioBackend::EngineStudioBackend(
+    std::unique_ptr<vss::studio_access> studio, QObject* parent)
+    : StudioBackend(parent), studio_(std::move(studio)),
+      bridge_(std::make_unique<EventBridge>(*studio_))
 {
     connect(bridge_.get(), &EventBridge::batch_ready, this,
             [this](const event_batch& events)
@@ -312,7 +320,7 @@ capabilities EngineStudioBackend::caps() const
     caps.port_pause = true;
     // `vss::run_benchmark` is the core `vss_cli bench` uses, shared with the
     // GUI.
-    caps.benchmark = true;
+    caps.benchmark = studio_->can_benchmark();
     // `vss::studio::inject_fault` reaches the mock fixture behind a port.
     caps.faults = true;
     // `vss::studio::set_fixture_echo` sends every byte written to a fixture
@@ -368,19 +376,14 @@ vss::result<vss::benchmark_result> EngineStudioBackend::run_benchmark(
     const vss::benchmark_progress_handler& progress,
     const std::atomic<bool>* cancel)
 {
-    // Runs on a worker thread: it uses only the hub's lookup, which is safe
-    // from any thread, and holds the endpoints so a removal cannot free them.
-    const auto sender = studio_.engine().find_endpoint(from);
-    const auto receiver = studio_.engine().find_endpoint(to);
-    if (!sender || !receiver)
-        return vss::make_error_code(vss::errc::not_found);
-    return vss::run_benchmark(*sender, *receiver, options, progress, cancel);
+    // Runs on a worker thread.
+    return studio_->run_benchmark(from, to, options, progress, cancel);
 }
 
 std::optional<line_wiring>
 EngineStudioBackend::link_wiring(vss::link_id id) const
 {
-    const auto info = studio_.engine().find_link(id);
+    const auto info = link(id);
     if (!info)
         return std::nullopt;
     return to_line_wiring(info->options.wiring);
@@ -389,8 +392,7 @@ EngineStudioBackend::link_wiring(vss::link_id id) const
 vss::result<void>
 EngineStudioBackend::set_link_wiring(vss::link_id id, const line_wiring& wiring)
 {
-    const auto changed =
-        studio_.engine().set_link_wiring(id, to_modem_wiring(wiring));
+    const auto changed = studio_->set_link_wiring(id, to_modem_wiring(wiring));
     if (!changed)
         return changed.error();
     rebuild();
@@ -400,8 +402,9 @@ EngineStudioBackend::set_link_wiring(vss::link_id id, const line_wiring& wiring)
 vss::result<void> EngineStudioBackend::inject_fault(vss::endpoint_id id,
                                                     vss::fault_kind fault)
 {
-    const auto injected = studio_.inject_fault(id, fault);
-    if (!injected || !studio_.driver_ports().contains(id))
+    const auto injected = studio_->inject_fault(id, fault);
+    const auto shown = port(id);
+    if (!injected || !shown || !shown->driver_port)
         return injected;
     // On a driver port a hang-up moves lines and a disconnect takes the port
     // from its program; the window shows both without waiting for a poll.
@@ -415,58 +418,55 @@ vss::result<void> EngineStudioBackend::inject_fault(vss::endpoint_id id,
 vss::result<void> EngineStudioBackend::send_break(vss::endpoint_id id,
                                                   int length_us)
 {
-    return studio_.send_break(id, std::chrono::microseconds(length_us));
+    return studio_->send_break(id, std::chrono::microseconds(length_us));
 }
 
 vss::result<void> EngineStudioBackend::set_echo(vss::endpoint_id id, bool on)
 {
-    return studio_.set_fixture_echo(id, on);
+    return studio_->set_fixture_echo(id, on);
 }
 
 bool EngineStudioBackend::echo(vss::endpoint_id id) const
 {
-    return studio_.fixture_echo(id);
+    return studio_->fixture_echo(id);
 }
 
 vss::result<void> EngineStudioBackend::set_port_script(vss::endpoint_id id,
                                                        const QString& script)
 {
-    return studio_.set_port_script(id, script.toStdString());
+    const std::string text = script.toStdString();
+    return studio_->set_port_script(id, vss::as_bytes(text));
 }
 
 QString EngineStudioBackend::port_script(vss::endpoint_id id) const
 {
-    return QString::fromStdString(studio_.port_script(id));
+    return QString::fromStdString(vss::to_string(studio_->port_script(id)));
 }
 
 std::optional<vss::port_script_counts>
 EngineStudioBackend::port_script_stats(vss::endpoint_id id) const
 {
-    return studio_.port_script_stats(id);
+    return studio_->port_script_stats(id);
 }
 
 vss::result<vss::endpoint_id> EngineStudioBackend::create_virtual_port(
     const QString& name, vss::virtual_port_kind kind, bool capture)
 {
-    vss::endpoint_options options = studio_.default_options();
-    options.capture_traffic = capture;
-    const auto created = create_port_with_com_number(name, kind, options);
+    const auto created = create_port_with_com_number(name, kind, capture);
     if (!created)
         return created.error();
     rebuild();
-    return (*created)->id();
+    return *created;
 }
 
-vss::result<std::shared_ptr<vss::endpoint>>
-EngineStudioBackend::create_port_with_com_number(
-    const QString& name, vss::virtual_port_kind kind,
-    const vss::endpoint_options& options)
+vss::result<vss::endpoint_id> EngineStudioBackend::create_port_with_com_number(
+    const QString& name, vss::virtual_port_kind kind, bool capture)
 {
     const std::string port_name = name.toStdString();
     const bool driver_port = kind == vss::virtual_port_kind::pty ||
                              kind == vss::virtual_port_kind::windows_driver;
     if (!driver_port || !driver_installed())
-        return studio_.create_virtual_port(port_name, kind, options);
+        return studio_->create_virtual_port(port_name, kind, capture, 0);
 
     // Ask the driver for a number that is not COM1 or COM2 and is above every
     // port the computer already has, so a program that was set up for an
@@ -475,16 +475,16 @@ EngineStudioBackend::create_port_with_com_number(
     // name database that no list of ports shows; the driver refuses those with
     // `already_exists` and makes no port, so the next number is tried.
     std::vector<std::string> paths;
-    for (const auto& device : studio_.serial_devices())
+    for (const auto& device : vss::enumerate_serial_devices())
         paths.push_back(device.path);
-    for (const auto& info : studio_.endpoint_infos())
-        paths.push_back(info.path);
+    for (const auto& made : ports())
+        paths.push_back(made.path.toStdString());
     const std::vector<unsigned> listed = com_numbers_in_use(paths);
     std::vector<unsigned> in_use = listed;
     // The names Windows keeps for ports that are not listed come first, so the
     // refusals below are the exception rather than the rule.
     std::vector<unsigned> kept;
-    if (const auto reserved = studio_.kept_com_numbers())
+    if (const auto reserved = vss::reserved_com_numbers())
         kept = *reserved;
     in_use.insert(in_use.end(), kept.begin(), kept.end());
 
@@ -517,7 +517,7 @@ EngineStudioBackend::create_port_with_com_number(
         for (;;)
         {
             auto again =
-                studio_.create_virtual_port(port_name, kind, options, number);
+                studio_->create_virtual_port(port_name, kind, capture, number);
             if (again)
             {
                 const std::lock_guard lock(removed_mutex_);
@@ -527,8 +527,8 @@ EngineStudioBackend::create_port_with_com_number(
             if (again.error() != vss::errc::already_exists)
             {
                 if (again.error() == vss::errc::unsupported)
-                    return studio_.create_virtual_port(port_name, kind,
-                                                       options);
+                    return studio_->create_virtual_port(port_name, kind,
+                                                        capture, 0);
                 return again;
             }
             if (clock::now() - since > kRemovalWait)
@@ -542,13 +542,14 @@ EngineStudioBackend::create_port_with_com_number(
          reusable_com_candidates(listed, kept, kReuseTries))
     {
         auto reused =
-            studio_.create_virtual_port(port_name, kind, options, number);
+            studio_->create_virtual_port(port_name, kind, capture, number);
         if (reused)
             return reused;
         if (reused.error() != vss::errc::already_exists)
         {
             if (reused.error() == vss::errc::unsupported)
-                return studio_.create_virtual_port(port_name, kind, options);
+                return studio_->create_virtual_port(port_name, kind, capture,
+                                                    0);
             return reused;
         }
     }
@@ -558,7 +559,7 @@ EngineStudioBackend::create_port_with_com_number(
     while (candidate != 0)
     {
         auto created =
-            studio_.create_virtual_port(port_name, kind, options, candidate);
+            studio_->create_virtual_port(port_name, kind, capture, candidate);
         if (created)
             return created;
         if (created.error() != vss::errc::already_exists)
@@ -570,7 +571,7 @@ EngineStudioBackend::create_port_with_com_number(
         }
         candidate = next_com_candidate(candidate, start, in_use);
     }
-    return studio_.create_virtual_port(port_name, kind, options);
+    return studio_->create_virtual_port(port_name, kind, capture, 0);
 }
 
 vss::result<vss::endpoint_id>
@@ -587,12 +588,12 @@ EngineStudioBackend::create_mock_port(const QString& name,
                                       const vss::serial_settings& settings,
                                       const QString& target)
 {
-    const auto created = studio_.create_mock_port(name.toStdString(), settings,
-                                                  target.toStdString());
+    const auto created = studio_->create_mock_port(name.toStdString(), settings,
+                                                   target.toStdString());
     if (!created)
         return created.error();
     rebuild();
-    return (*created)->id();
+    return *created;
 }
 
 vss::result<vss::endpoint_id>
@@ -600,14 +601,12 @@ EngineStudioBackend::attach_serial(const QString& name, const QString& uri,
                                    const vss::serial_settings& settings,
                                    bool capture)
 {
-    vss::endpoint_options options = studio_.default_options();
-    options.capture_traffic = capture;
-    const auto attached = studio_.attach_serial(
-        name.toStdString(), uri.toStdString(), settings, options);
+    const auto attached = studio_->attach_serial(
+        name.toStdString(), uri.toStdString(), settings, capture);
     if (!attached)
         return attached.error();
     rebuild();
-    return (*attached)->id();
+    return *attached;
 }
 
 vss::result<void> EngineStudioBackend::remove_port(vss::endpoint_id id)
@@ -620,7 +619,7 @@ vss::result<void> EngineStudioBackend::remove_port(vss::endpoint_id id)
         if (view->driver_port)
             freed = view->com_number;
     }
-    const auto removed = studio_.remove_port(id);
+    const auto removed = studio_->remove_port(id);
     if (!removed)
         return removed.error();
     if (!gone.isEmpty())
@@ -643,15 +642,13 @@ vss::result<vss::endpoint_id>
 EngineStudioBackend::create_driver_port(const QString& name, bool capture,
                                         unsigned com_number)
 {
-    vss::endpoint_options options = studio_.default_options();
-    options.capture_traffic = capture;
-    const auto created = studio_.create_virtual_port(
-        name.toStdString(), vss::virtual_port_kind::windows_driver, options,
+    const auto created = studio_->create_virtual_port(
+        name.toStdString(), vss::virtual_port_kind::windows_driver, capture,
         com_number);
     if (!created)
         return created.error();
     rebuild();
-    return (*created)->id();
+    return *created;
 }
 
 vss::result<QString> EngineStudioBackend::set_com_number(vss::endpoint_id id,
@@ -659,7 +656,7 @@ vss::result<QString> EngineStudioBackend::set_com_number(vss::endpoint_id id,
 {
     // Runs on a worker thread: the studio call is safe from any thread, and
     // nothing here touches the snapshots.
-    const auto renumbered = studio_.set_com_number(id, com_number);
+    const auto renumbered = studio_->set_com_number(id, com_number);
     if (!renumbered)
         return renumbered.error();
     return QString::fromStdString(*renumbered);
@@ -668,7 +665,7 @@ vss::result<QString> EngineStudioBackend::set_com_number(vss::endpoint_id id,
 std::optional<holder_view>
 EngineStudioBackend::port_holder(vss::endpoint_id id) const
 {
-    const auto peer = studio_.driver_holder(id);
+    const auto peer = studio_->driver_holder(id);
     if (!peer || !peer->open || peer->process_id == 0)
         return std::nullopt;
     holder_view view;
@@ -687,14 +684,14 @@ vss::result<void> EngineStudioBackend::release_port(vss::endpoint_id id,
 {
     if (method == release_method::take_back)
     {
-        const auto taken = studio_.revoke_port(id);
+        const auto taken = studio_->revoke_port(id);
         if (!taken)
             return taken.error();
         rebuild();
         return {};
     }
 
-    const auto peer = studio_.driver_holder(id);
+    const auto peer = studio_->driver_holder(id);
     if (!peer || !peer->open || peer->process_id == 0)
         return vss::make_error_code(vss::errc::not_found);
     const auto ended = vss::terminate_process(peer->process_id);
@@ -707,7 +704,7 @@ vss::result<void> EngineStudioBackend::release_port(vss::endpoint_id id,
 vss::result<void> EngineStudioBackend::set_port_running(vss::endpoint_id id,
                                                         bool run)
 {
-    const auto done = run ? studio_.start_port(id) : studio_.stop_port(id);
+    const auto done = run ? studio_->start_port(id) : studio_->stop_port(id);
     if (!done)
         return done.error();
     if (histories_.contains(id))
@@ -721,7 +718,7 @@ vss::result<void> EngineStudioBackend::set_port_paused(vss::endpoint_id id,
                                                        bool paused)
 {
     const auto done =
-        paused ? studio_.pause_port(id) : studio_.resume_port(id);
+        paused ? studio_->pause_port(id) : studio_->resume_port(id);
     if (!done)
         return done.error();
     if (histories_.contains(id))
@@ -734,7 +731,7 @@ vss::result<void> EngineStudioBackend::set_port_paused(vss::endpoint_id id,
 vss::result<void> EngineStudioBackend::rename_port(vss::endpoint_id id,
                                                    const QString& name)
 {
-    const auto renamed = studio_.rename_port(id, name.toStdString());
+    const auto renamed = studio_->rename_port(id, name.toStdString());
     if (!renamed)
         return renamed.error();
     rebuild();
@@ -746,28 +743,25 @@ EngineStudioBackend::set_port_settings(vss::endpoint_id id,
                                        const vss::serial_settings& settings)
 {
     // Called from a worker thread: the caller refreshes on the GUI thread.
-    return studio_.reconfigure_port(id, settings);
+    return studio_->reconfigure_port(id, settings);
 }
 
 std::vector<vss::endpoint_id> EngineStudioBackend::lost_ports() const
 {
-    return studio_.lost_ports();
+    return studio_->lost_ports();
 }
 
 vss::result<std::size_t> EngineStudioBackend::recreate_lost_ports()
 {
     // Runs on a worker thread: the studio is safe to call from any thread, and
     // the refresh that shows the result is the caller's, on the GUI thread.
-    const auto report = studio_.recreate_lost_ports();
-    if (!report.failed.empty())
-        return report.failed.front().second;
-    return report.recreated.size();
+    return studio_->recreate_lost_ports();
 }
 
 std::vector<device_view> EngineStudioBackend::devices() const
 {
     std::vector<device_view> out;
-    for (const auto& device : studio_.serial_devices())
+    for (const auto& device : vss::enumerate_serial_devices())
     {
         device_view view;
         view.path = QString::fromStdString(device.path);
@@ -791,9 +785,11 @@ std::vector<traffic_view> EngineStudioBackend::traffic(int limit) const
 {
     std::vector<traffic_view> out;
     const auto records =
-        studio_.engine().traffic(static_cast<std::size_t>(std::max(limit, 0)));
-    out.reserve(records.size());
-    for (const auto& record : records)
+        studio_->traffic(static_cast<std::size_t>(std::max(limit, 0)));
+    if (!records)
+        return out;
+    out.reserve(records->size());
+    for (const auto& record : *records)
     {
         traffic_view view;
         view.endpoint = record.endpoint;
@@ -878,14 +874,14 @@ setup_facts EngineStudioBackend::facts() const
     }
     {
         VSS_PROFILE_ZONE("gui.setup.facts.com0com");
-        const auto installation = studio_.detect_com0com();
+        const auto installation = vss::detect_com0com();
         facts.com0com_found = installation.found;
         facts.com0com_pairs = static_cast<int>(installation.pairs.size());
     }
     {
         VSS_PROFILE_ZONE("gui.setup.facts.serial_devices");
         facts.serial_devices =
-            static_cast<int>(studio_.serial_devices().size());
+            static_cast<int>(vss::enumerate_serial_devices().size());
     }
     facts.driver = check_driver();
     facts.platform = platform_name();
@@ -935,7 +931,7 @@ EngineStudioBackend::connect_ports(vss::endpoint_id first,
                                    vss::endpoint_id second,
                                    const vss::link_options& options)
 {
-    const auto linked = studio_.engine().connect(first, second, options);
+    const auto linked = studio_->connect(first, second, options);
     if (!linked)
         return linked.error();
     rebuild();
@@ -947,7 +943,7 @@ EngineStudioBackend::split(vss::endpoint_id source,
                            const std::vector<vss::endpoint_id>& targets,
                            const vss::link_options& options)
 {
-    const auto linked = studio_.engine().split(source, targets, options);
+    const auto linked = studio_->split(source, targets, options);
     if (!linked)
         return linked.error();
     rebuild();
@@ -959,7 +955,7 @@ EngineStudioBackend::join(const std::vector<vss::endpoint_id>& sources,
                           vss::endpoint_id target,
                           const vss::link_options& options)
 {
-    const auto linked = studio_.engine().join(sources, target, options);
+    const auto linked = studio_->join(sources, target, options);
     if (!linked)
         return linked.error();
     rebuild();
@@ -970,7 +966,7 @@ vss::result<vss::link_id>
 EngineStudioBackend::redirect(vss::endpoint_id from, vss::endpoint_id to,
                               const vss::link_options& options)
 {
-    const auto linked = studio_.engine().redirect(from, to, options);
+    const auto linked = studio_->redirect(from, to, options);
     if (!linked)
         return linked.error();
     rebuild();
@@ -980,7 +976,7 @@ EngineStudioBackend::redirect(vss::endpoint_id from, vss::endpoint_id to,
 vss::result<vss::link_id> EngineStudioBackend::monitor(vss::endpoint_id from,
                                                        vss::endpoint_id to)
 {
-    const auto linked = studio_.engine().monitor(from, to);
+    const auto linked = studio_->monitor(from, to);
     if (!linked)
         return linked.error();
     rebuild();
@@ -991,7 +987,7 @@ vss::result<vss::link_id>
 EngineStudioBackend::bus(const std::vector<vss::endpoint_id>& members,
                          const vss::link_options& options)
 {
-    const auto linked = studio_.engine().bus(members, options);
+    const auto linked = studio_->bus(members, options);
     if (!linked)
         return linked.error();
     rebuild();
@@ -1000,7 +996,7 @@ EngineStudioBackend::bus(const std::vector<vss::endpoint_id>& members,
 
 vss::result<void> EngineStudioBackend::disconnect(vss::link_id id)
 {
-    const auto removed = studio_.engine().disconnect(id);
+    const auto removed = studio_->disconnect(id);
     if (!removed)
         return removed.error();
     rebuild();
@@ -1010,7 +1006,7 @@ vss::result<void> EngineStudioBackend::disconnect(vss::link_id id)
 vss::result<void> EngineStudioBackend::add_target(vss::link_id link,
                                                   vss::endpoint_id target)
 {
-    const auto added = studio_.engine().add_target(link, target);
+    const auto added = studio_->add_target(link, target);
     if (!added)
         return added.error();
     rebuild();
@@ -1020,7 +1016,7 @@ vss::result<void> EngineStudioBackend::add_target(vss::link_id link,
 vss::result<void> EngineStudioBackend::remove_target(vss::link_id link,
                                                      vss::endpoint_id target)
 {
-    const auto removed = studio_.engine().remove_target(link, target);
+    const auto removed = studio_->remove_target(link, target);
     if (!removed)
         return removed.error();
     rebuild();
@@ -1030,7 +1026,7 @@ vss::result<void> EngineStudioBackend::remove_target(vss::link_id link,
 vss::result<void> EngineStudioBackend::add_source(vss::link_id link,
                                                   vss::endpoint_id source)
 {
-    const auto done = studio_.engine().add_source(link, source);
+    const auto done = studio_->add_source(link, source);
     if (!done)
         return done.error();
     rebuild();
@@ -1040,7 +1036,7 @@ vss::result<void> EngineStudioBackend::add_source(vss::link_id link,
 vss::result<void> EngineStudioBackend::remove_source(vss::link_id link,
                                                      vss::endpoint_id source)
 {
-    const auto done = studio_.engine().remove_source(link, source);
+    const auto done = studio_->remove_source(link, source);
     if (!done)
         return done.error();
     rebuild();
@@ -1050,7 +1046,7 @@ vss::result<void> EngineStudioBackend::remove_source(vss::link_id link,
 vss::result<void> EngineStudioBackend::add_member(vss::link_id link,
                                                   vss::endpoint_id member)
 {
-    const auto done = studio_.engine().add_member(link, member);
+    const auto done = studio_->add_member(link, member);
     if (!done)
         return done.error();
     rebuild();
@@ -1060,7 +1056,7 @@ vss::result<void> EngineStudioBackend::add_member(vss::link_id link,
 vss::result<void> EngineStudioBackend::remove_member(vss::link_id link,
                                                      vss::endpoint_id member)
 {
-    const auto done = studio_.engine().remove_member(link, member);
+    const auto done = studio_->remove_member(link, member);
     if (!done)
         return done.error();
     rebuild();
@@ -1071,7 +1067,7 @@ vss::result<void>
 EngineStudioBackend::set_link_options(vss::link_id link,
                                       const vss::link_options& options)
 {
-    const auto done = studio_.engine().set_link_options(link, options);
+    const auto done = studio_->set_link_options(link, options);
     if (!done)
         return done.error();
     rebuild();
@@ -1081,7 +1077,7 @@ EngineStudioBackend::set_link_options(vss::link_id link,
 vss::result<void> EngineStudioBackend::set_owner(vss::link_id id,
                                                  vss::endpoint_id owner)
 {
-    const auto changed = studio_.engine().set_owner(id, owner);
+    const auto changed = studio_->set_owner(id, owner);
     if (!changed)
         return changed.error();
     rebuild();
@@ -1090,7 +1086,7 @@ vss::result<void> EngineStudioBackend::set_owner(vss::link_id id,
 
 vss::result<void> EngineStudioBackend::release_owner(vss::link_id id)
 {
-    const auto changed = studio_.engine().release_owner(id);
+    const auto changed = studio_->release_owner(id);
     if (!changed)
         return changed.error();
     rebuild();
@@ -1100,65 +1096,43 @@ vss::result<void> EngineStudioBackend::release_owner(vss::link_id id)
 vss::result<void> EngineStudioBackend::send(vss::endpoint_id id,
                                             const QByteArray& data)
 {
-    const auto endpoint = studio_.engine().find_endpoint(id);
-    if (!endpoint)
-        return vss::make_error_code(vss::errc::not_found);
-    if (!endpoint->is_open())
-        return vss::make_error_code(vss::errc::not_open);
-
-    const vss::bytes_view bytes(
-        reinterpret_cast<const vss::byte*>(data.constData()),
-        static_cast<std::size_t>(data.size()));
-    // A mock fixture is a pretend device.  Writing to it hands the bytes to
-    // the device, which only records them, so "send from the fixture" is the
-    // device speaking: the bytes arrive on the fixture and the hub carries
-    // them along its links.
-    if (endpoint->kind() == vss::endpoint_kind::mock)
-        return studio_.inject_data(id, bytes);
     // A queue-full rejection is published as a hub error event and reaches
-    // the GUI through the coalesced batch.  There is deliberately no
-    // per-write callback into the backend: it would have to touch a QObject
-    // from the endpoint strand.
-    endpoint->write(bytes);
-    return {};
+    // the GUI through the coalesced batch.
+    return studio_->send(
+        id,
+        vss::bytes_view(reinterpret_cast<const vss::byte*>(data.constData()),
+                        static_cast<std::size_t>(data.size())));
 }
 
 qint64 EngineStudioBackend::queued_bytes(vss::endpoint_id id) const
 {
-    const auto endpoint = studio_.engine().find_endpoint(id);
-    if (!endpoint)
-        return 0;
-    return static_cast<qint64>(endpoint->write_queue().bytes);
+    return static_cast<qint64>(studio_->queued_bytes(id));
 }
 
 vss::result<void> EngineStudioBackend::set_line(vss::endpoint_id id,
                                                 vss::control_line line,
                                                 bool state)
 {
-    const auto endpoint = studio_.engine().find_endpoint(id);
-    if (!endpoint)
-        return vss::make_error_code(vss::errc::not_found);
-    if (!endpoint->info().supports_control_lines)
-        return vss::make_error_code(vss::errc::unsupported);
-    if (const auto error = endpoint->set_line(line, state))
-        return error;
+    const auto moved = studio_->set_line(id, line, state);
+    if (!moved)
+        return moved.error();
     Q_EMIT lines_changed(id);
     return {};
 }
 
 void EngineStudioBackend::refresh_lines(vss::endpoint_id id)
 {
-    const auto endpoint = studio_.engine().find_endpoint(id);
-    if (!endpoint)
-        return;
-    endpoint->refresh_lines();
-    Q_EMIT lines_changed(id);
+    if (studio_->refresh_lines(id))
+        Q_EMIT lines_changed(id);
 }
 
 vss::config::document EngineStudioBackend::snapshot() const
 {
-    auto document = studio_.snapshot();
+    const auto taken = studio_->snapshot();
     const std::scoped_lock lock(snapshot_mutex_);
+    if (taken)
+        last_snapshot_ = *taken;
+    vss::config::document document = last_snapshot_;
     {
         // The merge is the plugin part of a snapshot: what a plugin provides
         // at a port this window made itself, not the engine's own record.
@@ -1187,7 +1161,7 @@ vss::result<void>
 EngineStudioBackend::apply(const vss::config::document& document,
                            bool rollback_on_error)
 {
-    const auto applied = studio_.apply(document, rollback_on_error);
+    const auto applied = studio_->apply(document, rollback_on_error);
     if (!applied)
         return applied.error();
     // What the setup says its ports provide is the engine's own now, so the
@@ -1203,14 +1177,14 @@ EngineStudioBackend::apply(const vss::config::document& document,
 vss::result<void>
 EngineStudioBackend::replace(const vss::config::document& document)
 {
-    const auto notes = studio_.window_notes();
-    const auto replaced = studio_.replace(document);
+    const auto notes = studio_->window_notes();
+    const auto replaced = studio_->replace(document);
     // The ports may have changed even when the call failed and put them back.
     rebuild();
     if (!replaced)
         return replaced.error();
     // The same ports and links in another arrangement are a change too.
-    if (studio_.window_notes() != notes)
+    if (studio_->window_notes() != notes)
         QMetaObject::invokeMethod(this, &StudioBackend::ports_changed,
                                   Qt::AutoConnection);
     {
@@ -1222,19 +1196,19 @@ EngineStudioBackend::replace(const vss::config::document& document)
 
 vss::config::window_notes EngineStudioBackend::window_notes() const
 {
-    return studio_.window_notes();
+    return studio_->window_notes();
 }
 
 vss::result<void>
 EngineStudioBackend::set_window_notes(const vss::config::window_notes& notes)
 {
-    return studio_.set_window_notes(notes);
+    return studio_->set_window_notes(notes);
 }
 
 vss::result<share_view> EngineStudioBackend::share_serial(const QString& uri,
                                                           int listeners)
 {
-    const auto shared = studio_.share_serial(uri.toStdString(), listeners);
+    const auto shared = studio_->share_serial(uri.toStdString(), listeners);
     if (!shared)
         return shared.error();
 
@@ -1252,8 +1226,8 @@ vss::result<vss::link_id> EngineStudioBackend::bridge(const QString& from_uri,
                                                       const QString& to_uri,
                                                       bool follow_program)
 {
-    const auto linked = studio_.bridge(from_uri.toStdString(),
-                                       to_uri.toStdString(), follow_program);
+    const auto linked = studio_->bridge(from_uri.toStdString(),
+                                        to_uri.toStdString(), follow_program);
     if (!linked)
         return linked.error();
     rebuild();
@@ -1265,8 +1239,8 @@ EngineStudioBackend::attach_network(vss::endpoint_id existing,
                                     const QString& name, const QString& uri,
                                     bool keep_trying)
 {
-    const auto made = studio_.attach_network(existing, name.toStdString(),
-                                             uri.toStdString(), keep_trying);
+    const auto made = studio_->attach_network(existing, name.toStdString(),
+                                              uri.toStdString(), keep_trying);
     if (!made)
         return made.error();
     rebuild();
@@ -1282,15 +1256,13 @@ vss::result<network_attach_view> EngineStudioBackend::attach_network_alone(
     const QString& name, const QString& uri,
     const vss::serial_settings& settings, bool keep_trying)
 {
-    vss::endpoint_options options = studio_.default_options();
-    options.capture_traffic = true;
     network_attach_view view;
-    const auto made = studio_.attach_serial(
-        name.toStdString(), uri.toStdString(), settings, options);
+    const auto made = studio_->attach_serial(name.toStdString(),
+                                             uri.toStdString(), settings, true);
     if (made)
     {
         rebuild();
-        view.port = (*made)->id();
+        view.port = *made;
         return view;
     }
     // A client whose remote end refuses is made anyway and connects when the
@@ -1298,12 +1270,12 @@ vss::result<network_attach_view> EngineStudioBackend::attach_network_alone(
     // is the error of the first attempt.
     if (keep_trying)
     {
-        const auto waiting = studio_.attach_waiting(
+        const auto waiting = studio_->attach_waiting(
             name.toStdString(), uri.toStdString(), settings);
         if (waiting)
         {
             rebuild();
-            view.port = (*waiting)->id();
+            view.port = *waiting;
             view.waiting = true;
             return view;
         }
@@ -1316,7 +1288,7 @@ vss::result<void> EngineStudioBackend::set_network_address(vss::endpoint_id id,
                                                            bool keep_trying)
 {
     const auto changed =
-        studio_.set_address(id, uri.toStdString(), keep_trying);
+        studio_->set_address(id, uri.toStdString(), keep_trying);
     rebuild();
     return changed;
 }
@@ -1324,17 +1296,17 @@ vss::result<void> EngineStudioBackend::set_network_address(vss::endpoint_id id,
 vss::result<void> EngineStudioBackend::check_listen_free(
     const QString& uri, vss::endpoint_id ignore, bool probe) const
 {
-    return studio_.check_listen_free(uri.toStdString(), ignore, probe);
+    return studio_->check_listen_free(uri.toStdString(), ignore, probe);
 }
 
 vss::result<void> EngineStudioBackend::create_com0com_pair()
 {
-    return detail::platform_create_com0com_pair(studio_);
+    return detail::platform_create_com0com_pair();
 }
 
 bool EngineStudioBackend::hub_running() const
 {
-    return studio_.engine().running();
+    return studio_->running();
 }
 
 void EngineStudioBackend::refresh()
@@ -1425,15 +1397,10 @@ void EngineStudioBackend::note_failure(const gui_event& event)
     }
 }
 
-std::optional<connection_view>
-EngineStudioBackend::connection_of(const port_view& port)
+std::optional<connection_view> EngineStudioBackend::connection_of(
+    const port_view& port,
+    const std::optional<vss::studio::connection_status>& status)
 {
-    const bool network = port.kind == vss::endpoint_kind::tcp ||
-                         port.kind == vss::endpoint_kind::udp ||
-                         port.kind == vss::endpoint_kind::rfc2217;
-    if (!network)
-        return std::nullopt;
-    const auto status = studio_.connection(port.id);
     // A listener has a bind address, not a remote one to reach.
     if (!status || status->uri.find("-listen://") != std::string::npos)
         return std::nullopt;
@@ -1569,46 +1536,40 @@ EngineStudioBackend::connection_of(const port_view& port)
 void EngineStudioBackend::rebuild()
 {
     VSS_PROFILE_ZONE("gui.backend.rebuild");
+    // A studio in another process may be gone.  The window then keeps showing
+    // what it saw last, and says so elsewhere.
+    const auto status = studio_->status();
+    if (!status)
+        return;
     std::vector<port_view> next_ports;
-    const auto infos = studio_.endpoint_infos();
-    next_ports.reserve(infos.size());
-    std::unordered_map<vss::endpoint_id, vss::peer_open_state> peers;
-    if (vss::peer_open_supported())
+    std::vector<vss::endpoint_info> infos;
+    next_ports.reserve(status->ports.size());
+    infos.reserve(status->ports.size());
+    for (const vss::port_status& port : status->ports)
     {
-        VSS_PROFILE_ZONE("gui.backend.peer_states");
-        peers = studio_.peer_states();
-    }
-    const auto drivers = studio_.driver_ports();
-    for (const auto& info : infos)
-    {
-        next_ports.push_back(make_port(info, peers, drivers));
-        if (const auto stopped = studio_.port_stopped(info.id))
+        infos.push_back(port.info);
+        port_view made = make_port(port);
+        if (port.info.kind == vss::endpoint_kind::physical)
         {
-            next_ports.back().can_stop = true;
-            next_ports.back().stopped = *stopped;
-            next_ports.back().paused =
-                studio_.port_paused(info.id).value_or(false);
+            made.waiting_for_device = !made.stopped && !made.paused &&
+                                      port.connection &&
+                                      port.connection->retrying;
         }
-        if (info.kind == vss::endpoint_kind::physical &&
-            !next_ports.back().stopped && !next_ports.back().paused)
-        {
-            const auto status = studio_.connection(info.id);
-            next_ports.back().waiting_for_device = status && status->retrying;
-        }
-        next_ports.back().connection = connection_of(next_ports.back());
+        else
+            made.connection = connection_of(made, port.connection);
         // A client has no path of its own; the address it connects to stands
         // in, the way a listener shows the address it waits on.
-        const auto& made = next_ports.back();
         if (made.connection && made.path.isEmpty())
-            next_ports.back().path = made.connection->target;
+            made.path = made.connection->target;
         // The endpoint keeps the settings it was made with; the studio keeps
         // the ones the user gave it since.
-        if (const auto settings = studio_.port_settings(info.id))
-            next_ports.back().serial = *settings;
+        if (port.settings)
+            made.serial = *port.settings;
+        next_ports.push_back(std::move(made));
     }
 
     std::vector<link_view> next_links;
-    const auto links = studio_.link_infos();
+    const auto& links = status->links;
 
     // Name, on each port, the others on its links that run at another speed.
     for (const auto& mismatch : vss::find_format_mismatches(infos, links))

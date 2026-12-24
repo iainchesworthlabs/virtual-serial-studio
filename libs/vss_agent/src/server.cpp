@@ -20,11 +20,13 @@
 #include <vss/agent/server.hpp>
 
 #include "platform/process_platform.hpp"
+#include "studio_calls.hpp"
 
 #include <vss/agent/local_stream.hpp>
 #include <vss/agent/proto/frame.hpp>
 #include <vss/agent/proto/message.hpp>
 #include <vss/ports/virtual_port.hpp>
+#include <vss/studio/studio_access.hpp>
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -249,7 +251,8 @@ class server::impl
 {
 public:
     impl(studio& app, server_options options)
-        : studio_(app), options_(std::move(options)), accept_retry_(io_)
+        : studio_(app), access_(make_local_access(app)),
+          options_(std::move(options)), accept_retry_(io_)
     {
     }
 
@@ -824,6 +827,16 @@ private:
         return create_port_reply{(*created)->id()};
     }
 
+    reply_body answer_to(const call_request& body)
+    {
+        call_outcome done = run_studio_call(*access_, body);
+        if (done.changed)
+            revision_.fetch_add(1);
+        if (!done.value)
+            return refused(done.value.error());
+        return std::move(*done.value);
+    }
+
     reply_body answer_to(const remove_port_request& body)
     {
         const auto removed = studio_.remove_port(body.endpoint);
@@ -898,6 +911,7 @@ private:
     }
 
     studio& studio_;
+    std::unique_ptr<studio_access> access_;
     const server_options options_;
 
     boost::asio::io_context io_;

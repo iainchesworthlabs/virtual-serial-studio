@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -135,6 +136,20 @@ struct subscribe_request
                            const subscribe_request&) = default;
 };
 
+/// Calls one function of the studio, as the window does (`vss::studio_access`).
+/// The agent reads `arguments` when it runs the call, so this layer knows none
+/// of the functions.
+struct call_request
+{
+    std::string method;
+    /// A JSON array, one item for each argument.
+    std::string arguments;
+    /// The bytes that the arguments refer to: traffic and setups.
+    byte_buffer data;
+
+    friend bool operator==(const call_request&, const call_request&) = default;
+};
+
 /// Asks the agent to close every port and exit.
 struct shutdown_request
 {
@@ -146,7 +161,7 @@ using request_body =
     std::variant<hello_request, list_request, create_port_request,
                  remove_port_request, connect_request, write_request,
                  subscribe_request, shutdown_request, disconnect_request,
-                 rename_port_request>;
+                 rename_port_request, call_request>;
 
 struct request
 {
@@ -237,6 +252,17 @@ struct connect_reply
                            const connect_reply&) = default;
 };
 
+/// What a `call_request` gave.
+struct value_reply
+{
+    /// One JSON value.
+    std::string value;
+    /// The bytes that the value refers to.
+    byte_buffer data;
+
+    friend bool operator==(const value_reply&, const value_reply&) = default;
+};
+
 struct error_reply
 {
     wire_error error;
@@ -244,8 +270,9 @@ struct error_reply
     friend bool operator==(const error_reply&, const error_reply&) = default;
 };
 
-using reply_body = std::variant<done_reply, hello_reply, list_reply,
-                                create_port_reply, connect_reply, error_reply>;
+using reply_body =
+    std::variant<done_reply, hello_reply, list_reply, create_port_reply,
+                 connect_reply, error_reply, value_reply>;
 
 struct reply
 {
@@ -318,6 +345,10 @@ result<request> decode_request(const frame& value);
 
 /// What the agent sent: a reply or a batch of events.
 result<server_message> decode_server_message(const frame& value);
+
+/// `text` as a message may carry it: valid UTF-8 (a byte that is not becomes
+/// `?`) and no longer than `max_text_size`, cut between characters.
+std::string wire_text(std::string_view text);
 
 /// The id of a request whose body could not be decoded, so the error can
 /// still be sent to the right caller.  0 when the header has none.

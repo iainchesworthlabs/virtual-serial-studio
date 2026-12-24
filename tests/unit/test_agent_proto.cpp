@@ -10,6 +10,8 @@
 
 #include "test_framework.hpp"
 
+#include <boost/asio/error.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -225,6 +227,10 @@ std::vector<request> sample_requests()
     out.push_back(make_request(15, disconnect_request{3}));
     out.push_back(make_request(16, rename_port_request{4, "bench"}));
     out.push_back(make_request(17, rename_port_request{5, ""}));
+    out.push_back(make_request(18, call_request{"status", "[]", {}}));
+    out.push_back(
+        make_request(19, call_request{"send", "[3,256]", all_bytes()}));
+    out.push_back(make_request(20, call_request{"", "", {}}));
     out.push_back(make_request(max_u64, disconnect_request{max_u64}));
     out.push_back(
         make_request(max_u64 - 2, rename_port_request{max_u64, "\xd7\xa9"}));
@@ -306,6 +312,8 @@ std::vector<reply> sample_replies()
     out.push_back(
         make_reply(11, error_reply{wire_error{
                            "generic", std::numeric_limits<int>::min(), "m"}}));
+    out.push_back(make_reply(12, value_reply{"null", {}}));
+    out.push_back(make_reply(14, value_reply{"[{\"data\":256}]", all_bytes()}));
     // The id of an error about a frame that had none.
     out.push_back(make_reply(
         0, error_reply{wire_error{"vss.agent", 1, "malformed frame"}}));
@@ -1052,10 +1060,13 @@ TEST_CASE("agent proto: an unknown operation is not a malformed message")
     }
 }
 
-TEST_CASE("agent proto: only a write request carries a blob")
+TEST_CASE("agent proto: only a write and a call carry a blob")
 {
     for (const request& value : sample_requests())
     {
+        // A call says how much of its blob is text, which has a test.
+        if (std::holds_alternative<call_request>(value.body))
+            continue;
         frame wire = encode(value);
         wire.blob = {1};
         if (std::holds_alternative<write_request>(value.body))
@@ -1076,6 +1087,8 @@ TEST_CASE("agent proto: a reply with a blob is malformed")
 {
     for (const reply& value : sample_replies())
     {
+        if (std::holds_alternative<value_reply>(value.body))
+            continue;
         frame wire = encode(value);
         wire.blob = {1};
         require_message_error(wire, protocol_errc::malformed_message);
@@ -1746,11 +1759,34 @@ TEST_CASE("agent proto: an out of range engine or protocol value is internal")
     }
 }
 
+TEST_CASE("agent proto: an error of the network keeps its code")
+{
+    const std::vector<error_code> codes{boost::asio::error::eof,
+                                        boost::asio::error::host_not_found,
+                                        boost::asio::error::service_not_found};
+    for (const error_code& each : codes)
+        REQUIRE_EQ(from_wire(to_wire(each)), each);
+}
+
+TEST_CASE(
+    "agent proto: a call that says it has more text than bytes is refused")
+{
+    frame value = encode(make_request(1, call_request{"send", "[1]", {}}));
+    REQUIRE(decode_request(value));
+    value.blob.pop_back();
+    REQUIRE(!decode_request(value));
+
+    frame answer = encode(make_reply(1, value_reply{"null", {}}));
+    REQUIRE(decode_server_message(answer));
+    answer.blob.pop_back();
+    REQUIRE(!decode_server_message(answer));
+}
+
 TEST_CASE("agent proto: an unknown error category is an I/O error")
 {
     const error_code io = vss::make_error_code(errc::io_error);
-    for (const char* category :
-         {"mystery", "", "VSS", "vss ", "vss.agent.x", "asio.misc", "iostream"})
+    for (const char* category : {"mystery", "", "VSS", "vss ", "vss.agent.x",
+                                 "asio.other", "iostream"})
     {
         REQUIRE_EQ(from_wire(wire_error{category, 1, "text"}), io);
         REQUIRE_EQ(from_wire(wire_error{category, 0, ""}), io);

@@ -314,6 +314,29 @@ frame make_frame(const json::object& header, byte_buffer blob = {})
     return out;
 }
 
+/// The text of a call or of its value, and the bytes it refers to, as one
+/// blob.  The header says how long the text is.
+byte_buffer join_blob(std::string_view text, const byte_buffer& data)
+{
+    byte_buffer out;
+    out.reserve(text.size() + data.size());
+    const auto bytes = as_bytes(text);
+    out.assign(bytes.begin(), bytes.end());
+    out.insert(out.end(), data.begin(), data.end());
+    return out;
+}
+
+bool split_blob(const json::object& header, std::string_view key,
+                const byte_buffer& blob, std::string& text, byte_buffer& data)
+{
+    std::uint64_t size = 0;
+    if (!read_u64(header, key, size) || size > blob.size())
+        return false;
+    text = to_string(bytes_view(blob.data(), static_cast<std::size_t>(size)));
+    data.assign(blob.begin() + static_cast<std::ptrdiff_t>(size), blob.end());
+    return true;
+}
+
 // -- requests ----------------------------------------------------------------
 
 struct request_writer
@@ -363,6 +386,13 @@ struct request_writer
     {
         header["op"] = "shutdown";
     }
+    void operator()(const call_request& body) const
+    {
+        header["op"] = "call";
+        header["method"] = clean_text(body.method);
+        header["arguments"] = body.arguments.size();
+        blob = join_blob(body.arguments, body.data);
+    }
     void operator()(const disconnect_request& body) const
     {
         header["op"] = "disconnect";
@@ -379,8 +409,8 @@ struct request_writer
 result<request_body> read_request_body(const json::object& header,
                                        std::string_view op, const frame& value)
 {
-    // Only a write carries bytes; a blob anywhere else is a mistake.
-    if (op != "write" && !value.blob.empty())
+    // Only a write and a call carry bytes; a blob anywhere else is a mistake.
+    if (op != "write" && op != "call" && !value.blob.empty())
         return malformed();
 
     if (op == "hello")
@@ -427,6 +457,15 @@ result<request_body> read_request_body(const json::object& header,
         if (!read_u64(header, "endpoint", body.endpoint))
             return malformed();
         body.data = value.blob;
+        return request_body{std::move(body)};
+    }
+    if (op == "call")
+    {
+        call_request body;
+        if (!read_text(header, "method", body.method) ||
+            !split_blob(header, "arguments", value.blob, body.arguments,
+                        body.data))
+            return malformed();
         return request_body{std::move(body)};
     }
     if (op == "subscribe")
@@ -524,6 +563,7 @@ bool link_from_json(const json::value& item, link_summary& out)
 struct reply_writer
 {
     json::object& header;
+    byte_buffer& blob;
 
     void operator()(const done_reply&) const { header["reply"] = "done"; }
     void operator()(const hello_reply& body) const
@@ -563,6 +603,12 @@ struct reply_writer
         header["reply"] = "link";
         header["link"] = body.link;
     }
+    void operator()(const value_reply& body) const
+    {
+        header["reply"] = "value";
+        header["value"] = body.value.size();
+        blob = join_blob(body.value, body.data);
+    }
     void operator()(const error_reply& body) const
     {
         header["reply"] = "error";
@@ -571,8 +617,19 @@ struct reply_writer
 };
 
 result<reply_body> read_reply_body(const json::object& header,
-                                   std::string_view kind)
+                                   std::string_view kind,
+                                   const byte_buffer& blob)
 {
+    if (kind == "value")
+    {
+        value_reply body;
+        if (!split_blob(header, "value", blob, body.value, body.data))
+            return malformed();
+        return reply_body{std::move(body)};
+    }
+    // Only a value carries bytes; a blob anywhere else is a mistake.
+    if (!blob.empty())
+        return malformed();
     if (kind == "done")
         return reply_body{done_reply{}};
     if (kind == "hello")
@@ -718,8 +775,9 @@ frame encode(const reply& value)
 {
     json::object header;
     header["id"] = value.id;
-    std::visit(reply_writer{header}, value.body);
-    return make_frame(header);
+    byte_buffer blob;
+    std::visit(reply_writer{header, blob}, value.body);
+    return make_frame(header, std::move(blob));
 }
 
 frame encode(const event_batch& value)
@@ -795,13 +853,18 @@ result<server_message> decode_server_message(const frame& value)
     }
     reply out;
     const auto kind = view_text(*header, "reply");
-    if (!kind || !read_u64(*header, "id", out.id) || !value.blob.empty())
+    if (!kind || !read_u64(*header, "id", out.id))
         return malformed();
-    auto body = read_reply_body(*header, *kind);
+    auto body = read_reply_body(*header, *kind, value.blob);
     if (!body)
         return body.error();
     out.body = std::move(*body);
     return server_message{std::move(out)};
+}
+
+std::string wire_text(std::string_view text)
+{
+    return clean_text(text);
 }
 
 std::uint64_t peek_request_id(const frame& value) noexcept

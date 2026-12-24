@@ -7,6 +7,7 @@ set(VSS_UNIT_TEST_SOURCES
   framework/main.cpp
   unit/test_agent_proto.cpp
   unit/test_agent_server.cpp
+  unit/test_remote_studio.cpp
   unit/test_bus_line.cpp
   unit/test_bytes.cpp
   unit/test_control_audit.cpp
