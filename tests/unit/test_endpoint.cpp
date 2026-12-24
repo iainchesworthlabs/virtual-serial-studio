@@ -1499,7 +1499,8 @@ TEST_CASE("endpoint: a read that the system aborts is a failure")
         [recorder](const endpoint_event& event) { recorder.record(event); });
 
     REQUIRE(wait_until(
-        [&] {
+        [&]
+        {
             return fixture.transport->fail_read(
                 boost::asio::error::operation_aborted);
         },

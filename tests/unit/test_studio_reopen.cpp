@@ -1003,9 +1003,9 @@ public:
 
     /// Takes every device away, and ends the read on the last opened port with
     /// `how`: an input/output error on Linux.
-    void unplug(boost::system::error_code how =
-                    boost::system::errc::make_error_code(
-                        boost::system::errc::io_error))
+    void
+    unplug(boost::system::error_code how = boost::system::errc::make_error_code(
+               boost::system::errc::io_error))
     {
         std::shared_ptr<vss_test_support::scripted_transport> port;
         {
@@ -1013,12 +1013,7 @@ public:
             devices_.clear();
             port = last_;
         }
-        REQUIRE(wait_until(
-            [&]
-            {
-                return port->fail_read(how);
-            },
-            5000ms));
+        REQUIRE(wait_until([&] { return port->fail_read(how); }, 5000ms));
     }
 
     std::vector<std::string> opened() const
