@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_GUI_ADVANCED_PLOT_CHART_HPP
-#define VSS_GUI_ADVANCED_PLOT_CHART_HPP
+#pragma once
 
 #include "advanced/plot_data.hpp"
 #include "theme/theme.hpp"
@@ -96,5 +95,3 @@ private:
 };
 
 } // namespace vss::gui
-
-#endif // VSS_GUI_ADVANCED_PLOT_CHART_HPP

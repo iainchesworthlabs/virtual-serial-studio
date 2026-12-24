@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_GUI_ADVANCED_PLOT_DATA_HPP
-#define VSS_GUI_ADVANCED_PLOT_DATA_HPP
+#pragma once
 
 #include <vss/core/stats.hpp>
 #include <vss/core/types.hpp>
@@ -134,5 +133,3 @@ struct plot_ticks
 plot_ticks nice_ticks(double low, double high, int wanted);
 
 } // namespace vss::gui
-
-#endif // VSS_GUI_ADVANCED_PLOT_DATA_HPP
