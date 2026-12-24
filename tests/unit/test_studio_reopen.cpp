@@ -1001,9 +1001,11 @@ public:
         devices_.push_back(device);
     }
 
-    /// Takes every device away, and ends the read on the last opened port the
-    /// way Linux does.
-    void unplug()
+    /// Takes every device away, and ends the read on the last opened port with
+    /// `how`: an input/output error on Linux.
+    void unplug(boost::system::error_code how =
+                    boost::system::errc::make_error_code(
+                        boost::system::errc::io_error))
     {
         std::shared_ptr<vss_test_support::scripted_transport> port;
         {
@@ -1014,8 +1016,7 @@ public:
         REQUIRE(wait_until(
             [&]
             {
-                return port->fail_read(boost::system::errc::make_error_code(
-                    boost::system::errc::io_error));
+                return port->fail_read(how);
             },
             5000ms));
     }
@@ -1103,6 +1104,22 @@ TEST_CASE("unplugged device: its port opens again under the new name")
     REQUIRE(wait_for_state(*port, endpoint_state::open));
     REQUIRE_EQ(bench.opened().back(),
                std::string("serial:///dev/ttyUSB0?exclusive=1"));
+}
+
+TEST_CASE("unplugged device: a read that the system aborts is noticed")
+{
+    device_bench bench;
+    bench.plug("COM50", "usb:a");
+    studio app(bench.options());
+    app.set_device_reconnect(true);
+    const auto port = app.attach_serial("device", "serial://COM50");
+    REQUIRE(port);
+
+    bench.unplug(boost::asio::error::operation_aborted);
+    REQUIRE(wait_for_state(*port, endpoint_state::failed));
+    bench.plug("COM50", "usb:a");
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
+    REQUIRE_EQ(bench.opened().size(), std::size_t{2});
 }
 
 TEST_CASE("unplugged device: off, stopped or removed, nothing opens it")
