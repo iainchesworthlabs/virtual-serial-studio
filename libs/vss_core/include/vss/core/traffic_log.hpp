@@ -8,6 +8,7 @@
 #define VSS_CORE_TRAFFIC_LOG_HPP
 
 #include <vss/core/bytes.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/stats.hpp>
 #include <vss/core/types.hpp>
 
@@ -28,6 +29,7 @@ struct traffic_record
     data_direction direction = data_direction::rx;
     std::shared_ptr<const byte_buffer> data;
     time_point when{};
+    ninth_bit ninth = ninth_bit::unknown;
 };
 
 /// Bounded ring buffer of recent traffic, used by the monitor views.

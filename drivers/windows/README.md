@@ -297,7 +297,8 @@ built for.
 
 `IOCTL_VSSCOM_HUB_READ_BREAKS` (version 5) gives the hub the time and the byte offset
 of each `SetCommBreak`, `ClearCommBreak` and `WriteFile` the program made, so a break
-keeps its place among the bytes and a write keeps its time. See
+keeps its place among the bytes and a write keeps its time. From version 6 a write
+also keeps the parity the program had set, which is how it sends a ninth data bit. See
 [docs/windows-com-driver.md](../../docs/windows-com-driver.md#break-and-write-marks).
 
 

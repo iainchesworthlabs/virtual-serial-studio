@@ -9,6 +9,7 @@
 #include <vss/core/bytes.hpp>
 #include <vss/core/endpoint.hpp>
 #include <vss/core/line_break.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/stats.hpp>
 
 #include <algorithm>
@@ -79,7 +80,7 @@ using visited_set = std::shared_ptr<const visited_chunk>;
 
 /// A chunk or a break that a delay line or a bus wire holds: it owns the
 /// bytes, which the item the router passes on only views.
-using owned_item = std::variant<byte_buffer, line_break>;
+using owned_item = std::variant<owned_data, line_break>;
 
 /// Called by a delay line or a bus wire after it has written an item to
 /// `at`, so the hub can carry it on along the links of `at`.
@@ -90,8 +91,8 @@ using forward_function = std::function<void(
 /// The item a view of `owned` makes.
 inline stream_item view_of(const owned_item& owned)
 {
-    if (const auto* bytes = std::get_if<byte_buffer>(&owned))
-        return bytes_view(*bytes);
+    if (const auto* data = std::get_if<owned_data>(&owned))
+        return data_view{data->bytes, data->ninth};
     return std::get<line_break>(owned);
 }
 

@@ -119,8 +119,8 @@ struct replay_player::state : std::enable_shared_from_this<state>
                               return;
                           const auto& record = self->records[index];
                           const std::size_t size = record.data.size();
-                          self->target->write(
-                              record.data,
+                          self->target->write_data(
+                              {record.data, record.ninth},
                               [self, size](boost::system::error_code error,
                                            std::size_t)
                               {

@@ -272,6 +272,9 @@ sender and `W` on each receiver. To pick the rows that you want, filter on `port
 and `direction`. The `.cap` file has no port column, so keep one port for each file
 with `--port`.
 
+If the program sends a ninth data bit, JSON Lines has it too, as `"ninth_bit": 1` or `0`. See
+[9-bit serial](nine-bit-serial.md).
+
 ### Play the master again without the master
 
 The `R` records of the master's port are what the master sent, with the gaps

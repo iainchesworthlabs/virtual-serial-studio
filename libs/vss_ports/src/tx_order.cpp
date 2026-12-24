@@ -52,6 +52,7 @@ void tx_order::emit_bytes(std::vector<tx_piece>& out, std::uint64_t limit)
         while (!writes_.empty() && writes_.front().offset <= start_)
         {
             stamp_ = writes_.front().time;
+            parity_ = writes_.front().parity;
             writes_.pop_front();
         }
         std::uint64_t end = std::min<std::uint64_t>(limit, start_ + buffer_.size());
@@ -61,6 +62,7 @@ void tx_order::emit_bytes(std::vector<tx_piece>& out, std::uint64_t limit)
         tx_piece piece;
         piece.what = tx_piece::kind::bytes;
         piece.stamp = stamp_;
+        piece.parity = parity_;
         const auto count = static_cast<std::size_t>(end - start_);
         piece.bytes.assign(buffer_.begin(),
                            buffer_.begin() + static_cast<std::ptrdiff_t>(count));
@@ -134,6 +136,7 @@ void tx_order::restart()
     breaks_.clear();
     writes_.clear();
     stamp_.reset();
+    parity_ = 0;
     ended_.reset();
     held_seen_ = false;
 }

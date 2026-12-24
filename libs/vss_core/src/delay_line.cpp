@@ -128,11 +128,12 @@ time_point delay_line::now() const
 void delay_line::push(const stream_item& item, visited_set visited)
 {
     owned_item owned;
-    if (const auto* bytes = std::get_if<bytes_view>(&item))
+    if (const auto* data = std::get_if<data_view>(&item))
     {
-        if (bytes->empty())
+        if (data->bytes.empty())
             return;
-        owned = byte_buffer(bytes->begin(), bytes->end());
+        owned =
+            owned_data{{data->bytes.begin(), data->bytes.end()}, data->ninth};
     }
     else
     {
@@ -174,29 +175,32 @@ void delay_line::push(const stream_item& item, visited_set visited)
             if (!rate)
                 note_unpaced();
             const wire_rate known = rate.value_or(wire_rate{});
-            if (auto* buffer = std::get_if<byte_buffer>(&owned))
+            if (auto* held = std::get_if<owned_data>(&owned))
             {
+                byte_buffer& buffer = held->bytes;
+                const ninth_bit ninth = held->ninth;
                 std::vector<paced_run> runs;
                 if (rate)
-                    runs = pacer_.plan_bytes(due, buffer->size(), known,
-                                             accuracy_);
+                    runs =
+                        pacer_.plan_bytes(due, buffer.size(), known, accuracy_);
                 else
                     runs.push_back(
-                        {pacer_.plan_unpaced(due), 0, buffer->size()});
+                        {pacer_.plan_unpaced(due), 0, buffer.size()});
                 const auto queue_run =
                     [&](const paced_run& run, byte_buffer part)
                 {
                     last_due_ = std::max(last_due_, run.release);
                     queue_.push_back(entry{run.release, rate.has_value(),
-                                           std::move(part), visited});
+                                           owned_data{std::move(part), ninth},
+                                           visited});
                 };
                 if (runs.size() == 1)
-                    queue_run(runs.front(), std::move(*buffer));
+                    queue_run(runs.front(), std::move(buffer));
                 else
                 {
                     for (const paced_run& run : runs)
-                        queue_run(run, byte_buffer(buffer->data() + run.offset,
-                                                   buffer->data() + run.offset +
+                        queue_run(run, byte_buffer(buffer.data() + run.offset,
+                                                   buffer.data() + run.offset +
                                                        run.length));
                 }
             }
@@ -355,8 +359,8 @@ void delay_line::deliver(entry& chunk)
         {
         }
     }
-    if (auto* bytes = std::get_if<byte_buffer>(&chunk.data))
-        target_->write(std::move(*bytes));
+    if (auto* data = std::get_if<owned_data>(&chunk.data))
+        target_->write_data(std::move(*data));
     else
         target_->write_break(std::get<line_break>(chunk.data));
 }
