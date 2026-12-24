@@ -319,6 +319,9 @@ public:
     void set_can_send_break(vss::endpoint_id id, bool can);
 
     vss::config::document snapshot() const override;
+    vss::config::window_notes window_notes() const override;
+    vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) override;
     vss::result<void> apply(const vss::config::document& document,
                             bool rollback_on_error) override;
     vss::result<void> replace(const vss::config::document& document) override;
@@ -408,6 +411,7 @@ private:
     std::vector<vss::fault_kind> injected_;
     std::vector<std::pair<vss::endpoint_id, int>> breaks_sent_;
     QHash<vss::link_id, line_wiring> wiring_;
+    vss::config::window_notes window_notes_;
     std::chrono::milliseconds create_delay_{0};
     QString lose_on_failed_replace_;
     bool remake_link_on_failed_replace_ = false;

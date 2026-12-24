@@ -336,7 +336,7 @@ public:
     /// Turning the lines on makes it a redirect in the saved topology
     /// (`studio::snapshot()` tells the two apart by that flag), and every
     /// combination of options is a valid saved link, so none is refused for
-    /// that reason.  The wiring is not saved at all.
+    /// that reason.  The wiring is saved while the lines are on.
     ///
     /// - **Merge policy.**  Whether each route of the link is arbitrated is
     ///   worked out again for the new policy.  Into `owner`, the link is owned
@@ -423,7 +423,7 @@ public:
 
     /// Routes a chunk that `from` read at `when`, a time of the hub's clock.
     /// It is the chunk's time for a half-duplex bus and for a fault event.
-    void route_data(endpoint_id from, bytes_view data, time_point when);
+    void route_data(endpoint_id from, data_view data, time_point when);
     /// The same, for a chunk read now.
     void route_data(endpoint_id from, bytes_view data);
     /// Routes a break that `from` received, in order with the bytes it

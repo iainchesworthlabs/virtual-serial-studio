@@ -642,6 +642,51 @@ public:
                 std::chrono::nanoseconds(nanos))));
     }
 
+    /// The ninth bit that the parity of that call put on the wire.
+    ninth_bit read_ninth_bit() const noexcept override { return read_ninth_; }
+
+    /// A program that has set mark or space parity sees a byte whose ninth bit
+    /// is the other one as a parity error, as it does on a wire.
+    bool carries_ninth_bit() const noexcept override { return true; }
+
+    void async_write_ninth(boost::asio::const_buffer buffer, ninth_bit ninth,
+                           io_handler handler) override
+    {
+        const auto format = peer_format();
+        if (buffer.size() == 0 || !format ||
+            !differs(ninth_bit_of(format->parity), ninth))
+        {
+            start_write(buffer, std::move(handler));
+            return;
+        }
+
+        // One byte at a time, and the next when the driver has taken this one,
+        // so that a program that reads slowly holds the sender back.  When the
+        // request fails, the byte goes the ordinary way: a write knows what to
+        // do while the port is renumbered or closes.
+        const auto first = boost::asio::buffer(buffer, 1);
+        const std::weak_ptr<driver_transport> weak = weak_from_this();
+        const auto plain = [weak, first, handler]
+        {
+            if (const auto self = weak.lock())
+                self->start_write(first, handler);
+            else
+                handler(boost::asio::error::operation_aborted, 0);
+        };
+        const auto raised = raise_line_error(
+            driver_line_error::parity,
+            *static_cast<const std::uint8_t*>(first.data()),
+            [plain, handler](const boost::system::error_code& ec)
+            {
+                if (ec)
+                    plain();
+                else
+                    handler({}, 1);
+            });
+        if (!raised)
+            plain();
+    }
+
     /// A break from a link or a device reaches the program as a break at its
     /// end, in order with the bytes written before it.
     bool can_deliver_break() const noexcept override { return true; }
@@ -815,15 +860,10 @@ public:
         line_format out;
         out.baud_rate = peer_.baud_rate;
         out.data_bits = peer_.data_bits;
-        switch (peer_.parity)
-        {
-        case 0: out.parity = parity_mode::none; break;
-        case 1: out.parity = parity_mode::odd; break;
-        case 2: out.parity = parity_mode::even; break;
-        case 3: out.parity = parity_mode::mark; break;
-        case 4: out.parity = parity_mode::space; break;
-        default: return std::nullopt;
-        }
+        const auto parity = parity_from_driver(peer_.parity);
+        if (!parity)
+            return std::nullopt;
+        out.parity = *parity;
         switch (peer_.stop_bits)
         {
         case 0: out.stop_bits = stop_bits_mode::one; break;
@@ -860,8 +900,11 @@ public:
     }
 
     /// Raises a line error at the program: see `raise_driver_line_error`.
-    result<void> raise_line_error(driver_line_error error,
-                                  std::optional<std::uint8_t> byte)
+    /// `done`, when given, is called once with the result when the driver has
+    /// taken the request, and never when this call fails.
+    result<void> raise_line_error(
+        driver_line_error error, std::optional<std::uint8_t> byte,
+        std::function<void(const boost::system::error_code&)> done = {})
     {
         VSSCOM_HUB_LINE_ERROR input{};
         switch (error)
@@ -897,14 +940,22 @@ public:
         std::lock_guard lock(mutex_);
         if (raw_ == INVALID_HANDLE_VALUE)
             return make_error_code(errc::not_open);
+        const auto taken = std::make_shared<std::atomic<bool>>(true);
         boost::asio::windows::overlapped_ptr operation(
-            executor_, [](const boost::system::error_code&, std::size_t) {});
+            executor_,
+            [done = std::move(done), taken](const boost::system::error_code& ec,
+                                            std::size_t)
+            {
+                if (done && taken->load())
+                    done(ec);
+            });
         const BOOL ok = ::DeviceIoControl(
             raw_, static_cast<DWORD>(IOCTL_VSSCOM_HUB_LINE_ERROR), &input,
             sizeof(input), nullptr, 0, nullptr, operation.get());
         const DWORD code = ::GetLastError();
         if (!ok && code != ERROR_IO_PENDING)
         {
+            taken->store(false);
             operation.complete(
                 boost::system::error_code(static_cast<int>(code),
                                           boost::system::system_category()),
@@ -977,8 +1028,30 @@ private:
         std::vector<std::uint8_t> bytes;
         std::size_t used = 0;
         std::optional<time_point> stamp;
+        ninth_bit ninth = ninth_bit::unknown;
         line_break brk;
     };
+
+    /// The parity that a number of the driver means.
+    static std::optional<parity_mode>
+    parity_from_driver(std::uint32_t value) noexcept
+    {
+        switch (value)
+        {
+        case 0:
+            return parity_mode::none;
+        case 1:
+            return parity_mode::odd;
+        case 2:
+            return parity_mode::even;
+        case 3:
+            return parity_mode::mark;
+        case 4:
+            return parity_mode::space;
+        default:
+            return std::nullopt;
+        }
+    }
 
     static constexpr std::int64_t no_stamp =
         (std::numeric_limits<std::int64_t>::min)();
@@ -1007,6 +1080,8 @@ private:
                 item.bytes = std::move(piece.bytes);
                 if (piece.stamp)
                     item.stamp = ticks_to_time(*piece.stamp);
+                if (const auto parity = parity_from_driver(piece.parity))
+                    item.ninth = ninth_bit_of(*parity);
                 queue_.push_back(std::move(item));
                 continue;
             }
@@ -1073,19 +1148,40 @@ private:
         std::vector<detail::tx_write_mark> writes;
         writes.reserve(marks_->WriteCount);
         for (ULONG i = 0; i < marks_->WriteCount && i < VSSCOM_MAX_WRITE_MARKS; ++i)
-            writes.push_back({marks_->Writes[i].Time, marks_->Writes[i].Offset});
+            writes.push_back({marks_->Writes[i].Time, marks_->Writes[i].Offset,
+                              marks_->Writes[i].Parity});
         order_.add_marks(breaks, writes);
 
-        if (marks_->BreaksDropped == 0)
+        // A mark that was lost costs the time of one write.  In a program that
+        // sends a ninth bit it also gives those bytes the bit of the write
+        // before them, so that is said.
+        const bool ninth_lost =
+            marks_->WritesMerged != 0 &&
+            std::ranges::any_of(writes,
+                                [](const detail::tx_write_mark& mark)
+                                {
+                                    const auto parity =
+                                        parity_from_driver(mark.parity);
+                                    return parity && ninth_bit_of(*parity) !=
+                                                         ninth_bit::unknown;
+                                });
+        if (marks_->BreaksDropped == 0 && !ninth_lost)
             return {};
-        std::string port;
+        std::string text;
         {
             const std::lock_guard lock(mutex_);
-            port = port_;
+            text = port_ + ": the driver lost ";
         }
-        return port + ": the driver lost " +
-               std::to_string(marks_->BreaksDropped) +
-               " break records because they were not read in time";
+        if (marks_->BreaksDropped != 0)
+            text += std::to_string(marks_->BreaksDropped) + " break records";
+        if (ninth_lost)
+        {
+            if (marks_->BreaksDropped != 0)
+                text += " and ";
+            text += "the ninth bit of " + std::to_string(marks_->WritesMerged) +
+                    " writes";
+        }
+        return text + " because they were not read in time";
     }
 
     void send_notice(const std::string& text)
@@ -1204,6 +1300,7 @@ private:
                         ? std::chrono::duration_cast<std::chrono::nanoseconds>(
                               front.stamp->time_since_epoch()).count()
                         : no_stamp;
+                    read_ninth_ = front.ninth;
                     whole = front.used == front.bytes.size();
                     if (whole)
                         queue_.pop_front();
@@ -1619,6 +1716,7 @@ private:
     std::uint64_t frequency_ = 0;
     break_sink break_sink_;
     std::atomic<std::int64_t> stamp_nanos_{no_stamp};
+    std::atomic<ninth_bit> read_ninth_{ninth_bit::unknown};
 };
 
 // -- The transports this process holds ---------------------------------------

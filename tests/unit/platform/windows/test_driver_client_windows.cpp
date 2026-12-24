@@ -60,7 +60,7 @@ TEST_CASE("driver client: the control codes are the ones the guest scripts use")
                0x80002014ul);
     REQUIRE_EQ(static_cast<unsigned long>(IOCTL_VSSCOM_HUB_READ_BREAKS),
                0x80002018ul);
-    REQUIRE_EQ(static_cast<int>(VSSCOM_VERSION), 5);
+    REQUIRE_EQ(static_cast<int>(VSSCOM_VERSION), 6);
 }
 
 TEST_CASE("driver client: a line error has the layout and the bits the driver reads")
@@ -103,16 +103,16 @@ TEST_CASE("driver client: the break and write marks have the layout the driver f
     REQUIRE_EQ(offsetof(VSSCOM_BREAK_MARK, OnOffset), std::size_t{16});
     REQUIRE_EQ(offsetof(VSSCOM_BREAK_MARK, OffOffset), std::size_t{24});
     REQUIRE_EQ(offsetof(VSSCOM_BREAK_MARK, Flags), std::size_t{32});
-    REQUIRE_EQ(sizeof(VSSCOM_WRITE_MARK), std::size_t{16});
+    REQUIRE_EQ(sizeof(VSSCOM_WRITE_MARK), std::size_t{24});
     REQUIRE_EQ(offsetof(VSSCOM_WRITE_MARK, Offset), std::size_t{8});
+    REQUIRE_EQ(offsetof(VSSCOM_WRITE_MARK, Parity), std::size_t{16});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, QpcFrequency), std::size_t{0});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, BreakCount), std::size_t{8});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, WriteCount), std::size_t{12});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, BreaksDropped), std::size_t{16});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, WritesMerged), std::size_t{20});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, Breaks), std::size_t{24});
-    REQUIRE_EQ(sizeof(VSSCOM_HUB_MARKS),
-               std::size_t{24 + 40 * 64 + 16 * 256});
+    REQUIRE_EQ(sizeof(VSSCOM_HUB_MARKS), std::size_t{24 + 40 * 64 + 24 * 256});
     REQUIRE_EQ(static_cast<unsigned>(VSSCOM_BREAK_MARK_OPEN), 1u);
 }
 

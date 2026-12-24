@@ -41,7 +41,14 @@ Studio does not force the data to the disk. So a power cut during or just after 
 save can still leave the file empty or part written.
 
 A setup keeps its name, its description and the order of its ports when you open
-it and save it again.
+it and save it again. It also keeps these items:
+
+- The line wiring of each link.
+- The place of each box on the diagram, after you move one.
+- The name and the tick boxes of each job that you made in Simple.
+
+The file has a wiring, a place or a name only if you changed it. Studio 1.0.0
+release candidate 2 and earlier cannot open a file that has one of them.
 
 You can replay the same file without the window:
 
@@ -139,7 +146,7 @@ use the window only to set up the ports and to watch them.
     A setup in which two driver ports ask for the same COM number is refused before
     anything changes. If Studio cannot make the new setup, it puts back the ports
     that ran before, as far as possible. A port that comes back is a new port. The
-    rules, echo and the wiring and owner of its links are not restored.
+    rules, echo and the owner of its links are not restored.
 
     While Studio applies a setup from **Topology JSON**, these do nothing:
     **File → Open**, **File → New**, **File → Setups and templates**, Quit and the

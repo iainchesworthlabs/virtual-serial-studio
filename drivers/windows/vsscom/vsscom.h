@@ -91,6 +91,8 @@ typedef struct _VSSCOM_PIPE_CONTEXT
     // For an application write: the performance counter when it was called, for
     // the write mark of its first byte.
     ULONGLONG CallTime;
+    // The parity the program had set at that time.
+    ULONG CallParity;
 } VSSCOM_PIPE_CONTEXT, *PVSSCOM_PIPE_CONTEXT;
 
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(VSSCOM_PIPE_CONTEXT, VssComPipeContext)

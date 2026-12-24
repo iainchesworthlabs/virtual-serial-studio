@@ -115,8 +115,7 @@ struct link_options
     bool emulate_modem_lines = true;
 
     /// Which control line drives which across the link, when
-    /// `emulate_modem_lines` is on.  The default is the null-modem cable.  It
-    /// lives in the running hub only: the saved topology does not store it.
+    /// `emulate_modem_lines` is on.  The default is the null-modem cable.
     modem_wiring wiring;
 
     /// Arbitration between concurrent publishers into the same target.  A

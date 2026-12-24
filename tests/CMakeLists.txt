@@ -34,6 +34,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_follow_format.cpp
   unit/test_error_and_log.cpp
   unit/test_hub_break.cpp
+  unit/test_hub_ninth_bit.cpp
   unit/test_hub_bus.cpp
   unit/test_hub_events.cpp
   unit/test_hub_half_duplex.cpp
@@ -195,7 +196,8 @@ endif()
 # `vss_cli control ...` run in the test's own process, against a gateway of the
 # test's own, and what it leaves on disk read back as another program would.
 if(TARGET vss_cli_control)
-  list(APPEND VSS_UNIT_TEST_SOURCES unit/test_control_cli_out.cpp)
+  list(APPEND VSS_UNIT_TEST_SOURCES unit/test_control_cli_out.cpp
+    unit/test_cli_mcp.cpp)
   if(WIN32)
     list(APPEND VSS_UNIT_TEST_SOURCES
       unit/platform/windows/test_control_cli_out_windows.cpp)

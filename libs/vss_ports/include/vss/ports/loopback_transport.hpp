@@ -61,8 +61,14 @@ public:
     void set_control_line(control_line line, bool state) override;
     control_lines lines() const override;
 
+    /// Bytes written come back with the ninth bit they had.
+    bool carries_ninth_bit() const noexcept override { return true; }
+    void async_write_ninth(boost::asio::const_buffer buffer, ninth_bit ninth,
+                           io_handler handler) override;
+    ninth_bit read_ninth_bit() const noexcept override { return read_ninth_; }
+
     /// Injects bytes as if the far end had sent them.
-    void inject(bytes_view data);
+    void inject(bytes_view data, ninth_bit ninth = ninth_bit::unknown);
     /// Injects a break as if the far end had made it.  It is reported to the
     /// break sink after the bytes injected before it have been read, and
     /// before the bytes injected after it.
@@ -81,6 +87,13 @@ private:
     /// it (#transport::set_break_sink).
     void complete_with(io_handler handler, boost::system::error_code ec,
                        std::size_t count, std::vector<line_break> items);
+    /// Notes that the bytes injected from here on have `ninth`.  The caller
+    /// holds `mutex_`.
+    void note_ninth_locked(ninth_bit ninth);
+    /// Sets the ninth bit of the bytes that the next read takes first, and
+    /// gives how many of `available` have the same one.  The caller holds
+    /// `mutex_`.
+    std::size_t same_ninth_locked(std::size_t available);
     /// Removes and returns the parked read. The caller holds `mutex_`.
     io_handler take_pending_read();
 
@@ -96,6 +109,16 @@ private:
         line_break item;
     };
     std::deque<pending_break> breaks_;
+    /// Where the ninth bit of the bytes changes: it is `ninth` from byte `at`,
+    /// of all bytes ever injected, until the next change.
+    struct ninth_change
+    {
+        std::uint64_t at = 0;
+        ninth_bit ninth = ninth_bit::unknown;
+    };
+    std::deque<ninth_change> ninth_changes_;
+    ninth_bit injected_ninth_ = ninth_bit::unknown;
+    std::atomic<ninth_bit> read_ninth_{ninth_bit::unknown};
     std::uint64_t injected_ = 0;
     std::uint64_t consumed_ = 0;
     break_sink break_sink_;

@@ -4702,6 +4702,11 @@ Redes: %5</translation>
             <source>%1 s</source>
             <translation>%1 s</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>Puerto sin nombre</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4973,6 +4978,11 @@ Redes: %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="407" />
             <source>Export capture...</source>
             <translation>Exportar captura...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>No hay tráfico en este archivo.</translation>
         </message>
     </context>
     <context>
@@ -10912,6 +10922,26 @@ Redes: %5</translation>
             <source>That panel is not available. Its plugin has to be on and running.</source>
             <translation>Ese panel no está disponible. Su complemento debe estar activado y en ejecución.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>Abrir captura</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>Capturas (*.cap *.jsonl *.ndjson);;Todos los archivos (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>Abrir captura...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>abrir captura grabación tráfico registro monitor</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -11056,6 +11086,11 @@ Redes: %5</translation>
             <location filename="../src/simple/simple_page.cpp" line="541" />
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>Se añadió %1. Los demás programas no se interrumpieron.</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>No se pudo guardar el nombre. %1</translation>
         </message>
     </context>
     <context>
@@ -29702,6 +29737,54 @@ Programa: %4</translation>
             <location filename="../src/panes/highlight_dialog.cpp" line="147" />
             <source>Remove this rule</source>
             <translation>Quitar esta regla</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 - captura</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>Captura %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>Leyendo %1...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 es demasiado grande para abrirlo. El archivo más grande es de %2 MB.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio escribe capturas .csv, pero no las lee. Abra un archivo .cap o .jsonl.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>No se pudo leer %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: %2 registros, %3 bytes.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>El archivo no dice cuándo se creó, así que los tiempos cuentan desde su inicio.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>Líneas que no se pudieron leer: %1.</translation>
         </message>
     </context>
 </TS>

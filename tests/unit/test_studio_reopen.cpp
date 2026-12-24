@@ -1426,3 +1426,73 @@ TEST_CASE("pause_port and resume_port: a device is closed before it is "
     REQUIRE_EQ(device.denied(), 0);
     REQUIRE((*port)->is_open());
 }
+
+TEST_CASE("snapshot: wiring, notes and a pause survive the file")
+{
+    const auto made = [](studio& app)
+    {
+        REQUIRE(app.create_virtual_port("a", virtual_port_kind::loopback));
+        REQUIRE(app.create_virtual_port("b", virtual_port_kind::loopback));
+        const auto link = app.connect("a", "b");
+        REQUIRE(link);
+        modem_wiring wiring;
+        wiring.dtr_to_ri = true;
+        REQUIRE(app.engine().set_link_wiring(*link, wiring));
+        config::window_notes notes;
+        notes.diagram = {{"a", 10, 20}, {"gone", 1, 1}, {"b", 300, 20}};
+        notes.jobs = {{"a", "Bench", true, false}};
+        REQUIRE(app.set_window_notes(notes));
+        return wiring;
+    };
+    studio first;
+    const auto wiring = made(first);
+
+    // An entry for no port is left out, and names follow a rename.
+    REQUIRE_EQ(first.window_notes().diagram.size(), std::size_t{2});
+    REQUIRE(first.rename_port(first.find("b")->id(), "c"));
+    const auto saved = first.snapshot();
+    REQUIRE((saved.window.diagram[1] == config::diagram_place{"c", 300, 20}));
+    REQUIRE(saved.links[0].wiring == wiring);
+    REQUIRE(!config::validate(saved));
+
+    // A value the file could not hold is refused.
+    config::window_notes wild;
+    wild.diagram = {{"a", 2'000'000, 0}};
+    REQUIRE(!first.set_window_notes(wild));
+
+    studio second;
+    REQUIRE(second.replace(saved));
+    REQUIRE(second.snapshot() == saved);
+    REQUIRE(second.link_infos()[0].options.wiring == wiring);
+    // Only the notes differ: the ports and the link stay.
+    auto moved = saved;
+    moved.window.diagram[0].x = 50;
+    const auto id = second.find("a")->id();
+    REQUIRE(second.replace(moved));
+    REQUIRE_EQ(second.find("a")->id(), id);
+    REQUIRE_EQ(second.window_notes().diagram[0].x, 50);
+
+    // Added to ports with the same names, the notes go to the new ones.
+    REQUIRE(second.apply(saved));
+    REQUIRE((second.window_notes().diagram[2] ==
+             config::diagram_place{"a-2", 10, 20}));
+
+    REQUIRE(second.remove_port("a"));
+    REQUIRE_EQ(second.window_notes().diagram.size(), std::size_t{3});
+}
+
+TEST_CASE("pause_port: a setup that replaces another opens its port paused")
+{
+    tcp_server server;
+    studio first;
+    const auto port = first.attach_serial("remote", uri_of(server));
+    REQUIRE(port);
+    REQUIRE(first.pause_port((*port)->id()));
+    const auto saved = first.snapshot();
+    REQUIRE(saved.ports[0].paused);
+
+    studio second;
+    REQUIRE(second.replace(saved));
+    REQUIRE(second.port_paused(second.find("remote")->id()).value_or(false));
+    REQUIRE(second.snapshot() == saved);
+}

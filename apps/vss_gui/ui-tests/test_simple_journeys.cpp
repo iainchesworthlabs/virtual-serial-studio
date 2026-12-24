@@ -440,7 +440,22 @@ TEST_CASE("simple: see the data on a port")
     click(button(page, QStringLiteral("Hide")));
     s.settle();
     REQUIRE(!page->prefs().show_data);
+
+    s.step(QStringLiteral("name the setup: the file keeps the name"));
+    REQUIRE(s.fake().window_notes().jobs.empty());
+    click(button(page, QStringLiteral("Change…")));
+    s.settle();
+    type_into(named<QLineEdit>(s.simple_page()->form(), "jobFormName"),
+              QStringLiteral("Weighbridge"));
+    click(named<QPushButton>(s.simple_page()->form(), "jobFormCreate"));
+    s.settle();
+    const auto saved = s.fake().snapshot();
+    REQUIRE_EQ(saved.window.jobs.size(), std::size_t{1});
+    REQUIRE_EQ(saved.window.jobs.front().name, std::string("Weighbridge"));
+    REQUIRE(!vss::config::validate(saved));
+    REQUIRE_EQ(st::setup_page(s)->prefs().name, QStringLiteral("Weighbridge"));
     st::remove_shown_setup(s);
+    REQUIRE(s.fake().window_notes().jobs.empty());
     s.finish();
 }
 

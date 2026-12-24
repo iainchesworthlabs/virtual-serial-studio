@@ -206,7 +206,7 @@ A job opens a form. The parts of the form depend on the job:
   from this window** or **Send everything straight back**. The second choice
   makes a mock fixture that echoes.
 - **Device speed (baud rate)** and **Other device settings**.
-- **Name (optional)**.
+- **Name (optional)**. The setup file keeps the name and the tick boxes below.
 - Tick boxes such as **Let me type to the device from this window** and **Show
   me the data going through**.
 

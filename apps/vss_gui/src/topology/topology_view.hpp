@@ -20,13 +20,14 @@
 #include <QLineF>
 #include <QPainterPath>
 #include <QPair>
+#include <QPoint>
 #include <QPointF>
 #include <QRectF>
 #include <QSet>
 #include <QSizeF>
 #include <QString>
-#include <QTimer>
 #include <QStringList>
+#include <QTimer>
 #include <QVector>
 
 #include <functional>
@@ -126,10 +127,15 @@ public:
     QStringList wire_menu_labels(vss::endpoint_id from,
                                  vss::endpoint_id to) const;
 
+    /// Where the setup says the nodes are, for the next `set_topology`: the
+    /// places `places_changed` gave, or those of a setup that was opened.
+    /// Empty means that the diagram lays itself out.  What is set already is
+    /// not applied again.
+    void set_places(const QHash<vss::endpoint_id, QPoint>& places);
+
     /// Replaces the graph.  Until the user moves a node the whole layout is
-    /// recomputed; after that every node keeps its position for the rest of
-    /// the session and a new node goes into free space next to the node it
-    /// connects to.  Positions never enter the document.
+    /// recomputed; after that every node keeps its position and a new node
+    /// goes into free space next to the node it connects to.
     void set_topology(const std::vector<port_view>& ports,
                       const std::vector<link_view>& links);
 
@@ -263,6 +269,9 @@ Q_SIGNALS:
     void link_panel_requested(const vss::gui::panel_menu_entry& entry,
                               vss::link_id id);
     void status_message(const QString& text);
+    /// The user arranged the nodes, or a node joined those they arranged:
+    /// where every node is now.  Empty after Tidy layout.
+    void places_changed(const QHash<vss::endpoint_id, QPoint>& places);
 
     // -- Advanced canvas -------------------------------------------------
     /// A toolbox tile dropped on the canvas, or an Add item of the canvas
@@ -363,6 +372,10 @@ private:
     void settle_node(vss::endpoint_id id);
     void begin_drag();
     void place_nodes();
+    /// Takes the positions from `places_`, or drops them when it is empty.
+    void take_places();
+    /// Emits `places_changed` when the nodes are not where `places_` says.
+    void publish_places();
     void keep_content_in_view();
     void remember_centre();
     void mark_manual_view();
@@ -434,6 +447,10 @@ private:
     /// it until the user moves a node.
     QHash<vss::endpoint_id, QPointF> positions_;
     QVector<vss::endpoint_id> new_nodes_;
+    /// What the setup says, in whole units, and whether it was set since the
+    /// nodes were last placed.
+    QHash<vss::endpoint_id, QPoint> places_;
+    bool places_set_ = false;
     QHash<vss::endpoint_id, QSizeF> node_sizes_;
     QHash<vss::endpoint_id, vss::gui::part_description> plugin_parts_;
 

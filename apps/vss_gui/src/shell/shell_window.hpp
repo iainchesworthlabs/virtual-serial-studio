@@ -229,6 +229,10 @@ private:
     void apply_compact();
     void update_toolbar_style();
     QString document_signature() const;
+    /// Keeps where the nodes of the diagram are with the setup.
+    void store_places(const QHash<vss::endpoint_id, QPoint>& places);
+    /// What the window keeps with the setup changed, and no port or link.
+    void on_notes_changed();
     void remove_selected_port();
     void copy_selected_port();
     void focus_inspector();
@@ -354,6 +358,8 @@ private:
 
     void new_document();
     void open_document();
+    /// Asks for a capture file and shows it in a window of its own.
+    void open_capture();
     void open_path(const QString& path);
     /// Puts `document` into the engine on a worker thread, with the window
     /// locked and a progress bar showing, then runs `finished` on the GUI

@@ -746,7 +746,14 @@ it joined does not reach it, and it never hears part of one.
 
 **The saved file.** A half-duplex bus that comes back as a plain bus after save and open silently changes what a test
 rig does. So the option is saved. It is one optional object, `half_duplex`, on a bus link. The file leaves it out when
-the option is off. The line wiring stays out of the file as before.
+the option is off.
+
+**The wiring in the file.** A link whose wiring is not the null-modem cable is saved with the object `wiring`. Its
+lists `dtr` and `rts` name the inputs that each output drives. A list that is left out drives nothing.
+
+**What only the window shows.** The object `window` holds the places of the tiles (`diagram`) and the choices of each
+job in Simple mode (`jobs`). Each entry names a port. The studio keeps them with the ports and uses none of them.
+`studio::set_window_notes` changes them. The file leaves the object out when there is nothing in it.
 
 ## Control lines
 
@@ -807,6 +814,12 @@ before it.
   the wire. A bus acts on a break when it ends, so the bus does not carry the `begin` of a break that is in progress.
 * **RFC 2217.** A client's SET-CONTROL 5 and 6 are a `begin` and an `end`, in order with its bytes. The time between the
   2 commands is the length. It includes the delay of the network. A client that goes with its break on ends it.
+
+## The ninth data bit
+
+A program sends a ninth data bit as mark or space parity. A chunk has that bit beside its bytes, as one `ninth_bit` for
+the whole chunk. `transport::read_ninth_bit` gives it and `transport::async_write_ninth` shows it. A transport that
+cannot show it (`carries_ninth_bit()` false, the default) gets the bytes alone. See [9-bit serial](nine-bit-serial.md).
 
 ## Why loopback devices echo
 

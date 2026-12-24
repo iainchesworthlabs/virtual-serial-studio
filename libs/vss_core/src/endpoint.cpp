@@ -589,11 +589,15 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
     // The chunk's one time: for a stage, for a half-duplex bus and for the
     // data event.  Read before routing, so it does not include it.
     time_point read_at = owner_.now();
+    ninth_bit ninth = ninth_bit::unknown;
     // A transport that knows when the sender made these bytes says so (the
     // Windows driver stamps each WriteFile).  Never later than the read.
     if (const auto current = active_transport())
+    {
         if (const auto stamp = current->read_stamp())
             read_at = std::min(*stamp, read_at);
+        ninth = current->read_ninth_bit();
+    }
 
     {
         std::lock_guard lock(stats_mutex_);
@@ -610,9 +614,9 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
 
     // Route on the I/O thread: the fast path does not wait for the event
     // dispatcher, and never copies for links with no subscriber.
-    owner_.route_data(id_, *chunk, read_at);
+    owner_.route_data(id_, data_view{*chunk, ninth}, read_at);
     if (options_.capture_traffic)
-        emit_data(data_direction::rx, std::move(chunk), read_at);
+        emit_data(data_direction::rx, std::move(chunk), ninth, read_at);
 
     do_read();
 }
@@ -821,15 +825,40 @@ void endpoint::start_next_write(std::uint64_t generation)
     auto self = shared_from_this();
     // As in do_read: the std::function loses an executor binding, so the
     // completion enters the strand explicitly.
-    current->async_write_some(
-        boost::asio::buffer(*next->data) + next->offset,
-        [self, next, generation](boost::system::error_code ec,
-                                 std::size_t count) {
-            boost::asio::post(self->strand_, [self, next, generation, ec, count] {
-                if (generation == self->generation_.load())
-                    self->on_write(next, generation, ec, count);
-            });
-        });
+    const auto written = [self, next, generation](boost::system::error_code ec,
+                                                  std::size_t count)
+    {
+        boost::asio::post(self->strand_,
+                          [self, next, generation, ec, count]
+                          {
+                              if (generation == self->generation_.load())
+                                  self->on_write(next, generation, ec, count);
+                          });
+    };
+    const auto rest = boost::asio::buffer(*next->data) + next->offset;
+    if (next->ninth != ninth_bit::unknown)
+    {
+        if (current->carries_ninth_bit())
+        {
+            current->async_write_ninth(rest, next->ninth, written);
+            return;
+        }
+        note_ninth_bit_lost(next->ninth);
+        next->ninth = ninth_bit::unknown; // what goes out has none
+    }
+    current->async_write_some(rest, written);
+}
+
+void endpoint::note_ninth_bit_lost(ninth_bit ninth)
+{
+    const ninth_bit before = std::exchange(ninth_lost_, ninth);
+    if (ninth_lost_logged_ || !differs(before, ninth))
+        return;
+    ninth_lost_logged_ = true;
+    emit({},
+         "this port cannot carry the ninth bit (mark or space parity) of "
+         "the sender: the bytes go without it",
+         event_kind::log_message);
 }
 
 void endpoint::on_write(const std::shared_ptr<pending_write>& write,
@@ -904,7 +933,8 @@ void endpoint::on_write(const std::shared_ptr<pending_write>& write,
             if (options_.capture_traffic)
             {
                 auto done = std::shared_ptr<const byte_buffer>(write->data);
-                emit_data(data_direction::tx, std::move(done), written_at);
+                emit_data(data_direction::tx, std::move(done), write->ninth,
+                          written_at);
             }
         }
         if (finished)
@@ -925,8 +955,13 @@ void endpoint::write(bytes_view data, write_handler handler)
 
 void endpoint::write(byte_buffer data, write_handler handler)
 {
+    write_data({std::move(data)}, std::move(handler));
+}
+
+void endpoint::write_data(owned_data data, write_handler handler)
+{
     VSS_PROFILE_ZONE("endpoint.enqueue_write");
-    if (data.empty())
+    if (data.bytes.empty())
     {
         if (handler)
         {
@@ -935,7 +970,7 @@ void endpoint::write(byte_buffer data, write_handler handler)
         return;
     }
 
-    auto chunk = std::make_shared<byte_buffer>(std::move(data));
+    auto chunk = std::make_shared<byte_buffer>(std::move(data.bytes));
     const std::size_t size = chunk->size();
 
     {
@@ -952,6 +987,7 @@ void endpoint::write(byte_buffer data, write_handler handler)
         }
         auto pending = std::make_shared<pending_write>();
         pending->data = std::move(chunk);
+        pending->ninth = data.ninth;
         pending->handler = std::move(handler);
         write_queue_.push_back(std::move(pending));
         write_queue_bytes_ += size;
@@ -1215,7 +1251,7 @@ void endpoint::set_read_stage(std::shared_ptr<read_stage> stage,
 
 void endpoint::emit_data(data_direction direction,
                          std::shared_ptr<const byte_buffer> data,
-                         time_point when)
+                         ninth_bit ninth, time_point when)
 {
     endpoint_event event;
     event.kind = event_kind::data;
@@ -1223,6 +1259,7 @@ void endpoint::emit_data(data_direction direction,
     event.name = name();
     event.direction = direction;
     event.data = std::move(data);
+    event.ninth = ninth;
     event.when = when;
     owner_.publish(std::move(event));
 }
