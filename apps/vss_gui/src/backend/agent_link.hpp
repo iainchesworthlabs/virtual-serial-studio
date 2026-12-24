@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_GUI_BACKEND_AGENT_LINK_HPP
-#define VSS_GUI_BACKEND_AGENT_LINK_HPP
+#pragma once
 
 #include <vss/core/error.hpp>
 
@@ -73,5 +72,3 @@ private:
 };
 
 } // namespace vss::gui
-
-#endif // VSS_GUI_BACKEND_AGENT_LINK_HPP
