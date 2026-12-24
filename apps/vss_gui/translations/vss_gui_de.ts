@@ -26344,6 +26344,11 @@ Aus dem Plug-in %2
             <translation>%1 braucht Einstellungen, die unter Plug-ins vorgenommen werden.</translation>
         </message>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="750" />
+            <source>%1 is already decoded as %2.</source>
+            <translation>%1 wird bereits als %2 dekodiert.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="328" />
             <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 darf keine Dateien schreiben und lehnt daher ab, was Sie hier wählen. Um das zu ändern, öffnen Sie „Plug-ins“ und wählen Sie %2.</translation>

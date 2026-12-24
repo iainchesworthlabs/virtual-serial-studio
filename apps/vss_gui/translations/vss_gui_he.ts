@@ -26344,6 +26344,11 @@ From the plugin %2
             <translation>%1 דורש הגדרות שמגדירים בתוספים.</translation>
         </message>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="750" />
+            <source>%1 is already decoded as %2.</source>
+            <translation>%1 כבר מפוענח בתור %2.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="328" />
             <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>ל-%1 אין הרשאה לכתוב קבצים, ולכן הוא ידחה את מה שתבחרו כאן. כדי לשנות זאת, פתחו את התוספים ובחרו %2.</translation>

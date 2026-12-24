@@ -26301,6 +26301,11 @@ From the plugin %2
             <translation>%1 需要在“插件”中进行的设置。</translation>
         </message>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="750" />
+            <source>%1 is already decoded as %2.</source>
+            <translation>%1 已经按 %2 解码。</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="328" />
             <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 不被允许写入文件，因此会拒绝您在此选择的内容。要更改此设置，请打开“插件”并选择 %2。</translation>

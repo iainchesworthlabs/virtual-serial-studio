@@ -26344,6 +26344,11 @@ From the plugin %2
             <translation>%1 דארף סעטינגס וואס מען שטעלט אין פּלאגינס.</translation>
         </message>
         <message>
+            <location filename="../src/support/plugin_parts.cpp" line="750" />
+            <source>%1 is already decoded as %2.</source>
+            <translation>%1 ווערט שוין דעקאדירט אלס %2.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_parts.cpp" line="328" />
             <source>%1 is not allowed to write files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 טאָר נישט שרײַבן טעקעס, דעריבער וועט עס אָפּוואַרפֿן וואָס איר קלײַבט דאָ. כּדי דאָס צו טוישן, עפֿנט פּלאַגינס און קלײַבט %2.</translation>

@@ -110,6 +110,8 @@ struct decoder_in_use
 {
     QString plugin_id;
     QString plugin_name;
+    /// The id of the decoder's extension point.
+    QString type_id;
     /// The decoder's own name, as the plugin declares it.
     QString type_name;
     /// Studio's number for the instance.
@@ -122,6 +124,17 @@ struct decoder_in_use
 /// none.
 std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
                                              const QString& place);
+
+/// The decoder types as "Decode as..." offers them for `place`. A decoder that
+/// reads the place already cannot be started there again: a second one would
+/// find the same frames, and the Monitor would show each of them twice. It is
+/// listed as not usable, with that as the reason. Another decoder can read the
+/// place beside it. For "Change...", `replaced_plugin` and `replaced_instance`
+/// name the instance that goes, which does not count.
+std::vector<decoder_choice>
+decoder_choices_for(const plugin_snapshot& snapshot, const QString& place,
+                    const QString& replaced_plugin = {},
+                    quint64 replaced_instance = 0);
 
 // -- the canvas: placing a plugin's fixture type ------------------------------
 

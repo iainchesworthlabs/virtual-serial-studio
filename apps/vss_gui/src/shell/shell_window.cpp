@@ -2882,7 +2882,11 @@ void ShellWindow::show_decode(vss::endpoint_id id,
     const plugin_snapshot_ptr snapshot = host->snapshot();
     if (!snapshot)
         return;
-    DecodeDialog dialog(port->name, support::decoder_choices(*snapshot), this);
+    DecodeDialog dialog(port->name,
+                        support::decoder_choices_for(*snapshot, port->name,
+                                                     replace_plugin,
+                                                     replace_instance),
+                        this);
     if (dialog.exec() != QDialog::Accepted || dialog.chosen() == nullptr)
         return;
     const support::decoder_choice choice = *dialog.chosen();
