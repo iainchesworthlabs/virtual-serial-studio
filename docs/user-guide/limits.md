@@ -67,6 +67,8 @@ of these as things that a licence adds.
       such a port says "this port's driver does not report breaks". The LIN and
       DMX512 decoders find no frames on it.
     - There are no official plugin files for macOS.
+- **Nine more official plugins.** They are planned for Pro 1.0.0, and no published
+  release has them yet. See [Nine more plugins](../pro/more-plugins.md).
 - **A driver signed by Microsoft.** The Windows driver is not production-signed.
   Windows loads it when test signing is on. Windows also loads it after
   `drivers/windows/trust/install-trust.ps1` makes the computer trust the

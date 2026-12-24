@@ -4,7 +4,7 @@ title: What Pro adds
 title_tag: "What Pro adds: official plugins for Virtual Serial Studio"
 description: "Four official plugins for Studio: find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench. $49.99 USD per seat per year."
 ---
-<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All four plugins are in the Pro release 1.0.0-beta.9. The price is the one on the Pricing page ($49.99 USD per seat per year, decided by the owner on 2026-12-12). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. -->
+<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All four plugins are in the Pro release 1.0.0-beta.9. The price is the one on the Pricing page ($49.99 USD per seat per year, decided by the owner on 2026-12-12). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" are in the scope of Pro 1.0.0 (owner, 2026-12-24) and in no published release, so they are marked as planned. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pro</p>
 <h1>What Pro adds</h1>
@@ -25,7 +25,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <p>Studio shows bytes. Protocol decoding and triggers shows frames. Choose <strong>Decode as...</strong> on a port or a link and pick a protocol. The Monitor then shows each frame with its name and its values.</p>
 <p>The plugin marks what does not fit. Examples are a wrong CRC, a reply that never came, a reply that does not match its request, and a value out of range. It only reads. It never changes or delays your data.</p>
 <ul class="vss-ticks">
-<li>Decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN, DMX512 and Jandy AquaLink.</li>
+<li>Decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN, DMX512 and Jandy AquaLink. In Pro 1.0.0, four of them <a href="more-plugins/#what-moves">move to a new plugin</a>.</li>
 <li>Write your own protocol down in a JSON file, and Studio decodes that too.</li>
 <li>Each problem becomes a trigger. A rule can keep the traffic around it.</li>
 </ul>
@@ -84,6 +84,29 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code box starts with vsspair1, and grey bars hide the rest of the code. Under it, the dialog says how long the code is good for, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing dialog of a test computer. The picture hides the code. A code works once, and for five minutes.</figcaption></figure>
 </div>
+</div></section>
+
+<section class="icl-section"><div class="icl-wrap">
+<div class="vss-intro">
+<h2>Nine more plugins</h2>
+<p>Nine more plugins are <span class="vss-chip vss-chip--plan">Planned for Pro 1.0.0</span> No published release has them yet, and they are not checked against real equipment yet.</p>
+</div>
+<div class="vss-two">
+<ul class="vss-ticks">
+<li><strong>Protocol detective</strong> proposes how an unknown protocol works.</li>
+<li><strong>Bus health</strong> finds the device that slows or damages a bus.</li>
+<li><strong>Golden run</strong> compares each run with a good run, and says pass or fail.</li>
+<li><strong>Stage and lighting</strong> reads DMX512 with RDM, ENTTEC DMX USB Pro and MIDI.</li>
+<li><strong>Navigation and drones</strong> reads NMEA 0183, AIS, UBX, RTCM 3, MAVLink, CRSF and SBUS.</li>
+</ul>
+<ul class="vss-ticks">
+<li><strong>Embedded links</strong> reads modems, PPP, SLIP, COBS, Bluetooth HCI and the ESP bootloader.</li>
+<li><strong>Buildings and metering</strong> reads BACnet MS/TP, M-Bus, DLMS/COSEM, P1 and other meter formats.</li>
+<li><strong>Vehicle buses</strong> reads LIN, a K-line, and SLCAN and ELM327 adapters.</li>
+<li><strong>Access and payment</strong> reads OSDP door readers, ccTalk and SSP cash devices, and PN532.</li>
+</ul>
+</div>
+<ul class="vss-links"><li><a href="more-plugins/">What each of the nine plugins does</a></li></ul>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
