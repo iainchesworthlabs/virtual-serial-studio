@@ -34,6 +34,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_follow_format.cpp
   unit/test_error_and_log.cpp
   unit/test_hub_break.cpp
+  unit/test_hub_ninth_bit.cpp
   unit/test_hub_bus.cpp
   unit/test_hub_events.cpp
   unit/test_hub_half_duplex.cpp

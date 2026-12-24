@@ -364,6 +364,9 @@ typedef struct vsscom_write_record
 {
     vsscom_u64 time;   // when the program called WriteFile
     vsscom_u64 offset; // Tx offset of the first byte this call put in
+    vsscom_u32
+        parity; // the parity in force at the call, as SERIAL_LINE_CONTROL
+    vsscom_u32 reserved;
 } vsscom_write_record;
 
 typedef struct vsscom_marks
@@ -393,10 +396,11 @@ void vsscom_marks_init(vsscom_marks* marks);
 void vsscom_marks_reset(vsscom_marks* marks);
 
 /// `count` bytes went into Tx. `now` is the time of the call that brought them;
-/// `first` is true for the first bytes of that call, which makes a write mark.
+/// `first` is true for the first bytes of that call, which makes a write mark
+/// with `parity`, the parity the program had set at the call.
 /// A full set of write marks drops the oldest and counts it as merged.
 void vsscom_marks_stored(vsscom_marks* marks, vsscom_u32 count, vsscom_u64 now,
-                         vsscom_bool first);
+                         vsscom_u32 parity, vsscom_bool first);
 
 /// The hub read `count` bytes.
 void vsscom_marks_read(vsscom_marks* marks, vsscom_u32 count);
