@@ -25,7 +25,8 @@ What is built today:
   automation adapters beyond these are not built. The four official plugins are
   in the Pro release 1.0.0-beta.9, a pre-release that has Windows and Linux
   files. A plugin someone else writes runs the same way, after the user
-  decides about it ([plugins](plugins.md)).
+  decides about it ([plugins](plugins.md)). Nine more official plugins are planned
+  for Pro 1.0.0 ([what they do](pro/more-plugins.md)).
 * **The control endpoint.** The per-user agent and the control gateway, with
   tokens and the local and loopback levels, are built from source and are not
   in the installers yet; the owner has decided that `vss_agent` and `vss_gate`

@@ -54,7 +54,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <h3>With Pro, find the faulty frame</h3>
 <p>Pro adds four official plugins to the whole of Studio. Protocol decoding reads a bus as frames, and marks the one that does not fit. Advanced fixture stands in for a device that fails on purpose.</p>
 <p>Diagnostics and replay records a problem and blanks out the private parts. Remote control and monitoring reaches a bench on another computer.</p>
-<ul class="vss-links"><li><a href="pro/">What Pro adds</a></li><li><a href="pro/protocol-decoding/">Protocol decoding</a></li><li><a href="pro/advanced-fixture/">Advanced fixture</a></li></ul>
+<ul class="vss-links"><li><a href="pro/">What Pro adds</a></li><li><a href="pro/protocol-decoding/">Protocol decoding</a></li><li><a href="pro/advanced-fixture/">Advanced fixture</a></li><li><a href="pro/more-plugins/">Nine more plugins, planned for Pro 1.0.0</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row is a reply with a wrong CRC.</figcaption></figure>
 </div>
