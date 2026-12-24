@@ -25,9 +25,8 @@ that owns the ports is described in [agent.md](agent.md).
   Another program cannot open it, and the agent cannot attach a serial device to it yet. Use it to test a script or a
   protocol against bytes that you send yourself. The ports that you make in Studio's window are not the agent's, so
   the gateway does not see them.
-- **Built from source.** `vss_agent`, `vss_gate` and the Python client are not in the installers yet. Build them as
-  [building.md](building.md) describes. An installed `vss_cli` has the `control` commands, but it has nothing to talk
-  to until the other two programs run.
+- **In the packages from 1.0.0.** Each installer and package holds `vss_agent`, `vss_gate` and the Python client. Nothing
+  starts the two programs for you.
 
 ## Start the two programs
 
@@ -150,8 +149,17 @@ loses them when it stops.
 
 ## From Python
 
-The client in `adapters/python` needs Python 3.9 or later and no other package. Use it from the source tree or
-install it with `pip install ./adapters/python`.
+The client needs Python 3.9 or later and no other package. Each installer and package holds it as a wheel. Give the
+wheel to `pip`:
+
+| Package | Command |
+|---|---|
+| Linux | `python3 -m pip install /opt/virtual-serial-studio/share/virtual_serial_studio/python/vss_control-*.whl` |
+| Windows, in PowerShell | `py -m pip install (Get-Item "$env:ProgramFiles\Virtual Serial Studio\share\virtual_serial_studio\python\*.whl")` |
+| macOS, with the image open | `python3 -m pip install "/Volumes/Virtual Serial Studio/share/virtual_serial_studio/python/"*.whl` |
+
+Some systems let `pip` install only in a virtual environment. Make one first with `python3 -m venv`. From the source
+tree, use `pip install ./adapters/python`.
 
 ```python
 from vss_control import Client, ControlError
@@ -192,8 +200,8 @@ vss_cli control token list
 vss_cli control token revoke <id>
 ```
 
-- The gateway shows a token one time, on the screen or in the `--out` file. It keeps only a hash of the token. Keep the
-  file like a password.
+- The gateway shows a token one time, on the screen or in the `--out` file. It keeps only a public key, which cannot
+  be used to connect. Keep the file like a password.
 - A token is valid for 30 days unless you give `--days` (1 to 365).
 - Never give a token on a command line, because other programs can read it. Commands take `--token-file`.
 - `revoke` ends the token and closes its sessions.
@@ -214,8 +222,10 @@ vss_cli control status --loopback-port=5800 --token-file=rig.token
   make the token with `--transport=loopback`. The gateway refuses a token that you made for the pipe or socket over
   TCP. It also refuses a TCP token over the pipe or socket. To make a token that is valid on both, give `--transport`
   twice.
-- The token crosses the connection in clear text. That is acceptable on the loopback address of one computer. It is the
-  reason that you cannot put this listener on a network.
+- The token does not cross the connection. The program proves that it has the token. The commands and the bytes of the
+  ports cross in clear text, which is the reason that you cannot put this listener on a network.
+- If you reach the port through a tunnel, such as `ssh -L`, use the same port number at both ends. The proof is for one
+  port only.
 - Any other user of the computer can connect to the port. Without a token, they get nothing. The gateway slows down
   repeated wrong tokens.
 - You cannot use the token commands, `sessions`, `kick` and `stop` over TCP.

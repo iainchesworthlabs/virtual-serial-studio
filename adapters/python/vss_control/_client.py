@@ -21,7 +21,7 @@ from __future__ import annotations
 import collections
 import time
 
-from . import _transport
+from . import _token, _transport
 from ._errors import ControlError, TransportError, error_from_reply
 from ._frame import FrameError, FrameReader
 from ._wire import (
@@ -40,8 +40,7 @@ from ._address import valid_instance_name
 _MAX_KEPT_BATCHES = 256
 # How much one read asks for.
 _READ_SIZE = 64 * 1024
-# The longest a token is, and the most of a token file that is looked at.
-_MAX_TOKEN_SIZE = 128
+# The most of a token file that is looked at.
 _TOKEN_FILE_READ_LIMIT = 256
 # The most ports a subscription may name, and the limits of the numbers.
 _MAX_PORT_FILTER = 64
@@ -65,17 +64,12 @@ def _read_token_file(path):
 
 
 def _check_token(text):
-    if (
-        not isinstance(text, str)
-        or not text
-        or len(text) > _MAX_TOKEN_SIZE
-        or not text.isascii()
-        or not text.isprintable()
-        or " " in text
-    ):
+    """The id and the secret of the token in `text`."""
+    parts = _token.split_token(text) if isinstance(text, str) else None
+    if parts is None:
         # The text is not in the message: it may be a token.
         raise ValueError("the token is not a token")
-    return text
+    return parts
 
 
 def _bytes_argument(value, name):
@@ -178,21 +172,29 @@ class Client:
         # Who serves the endpoint is checked inside; nothing is sent first.
         # Over TCP nothing can be checked, and the preface goes first.
         transport = _transport.open_transport(instance, float(timeout), loopback_port)
-        return cls._greet(transport, timeout, name, token)
+        place = _token.LOCAL_PLACE if loopback_port is None else _token.loopback_place(loopback_port)
+        return cls._greet(transport, timeout, name, token, place)
 
     @classmethod
-    def _greet(cls, transport, timeout, name, token):
-        """Says hello on a transport that is connected and checked."""
+    def _greet(cls, transport, timeout, name, token, place=_token.LOCAL_PLACE):
+        """Says hello on a transport that is connected and checked.  `token` is
+        the id and the secret of one, or None."""
         client = cls(transport, timeout)
         try:
             fields = {"api": API_VERSION, "client": clean_text(name)}
-            if token is not None:
-                fields["token"] = token
-            # The token goes into this one request and is not kept: the
-            # client has no attribute that holds it, and the names here are
-            # dropped when this function ends.  Python cannot wipe a string,
-            # so a copy may stay in memory until it is collected.
-            reply = client._call("hello", fields, expect="hello")
+            if token is None:
+                reply = client._call("hello", fields, expect="hello")
+            else:
+                # The secret is not sent and not kept: the client has no
+                # attribute that holds it, and the names here are dropped
+                # when this function ends.  Python cannot wipe a string, so a
+                # copy may stay in memory until it is collected.
+                token_id, secret = token
+                fields["token_id"] = token_id
+                asked = client._call("hello", fields, expect="challenge")
+                challenge = bytes.fromhex(asked["challenge"])
+                signature = _token.answer_challenge(token_id, secret, place, challenge)
+                reply = client._call("hello.prove", {"signature": signature.hex()}, expect="hello")
             if reply["api"] != API_VERSION:
                 raise ControlError("unsupported", "the gateway speaks another version of the API")
             client._hello = reply

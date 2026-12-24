@@ -9,7 +9,8 @@ The requirements are:
 - Python 3 (for the scripts under `tools/`)
 
 CI builds with the versions that `.github/toolchain-versions.json` pins. These are GCC 16,
-Clang 23, MSVC 19.51 (toolset 14.51) and Qt 6.12.
+Clang 23, MSVC 19.51 (toolset 14.51) and Qt 6.12. The Linux release packages are built with the GCC 13 of
+Ubuntu 24.04, so that they run there.
 CMake fetches [Boost.VirtualSerial](https://github.com/iainchesworthlabs/virtual-serial) at a release tag.
 
 Qt 6 is optional. Only the GUI needs it. CMake looks for Qt first through the config package of Qt.

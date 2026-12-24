@@ -109,6 +109,13 @@ public:
     /// Most transports have no use for it and ignore it.
     virtual void apply_peer_format(const line_format& /*format*/) {}
 
+    /// True for a transport whose device takes its baud rate and framing from
+    /// one program: a real serial port with `serial_settings::follow_program`.
+    /// It is told only the format of the one port that can write to it (see
+    /// #hub::settle_formats), on its endpoint's strand and before the bytes
+    /// that follow the change.
+    virtual bool follows_peer_format() const noexcept { return false; }
+
     /// How many remote clients are connected, for a transport that waits for
     /// them (a listener).  Empty for every other kind, so "none connected" and
     /// "not a listener" stay different answers.  May be called from any thread.

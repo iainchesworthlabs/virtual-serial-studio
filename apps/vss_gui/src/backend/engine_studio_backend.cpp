@@ -187,6 +187,7 @@ bool same_port_shape(const port_view& left, const port_view& right)
            left.connection == right.connection &&
            left.can_stop == right.can_stop && left.stopped == right.stopped &&
            left.paused == right.paused &&
+           left.waiting_for_device == right.waiting_for_device &&
            left.format_conflicts == right.format_conflicts &&
            left.driver_port == right.driver_port &&
            left.com_number == right.com_number;
@@ -334,6 +335,8 @@ capabilities EngineStudioBackend::caps() const
     caps.undo = true;
     // `vss::hub::set_link_wiring` holds the wires of every link.
     caps.line_matrix = true;
+    // `vss::serial_settings::follow_program` of a real device.
+    caps.follow_program = true;
     // `vss::hub::bus` is a shared multi-drop link, in the JSON as "bus".
     caps.shared_bus = true;
     // `vss::link_options::half_duplex` makes that bus a half-duplex line.
@@ -1118,6 +1121,14 @@ vss::result<void> EngineStudioBackend::send(vss::endpoint_id id,
     return {};
 }
 
+qint64 EngineStudioBackend::queued_bytes(vss::endpoint_id id) const
+{
+    const auto endpoint = studio_.engine().find_endpoint(id);
+    if (!endpoint)
+        return 0;
+    return static_cast<qint64>(endpoint->write_queue().bytes);
+}
+
 vss::result<void> EngineStudioBackend::set_line(vss::endpoint_id id,
                                                 vss::control_line line,
                                                 bool state)
@@ -1220,10 +1231,11 @@ vss::result<share_view> EngineStudioBackend::share_serial(const QString& uri,
 }
 
 vss::result<vss::link_id> EngineStudioBackend::bridge(const QString& from_uri,
-                                                      const QString& to_uri)
+                                                      const QString& to_uri,
+                                                      bool follow_program)
 {
-    const auto linked =
-        studio_.bridge(from_uri.toStdString(), to_uri.toStdString());
+    const auto linked = studio_.bridge(from_uri.toStdString(),
+                                       to_uri.toStdString(), follow_program);
     if (!linked)
         return linked.error();
     rebuild();
@@ -1558,6 +1570,12 @@ void EngineStudioBackend::rebuild()
             next_ports.back().stopped = *stopped;
             next_ports.back().paused =
                 studio_.port_paused(info.id).value_or(false);
+        }
+        if (info.kind == vss::endpoint_kind::physical &&
+            !next_ports.back().stopped && !next_ports.back().paused)
+        {
+            const auto status = studio_.connection(info.id);
+            next_ports.back().waiting_for_device = status && status->retrying;
         }
         next_ports.back().connection = connection_of(next_ports.back());
         // A client has no path of its own; the address it connects to stands

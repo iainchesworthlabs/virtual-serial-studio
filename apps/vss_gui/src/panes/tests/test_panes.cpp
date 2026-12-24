@@ -18,11 +18,11 @@
 #include "panes/ports_panel.hpp"
 #include "panes/selection_service.hpp"
 #include "panes/send_panel.hpp"
+#include "panes/send_payload.hpp"
 #include "theme/theme.hpp"
 #include "widgets/chips.hpp"
 #include "widgets/notes.hpp"
 #include "widgets/port_menu.hpp"
-#include "theme/theme.hpp"
 #include "widgets/surfaces.hpp"
 
 #include <QAction>
@@ -34,6 +34,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QGuiApplication>
@@ -48,13 +49,14 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QSettings>
-#include <QToolButton>
 #include <QScrollBar>
+#include <QSettings>
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QStyledItemDelegate>
 #include <QTableView>
+#include <QTemporaryDir>
+#include <QToolButton>
 
 #include <algorithm>
 #include <chrono>
@@ -1039,7 +1041,7 @@ TEST_CASE("monitor: payloads kept for the capture export are bounded")
     REQUIRE_EQ(model.export_capture().records.size(), std::size_t{32});
 }
 
-TEST_CASE("monitor panel: Export capture is named and follows the rows")
+TEST_CASE("monitor panel: Export offers text and a capture, and follows the rows")
 {
     vss::gui::FakeStudioBackend backend;
     vss::gui::MonitorPanel panel(backend);
@@ -1051,13 +1053,16 @@ TEST_CASE("monitor panel: Export capture is named and follows the rows")
     QPushButton* button = nullptr;
     for (QPushButton* candidate : panel.findChildren<QPushButton*>())
     {
-        if (candidate->text() == QStringLiteral("Export capture"))
+        if (candidate->text() == QStringLiteral("Export"))
             button = candidate;
     }
     REQUIRE(button != nullptr);
-    REQUIRE_EQ(button->accessibleName(), QStringLiteral("Export capture"));
     REQUIRE(!button->accessibleDescription().isEmpty());
-    // Nothing to export yet, the same as the text export beside it.
+    REQUIRE(button->menu() != nullptr);
+    REQUIRE_EQ(button->menu()->actions().size(), qsizetype{2});
+    REQUIRE_EQ(button->menu()->actions().at(1)->text(),
+               QStringLiteral("Export capture..."));
+    // Nothing to export yet.
     REQUIRE(!button->isEnabled());
 
     panel.handle_events(
@@ -1228,7 +1233,7 @@ TEST_CASE("monitor panel: the controls share the title row when it fits")
     QPushButton* button = nullptr;
     for (QPushButton* candidate : pane.findChildren<QPushButton*>())
     {
-        if (candidate->text() == QStringLiteral("Export capture"))
+        if (candidate->text() == QStringLiteral("Export"))
             button = candidate;
     }
     REQUIRE(button != nullptr);
@@ -1321,6 +1326,160 @@ TEST_CASE("send: hex validation, CRLF and the fake backend")
             found_error = true;
     }
     REQUIRE(found_error);
+}
+
+namespace
+{
+
+/// Takes the choices of the Send panel out of the settings.
+struct send_settings_guard
+{
+    send_settings_guard() { clear(); }
+    ~send_settings_guard() { clear(); }
+    send_settings_guard(const send_settings_guard&) = delete;
+    send_settings_guard& operator=(const send_settings_guard&) = delete;
+
+    static void clear()
+    {
+        QSettings settings;
+        settings.remove(QStringLiteral("ui/sendEnding"));
+        settings.remove(QStringLiteral("ui/sendChecksum"));
+    }
+};
+
+QByteArray all_sent(const vss::gui::FakeStudioBackend& backend)
+{
+    QByteArray all;
+    for (const QByteArray& piece : backend.sent())
+        all += piece;
+    return all;
+}
+
+} // namespace
+
+TEST_CASE("send payload: the checksums have their published check values")
+{
+    using vss::gui::checksum_bytes;
+    using vss::gui::checksum_kind;
+    const QByteArray digits = QByteArrayLiteral("123456789");
+    REQUIRE_EQ(vss::gui::crc16_modbus(digits), 0x4B37);
+    // The request in the Modbus examples: read ten registers of unit 1.
+    REQUIRE_EQ(checksum_bytes(checksum_kind::crc16_modbus,
+                              QByteArray::fromHex("01030000000a")),
+               QByteArray::fromHex("c5cd"));
+    // 0x1DD is the sum of the digits; the low byte is kept.
+    REQUIRE_EQ(checksum_bytes(checksum_kind::sum8, digits),
+               QByteArray::fromHex("dd"));
+    REQUIRE_EQ(checksum_bytes(checksum_kind::xor8, digits),
+               QByteArray::fromHex("31"));
+    REQUIRE(checksum_bytes(checksum_kind::none, digits).isEmpty());
+}
+
+TEST_CASE("send: the checksum goes before the line ending, and both choices "
+          "are kept")
+{
+    using vss::gui::checksum_kind;
+    using vss::gui::line_ending;
+    const send_settings_guard guard;
+    vss::gui::FakeStudioBackend backend;
+    const auto id = backend.create_virtual_port(
+        QStringLiteral("send-test"), vss::virtual_port_kind::pty, true);
+    REQUIRE(id.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*id);
+    panel.set_text(QStringLiteral("AB"));
+    REQUIRE(panel.preview_text().isEmpty());
+
+    panel.set_line_ending(line_ending::cr);
+    panel.set_checksum(checksum_kind::xor8);
+    REQUIRE(panel.preview_text().contains(QStringLiteral("41 42 03 0D")));
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArrayLiteral("AB\x03\r"));
+
+    panel.set_line_ending(line_ending::lf);
+    panel.set_checksum(checksum_kind::none);
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArrayLiteral("AB\n"));
+    panel.set_line_ending(line_ending::none);
+    panel.set_checksum(checksum_kind::sum8);
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArray::fromHex("414283"));
+
+    // A new panel has the choices. Simple mode shows no checksum and adds
+    // none.
+    vss::gui::SendPanel later(backend);
+    later.set_selected_port(*id);
+    later.set_text(QStringLiteral("AB"));
+    later.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArrayLiteral("AB"));
+    later.set_advanced(true);
+    later.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArray::fromHex("414283"));
+}
+
+TEST_CASE("send: a file goes out whole and as it is, at the pace of the port")
+{
+    const send_settings_guard guard;
+    QTemporaryDir directory;
+    QByteArray content;
+    for (int at = 0; at < 300'000; ++at)
+        content.append(static_cast<char>(at * 31));
+    const QString path = directory.filePath(QStringLiteral("image.bin"));
+    {
+        QFile file(path);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        REQUIRE_EQ(file.write(content), qint64{content.size()});
+    }
+    vss::gui::FakeStudioBackend backend;
+    const auto id = backend.create_virtual_port(
+        QStringLiteral("send-test"), vss::virtual_port_kind::pty, true);
+    REQUIRE(id.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*id);
+    panel.set_text(QStringLiteral("x"));
+    QStringList errors;
+    QObject::connect(&panel, &vss::gui::SendPanel::error_message, &panel,
+                     [&errors](const QString& text) { errors << text; });
+
+    REQUIRE(panel.send_file(path));
+    REQUIRE(!panel.send_file(path));
+    panel.file_tick();
+    const std::size_t pieces = backend.sent().size();
+    REQUIRE_EQ(pieces, std::size_t{1});
+    // The port is behind: nothing more is queued for it.
+    backend.set_queued_bytes(1'000'000);
+    for (int tick = 0; tick < 20; ++tick)
+        panel.file_tick();
+    REQUIRE_EQ(backend.sent().size(), pieces);
+    // Typed bytes cannot land in the middle of the file.
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().size(), pieces);
+
+    backend.set_queued_bytes(0);
+    for (int tick = 0; tick < 1000 && panel.sending_file(); ++tick)
+        panel.file_tick();
+    REQUIRE(!panel.sending_file());
+    REQUIRE(panel.file_text().isEmpty());
+    REQUIRE(all_sent(backend) == content);
+    REQUIRE(errors.isEmpty());
+
+    // Stop, a port that goes away, and files that cannot be sent.
+    REQUIRE(panel.send_file(path));
+    panel.file_tick();
+    panel.stop_file();
+    const std::size_t stopped = backend.sent().size();
+    panel.file_tick();
+    REQUIRE_EQ(backend.sent().size(), stopped);
+    REQUIRE(!panel.send_file(directory.filePath(QStringLiteral("none"))));
+    REQUIRE(!panel.send_file(directory.path()));
+    REQUIRE_EQ(errors.size(), qsizetype{2});
+    REQUIRE(panel.send_file(path));
+    REQUIRE(static_cast<bool>(backend.remove_port(*id)));
+    QApplication::processEvents();
+    REQUIRE(!panel.sending_file());
+    REQUIRE_EQ(errors.size(), qsizetype{3});
 }
 
 TEST_CASE("ports panel: selection stays in sync with the service")
@@ -3076,6 +3235,17 @@ TEST_CASE("ports: a driver port shows both program states and nothing else")
                QStringLiteral("Waiting for program"));
     REQUIRE(vss::gui::PortModel::state_kind(port) ==
             vss::gui::port_state_kind::waiting);
+
+    // Without its device the port waits, and is not called failed.
+    backend.set_waiting_for_device(id, true);
+    port = vss_test::require_value(backend.port(id));
+    REQUIRE_EQ(vss::gui::PortModel::state_text(port),
+               QStringLiteral("Waiting for device"));
+    REQUIRE(vss::gui::PortModel::state_kind(port) ==
+            vss::gui::port_state_kind::waiting);
+    REQUIRE(vss::gui::PortModel::status_text(port).contains(
+        QStringLiteral("opens again when the device is back")));
+    backend.set_waiting_for_device(id, false);
 
     backend.set_peer_state(id, vss::gui::peer_state::open);
     port = vss_test::require_value(backend.port(id));

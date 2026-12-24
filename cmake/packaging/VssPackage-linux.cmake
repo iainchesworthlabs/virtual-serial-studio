@@ -10,7 +10,8 @@
 #   cpack --config build/<preset>/CPackConfig.cmake -G "DEB;RPM"
 #
 # What goes in
-#   The "runtime" install component, unchanged: bin/vss_gui, bin/vss_cli, the
+#   The "runtime" install component, unchanged: bin/vss_gui, bin/vss_cli,
+#   bin/vss_agent, bin/vss_gate, the
 #   Qt libraries in lib/ and the Qt plug-ins in plugins/, which the release
 #   archive holds too. The "integration" component below adds what only a
 #   system package can: the links in /usr/bin, the launcher entry, the icon
@@ -97,7 +98,7 @@ install(FILES
   DESTINATION "${VSS_PACKAGE_DOCDIR}/LICENSES" COMPONENT integration)
 install(CODE "
   file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
-  foreach(_program vss_gui vss_cli)
+  foreach(_program vss_gui vss_cli vss_agent vss_gate)
     file(REMOVE \"\$ENV{DESTDIR}/usr/bin/\${_program}\")
     file(CREATE_LINK \"${VSS_PACKAGE_PREFIX}/bin/\${_program}\"
       \"\$ENV{DESTDIR}/usr/bin/\${_program}\" SYMBOLIC)
@@ -164,8 +165,9 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${PROJECT_HOMEPAGE_URL}")
 # package does not carry. tools/ci/check_linux_packages.sh runs ldd over the
 # installed tree in a clean container, so a library missing here fails the
 # release job.
-#   glibc      2.42: the floor of the check-glibc-floor step in release.yml
-#   libstdc++  16:   the programs are built with GCC 16 and use its library
+#   glibc      2.38: the floor of the check-glibc-floor step in release.yml
+#   libstdc++  13.2: the programs are built with the GCC 13 of Ubuntu 24.04 and
+#                    use its library
 #   OpenSSL    3:    Qt's TLS plug-in (plugins/tls/libqopensslbackend.so) loads
 #                    libssl.so.3 when it is first used and is not linked to
 #                    it, so neither readelf nor ldd shows it. The check for
@@ -173,9 +175,9 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${PROJECT_HOMEPAGE_URL}")
 #                    `vss_gui --check-tls` in check_linux_packages.sh fails
 #                    without it.
 set(VSS_DEB_DEPENDS
-  "libc6 (>= 2.42)"
-  "libstdc++6 (>= 16)"
-  "libgcc-s1 (>= 16)"
+  "libc6 (>= 2.38)"
+  "libstdc++6 (>= 13.2)"
+  "libgcc-s1 (>= 13)"
   "libbrotli1"
   "libdbus-1-3"
   "libegl1"

@@ -26,7 +26,7 @@ description: "Four jobs people use Virtual Serial Studio for: develop without ha
 <h2>Before you start</h2>
 <ul class="vss-ticks">
 <li>Windows needs the Studio driver for virtual <code>COM</code> ports. It is test-signed, so Windows accepts it only where the certificate authority of Iain Chesworth Labs is trusted.</li>
-<li>The agent, the gateway and the Python client are built from source and are not in the packages.</li>
+<li>The agent, the gateway and the Python client are in the packages from 1.0.0. You start the first two yourself.</li>
 <li>Network ports do not encrypt anything.</li>
 </ul>
 </div>

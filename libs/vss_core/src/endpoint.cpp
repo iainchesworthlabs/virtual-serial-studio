@@ -432,6 +432,10 @@ result<void> endpoint::reopen(std::shared_ptr<transport> fresh)
                         boost::asio::error::operation_aborted);
 
     start();
+    // The new transport has the settings it was opened with, not the ones a
+    // program set.
+    if (follows_format())
+        owner_.settle_formats();
     return state() == endpoint_state::open ? result<void>()
                                            : result<void>(make_error_code(
                                                  errc::not_open));
@@ -1087,6 +1091,18 @@ void endpoint::set_peer_format(const line_format& format)
 {
     if (const auto current = active_transport())
         current->apply_peer_format(format);
+}
+
+bool endpoint::follows_format() const
+{
+    const auto current = active_transport();
+    return current && current->follows_peer_format();
+}
+
+void endpoint::follow_format(const line_format& format)
+{
+    boost::asio::dispatch(strand_, [self = shared_from_this(), format]
+                          { self->set_peer_format(format); });
 }
 
 void endpoint::forward_format()

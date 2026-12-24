@@ -19,7 +19,8 @@ Virtual Serial Studio is built and tested on three operating systems. A test tha
 | `VSS - Ubuntu 26.04` | VMware guest on the owner's machine | on request |
 | `wsl-debian` | WSL2 Debian on the owner's machine | during development |
 
-The build uses the toolchains that `.github/toolchain-versions.json` pins. These are GCC 16 on Linux, MSVC (toolset
+The build uses the toolchains that `.github/toolchain-versions.json` pins. These are GCC 16 on Linux, except for the
+`ubuntu-24.04` cell, which uses the GCC 13 of that system as the release packages do. They are MSVC (toolset
 14.51) on Windows and Qt 6.12.0 for the GUI. The build on macOS uses the Apple Clang that the runner carries.
 [Continuous integration](ci.md) describes the pull request gate and the other legs of `ci.yml`.
 

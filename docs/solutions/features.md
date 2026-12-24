@@ -60,7 +60,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <ul>
 <li>Setups saved as files, and run with no window by <code>vss_cli run</code>. <a href="../test-automation-and-ci/">Automate tests in a lab</a></li>
 <li><strong>Export as command</strong>, which shows the command that builds the setup that you have open.</li>
-<li>A test script that makes ports, sends bytes, waits for a reply and keeps a JUnit report, in Python or from the command line. <span class="vss-chip vss-chip--src">Built from source only</span></li>
+<li>A test script that makes ports, sends bytes, waits for a reply and keeps a JUnit report, in Python or from the command line.</li>
 <li>TLS for network ports, and client libraries other than Python. <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
 

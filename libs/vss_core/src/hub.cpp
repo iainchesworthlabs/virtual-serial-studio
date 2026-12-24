@@ -310,6 +310,7 @@ result<void> hub::remove_endpoint(endpoint_id id)
 
     closing_.fetch_add(1);
     victim->shutdown([this] { endpoint_closed(); });
+    settle_formats();
     return {};
 }
 
@@ -458,7 +459,10 @@ result<link_id> hub::bus(const std::vector<endpoint_id>& members,
         }
     }
 
-    return record->id;
+    const link_id created = record->id;
+    lock.unlock();
+    settle_formats();
+    return created;
 }
 
 result<link_id> hub::add_link(link_mode mode,
@@ -538,6 +542,7 @@ result<link_id> hub::add_link(link_mode mode,
         for (endpoint_id target : targets)
             route_format(target);
     }
+    settle_formats();
     return created;
 }
 
@@ -732,6 +737,7 @@ result<void> hub::add_target(link_id id, endpoint_id target)
     // source's next change.
     if (source_end && target_end)
         target_end->set_peer_inputs(wiring.apply(source_end->lines()));
+    settle_formats();
     return {};
 }
 
@@ -834,6 +840,7 @@ result<void> hub::remove_target(link_id id, endpoint_id target)
             source_end->set_peer_inputs(
                 driver.wiring.apply(driver.from->lines()));
     }
+    settle_formats();
     return {};
 }
 
@@ -911,6 +918,8 @@ result<void> hub::add_source(link_id id, endpoint_id source)
     for (auto& route : fresh)
         routes.push_back(std::move(route));
     VSS_PROFILE_MESSAGE("hub.source_added");
+    lock.unlock();
+    settle_formats();
     return {};
 }
 
@@ -984,6 +993,7 @@ result<void> hub::remove_source(link_id id, endpoint_id source)
         for (const auto& driver : drivers)
             end->set_peer_inputs(driver.wiring.apply(driver.from->lines()));
     }
+    settle_formats();
     return {};
 }
 
@@ -1057,6 +1067,8 @@ result<void> hub::add_member(link_id id, endpoint_id member)
         routes_[from].push_back(std::move(route));
     record.sources.push_back(member);
     VSS_PROFILE_MESSAGE("hub.member_added");
+    lock.unlock();
+    settle_formats();
     return {};
 }
 
@@ -1099,6 +1111,7 @@ result<void> hub::remove_member(link_id id, endpoint_id member)
     // endpoint, so a member that is added again starts from empty lines.
     for (const auto& line : held)
         line->close();
+    settle_formats();
     return {};
 }
 
@@ -1131,6 +1144,8 @@ result<void> hub::disconnect(link_id id)
     erase_routes(id);
     VSS_PROFILE_PLOT("hub.links", links_.size());
     VSS_PROFILE_MESSAGE("hub.link_removed");
+    lock.unlock();
+    settle_formats();
     return {};
 }
 
@@ -1195,6 +1210,8 @@ result<void> hub::set_owner(link_id id, endpoint_id owner)
     if (!may_own(record.mode, record.sources, record.targets, owner))
         return make_error_code(errc::invalid_argument);
     record.owner.store(owner);
+    lock.unlock();
+    settle_formats();
     return {};
 }
 
@@ -1460,6 +1477,7 @@ result<void> hub::set_link_options(link_id id, const link_options& options)
     // The peers must see what the wires carry now, not at the next change.
     for (const auto& [from, lines] : senders)
         route_lines(from, lines);
+    settle_formats();
     return {};
 }
 
@@ -1517,6 +1535,8 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
     // its own, in which case the chunk is carried on from there.
     std::vector<endpoint_id> reached;
     bool carry_on = false;
+    // The sender became the owner of a link with this chunk.
+    bool took_link = false;
 
     // For a sender on a half-duplex bus: what the line said of the chunk,
     // and where the wire takes it.  An endpoint is on one bus at most.
@@ -1585,7 +1605,10 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
                 endpoint_id owner = record.owner.load();
                 if (owner == 0 &&
                     record.owner.compare_exchange_strong(owner, from))
+                {
                     owner = from;
+                    took_link = true;
+                }
                 if (owner != from)
                 {
                     record.dropped.fetch_add(size);
@@ -1710,6 +1733,10 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
                        carried);
     }
 
+    // A device that runs at its owner's speed changes before it gets this.
+    if (took_link)
+        settle_formats();
+
     for (const auto& entry : deliveries)
     {
         if (entry.delay)
@@ -1791,8 +1818,15 @@ void hub::route_lines(endpoint_id from, control_lines lines)
 void hub::route_format(endpoint_id from)
 {
     VSS_PROFILE_ZONE("hub.route_format");
+    struct receiver
+    {
+        std::shared_ptr<endpoint> target;
+        bool follows = false;
+        bool only_from_here = false;
+    };
+
+    std::vector<receiver> receivers;
     std::shared_ptr<endpoint> sender;
-    std::vector<std::shared_ptr<endpoint>> targets;
     {
         std::shared_lock lock(mutex_);
         const auto found = endpoints_.find(from);
@@ -1804,17 +1838,91 @@ void hub::route_format(endpoint_id from)
             return;
         for (const auto& route : it->second)
         {
-            if (const auto target = endpoints_.find(route.to);
-                target != endpoints_.end())
-                targets.push_back(target->second);
+            const auto target = endpoints_.find(route.to);
+            if (target == endpoints_.end())
+                continue;
+            const bool follows = target->second->follows_format();
+            receivers.push_back({target->second, follows,
+                                 follows && sole_writer(route.to) == from});
         }
     }
 
     const auto format = sender->peer_format();
     if (!format)
         return;
-    for (const auto& target : targets)
-        target->set_peer_format(*format);
+    for (const auto& to : receivers)
+    {
+        if (!to.follows)
+        {
+            to.target->set_peer_format(*format);
+            continue;
+        }
+        if (to.only_from_here)
+        {
+            to.target->follow_format(*format);
+            continue;
+        }
+        endpoint_event event;
+        event.kind = event_kind::log_message;
+        event.endpoint = to.target->id();
+        event.message = sender->name() + " asked for " + to_label(*format) +
+                        "; this port keeps its speed, because other ports "
+                        "can write to it too";
+        event.when = now();
+        publish(std::move(event));
+    }
+}
+
+endpoint_id hub::sole_writer(endpoint_id target) const
+{
+    endpoint_id only = 0;
+    for (const auto& [from, routes] : routes_)
+    {
+        const bool writes =
+            std::ranges::any_of(routes,
+                                [&, sender = from](const route_entry& route)
+                                {
+                                    if (route.to != target)
+                                        return false;
+                                    if (!route.arbitrated)
+                                        return true;
+                                    const auto link = links_.find(route.link);
+                                    if (link == links_.end())
+                                        return false;
+                                    const endpoint_id owner =
+                                        link->second->owner.load();
+                                    return owner == 0 || owner == sender;
+                                });
+        if (!writes)
+            continue;
+        if (only != 0)
+            return 0;
+        only = from;
+    }
+    return only;
+}
+
+void hub::settle_formats()
+{
+    VSS_PROFILE_ZONE("hub.settle_formats");
+    std::vector<std::pair<std::shared_ptr<endpoint>, std::shared_ptr<endpoint>>>
+        pairs;
+    {
+        std::shared_lock lock(mutex_);
+        for (const auto& [id, target] : endpoints_)
+        {
+            if (!target->follows_format())
+                continue;
+            const auto writer = endpoints_.find(sole_writer(id));
+            if (writer != endpoints_.end())
+                pairs.emplace_back(writer->second, target);
+        }
+    }
+    for (const auto& [writer, target] : pairs)
+    {
+        if (const auto format = writer->peer_format())
+            target->follow_format(*format);
+    }
 }
 
 void hub::publish(endpoint_event event)

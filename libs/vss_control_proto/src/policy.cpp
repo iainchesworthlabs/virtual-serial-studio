@@ -96,7 +96,9 @@ constexpr std::array operation_rows{
     // The audit log names who connected and from which program, so only
     // this user on the administration endpoint may have it checked.
     operation_info{operation::audit_verify, "audit.verify", scope::admin,
-                   false}};
+                   false},
+    // The second half of a `hello` with a token.
+    operation_info{operation::hello_prove, "hello.prove", std::nullopt, false}};
 
 } // namespace
 

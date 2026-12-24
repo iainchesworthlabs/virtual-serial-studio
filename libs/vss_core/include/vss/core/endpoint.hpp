@@ -231,6 +231,11 @@ public:
     /// Gives the transport the format of the program on the far side of a
     /// link (#transport::apply_peer_format).
     void set_peer_format(const line_format& format);
+    /// #transport::follows_peer_format of the transport there is now.
+    bool follows_format() const;
+    /// The same as #set_peer_format on the endpoint's strand, so in order with
+    /// the writes.
+    void follow_format(const line_format& format);
 
     /// Puts `stage` where it is shown every chunk the endpoint reads and
     /// every chunk the hub writes into it (see #read_stage), in place of the

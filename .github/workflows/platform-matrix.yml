@@ -36,7 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { cell: ubuntu-24.04,     os: ubuntu-24.04,     compiler: gcc,  preset: linux-release-gui }
+          # The system's own GCC 13, as in the release packages (release.yml).
+          - { cell: ubuntu-24.04,     os: ubuntu-24.04,     compiler: none, preset: linux-release-gui }
           - { cell: ubuntu-26.04,     os: ubuntu-26.04,     compiler: gcc,  preset: linux-release-gui }
           - { cell: windows-2025,     os: windows-2025,     compiler: msvc, preset: windows-msvc-release-gui }
           - { cell: macos-15,         os: macos-15,         compiler: none, preset: macos-release-gui }

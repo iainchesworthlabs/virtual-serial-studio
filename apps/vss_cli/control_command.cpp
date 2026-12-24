@@ -1617,9 +1617,7 @@ const char* control_usage() noexcept
            "[--token-file=<file>]\n"
            "  vss_cli control stop [--instance=<name>]\n"
            "      Ask this user's control gateway, which is `vss_gate` and is\n"
-           "      started by hand for now.  vss_gate is built from source and\n"
-           "      is not in the installers yet (docs/control-how-to.md).\n"
-           "      status says who you are to it and\n"
+           "      started by hand for now.  status says who you are to it and\n"
            "      what you may do; stop closes its sessions and ends it, and\n"
            "      closes no port.  Exit code 3 means no gateway is running.\n"
            "      With --token-file status connects as the token whose first\n"
@@ -1812,6 +1810,15 @@ int command_control(const std::vector<std::string>& arguments)
         if (!token)
         {
             std::fprintf(stderr, "control %s: cannot read a token from %s\n",
+                         action_name(args.action), args.token_file->c_str());
+            return exit_usage;
+        }
+        if (!vss::control::parse_token(*token))
+        {
+            std::fprintf(stderr,
+                         "control %s: %s does not hold a token that this "
+                         "version can use; make a new one with vss_cli "
+                         "control token create\n",
                          action_name(args.action), args.token_file->c_str());
             return exit_usage;
         }

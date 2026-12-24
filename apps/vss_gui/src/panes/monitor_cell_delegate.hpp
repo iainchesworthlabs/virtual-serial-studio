@@ -58,6 +58,9 @@ struct monitor_cell_style
 class MonitorCellDelegate final : public QStyledItemDelegate
 {
 public:
+    /// How wide the bar of a bookmarked row is.
+    static constexpr int kBookmarkBarWidth = 3;
+
     /// `long_text_column` is the column whose text is cut; -1 for none.
     /// The fonts come from `style`, which must outlive the delegate: the
     /// port names (column 1) in its caption font and every other cell in its

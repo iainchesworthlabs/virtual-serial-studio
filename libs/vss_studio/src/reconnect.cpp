@@ -52,8 +52,10 @@ void reconnector::set_policy(const reconnect_policy& policy)
     {
         std::lock_guard lock(mutex_);
         policy_ = policy;
+        // A device that is waited for does not go by the policy.
         if (!policy_.enabled)
-            waiting_.clear();
+            std::erase_if(waiting_, [this](const auto& waiting)
+                          { return !watched_locked(waiting.first); });
     }
     wake_.notify_all();
 }
@@ -68,30 +70,60 @@ void reconnector::allow(endpoint_id id)
 {
     std::lock_guard lock(mutex_);
     allowed_.insert(id);
+    watched_.erase(id);
+}
+
+void reconnector::watch(endpoint_id id, std::chrono::milliseconds every)
+{
+    std::lock_guard lock(mutex_);
+    allowed_.insert(id);
+    watched_[id] = every;
+}
+
+bool reconnector::watched_locked(endpoint_id id) const
+{
+    return watched_.count(id) != 0;
+}
+
+reconnect_policy reconnector::policy_of_locked(endpoint_id id) const
+{
+    const auto device = watched_.find(id);
+    if (device == watched_.end())
+        return policy_;
+    reconnect_policy steady;
+    steady.enabled = true;
+    steady.first_delay = device->second;
+    steady.max_delay = device->second;
+    return steady;
 }
 
 void reconnector::disallow(endpoint_id id)
 {
     std::lock_guard lock(mutex_);
     allowed_.erase(id);
+    watched_.erase(id);
     waiting_.erase(id);
 }
 
 void reconnector::lost(endpoint_id id)
 {
     std::chrono::milliseconds delay{};
+    bool device = false;
     {
         std::lock_guard lock(mutex_);
-        if (!policy_.enabled || stopping_ || allowed_.count(id) == 0 ||
+        const reconnect_policy policy = policy_of_locked(id);
+        if (!policy.enabled || stopping_ || allowed_.count(id) == 0 ||
             waiting_.count(id) != 0)
             return;
-        delay = backoff_delay(policy_, 0);
+        device = watched_locked(id);
+        delay = backoff_delay(policy, 0);
         waiting_[id] = entry{std::chrono::steady_clock::now() + delay, 0};
         VSS_PROFILE_PLOT("studio.reconnect_pending", waiting_.size());
     }
     VSS_PROFILE_MESSAGE("studio.reconnect.lost");
-    announce(id, "connection lost; trying again in " +
-                     std::to_string(delay.count()) + " ms");
+    announce(id, device ? "the device stopped; waiting for it to come back"
+                        : "connection lost; trying again in " +
+                              std::to_string(delay.count()) + " ms");
     wake_.notify_all();
 }
 
@@ -178,8 +210,11 @@ void reconnector::run()
             last_codes_.erase(id);
             VSS_PROFILE_PLOT("studio.reconnect_pending", waiting_.size());
             VSS_PROFILE_MESSAGE("studio.reconnect.succeeded");
-            announce(id, "reconnected after " + std::to_string(attempt + 1) +
-                             (attempt == 0 ? " try" : " tries"));
+            announce(id, watched_locked(id)
+                             ? "the device is back, and its port is open again"
+                             : "reconnected after " +
+                                   std::to_string(attempt + 1) +
+                                   (attempt == 0 ? " try" : " tries"));
             continue;
         }
 
@@ -196,7 +231,8 @@ void reconnector::run()
             std::string(error.category().name()) + ":" +
             std::to_string(error.value());
         const unsigned made = attempt + 1;
-        if (policy_.max_attempts != 0 && made >= policy_.max_attempts)
+        const reconnect_policy policy = policy_of_locked(id);
+        if (policy.max_attempts != 0 && made >= policy.max_attempts)
         {
             waiting_.erase(found);
             VSS_PROFILE_MESSAGE("studio.reconnect.gave_up");
@@ -205,9 +241,11 @@ void reconnector::run()
             continue;
         }
 
-        const auto delay = backoff_delay(policy_, made);
+        const auto delay = backoff_delay(policy, made);
         found->second.attempts = made;
         found->second.due = std::chrono::steady_clock::now() + delay;
+        if (watched_locked(id))
+            continue;
         announce(id, "could not reconnect (" + error.message() +
                          "); trying again in " + std::to_string(delay.count()) +
                          " ms");

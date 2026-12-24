@@ -50,6 +50,10 @@ public:
     /// Marks an endpoint as one the policy applies to (a client that connects
     /// out), or not.  Only allowed endpoints are retried.
     void allow(endpoint_id id);
+    /// Marks an endpoint as a device to wait for, whatever the policy: a try
+    /// is made every `every` until one succeeds.  Only the loss and the return
+    /// are announced, as a device can stay unplugged for hours.
+    void watch(endpoint_id id, std::chrono::milliseconds every);
     void disallow(endpoint_id id);
 
     /// An endpoint lost its connection: start a sequence for it.  Does
@@ -86,6 +90,12 @@ private:
         unsigned attempts = 0;
     };
 
+    /// What a sequence of one endpoint goes by.  Call with `mutex_` held, for
+    /// an allowed endpoint.
+    reconnect_policy policy_of_locked(endpoint_id id) const;
+    /// True for an endpoint given to #watch.  Call with `mutex_` held.
+    bool watched_locked(endpoint_id id) const;
+
     void run();
     void announce(endpoint_id id, const std::string& text) const;
 
@@ -100,6 +110,8 @@ private:
     std::map<endpoint_id, std::string> last_errors_;
     std::map<endpoint_id, std::string> last_codes_;
     std::set<endpoint_id> allowed_;
+    /// The devices among `allowed_`, with the time between tries of each.
+    std::map<endpoint_id, std::chrono::milliseconds> watched_;
     bool stopping_ = false;
     std::thread thread_;
 };

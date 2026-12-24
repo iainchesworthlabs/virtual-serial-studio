@@ -8,6 +8,7 @@
 #define VSS_GUI_PANES_MONITOR_MODEL_HPP
 
 #include "backend/view_types.hpp"
+#include "panes/monitor_highlight.hpp"
 
 #include <vss/studio/capture.hpp>
 
@@ -69,6 +70,12 @@ struct traffic_row
     /// frames alike.  The two rings are merged by it, so the table keeps the
     /// order of time.
     std::uint64_t order = 0;
+    /// The user marked this row, to find it again.
+    bool bookmarked = false;
+    /// Which highlight rule matches, looked up when the row is first shown:
+    /// the number of the rule, or -1. It holds for one set of rules only.
+    mutable int highlight = -1;
+    mutable std::uint64_t highlight_set = 0;
 
     /// The bytes the table shows: the first 256.  Valid while the row is.
     QByteArrayView preview() const noexcept;
@@ -103,7 +110,25 @@ public:
         endpoint_role = Qt::UserRole + 1,
         direction_role,
         dropped_role,
-        bytes_role
+        bytes_role,
+        bookmark_role,
+        /// The colour of the highlight rule that matches the row, or nothing.
+        /// The delegates paint it, because the style sheet of the table hides
+        /// `Qt::BackgroundRole`.
+        row_colour_role
+    };
+
+    /// The columns, by their number in the model. The table shows Gap beside
+    /// Time.
+    enum column : int
+    {
+        time_column = 0,
+        port_column,
+        direction_column,
+        bytes_column,
+        preview_column,
+        gap_column,
+        column_count
     };
 
     /// How many rows the table keeps until it is told otherwise. The design's
@@ -161,6 +186,20 @@ public:
                      const QString& search);
     void set_selected_port(vss::endpoint_id id);
     vss::endpoint_id selected_port() const noexcept { return selected_; }
+
+    /// The rules that colour the rows; the first that matches wins. A rule
+    /// that cannot be used is left out.
+    void set_highlights(const std::vector<highlight_rule>& rules);
+
+    /// Marks a shown row, or takes the mark away. A mark leaves with its row
+    /// when the history is full.
+    void toggle_bookmark(int row);
+    bool bookmarked(int row) const;
+    /// The shown row with a mark after `row`, or before it, going round at the
+    /// end; -1 when no shown row has one. `row` can be -1.
+    int find_bookmark(int row, bool forward) const;
+    /// Takes every mark away, also from rows the filters hide.
+    void clear_bookmarks();
 
     int rowCount(const QModelIndex& parent = {}) const override;
     int columnCount(const QModelIndex& parent = {}) const override;
@@ -234,6 +273,11 @@ private:
     /// Whether the filters pass `row` in the raw or in the decoded view.
     bool matches(const traffic_row& row, bool decoded) const;
     QString preview_for(const traffic_row& row) const;
+    /// The time since the row above that has an engine time. Empty for the
+    /// first row, and for a row that has none (a drop or a decoded frame).
+    QString gap_text(int row) const;
+    /// The rule that colours `row`, or none.
+    const highlight_matcher* highlight_of(const traffic_row& row) const;
     /// Drops the oldest rows of each ring beyond its cap (and, in the raw
     /// ring, beyond the payload limit) and returns how many went.
     trimmed trim();
@@ -269,6 +313,9 @@ private:
     bool hex_ = false;
     bool decoded_view_ = false;
     QSet<vss::endpoint_id> decoded_ports_;
+    std::vector<highlight_matcher> highlights_;
+    /// Which set of rules `highlights_` is, for the rows that remember theirs.
+    std::uint64_t highlight_set_ = 1;
 };
 
 } // namespace vss::gui

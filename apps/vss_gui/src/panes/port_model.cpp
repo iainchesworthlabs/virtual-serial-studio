@@ -535,6 +535,8 @@ QString PortModel::state_text(const port_view& port)
         return connection_text::state(connect_phase::stopped);
     if (port.connection)
         return connection_text::state(port.connection->phase);
+    if (port.waiting_for_device)
+        return tr("Waiting for device");
     if (port.state == vss::endpoint_state::failed)
         return tr("Failed");
     if (port.kind == vss::endpoint_kind::mock)
@@ -583,6 +585,8 @@ port_state_kind PortModel::state_kind(const port_view& port)
             return port_state_kind::paused;
         }
     }
+    if (port.waiting_for_device)
+        return port_state_kind::waiting;
     if (port.state == vss::endpoint_state::failed)
         return port_state_kind::failed;
     if (port.kind == vss::endpoint_kind::mock)
@@ -757,6 +761,13 @@ QString PortModel::status_text(const port_view& port)
     {
         // The parts are joined with full stops, so this one gives its own up.
         QString sentence = connection_text::sentence(*port.connection);
+        if (sentence.endsWith(QLatin1Char('.')))
+            sentence.chop(1);
+        parts << sentence;
+    }
+    if (port.waiting_for_device)
+    {
+        QString sentence = connection_text::device_wait();
         if (sentence.endsWith(QLatin1Char('.')))
             sentence.chop(1);
         parts << sentence;

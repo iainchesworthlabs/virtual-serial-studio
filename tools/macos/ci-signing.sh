@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The Release workflow's macOS signing step (docs/releasing.md). It signs and
-# notarises the staged app and command line tool when the owner has turned
+# notarises the staged app and command line programs when the owner has turned
 # signing on and supplied what it needs, and otherwise says the package is
 # unsigned and succeeds, so a repository without the secrets still builds.
 #
-#   tools/macos/ci-signing.sh stage/vss_gui.app stage/bin/vss_cli
+#   tools/macos/ci-signing.sh stage/vss_gui.app stage/bin/vss_cli stage/bin/vss_agent stage/bin/vss_gate
 #
 # Turned on by the repository variable SIGN_MACOS=true. It reads, from the
 # environment:
@@ -26,7 +26,12 @@
 set -euo pipefail
 
 app="${1:?path of vss_gui.app}"
-cli="${2:?path of vss_cli}"
+: "${2:?path of vss_cli}"
+shift
+options=()
+for program in "$@"; do
+  options+=(--cli "${program}")
+done
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 summary() {
@@ -79,7 +84,7 @@ xcrun notarytool store-credentials vss-notary \
 
 export VSS_SIGN_IDENTITY="${MACOS_SIGN_IDENTITY}"
 export VSS_NOTARY_PROFILE="vss-notary"
-"${here}/sign-and-notarize.sh" --app "${app}" --cli "${cli}"
+"${here}/sign-and-notarize.sh" --app "${app}" "${options[@]}"
 
 if [ -n "${GITHUB_ENV:-}" ]; then
   {
