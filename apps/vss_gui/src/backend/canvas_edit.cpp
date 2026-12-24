@@ -897,6 +897,108 @@ vss::result<bundle_made> duplicate_ports(StudioBackend& backend,
     return made;
 }
 
+namespace
+{
+
+/// The ports on `link` that are `going`, when the link can go on without them.
+/// Empty when none is, or when the link has to go as well.
+QVector<vss::endpoint_id> ports_leaving(const link_view& link,
+                                        const QSet<vss::endpoint_id>& going)
+{
+    // A bus needs two members.  A two-way link needs its source and a target.
+    const bool bus = link.shape == link_shape::bus;
+    if (!bus && (link.mode != vss::link_mode::duplex ||
+                 std::any_of(link.sources.begin(), link.sources.end(),
+                             [&going](vss::endpoint_id id)
+                             { return going.contains(id); })))
+        return {};
+    const QVector<vss::endpoint_id>& ends = bus ? link.sources : link.targets;
+    const qsizetype needed = bus ? 2 : 1;
+    QVector<vss::endpoint_id> leaving;
+    for (const vss::endpoint_id id : ends)
+    {
+        if (going.contains(id))
+            leaving.append(id);
+    }
+    if (ends.size() - leaving.size() < needed)
+        return {};
+    return leaving;
+}
+
+/// The link of a departure once the ports have left it.  A two-way link with
+/// one target left can be reported as either shape, so the shape is compared
+/// only as far as bus or not.
+std::optional<link_view> find_departed(const StudioBackend& backend,
+                                       const link_departure& departure)
+{
+    const bool bus = departure.before.shape == link_shape::bus;
+    QStringList source_names = departure.before.sources;
+    QStringList target_names = departure.before.targets;
+    QStringList& ends = bus ? source_names : target_names;
+    for (const QString& name : departure.leaving)
+        ends.removeAll(name);
+    const auto sources = ids_of(backend, source_names);
+    const auto targets = ids_of(backend, target_names);
+    if (!sources || !targets)
+        return std::nullopt;
+    for (const link_view& link : backend.links())
+    {
+        const bool same_kind = bus ? link.shape == link_shape::bus
+                                   : link.mode == vss::link_mode::duplex;
+        if (same_kind && sorted(link.sources) == sorted(*sources) &&
+            sorted(link.targets) == sorted(*targets))
+            return link;
+    }
+    return std::nullopt;
+}
+
+vss::result<void> take_off(StudioBackend& backend,
+                           const link_departure& departure)
+{
+    const auto link = find_link(backend, departure.before);
+    if (!link)
+        return {};
+    const bool bus = departure.before.shape == link_shape::bus;
+    for (const QString& name : departure.leaving)
+    {
+        const auto port = port_named(backend, name);
+        if (!port)
+            continue;
+        if (auto done = bus ? backend.remove_member(link->id, port->id)
+                            : backend.remove_target(link->id, port->id);
+            !done)
+            return done;
+    }
+    return {};
+}
+
+vss::result<void> put_back(StudioBackend& backend,
+                           const link_departure& departure)
+{
+    if (find_link(backend, departure.before))
+        return {};
+    const auto link = find_departed(backend, departure);
+    if (!link)
+        return vss::make_error_code(vss::errc::not_found);
+    const bool bus = departure.before.shape == link_shape::bus;
+    for (const QString& name : departure.leaving)
+    {
+        const auto port = port_named(backend, name);
+        if (!port)
+            return vss::make_error_code(vss::errc::not_found);
+        if (auto done = bus ? backend.add_member(link->id, port->id)
+                            : backend.add_target(link->id, port->id);
+            !done)
+            return done;
+        // The link lost its owner with the port.
+        if (name == departure.before.owner)
+            static_cast<void>(backend.set_owner(link->id, port->id));
+    }
+    return {};
+}
+
+} // namespace
+
 removal describe_removal(const StudioBackend& backend,
                          const QVector<vss::endpoint_id>& ports,
                          const QVector<vss::link_id>& links)
@@ -917,6 +1019,16 @@ removal describe_removal(const StudioBackend& backend,
     }
     for (const link_view& link : backend.links())
     {
+        const QVector<vss::endpoint_id> leaving = ports_leaving(link, going);
+        if (!leaving.isEmpty() && !links.contains(link.id))
+        {
+            link_departure departure;
+            departure.before = recipe_of(views, link);
+            for (const vss::endpoint_id id : leaving)
+                departure.leaving.append(name_of(views, id));
+            what.departures.append(std::move(departure));
+            continue;
+        }
         const bool touches =
             std::any_of(link.sources.begin(), link.sources.end(),
                         [&going](vss::endpoint_id id)
@@ -940,6 +1052,11 @@ vss::result<void> apply_removal(StudioBackend& backend, const removal& what)
             if (auto done = backend.disconnect(link->id); !done)
                 return done;
         }
+    }
+    for (const link_departure& departure : what.departures)
+    {
+        if (auto done = take_off(backend, departure); !done)
+            return done;
     }
     for (const auto& entry : what.ports)
     {
@@ -979,6 +1096,11 @@ vss::result<QVector<QStringList>> restore_removal(StudioBackend& backend,
             continue;
         if (const auto made = make_link(backend, recipe); !made)
             return made.error();
+    }
+    for (const link_departure& departure : what.departures)
+    {
+        if (const auto done = put_back(backend, departure); !done)
+            return done.error();
     }
     backend.refresh();
     return moved;

@@ -277,25 +277,41 @@ bool can_duplicate(const port_view& port);
 vss::result<bundle_made> duplicate_ports(StudioBackend& backend,
                                          const QVector<vss::endpoint_id>& ids);
 
+/// A link that some of its ports leave and that carries on with the others.
+struct link_departure
+{
+    /// The link as it was, with every port on it.
+    link_recipe before;
+    /// The ports that leave: members of a bus, or targets of a two-way link.
+    QStringList leaving;
+};
+
 /// Everything needed to make removed ports and links again.
 struct removal
 {
     QVector<vss::config::port_entry> ports;
+    /// The links that go.
     QVector<link_recipe> links;
+    /// The links that stay, without the ports that are removed.
+    QVector<link_departure> departures;
     /// The paths the ports had, by name, so a different new path can be named.
     QVector<QPair<QString, QString>> paths;
 };
 
 /// Describes what removing these ports and links takes away: the ports, the
-/// links given and every link that ends on a removed port.
+/// links given and every link that cannot go on without a removed port.  A bus
+/// goes on while two members stay, and a two-way link with several targets (a
+/// share) goes on while its source and one target stay.
 removal describe_removal(const StudioBackend& backend,
                          const QVector<vss::endpoint_id>& ports,
                          const QVector<vss::link_id>& links);
 
-/// Removes them.  Stops at the first failure.
+/// Removes them, and takes the removed ports off the links that stay.  Those
+/// links keep their ids, options and counters.  Stops at the first failure.
 vss::result<void> apply_removal(StudioBackend& backend, const removal& what);
 
-/// Makes the ports and links again.  Returns, for each port whose path
+/// Makes the ports and links again and puts the ports back on the links they
+/// left.  Returns, for each port whose path
 /// changed, its name, the old path and the new one.
 vss::result<QVector<QStringList>> restore_removal(StudioBackend& backend,
                                                   const removal& what);
