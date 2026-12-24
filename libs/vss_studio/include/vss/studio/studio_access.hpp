@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_STUDIO_STUDIO_ACCESS_HPP
-#define VSS_STUDIO_STUDIO_ACCESS_HPP
+#pragma once
 
 #include <vss/config/document.hpp>
 #include <vss/core/endpoint.hpp>
@@ -233,5 +232,3 @@ protected:
 std::unique_ptr<studio_access> make_local_access(studio& app);
 
 } // namespace vss
-
-#endif // VSS_STUDIO_STUDIO_ACCESS_HPP
