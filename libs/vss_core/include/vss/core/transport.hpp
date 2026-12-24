@@ -10,6 +10,7 @@
 #include <vss/core/control_lines.hpp>
 #include <vss/core/error.hpp>
 #include <vss/core/line_break.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/serial_settings.hpp>
 
 #include <boost/asio/any_io_executor.hpp>
@@ -160,6 +161,28 @@ public:
     virtual std::optional<time_point> read_stamp() const noexcept
     {
         return std::nullopt;
+    }
+
+    /// The ninth bit of the bytes of the read that just completed, when the
+    /// transport knows it.  The endpoint asks once, in the task that carries
+    /// the completion, as it does for #read_stamp.
+    virtual ninth_bit read_ninth_bit() const noexcept
+    {
+        return ninth_bit::unknown;
+    }
+
+    /// True when the transport can show the ninth bit of what is written to
+    /// the program or device on its far side.  Without it the bytes go alone,
+    /// and the endpoint says so once in the log.  A transport that can
+    /// overrides this and #async_write_ninth together.
+    virtual bool carries_ninth_bit() const noexcept { return false; }
+
+    /// As #async_write_some, for bytes whose ninth bit is `ninth`, which is
+    /// known.  Called only when #carries_ninth_bit is true.
+    virtual void async_write_ninth(boost::asio::const_buffer buffer,
+                                   ninth_bit /*ninth*/, io_handler handler)
+    {
+        async_write_some(buffer, std::move(handler));
     }
 
     /// True while nothing is attached to take what is written: no program has

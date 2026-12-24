@@ -1317,7 +1317,8 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
         hub = context->HubOpen;
         stored = vsscom_ring_write(hub ? &context->Tx : &context->Rx, &byte, 1);
         if (hub)
-            vsscom_marks_stored(&context->Marks, stored, VssComQpc(NULL), 1);
+            vsscom_marks_stored(&context->Marks, stored, VssComQpc(NULL),
+                                context->LineControl.Parity, 1);
         VssComLockRelease(context->Lock);
         WdfRequestComplete(Request, STATUS_SUCCESS);
         if (stored != 0)

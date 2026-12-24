@@ -475,8 +475,10 @@ guarded by the same lock.
   handle is revoked, ends then. The ring holds 64; a full ring drops the oldest ended
   record and counts it in `BreaksDropped`, and never drops the one that is held.
 * A write mark is made for the first bytes of each `WriteFile` that went into `Tx`,
-  and for `IOCTL_SERIAL_IMMEDIATE_CHAR`. Its time is when the program called, not when
-  `Tx` had room; its offset is the first byte that went in. The ring holds 256; a full
+  and for `IOCTL_SERIAL_IMMEDIATE_CHAR`. From version 6 it also has the parity that was
+  in force at the call. A program sends a ninth data bit as mark or space parity, so the
+  parity is the ninth bit of those bytes (see [9-bit serial](nine-bit-serial.md)).
+  Its time is when the program called, not when `Tx` had room; its offset is the first byte that went in. The ring holds 256; a full
   ring drops the oldest, whose bytes then belong to the chunk before them, and counts
   it in `WritesMerged`. A purge or an abort that takes bytes out of `Tx` takes back the
   marks that pointed at them.
@@ -495,7 +497,7 @@ guarded by the same lock.
 * The helper (`vcom_driver_windows.cpp`, `tx_order.hpp`) splits what it read at the
   offsets, so a write is one chunk with the program's time, and emits the bytes, the
   break and the bytes after it in that order. Bytes the program wrote while a break was
-  held come after its end, as a UART holds its output. The test is D42 to D47 in
+  held come after its end, as a UART holds its output. The test is D42 to D48 in
   `drivers/windows/test/test-driver.ps1`, which runs in a guest.
 
 ### Versions
@@ -503,12 +505,13 @@ guarded by the same lock.
 * Every request is a `CTL_CODE(FILE_DEVICE_VSSCOM, ...)` with `METHOD_BUFFERED`.
   The structures are in `drivers/windows/vsscom/public.h`, which the driver, the
   helper service and `vss_ports` all include.
-* `IOCTL_VSSCOM_GET_VERSION` answers with `VSSCOM_VERSION`, now 5: version 2
+* `IOCTL_VSSCOM_GET_VERSION` answers with `VSSCOM_VERSION`, now 6: version 2
   added the hub end, version 3 added `AppProcessId`, the revoke request and
   the effect of the DTR and RTS settings of `SET_HANDFLOW`, version 4 added
   the line error request with the error bits, events and abort on error that go
-  with it, and version 5 added `BreakCount` to the hub state and
-  `IOCTL_VSSCOM_HUB_READ_BREAKS` (see Break and write marks). There is no
+  with it, version 5 added `BreakCount` to the hub state and
+  `IOCTL_VSSCOM_HUB_READ_BREAKS`, and version 6 added the parity to each write
+  mark (see Break and write marks). There is no
   code for an older helper or an older driver: nothing has shipped. The studio opens a port only when the version is exactly the one it
   was built for, so a studio and a driver from different sides of this change do
   not work together: install the driver that came with the studio.

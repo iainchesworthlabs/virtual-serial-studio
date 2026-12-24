@@ -423,7 +423,7 @@ public:
 
     /// Routes a chunk that `from` read at `when`, a time of the hub's clock.
     /// It is the chunk's time for a half-duplex bus and for a fault event.
-    void route_data(endpoint_id from, bytes_view data, time_point when);
+    void route_data(endpoint_id from, data_view data, time_point when);
     /// The same, for a chunk read now.
     void route_data(endpoint_id from, bytes_view data);
     /// Routes a break that `from` received, in order with the bytes it
