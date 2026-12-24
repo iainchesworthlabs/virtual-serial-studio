@@ -49,6 +49,7 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 <tr><th scope="row">DMX512</th><td>A break, the start code and up to 512 slots</td><td>The length of the break, packets that are too close together, more than 512 slots, and an unknown start code.</td></tr>
 </tbody></table></div>
 <p>Not checked against equipment yet: AquaLink against a controller, and MIDI, LIN and DMX512 against a device. The AquaLink decoder follows public descriptions of the bus.</p>
+<p><strong>In Pro 1.0.0:</strong> DMX512 and MIDI move to the plugin Stage and lighting. NMEA 0183 moves to Navigation and drones, and LIN moves to Vehicle buses. <a href="../more-plugins/#what-moves">What moves</a>.</p>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -166,7 +167,7 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 <h2>What it does not do yet</h2>
 <ul class="vss-ticks">
 <li>LIN and DMX512 need breaks. A virtual port, a fixture, a replay and an RFC 2217 server report them. A real serial port reports them too, but on Windows the driver of the adapter must support it. With no breaks, the decoders find no frame and say so once.</li>
-<li>A protocol description frames by markers or by silence. A length field is not supported yet. A LIN description file is not read.</li>
+<li>A protocol description frames by markers or by silence. Frames with a length field or a fixed length are <span class="vss-chip vss-chip--plan">Planned</span> for Pro 1.0.0. A LIN description file is not read. The plugin Vehicle buses reads one, and it is also <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>A Modbus function code that is not in the plugin's table, such as 43, is reported as an unknown type. Its frame still ends at a valid CRC.</li>
 <li>The AquaLink decoder does not know the layout of the data, or the reply timing, so it does not claim them.</li>
 <li>A decoder that finds frames by silence reports the last frame of a burst when later traffic arrives.</li>

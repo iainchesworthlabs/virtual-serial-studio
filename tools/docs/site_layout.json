@@ -42,6 +42,10 @@
    "new": "pro/remote-control/"
   },
   {
+   "src": "pro/more-plugins.md",
+   "new": "pro/more-plugins/"
+  },
+  {
    "src": "solutions/index.md",
    "new": "solutions/"
   },

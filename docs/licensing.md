@@ -10,7 +10,8 @@ plugins and nothing else. The Licence page and the Support page ask what a
 licence grants, the control gateway reads the licence to say which edition is in
 force, and the plugin host asks whether a licence covers an official plugin
 before it starts one. The four official plugins are in the Pro release
-1.0.0-beta.9, and each one checks the licence itself.
+1.0.0-beta.9, and each one checks the licence itself. Nine more are planned for
+Pro 1.0.0 ([what they do](pro/more-plugins.md)).
 
 The screens are specified in
 `docs/gui-design/docs/screens/09-licence-and-support.md`.
