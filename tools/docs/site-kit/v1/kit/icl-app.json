@@ -1,10 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "name": "App Name",
   "family": "test-equipment",
   "summary": "One plain sentence, 120 characters at most.",
   "tags": ["Windows", "Linux", "macOS"],
   "status": "available",
+  "price": "Free, open source",
   "icon": "icon.svg",
   "order": 100
 }
