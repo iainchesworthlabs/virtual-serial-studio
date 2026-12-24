@@ -417,6 +417,31 @@ TEST_CASE("fake backend: a bus goes on without a removed port")
     REQUIRE(backend.links().empty());
 }
 
+TEST_CASE("fake backend: a join goes on without a removed source")
+{
+    vss::gui::FakeStudioBackend backend;
+    std::vector<vss::endpoint_id> ids;
+    for (const char* name : {"a", "b", "c"})
+    {
+        const auto port = backend.create_virtual_port(
+            QString::fromLatin1(name), vss::virtual_port_kind::loopback, true);
+        REQUIRE(port.has_value());
+        ids.push_back(*port);
+    }
+    const auto join =
+        backend.join({ids[0], ids[1]}, ids[2], vss::link_options{});
+    REQUIRE(join.has_value());
+    REQUIRE(backend.set_owner(*join, ids[0]).has_value());
+    REQUIRE(backend.remove_port(ids[0]).has_value());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, *join);
+    REQUIRE_EQ(backend.links().front().sources.size(), 1);
+    REQUIRE_EQ(backend.links().front().owner, vss::endpoint_id{0});
+    // The last source takes the link with it.
+    REQUIRE(backend.remove_port(ids[1]).has_value());
+    REQUIRE(backend.links().empty());
+}
+
 TEST_CASE("fake backend: a bus takes no more than the most members")
 {
     vss::gui::FakeStudioBackend backend;
