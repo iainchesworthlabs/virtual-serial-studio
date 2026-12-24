@@ -105,6 +105,7 @@ void loopback_transport::async_read_some(boost::asio::mutable_buffer buffer,
             available = std::min<std::size_t>(
                 available,
                 static_cast<std::size_t>(breaks_.front().at - consumed_));
+        available = same_ninth_locked(available);
         const std::size_t count = std::min<std::size_t>(buffer.size(), available);
         auto* target = static_cast<byte*>(buffer.data());
         for (std::size_t index = 0; index < count; ++index)
@@ -126,6 +127,31 @@ void loopback_transport::async_read_some(boost::asio::mutable_buffer buffer,
 void loopback_transport::async_write_some(boost::asio::const_buffer buffer,
                                           io_handler handler)
 {
+    async_write_ninth(buffer, ninth_bit::unknown, std::move(handler));
+}
+
+void loopback_transport::note_ninth_locked(ninth_bit ninth)
+{
+    if (std::exchange(injected_ninth_, ninth) != ninth)
+        ninth_changes_.push_back({injected_, ninth});
+}
+
+std::size_t loopback_transport::same_ninth_locked(std::size_t available)
+{
+    while (!ninth_changes_.empty() && ninth_changes_.front().at <= consumed_)
+    {
+        read_ninth_ = ninth_changes_.front().ninth;
+        ninth_changes_.pop_front();
+    }
+    if (ninth_changes_.empty())
+        return available;
+    return std::min(available, static_cast<std::size_t>(
+                                   ninth_changes_.front().at - consumed_));
+}
+
+void loopback_transport::async_write_ninth(boost::asio::const_buffer buffer,
+                                           ninth_bit ninth, io_handler handler)
+{
     VSS_PROFILE_ZONE("ports.loopback.write");
     const auto* data = static_cast<const byte*>(buffer.data());
     const std::size_t size = buffer.size();
@@ -139,8 +165,11 @@ void loopback_transport::async_write_some(boost::asio::const_buffer buffer,
             return;
         }
 
+        note_ninth_locked(ninth);
         if (pending_read_)
         {
+            // Nothing is ahead of these bytes, so they are read next.
+            static_cast<void>(same_ninth_locked(size));
             auto parked = take_pending_read();
             auto target = read_buffer_;
             const std::size_t count =
@@ -165,15 +194,17 @@ void loopback_transport::async_write_some(boost::asio::const_buffer buffer,
     complete_on(executor_, handler, boost::system::error_code{}, size);
 }
 
-void loopback_transport::inject(bytes_view data)
+void loopback_transport::inject(bytes_view data, ninth_bit ninth)
 {
     VSS_PROFILE_ZONE("ports.loopback.inject");
     std::lock_guard lock(mutex_);
     if (!open_.load() || data.empty())
         return;
 
+    note_ninth_locked(ninth);
     if (pending_read_)
     {
+        static_cast<void>(same_ninth_locked(data.size()));
         auto parked = take_pending_read();
         auto target = read_buffer_;
         const std::size_t count =
