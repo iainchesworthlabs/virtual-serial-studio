@@ -57,7 +57,7 @@ and writes of the endpoint in order:
    handler posts the completion into the strand (`endpoint::do_read` and the write path). The reads, the writes and the
    close inside `shutdown()` and `reopen()` run there. The control-line calls (`set_line`, `set_peer_inputs`,
    `refresh_lines`), `info()` and `endpoint::close()` call the transport from the caller's thread. The endpoint guards
-   its state with mutexes and an atomic generation.
+   its state with mutexes and an atomic generation. The control-line calls of one endpoint run one at a time.
 2. A completion is dropped if it belongs to a transport that `reopen()` replaced. The handler carries the endpoint's
    generation. The strand checks it before it acts.
 

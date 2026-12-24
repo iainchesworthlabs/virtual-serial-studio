@@ -379,6 +379,12 @@ private:
     mutable std::mutex stats_mutex_;
     endpoint_stats stats_;
 
+    /// Held while the lines go to the transport or come from it, so that
+    /// `lines_` and the transport's lines change together: a refresh in the
+    /// middle of #set_peer_inputs would put the old inputs back in `lines_`,
+    /// and the next change to them would be taken for no change.  Taken before
+    /// `lines_mutex_`, and never held while the hub routes the lines.
+    std::mutex line_update_mutex_;
     mutable std::mutex lines_mutex_;
     control_lines lines_;
 };

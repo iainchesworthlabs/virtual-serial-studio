@@ -100,6 +100,7 @@ void endpoint::start()
     }
 
     {
+        const std::lock_guard update(line_update_mutex_);
         std::lock_guard lock(lines_mutex_);
         lines_ = current->lines();
     }
@@ -1009,9 +1010,10 @@ void endpoint::refresh_lines()
     if (!current)
         return;
 
-    current->refresh_lines();
     control_lines updated;
     {
+        const std::lock_guard update(line_update_mutex_);
+        current->refresh_lines();
         std::lock_guard lock(lines_mutex_);
         const control_lines before = lines_;
         lines_ = current->lines();
@@ -1032,10 +1034,10 @@ error_code endpoint::set_line(control_line line, bool state)
     if (!current->supports_control_lines())
         return make_error_code(errc::unsupported);
 
-    current->set_control_line(line, state);
-
     control_lines snapshot;
     {
+        const std::lock_guard update(line_update_mutex_);
+        current->set_control_line(line, state);
         std::lock_guard lock(lines_mutex_);
         lines_.set(line, state);
         snapshot = lines_;
@@ -1080,21 +1082,24 @@ void endpoint::forward_format()
 
 void endpoint::set_peer_inputs(control_lines inputs)
 {
-    control_lines updated;
     {
-        std::lock_guard lock(lines_mutex_);
-        updated = with_peer_inputs(lines_, inputs);
-        if (updated == lines_)
-            return;
-        lines_ = updated;
-    }
+        const std::lock_guard update(line_update_mutex_);
+        control_lines updated;
+        {
+            std::lock_guard lock(lines_mutex_);
+            updated = with_peer_inputs(lines_, inputs);
+            if (updated == lines_)
+                return;
+            lines_ = updated;
+        }
 
-    if (const auto current = active_transport();
-        current && current->supports_control_lines())
-    {
-        current->set_control_line(control_line::cts, updated.cts());
-        current->set_control_line(control_line::dsr, updated.dsr());
-        current->set_control_line(control_line::dcd, updated.dcd());
+        if (const auto current = active_transport();
+            current && current->supports_control_lines())
+        {
+            current->set_control_line(control_line::cts, updated.cts());
+            current->set_control_line(control_line::dsr, updated.dsr());
+            current->set_control_line(control_line::dcd, updated.dcd());
+        }
     }
 
     emit_lines();
