@@ -32,7 +32,7 @@ vss_cli respond device.json --uri=serial://COM7</code></pre>
 <p>A mistake in a command line ends the command with exit code 2, so a CI job fails at once. On Linux and macOS the ports are pseudo terminals with stable names, and need no driver. On Windows they need the Studio driver. See <a href="../../guide/windows/">Windows in the guide</a>.</p>
 
 <h2>Wait for a reply and keep a test report</h2>
-<p>A test script can make ports, link them, send bytes and wait for a reply. It can also keep the result as a JUnit file for your CI system. This needs the agent, the gateway and the Python client. <span class="vss-chip vss-chip--src">Built from source only</span></p>
+<p>A test script can make ports, link them, send bytes and wait for a reply. It can also keep the result as a JUnit file for your CI system. This needs the agent, the gateway and the Python client, which every package holds from 1.0.0.</p>
 <pre class="vss-code"><code>vss_cli control port create a          # prints the id, such as p_1
 vss_cli control port create b          # p_2
 vss_cli control link p_1 p_2

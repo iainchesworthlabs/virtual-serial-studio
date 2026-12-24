@@ -47,6 +47,7 @@ namespace vss::gui
 {
 
 class EventLogPanel;
+class PlotPanel;
 class InspectorPanel;
 class Launcher;
 class LicenceNotice;
@@ -243,6 +244,10 @@ private:
     void apply_compact();
     void update_toolbar_style();
     QString document_signature() const;
+    /// Keeps where the nodes of the diagram are with the setup.
+    void store_places(const QHash<vss::endpoint_id, QPoint>& places);
+    /// What the window keeps with the setup changed, and no port or link.
+    void on_notes_changed();
     void remove_selected_port();
     void copy_selected_port();
     void focus_inspector();
@@ -297,6 +302,8 @@ private:
     void add_program_port();
     vss::link_id share_link_of_selection() const;
     void show_rename(vss::endpoint_id id);
+    /// The script that answers on a port, from the port's menu.
+    void show_script(vss::endpoint_id id);
     /// Stops or starts a port that was made from an address.
     void set_port_running(vss::endpoint_id id, bool run);
     void set_port_paused(vss::endpoint_id id, bool pause);
@@ -368,6 +375,8 @@ private:
 
     void new_document();
     void open_document();
+    /// Asks for a capture file and shows it in a window of its own.
+    void open_capture();
     void open_path(const QString& path);
     /// Puts `document` into the engine on a worker thread, with the window
     /// locked and a progress bar showing, then runs `finished` on the GUI
@@ -446,6 +455,7 @@ private:
     QDockWidget* monitor_dock_ = nullptr;
     QDockWidget* links_dock_ = nullptr;
     QDockWidget* log_dock_ = nullptr;
+    QDockWidget* plot_dock_ = nullptr;
     QDockWidget* json_dock_ = nullptr;
     /// The Debug access tab beside Monitor, Log and Topology JSON.  Shown
     /// only while debug access is on.
@@ -485,11 +495,13 @@ private:
     updates::UpdateService* update_service_ = nullptr;
     QThread* recreate_thread_ = nullptr;
     EventLogPanel* event_log_ = nullptr;
+    PlotPanel* plot_ = nullptr;
     TopologyJsonEditor* json_editor_ = nullptr;
     QAction* advanced_action_ = nullptr;
     QAction* monitor_action_ = nullptr;
     QAction* links_action_ = nullptr;
     QAction* log_action_ = nullptr;
+    QAction* plot_action_ = nullptr;
     QAction* json_action_ = nullptr;
     QAction* ports_action_ = nullptr;
     QAction* inspector_action_ = nullptr;

@@ -159,7 +159,7 @@ class WireTests(unittest.TestCase):
         self.assertEqual(json.loads(text)["name"], "café ש")
 
     def test_a_hello_fits_the_frame_the_gateway_takes_before_hello(self):
-        data = _wire.encode_request(1, "hello", {"api": 1, "client": "x" * 1024, "token": "t" * 128})
+        data = _wire.encode_request(1, "hello", {"api": 1, "client": "x" * 1024, "token_id": "t" * 13})
         self.assertLessEqual(len(data) - 4, 4096)
 
     def test_clean_text(self):
@@ -384,13 +384,13 @@ class TokenInputTests(unittest.TestCase):
         return path
 
     def test_a_token_file_gives_its_first_line(self):
-        self.assertEqual(_read_token_file(self.write(b"vsst1_abc\n")), "vsst1_abc")
-        self.assertEqual(_read_token_file(self.write(b"vsst1_abc\r\n")), "vsst1_abc")
-        self.assertEqual(_read_token_file(self.write(b"vsst1_abc")), "vsst1_abc")
-        self.assertEqual(_read_token_file(self.write(b"vsst1_abc\nsecond line\n")), "vsst1_abc")
+        self.assertEqual(_read_token_file(self.write(b"vsst2_abc\n")), "vsst2_abc")
+        self.assertEqual(_read_token_file(self.write(b"vsst2_abc\r\n")), "vsst2_abc")
+        self.assertEqual(_read_token_file(self.write(b"vsst2_abc")), "vsst2_abc")
+        self.assertEqual(_read_token_file(self.write(b"vsst2_abc\nsecond line\n")), "vsst2_abc")
 
     def test_a_file_that_is_no_token_file(self):
-        token = "vsst1_" + "q" * 60
+        token = "vsst2_" + "q" * 60
         for data in (b"x" * 300, b"\xff\xfe\n"):
             with self.assertRaises(ValueError) as caught:
                 _read_token_file(self.write(data))
@@ -400,12 +400,12 @@ class TokenInputTests(unittest.TestCase):
             _check_token(_read_token_file(self.write(b"\n")))
 
     def test_checking_a_token_never_shows_it(self):
-        for bad in ("", "has space", "x" * 129, "tab\there", "café", 5, b"bytes"):
+        for bad in ("", "has space", "x" * 129, "vsst1_" + "a" * 13 + "_" + "b" * 52, "tab\there", "café", 5, b"bytes"):
             with self.assertRaises(ValueError) as caught:
                 _check_token(bad)
             if isinstance(bad, str) and bad:
                 self.assertNotIn(bad, str(caught.exception))
-        self.assertEqual(_check_token("vsst1_ok"), "vsst1_ok")
+        self.assertEqual(_check_token("vsst2_" + "a" * 13 + "_" + "b" * 52), ("a" * 13, "b" * 52))
 
 
 if __name__ == "__main__":

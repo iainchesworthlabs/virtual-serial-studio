@@ -289,3 +289,4 @@ system. No Chinese or Japanese font is included. See [i18n.md](../i18n.md).
 | `Enter`, `Alt+Enter` | In the topology: inspect the focused port, open Settings for the selected ports (Alt+Enter while editing, Advanced) |
 | `F1` | Help contents |
 | `Space`, `Ctrl+F` | In the monitor: pause, search (the search box is in Advanced). `Ctrl+F` also searches the log |
+| `Ctrl+B`, `F3`, `Shift+F3` | In the monitor: set or remove a bookmark, next bookmark, previous bookmark (Advanced) |

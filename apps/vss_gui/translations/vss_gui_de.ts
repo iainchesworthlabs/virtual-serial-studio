@@ -2719,6 +2719,11 @@ Netzwerke: %5</translation>
             <source>The generator stopped: %1</source>
             <translation>Der Generator wurde angehalten: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="231" />
+            <source>A script answers on this port. Remove the script, then turn the echo on.</source>
+            <translation>Auf diesem Anschluss antwortet ein Skript. Entfernen Sie das Skript und schalten Sie dann das Echo ein.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3328,6 +3333,11 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="814" />
             <source>Decode as</source>
             <translation>Dekodieren als</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1111" />
+            <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
+            <translation>Auf diesem Anschluss antwortet ein Skript. Erkannte Anfragen: %1. Gesendete Antworten: %2. Gesendete Abfrageschritte: %3.</translation>
         </message>
     </context>
     <context>
@@ -4676,6 +4686,42 @@ Netzwerke: %5</translation>
             <source>port did not take the write</source>
             <translation>Port hat das Schreiben nicht angenommen</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="957" />
+            <location filename="../src/panes/monitor_model.cpp" line="546" />
+            <source>%1 ms</source>
+            <translation>%1 ms</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="642" />
+            <source>%1, bookmarked</source>
+            <translation>%1, mit Lesezeichen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="645" />
+            <source>%1, highlighted for %2</source>
+            <translation>%1, hervorgehoben wegen %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="668" />
+            <source>The time since the row above.</source>
+            <translation>Die Zeit seit der Zeile darüber.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="684" />
+            <source>Gap</source>
+            <translation>Abstand</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="547" />
+            <source>%1 s</source>
+            <translation>%1 s</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_model.cpp" line="333" />
+            <source>Unnamed port</source>
+            <translation>Port ohne Namen</translation>
+        </message>
     </context>
     <context>
         <name>MonitorPanel</name>
@@ -4872,6 +4918,86 @@ Netzwerke: %5</translation>
         <message>
             <source>Decoded</source>
             <translation>Dekodiert</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="379" />
+            <source>Marks</source>
+            <translation>Markierungen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="382" />
+            <source>Bookmarks, and rules that colour the rows.</source>
+            <translation>Lesezeichen und Regeln, die Zeilen färben.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1516" />
+            <source>Remove bookmark</source>
+            <translation>Lesezeichen entfernen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1517" />
+            <source>Bookmark this row</source>
+            <translation>Lesezeichen für diese Zeile</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1521" />
+            <source>Next bookmark</source>
+            <translation>Nächstes Lesezeichen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1524" />
+            <source>Previous bookmark</source>
+            <translation>Vorheriges Lesezeichen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1527" />
+            <source>Remove all bookmarks</source>
+            <translation>Alle Lesezeichen entfernen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1530" />
+            <source>Highlight rules...</source>
+            <translation>Hervorhebungsregeln...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1538" />
+            <source>Choose a row to bookmark.</source>
+            <translation>Wählen Sie eine Zeile für das Lesezeichen aus.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1542" />
+            <source>Bookmark added.</source>
+            <translation>Lesezeichen hinzugefügt.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1543" />
+            <source>Bookmark removed.</source>
+            <translation>Lesezeichen entfernt.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1552" />
+            <source>No row shown has a bookmark.</source>
+            <translation>Keine angezeigte Zeile hat ein Lesezeichen.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="401" />
+            <source>Save the rows shown as text, or as a capture file.</source>
+            <translation>Speichert die angezeigten Zeilen als Text oder als Aufzeichnungsdatei.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="405" />
+            <source>Export as text...</source>
+            <translation>Als Text exportieren...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="407" />
+            <source>Export capture...</source>
+            <translation>Aufzeichnung exportieren...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="1442" />
+            <source>There is no traffic in this file.</source>
+            <translation>Diese Datei enthält keinen Datenverkehr.</translation>
         </message>
     </context>
     <context>
@@ -5203,6 +5329,16 @@ Netzwerke: %5</translation>
             <location filename="../src/dialogs/network_endpoint.cpp" line="1147" />
             <source>The port could not take these settings</source>
             <translation>Der Port konnte diese Einstellungen nicht übernehmen</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="354" />
+            <source>Let the program that connects set the speed of the device</source>
+            <translation>Das Programm, das sich verbindet, bestimmt die Geschwindigkeit des Geräts</translation>
+        </message>
+        <message>
+            <location filename="../src/dialogs/network_endpoint.cpp" line="358" />
+            <source>The device runs at the baud rate, data bits, parity and stop bits that the RFC 2217 client asks for. It starts with the device settings above.</source>
+            <translation>Das Gerät läuft mit der Baudrate, den Datenbits, der Parität und den Stoppbits, die der RFC-2217-Client verlangt. Es beginnt mit den Geräteeinstellungen oben.</translation>
         </message>
     </context>
     <context>
@@ -6085,6 +6221,11 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/port_model.cpp" line="545" />
             <source>RTS/CTS</source>
             <translation>RTS/CTS</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="539" />
+            <source>Waiting for device</source>
+            <translation>Wartet auf Gerät</translation>
         </message>
     </context>
     <context>
@@ -7162,11 +7303,6 @@ Netzwerke: %5</translation>
             <translation>Hex</translation>
         </message>
         <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>CRLF anhängen</translation>
-        </message>
-        <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
             <source>Repeat</source>
             <translation>Wiederholen</translation>
@@ -7296,6 +7432,138 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/send_panel.cpp" />
             <source>Sent a break of %1 µs from %2.</source>
             <translation>Break von %1 µs von %2 gesendet.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="777" />
+            <source>Will send: %1</source>
+            <translation>Wird gesendet: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="788" />
+            <source>Send a file</source>
+            <translation>Datei senden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="802" />
+            <location filename="../src/panes/send_panel.cpp" line="853" />
+            <source>Could not read %1.</source>
+            <translation>%1 konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="807" />
+            <source>%1 is empty.</source>
+            <translation>%1 ist leer.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="851" />
+            <source>Sent %1 from %2.</source>
+            <translation>%1 wurde von %2 gesendet.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="891" />
+            <source>Sending %1 from %2: %3%</source>
+            <translation>%1 wird von %2 gesendet: %3%</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="166" />
+            <source>Line ending</source>
+            <translation>Zeilenende</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="167" />
+            <source>What is added after the bytes.</source>
+            <translation>Was nach den Bytes angehängt wird.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="168" />
+            <source>Add CR LF</source>
+            <translation>CR LF anhängen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="169" />
+            <source>Add LF</source>
+            <translation>LF anhängen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="170" />
+            <source>Add CR</source>
+            <translation>CR anhängen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="171" />
+            <source>No ending</source>
+            <translation>Kein Zeilenende</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="196" />
+            <source>Checksum</source>
+            <translation>Prüfsumme</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="198" />
+            <source>A checksum of the bytes, added before the line ending.</source>
+            <translation>Eine Prüfsumme der Bytes, vor dem Zeilenende angehängt.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="199" />
+            <source>No checksum</source>
+            <translation>Keine Prüfsumme</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="201" />
+            <source>Sum, 1 byte</source>
+            <translation>Summe, 1 Byte</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="203" />
+            <source>XOR, 1 byte</source>
+            <translation>XOR, 1 Byte</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="205" />
+            <source>CRC-16 Modbus</source>
+            <translation>CRC-16 Modbus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="215" />
+            <source>Bytes that will be sent</source>
+            <translation>Bytes, die gesendet werden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="269" />
+            <source>Send a file...</source>
+            <translation>Datei senden...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="271" />
+            <source>Send the bytes of a file as they are, with no line ending and no checksum.</source>
+            <translation>Die Bytes einer Datei unverändert senden, ohne Zeilenende und ohne Prüfsumme.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="283" />
+            <source>File status</source>
+            <translation>Dateistatus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="285" />
+            <source>Stop file</source>
+            <translation>Datei stoppen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="319" />
+            <source>Stopped sending the file.</source>
+            <translation>Das Senden der Datei wurde gestoppt.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="422" />
+            <source>The file stopped because %1 is gone.</source>
+            <translation>Die Datei wurde gestoppt, weil %1 nicht mehr da ist.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/send_panel.cpp" line="524" />
+            <location filename="../src/panes/send_panel.cpp" line="549" />
+            <source>A file is being sent from this port.</source>
+            <translation>Von diesem Port wird gerade eine Datei gesendet.</translation>
         </message>
     </context>
     <context>
@@ -10724,6 +10992,57 @@ Netzwerke: %5</translation>
             <source>The background agent could not be used, so your ports run in this window and stop if it does. %1</source>
             <translation>Der Hintergrundagent konnte nicht verwendet werden. Ihre Anschlüsse laufen daher in diesem Fenster und enden, wenn es beendet wird. %1</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="610" />
+            <location filename="../src/shell/shell_window.cpp" line="1490" />
+            <source>Plot</source>
+            <translation>Diagramm</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="611" />
+            <source>chart graph numbers values telemetry</source>
+            <translation>diagramm graph zahlen werte telemetrie</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3556" />
+            <source>Change the script</source>
+            <translation>Skript ändern</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3562" />
+            <source>A script answers on %1.</source>
+            <translation>Ein Skript antwortet auf %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3563" />
+            <source>The script of %1 is removed.</source>
+            <translation>Das Skript von %1 ist entfernt.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4448" />
+            <source>The script of a port in this setup cannot run.</source>
+            <translation>Das Skript eines Anschlusses in dieser Konfiguration kann nicht ausgeführt werden.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4398" />
+            <source>Open capture</source>
+            <translation>Aufzeichnung öffnen</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4399" />
+            <source>Captures (*.cap *.jsonl *.ndjson);;All files (*)</source>
+            <translation>Aufzeichnungen (*.cap *.jsonl *.ndjson);;Alle Dateien (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="357" />
+            <source>Open capture...</source>
+            <translation>Aufzeichnung öffnen...</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="358" />
+            <source>open capture recording traffic log monitor</source>
+            <translation>aufzeichnung öffnen mitschnitt datenverkehr protokoll monitor</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -10868,6 +11187,11 @@ Netzwerke: %5</translation>
             <location filename="../src/simple/simple_page.cpp" line="541" />
             <source>Added %1. The other programs were not interrupted.</source>
             <translation>%1 hinzugefügt. Die anderen Programme wurden nicht unterbrochen.</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="306" />
+            <source>Could not keep the name. %1</source>
+            <translation>Der Name konnte nicht gespeichert werden. %1</translation>
         </message>
     </context>
     <context>
@@ -11934,6 +12258,12 @@ Netzwerke: %5</translation>
             <location filename="../src/advanced/json_validation.cpp" line="414" />
             <source>Use true or false.</source>
             <translation>Verwenden Sie true oder false.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/json_validation.cpp" line="1455" />
+            <location filename="../src/advanced/json_validation.cpp" line="1459" />
+            <source>The script of a port cannot run</source>
+            <translation>Das Skript eines Anschlusses kann nicht ausgeführt werden</translation>
         </message>
     </context>
     <context>
@@ -17140,11 +17470,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/send_panel.cpp" line="124" />
             <source>Hex</source>
             <translation>Hex</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/send_panel.cpp" line="125" />
-            <source>Add CRLF</source>
-            <translation>CRLF anhängen</translation>
         </message>
         <message>
             <location filename="../src/panes/send_panel.cpp" line="129" />
@@ -22429,6 +22754,16 @@ Netzwerke: %5</translation>
             <source>Taken from %1. A monitor runs at the speed of the port it watches.</source>
             <translation>Von %1 übernommen. Ein Monitor läuft mit der Geschwindigkeit des Ports, den er beobachtet.</translation>
         </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="300" />
+            <source>Let the program that uses the device set its speed</source>
+            <translation>Das Programm, das das Gerät verwendet, bestimmt dessen Geschwindigkeit</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/port_settings_dialog.cpp" line="305" />
+            <source>The device takes the baud rate, data bits, parity and stop bits from the port it is linked to, for example a network port that an RFC 2217 client opened. If more than one port can write to it, it keeps the settings above.</source>
+            <translation>Das Gerät übernimmt Baudrate, Datenbits, Parität und Stoppbits vom verknüpften Port, zum Beispiel von einem Netzwerkport, den ein RFC-2217-Client geöffnet hat. Wenn mehr als ein Port darauf schreiben kann, behält es die Einstellungen oben.</translation>
+        </message>
     </context>
     <context>
         <name>StudioTray</name>
@@ -26745,6 +27080,11 @@ Aus dem Plug-in %2
             <source>Resumed</source>
             <translation>Fortgesetzt</translation>
         </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="76" />
+            <source>The device is not there. The port opens again when the device is back.</source>
+            <translation>Das Gerät ist nicht da. Der Port wird wieder geöffnet, wenn das Gerät zurück ist.</translation>
+        </message>
     </context>
     <context>
         <name>PortMenu</name>
@@ -26762,6 +27102,11 @@ Aus dem Plug-in %2
             <location filename="../src/widgets/port_menu.cpp" line="88" />
             <source>From the plugin %1</source>
             <translation>Vom Plugin %1</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Answer with a script...</source>
+            <translation>Mit einem Skript antworten...</translation>
         </message>
     </context>
     <context>
@@ -29404,6 +29749,419 @@ Programm: %4</translation>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>Plug-ins</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotChart</name>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="56" />
+            <source>%1 s</source>
+            <translation>%1 s</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="76" />
+            <source>Value %1</source>
+            <translation>Wert %1</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="102" />
+            <source>Plot</source>
+            <translation>Diagramm</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="104" />
+            <source>The numbers of the port against time. Left and Right move the marker that reads the values, and Escape removes it. The table has the latest values.</source>
+            <translation>Die Zahlen des Anschlusses über der Zeit. Links und Rechts bewegen die Markierung, die die Werte abliest, und Escape entfernt sie. Die Tabelle enthält die neuesten Werte.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_chart.cpp" line="362" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlotPanel</name>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="72" />
+            <source>Port to plot</source>
+            <translation>Anschluss für das Diagramm</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="77" />
+            <source>Automatic draws the first port that sends numbers.</source>
+            <translation>„Automatisch“ zeichnet den ersten Anschluss, der Zahlen sendet.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="79" />
+            <source>Time shown</source>
+            <translation>Gezeigter Zeitraum</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="80" />
+            <source>How much time the chart shows.</source>
+            <translation>Wie viel Zeit das Diagramm zeigt.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="81" />
+            <source>10 seconds</source>
+            <translation>10 Sekunden</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="82" />
+            <source>30 seconds</source>
+            <translation>30 Sekunden</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="83" />
+            <source>1 minute</source>
+            <translation>1 Minute</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="84" />
+            <source>5 minutes</source>
+            <translation>5 Minuten</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="86" />
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Pause</source>
+            <translation>Pause</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="89" />
+            <source>Clear</source>
+            <translation>Leeren</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="92" />
+            <source>Clear the plot</source>
+            <translation>Diagramm leeren</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="100" />
+            <source>No numbers yet. Plot draws the numbers in lines of text, such as "21.5,40" or "temp:21.5".</source>
+            <translation>Noch keine Zahlen. Das Diagramm zeichnet die Zahlen in Textzeilen wie „21.5,40“ oder „temp:21.5“.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="121" />
+            <source>Plotted values</source>
+            <translation>Gezeichnete Werte</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="123" />
+            <source>The key of the chart. Clear a check box to hide a line.</source>
+            <translation>Die Legende des Diagramms. Entfernen Sie ein Häkchen, um eine Linie auszublenden.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Value</source>
+            <translation>Wert</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="124" />
+            <source>Latest</source>
+            <translation>Neuester</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Lowest</source>
+            <translation>Niedrigster</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="125" />
+            <source>Highest</source>
+            <translation>Höchster</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="126" />
+            <source>Direction</source>
+            <translation>Richtung</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="141" />
+            <source>Only the first %1 values are drawn.</source>
+            <translation>Nur die ersten %1 Werte werden gezeichnet.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="221" />
+            <location filename="../src/advanced/plot_panel.cpp" line="357" />
+            <source>Automatic</source>
+            <translation>Automatisch</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="328" />
+            <source>Resume</source>
+            <translation>Fortsetzen</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="333" />
+            <source>Show the numbers that arrive again.</source>
+            <translation>Die eintreffenden Zahlen wieder zeigen.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="334" />
+            <source>Hold the chart still. Numbers are still recorded.</source>
+            <translation>Das Diagramm anhalten. Zahlen werden weiter aufgezeichnet.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="355" />
+            <source>Automatic (%1)</source>
+            <translation>Automatisch (%1)</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="393" />
+            <source>RX</source>
+            <translation>RX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="394" />
+            <source>TX</source>
+            <translation>TX</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/plot_panel.cpp" line="481" />
+            <source>The numbers in a port's text, drawn against time.</source>
+            <translation>Die Zahlen im Text eines Anschlusses, über der Zeit gezeichnet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ScriptDialog</name>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="112" />
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="114" />
+            <source>Apply</source>
+            <translation>Übernehmen</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="203" />
+            <source>Saved %1.</source>
+            <translation>%1 gespeichert.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="56" />
+            <source>Answer with a script</source>
+            <translation>Mit einem Skript antworten</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="62" />
+            <source>The script answers what arrives on %1. It is saved in the setup.</source>
+            <translation>Das Skript beantwortet, was auf %1 ankommt. Es wird in der Konfiguration gespeichert.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="67" />
+            <location filename="../src/flows/script_dialog.cpp" line="122" />
+            <source>Open a script file</source>
+            <translation>Skriptdatei öffnen</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="68" />
+            <location filename="../src/flows/script_dialog.cpp" line="131" />
+            <source>Save as a script file</source>
+            <translation>Als Skriptdatei speichern</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="76" />
+            <location filename="../src/flows/script_dialog.cpp" line="85" />
+            <source>Script</source>
+            <translation>Skript</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="86" />
+            <source>The same text as a script file of vss_cli respond.</source>
+            <translation>Derselbe Text wie in einer Skriptdatei für vss_cli respond.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="108" />
+            <source>Remove the script</source>
+            <translation>Skript entfernen</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="123" />
+            <location filename="../src/flows/script_dialog.cpp" line="133" />
+            <source>Scripts (*.json);;All files (*)</source>
+            <translation>Skripte (*.json);;Alle Dateien (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="166" />
+            <source>This script cannot run yet: %1</source>
+            <translation>Dieses Skript kann noch nicht ausgeführt werden: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="171" />
+            <source>Rules: %1.</source>
+            <translation>Regeln: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="174" />
+            <source>Poll steps: %1.</source>
+            <translation>Abfrageschritte: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="186" />
+            <source>Studio could not read %1.</source>
+            <translation>Studio konnte %1 nicht lesen.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="200" />
+            <source>Studio could not write %1.</source>
+            <translation>Studio konnte %1 nicht schreiben.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="215" />
+            <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
+            <translation>Dieses Testgerät sendet zurück, was es empfängt. Schalten Sie das Echo aus und übernehmen Sie dann das Skript.</translation>
+        </message>
+    </context>
+    <context>
+        <name>HighlightDialog</name>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="55" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="56" />
+            <location filename="../src/panes/highlight_dialog.cpp" line="65" />
+            <source>Highlight rules</source>
+            <translation>Hervorhebungsregeln</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="66" />
+            <source>Colour the rows of the Monitor that hold a text or some bytes. The first rule that matches a row colours it.</source>
+            <translation>Färbt die Zeilen des Monitors, die einen Text oder bestimmte Bytes enthalten. Die erste passende Regel färbt die Zeile.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="74" />
+            <source>There are no rules yet.</source>
+            <translation>Es gibt noch keine Regeln.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="80" />
+            <source>Hex needs pairs of digits, such as 48 65 6C 6C 6F.</source>
+            <translation>Hex benötigt Ziffernpaare, zum Beispiel 48 65 6C 6C 6F.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="86" />
+            <source>Add a rule</source>
+            <translation>Regel hinzufügen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="92" />
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="93" />
+            <source>Save</source>
+            <translation>Speichern</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="126" />
+            <source>Kind of pattern</source>
+            <translation>Art des Musters</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="127" />
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="128" />
+            <source>Hex</source>
+            <translation>Hex</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="133" />
+            <source>Pattern</source>
+            <translation>Muster</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="134" />
+            <source>What to look for</source>
+            <translation>Wonach gesucht wird</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="139" />
+            <source>Colour</source>
+            <translation>Farbe</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="140" />
+            <source>Amber</source>
+            <translation>Bernstein</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="141" />
+            <source>Green</source>
+            <translation>Grün</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="142" />
+            <source>Red</source>
+            <translation>Rot</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="143" />
+            <source>Violet</source>
+            <translation>Violett</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="146" />
+            <source>Remove</source>
+            <translation>Entfernen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/highlight_dialog.cpp" line="147" />
+            <source>Remove this rule</source>
+            <translation>Diese Regel entfernen</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaptureWindow</name>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="49" />
+            <source>%1 - capture</source>
+            <translation>%1 – Aufzeichnung</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="50" />
+            <source>Capture %1</source>
+            <translation>Aufzeichnung %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="69" />
+            <source>Reading %1...</source>
+            <translation>%1 wird gelesen...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="79" />
+            <source>%1 is too big to open. The largest file is %2 MB.</source>
+            <translation>%1 ist zu groß zum Öffnen. Eine Datei darf höchstens %2 MB groß sein.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="122" />
+            <source>Studio writes .csv captures but does not read them. Open a .cap or a .jsonl file.</source>
+            <translation>Studio schreibt .csv-Aufzeichnungen, liest sie aber nicht. Öffnen Sie eine .cap- oder .jsonl-Datei.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="124" />
+            <source>Could not read %1.</source>
+            <translation>%1 konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="134" />
+            <source>%1: %2 records, %3 bytes.</source>
+            <translation>%1: %2 Datensätze, %3 Bytes.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="140" />
+            <source>The file does not say when it was made, so the times count from its start.</source>
+            <translation>Die Datei gibt nicht an, wann sie entstanden ist. Die Zeiten zählen daher ab ihrem Anfang.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/capture_window.cpp" line="143" />
+            <source>Lines that could not be read: %1.</source>
+            <translation>Nicht lesbare Zeilen: %1.</translation>
         </message>
     </context>
 </TS>

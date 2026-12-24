@@ -42,8 +42,8 @@ namespace
 
 constexpr std::size_t max_file_size = std::size_t{4} * 1024 * 1024;
 constexpr std::size_t max_depth = 8;
-constexpr std::uint64_t file_version = 1;
-constexpr std::size_t digest_text_size = 2 * std::tuple_size_v<token_digest>;
+constexpr std::uint64_t file_version = 2;
+constexpr std::size_t key_text_size = 2 * std::tuple_size_v<token_key>;
 
 constexpr transport known_transports[] = {transport::local,
                                           transport::local_admin,
@@ -106,21 +106,21 @@ int hex_value(char letter) noexcept
 }
 
 /// 64 lower-case hex digits.
-std::optional<token_digest> as_digest(const json::value* item)
+std::optional<token_key> as_key(const json::value* item)
 {
     const std::optional<std::string_view> text = as_text(item);
-    if (!text || text->size() != digest_text_size)
+    if (!text || text->size() != key_text_size)
         return std::nullopt;
-    token_digest digest{};
-    for (std::size_t position = 0; position < digest.size(); ++position)
+    token_key key{};
+    for (std::size_t position = 0; position < key.size(); ++position)
     {
         const int high = hex_value((*text)[2 * position]);
         const int low = hex_value((*text)[2 * position + 1]);
         if (high < 0 || low < 0)
             return std::nullopt;
-        digest[position] = static_cast<std::uint8_t>(high * 16 + low);
+        key[position] = static_cast<std::uint8_t>(high * 16 + low);
     }
-    return digest;
+    return key;
 }
 
 /// A scope list: at least one name, each one a scope a token may hold, none
@@ -214,7 +214,7 @@ std::optional<token_record> as_record(const json::value& item, std::string& why)
         why = subject + " names the transport " + repeated + " more than once";
     const auto created = as_time(object.if_contains("created"));
     const auto expires = as_time(object.if_contains("expires"));
-    const auto digest = as_digest(object.if_contains("hash"));
+    const auto key = as_key(object.if_contains("public_key"));
     const json::value* const revoked = object.if_contains("revoked");
     const json::value* const last_used = object.if_contains("last_used");
 
@@ -222,7 +222,7 @@ std::optional<token_record> as_record(const json::value& item, std::string& why)
         return std::nullopt;
     if (!label || label->size() > max_token_label_size)
         return std::nullopt;
-    if (!scopes || !transports || !created || !expires || !digest)
+    if (!scopes || !transports || !created || !expires || !key)
         return std::nullopt;
     if (revoked == nullptr || !revoked->is_bool())
         return std::nullopt;
@@ -237,7 +237,7 @@ std::optional<token_record> as_record(const json::value& item, std::string& why)
     record.created = *created;
     record.expires = *expires;
     record.revoked = revoked->get_bool();
-    record.hash = *digest;
+    record.key = *key;
     if (!last_used->is_null())
     {
         const auto used = as_time(last_used);
@@ -265,6 +265,13 @@ result<token_file_content> parse_document(std::string_view text,
 
     const std::optional<std::uint64_t> version =
         as_unsigned(root.if_contains("version"));
+    if (version == 1u)
+    {
+        // It holds hashes, which no public key can be made from.
+        why = "it was made by an earlier version, whose tokens do not work any "
+              "more. Delete the file and make new tokens";
+        return bad_document();
+    }
     if (!version || *version != file_version)
         return bad_document();
 
@@ -318,12 +325,12 @@ std::optional<std::uint64_t> to_millis(wall_clock::time_point point)
     return static_cast<std::uint64_t>(count);
 }
 
-std::string hex_text(const token_digest& digest)
+std::string hex_text(const token_key& key)
 {
     constexpr std::string_view digits = "0123456789abcdef";
     std::string out;
-    out.reserve(digest_text_size);
-    for (const std::uint8_t byte : digest)
+    out.reserve(key_text_size);
+    for (const std::uint8_t byte : key)
     {
         out.push_back(digits[static_cast<std::size_t>(byte >> 4)]);
         out.push_back(digits[static_cast<std::size_t>(byte & 0x0fu)]);
@@ -363,7 +370,7 @@ std::optional<json::object> record_object(const token_record& record)
     object["expires"] = json::value(*expires);
     object["last_used"] = std::move(last_used);
     object["revoked"] = json::value(record.revoked);
-    object["hash"] = text_value(hex_text(record.hash));
+    object["public_key"] = text_value(hex_text(record.key));
     return object;
 }
 

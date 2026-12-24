@@ -89,6 +89,8 @@ public:
     /// "Use these settings for every port linked to this one", or null when
     /// the port has none linked.
     QCheckBox* whole_set_check() const noexcept { return whole_set_; }
+    /// "Let the program set the speed", for a real device only.
+    QCheckBox* follow_check() const noexcept { return follow_; }
     QString summary_text() const;
     QString error_text() const;
     bool fields_enabled() const;
@@ -115,6 +117,7 @@ private:
     settings_kind kind_ = settings_kind::virtual_port;
 
     QCheckBox* whole_set_ = nullptr;
+    QCheckBox* follow_ = nullptr;
     QComboBox* baud_ = nullptr;
     QComboBox* data_bits_ = nullptr;
     QComboBox* parity_ = nullptr;

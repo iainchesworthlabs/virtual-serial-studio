@@ -1,1 +1,0 @@
-**`vss_cli --help` says that `vss_agent` and `vss_gate` are not in the installers yet.** The help for `vss_cli agent` and `vss_cli control` told the user to start programs that an installed Studio does not have. It now says they are built from source and points to `docs/control-how-to.md`, as does the message when no agent is running.

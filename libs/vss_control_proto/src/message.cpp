@@ -10,6 +10,8 @@
 
 #include <boost/json.hpp>
 
+#include <algorithm>
+#include <array>
 #include <limits>
 #include <optional>
 #include <string_view>
@@ -254,6 +256,16 @@ std::string to_hex_text(const byte_buffer& bytes)
     return out;
 }
 
+template <std::size_t Size>
+std::string to_hex_text(const std::array<std::uint8_t, Size>& bytes)
+{
+    byte_buffer copy;
+    copy.reserve(Size);
+    for (const std::uint8_t value : bytes)
+        copy.push_back(static_cast<byte>(value));
+    return to_hex_text(copy);
+}
+
 bool from_hex_text(std::string_view text, byte_buffer& out)
 {
     const auto digit = [](char value) -> int
@@ -279,6 +291,25 @@ bool from_hex_text(std::string_view text, byte_buffer& out)
     return true;
 }
 
+/// Exactly as many bytes as `out` has, as lower-case hex text.
+template <std::size_t Size>
+bool read_hex(const json::object& header, std::string_view key,
+              std::array<std::uint8_t, Size>& out)
+{
+    const json::value* const item = header.if_contains(key);
+    if (item == nullptr || !item->is_string() ||
+        item->get_string().size() != 2 * Size)
+        return false;
+    byte_buffer bytes;
+    if (!from_hex_text(std::string_view(item->get_string().data(),
+                                        item->get_string().size()),
+                       bytes))
+        return false;
+    std::ranges::transform(bytes, out.begin(), [](byte value)
+                           { return static_cast<std::uint8_t>(value); });
+    return true;
+}
+
 // -- requests ----------------------------------------------------------------
 
 struct request_writer
@@ -289,10 +320,12 @@ struct request_writer
     {
         header["api"] = body.api;
         header["client"] = clean_text(body.client);
-        // Sent as it is: a token is ASCII, and one that is not is refused by
-        // the gateway, not repaired here.
-        if (!body.token.empty())
-            header["token"] = body.token.expose();
+        if (!body.token_id.empty())
+            header["token_id"] = clean_text(body.token_id);
+    }
+    void operator()(const hello_prove_request& body) const
+    {
+        header["signature"] = to_hex_text(body.signature);
     }
     void operator()(const tokens_create_request& body) const
     {
@@ -425,15 +458,24 @@ result<request_body> read_request_body(operation wanted,
         if (!read_u32(header, "api", body.api) ||
             !read_optional_text(header, "client", body.client))
             return malformed();
-        if (const json::value* const token = header.if_contains("token"))
-        {
-            if (!token->is_string() ||
-                token->get_string().size() > max_token_text_size)
-                return malformed();
-            body.token = secret_string(std::string_view(
-                token->get_string().data(), token->get_string().size()));
-        }
+        // An earlier version sent the token itself.  It is refused and not
+        // passed over: the caller asked to be the token, and must never
+        // become the local user instead.
+        if (header.contains("token"))
+            return malformed();
+        if (header.contains("token_id") &&
+            (!read_text(header, "token_id", body.token_id) ||
+             body.token_id.empty() ||
+             body.token_id.size() > max_token_id_text_size))
+            return malformed();
         return request_body{std::move(body)};
+    }
+    case operation::hello_prove:
+    {
+        hello_prove_request body;
+        if (!read_hex(header, "signature", body.signature))
+            return malformed();
+        return request_body{body};
     }
     case operation::tokens_create:
     {
@@ -845,6 +887,12 @@ struct reply_writer
         header["features"] = text_list(body.features);
     }
 
+    void operator()(const challenge_reply& body) const
+    {
+        header["reply"] = "challenge";
+        header["challenge"] = to_hex_text(body.challenge);
+    }
+
     void operator()(const status_reply& body) const
     {
         header["reply"] = "status";
@@ -1202,6 +1250,13 @@ result<reply_body> read_reply_body(const json::object& header,
         return reply_body{done_reply{}};
     if (kind == "hello")
         return read_hello_reply(header);
+    if (kind == "challenge")
+    {
+        challenge_reply body;
+        if (!read_hex(header, "challenge", body.challenge))
+            return malformed();
+        return reply_body{body};
+    }
     if (kind == "status")
         return read_status_reply(header);
     if (kind == "ports")
@@ -1279,6 +1334,10 @@ operation operation_of(const request_body& body)
         operation operator()(const hello_request&) const noexcept
         {
             return operation::hello;
+        }
+        operation operator()(const hello_prove_request&) const noexcept
+        {
+            return operation::hello_prove;
         }
         operation operator()(const status_request&) const noexcept
         {

@@ -24,6 +24,7 @@
 #include <vss/control/proto/error.hpp>
 #include <vss/control/proto/policy.hpp>
 #include <vss/control/proto/secret.hpp>
+#include <vss/control/proto/token.hpp>
 #include <vss/core/error.hpp>
 
 #include <vss/core/bytes.hpp>
@@ -47,8 +48,10 @@ inline constexpr std::uint32_t api_version = 1;
 
 // -- limits ------------------------------------------------------------------
 
-/// The longest token a `hello` may carry, in bytes.  A real one is shorter.
+/// The longest token a reply may carry, in bytes.  A real one is shorter.
 inline constexpr std::size_t max_token_text_size = 128;
+/// The longest token id a `hello` may name, in bytes.  A real one is shorter.
+inline constexpr std::size_t max_token_id_text_size = 64;
 /// The most bytes a frame may have before the connection has said `hello`.
 inline constexpr std::size_t max_hello_frame_size = 4096;
 /// The longest name, path or other text in a message, in bytes.
@@ -88,12 +91,24 @@ struct hello_request
     std::uint32_t api = api_version;
     /// The program that connects, for the audit log (`pytest 8.3`).
     std::string client;
-    /// A token, for a connection that wants to be the token and not the
-    /// local user.  Empty for none.
-    secret_string token{};
+    /// The id of a token, for a connection that wants to be the token and
+    /// not the local user.  Empty for none.  The gateway answers it with a
+    /// `challenge_reply`, whether or not there is such a token.
+    std::string token_id{};
 
     friend bool operator==(const hello_request&,
                            const hello_request&) = default;
+};
+
+/// The answer to the challenge a `hello` with a token id got.  It is the only
+/// request a connection may send then, and it may send it once.
+struct hello_prove_request
+{
+    /// `answer_challenge` of the token.
+    token_signature signature{};
+
+    friend bool operator==(const hello_prove_request&,
+                           const hello_prove_request&) = default;
 };
 
 /// Asks what the gateway is and whether the agent behind it runs.
@@ -403,7 +418,8 @@ using request_body = std::variant<
     expect_bytes_request, runs_begin_request, runs_end_request,
     runs_record_request, report_junit_request, ports_get_request,
     links_list_request, links_get_request, ping_request, session_close_request,
-    links_disconnect_request, ports_rename_request, audit_verify_request>;
+    links_disconnect_request, ports_rename_request, audit_verify_request,
+    hello_prove_request>;
 
 struct request
 {
@@ -438,6 +454,15 @@ struct hello_reply
     std::vector<std::string> features;
 
     friend bool operator==(const hello_reply&, const hello_reply&) = default;
+};
+
+/// What a `hello` with a token id gets first.
+struct challenge_reply
+{
+    token_challenge challenge{};
+
+    friend bool operator==(const challenge_reply&,
+                           const challenge_reply&) = default;
 };
 
 /// Whether `text` names an edition a `status` reply may carry: `community`,
@@ -705,8 +730,8 @@ using reply_body =
     std::variant<done_reply, hello_reply, status_reply, ports_reply,
                  token_created_reply, tokens_reply, subscribed_reply,
                  sessions_reply, created_reply, matched_reply, run_reply,
-                 report_reply, port_reply, links_reply, link_reply,
-                 audit_reply, error_reply>;
+                 report_reply, port_reply, links_reply, link_reply, audit_reply,
+                 challenge_reply, error_reply>;
 
 struct reply
 {

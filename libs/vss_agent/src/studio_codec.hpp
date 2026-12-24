@@ -97,7 +97,8 @@ template <> struct described<serial_settings>
                         field("flow", &serial_settings::flow_control),
                         field("read_timeout", &serial_settings::read_timeout),
                         field("write_timeout", &serial_settings::write_timeout),
-                        field("exclusive", &serial_settings::exclusive));
+                        field("exclusive", &serial_settings::exclusive),
+                        field("follow", &serial_settings::follow_program));
 };
 
 template <> struct described<line_format>
@@ -233,6 +234,37 @@ template <> struct described<studio_status>
     static constexpr auto members_ =
         std::make_tuple(field("ports", &studio_status::ports),
                         field("links", &studio_status::links));
+};
+
+template <> struct described<port_script_counts>
+{
+    static constexpr auto members_ =
+        std::make_tuple(field("matches", &port_script_counts::matches),
+                        field("replies", &port_script_counts::replies),
+                        field("polls", &port_script_counts::polls));
+};
+
+template <> struct described<config::diagram_place>
+{
+    using type = config::diagram_place;
+    static constexpr auto members_ = std::make_tuple(
+        field("port", &type::port), field("x", &type::x), field("y", &type::y));
+};
+
+template <> struct described<config::job_note>
+{
+    using type = config::job_note;
+    static constexpr auto members_ =
+        std::make_tuple(field("port", &type::port), field("name", &type::name),
+                        field("type_here", &type::type_here),
+                        field("show_data", &type::show_data));
+};
+
+template <> struct described<config::window_notes>
+{
+    using type = config::window_notes;
+    static constexpr auto members_ = std::make_tuple(
+        field("diagram", &type::diagram), field("jobs", &type::jobs));
 };
 
 template <> struct described<driver_peer_info>

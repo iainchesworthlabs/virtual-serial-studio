@@ -5,7 +5,7 @@ lists the decisions to make; nothing outside the first slice (section 10, PR 1) 
 
 **What is built.** `libs/vss_agent_proto` (the frames, messages and errors), `libs/vss_agent` (the local transport, the
 server and the client), the program `vss_agent` and the commands `vss_cli agent status`, `ports`, `create-port`,
-`remove-port`, `connect`, `write`, `watch` and `stop`. They are built from source and run, with tests that start real
+`remove-port`, `connect`, `write`, `watch` and `stop`. They have tests that start real
 processes. Two requests came after the slice and are built too: taking a link away (`disconnect`) and renaming a port,
 and a connection can be marked read-only. The control gateway (`apps/vss_gate`, `libs/vss_control`;
 [remote-control.md](remote-control.md)) is a client of the agent and uses all of this.
@@ -18,14 +18,14 @@ window does, with every kind of port. A benchmark is the exception.
 **The window on the agent.** Studio runs its ports in the agent when *Run the ports in the background agent* is on
 (`ui/portsInAgent`). It is off by default. `AgentLink` (`apps/vss_gui/src/backend/agent_link.cpp`) starts the agent that
 is beside Studio, connects, and starts it again when it ends. `EngineStudioBackend` is the same class in both modes. The
-agent and the gateway then see the ports of the window. Section 2, "Studio and its agent", has the rules.
+agent and the gateway then see the ports of the window. Studio also tells the agent to open an unplugged serial device
+again when it is back, as it does for ports in its own process. Section 2, "Studio and its agent", has the rules.
 
 **What is not built.** With the setting off, the ports in the window are in its own process, and the agent and
 the gateway do not see them. The `create_port` request, which `vss_cli agent` and the gateway use, still makes loopback
 ports only. The window keeps the running setup, not the agent. The agent does not refuse to run
-elevated or carry the plugin host (Studio's own process does). It is not in the installers or packages: the owner has
-decided that `vss_agent` and `vss_gate` will be, and `apps/vss_agent/CMakeLists.txt` says it is not installed yet. The marks below say
-the same line by line.
+elevated or carry the plugin host (Studio's own process does). The installers and packages hold `vss_agent` and
+`vss_gate` from 1.0.0. The marks below say the same line by line.
 
 Each claim below carries one of two marks:
 
@@ -64,7 +64,7 @@ followed.
 | `vsscom_helper` allows 16 ports and 20 connections for each user, and drops a connection that holds no port after 30 s | `vsscom_helper/main.cpp`, `protocol.h` | One agent for each user holds every lease, so these become the agent's limits |
 | A pseudo terminal goes with the process. Its stable link is removed when the studio is destroyed, and is left dangling after a crash; the next port with that name replaces a link whose target is not a character device. Only `vss_cli vport` turns stable links on. The descriptors are not close-on-exec | `virtual_port_posix.cpp`, `stable_link.cpp`, `studio.cpp` | The agent turns stable links on, so a port's path survives a restart. The agent must not start other programs while this holds |
 | Studio's single-instance lock is a `QLocalServer` named from a hash of the user **name**; start at sign-in is an `HKCU` `Run` value on Windows and an XDG autostart file on Linux, and nothing on macOS; the running setup is `running-setup.json`, written a second after each change and applied at start unless it says `stopped` | `single_instance.cpp`, `sign_in_start_*.cpp`, `running_setup.cpp` | The agent takes over the last two. Its own lock is described in section 3 |
-| The installers hold fixed lists of programs (`vss_gui`, `vss_cli`), stop no running program and have no maintainer scripts. The Windows installer is per machine | `cmake/packaging/`, `tools/ci/check-windows-installer.ps1`, `check_linux_packages.sh`, `VssPackage-darwin-sign.cmake` | Installing `vss_agent` touches each list. The slice does not install it yet; the owner has decided that `vss_agent` and `vss_gate` will be in the installers and packages |
+| The installers hold fixed lists of programs (`vss_gui`, `vss_cli`, `vss_agent`, `vss_gate`) and have no maintainer scripts. The Windows installer stops the ones that run from its folder. The Windows installer is per machine | `cmake/packaging/`, `tools/ci/check-windows-installer.ps1`, `check_linux_packages.sh`, `VssPackage-darwin-sign.cmake` | A new program touches each list |
 | Two loopback ports joined **both ways** pass a byte back and forth for ever: each port reads back what the hub writes to it and the link carries it across again | `loopback_transport.cpp`, `hub::route_data` | Engine behaviour, unchanged. The slice's tests join loopback ports one way |
 | `08-engine-gaps.md` is out of date in places: peer-open detection has two rows (the second is right), and benchmark, fault injection, JSON positions, the diagnostic bundle and the event log are marked missing although they exist | that file | Not changed here; listed as a follow-up |
 
@@ -159,11 +159,14 @@ the ports for a moment. **[paper]**: for that, `hello` takes a `replace` flag, a
 another protocol number and `replace` saves the running setup and exits. `hello` and the error reply are therefore
 the only messages whose shape may never change.
 
-### Upgrade and uninstall **[paper]**
+### Upgrade and uninstall **[built]**
+
+The rows say what the packages do today. The ports of an agent that was stopped do not come back, because the agent
+keeps no running setup yet.
 
 | Package | Upgrade | Uninstall |
 |---|---|---|
-| Windows (NSIS, per machine, elevated) | The program file of a running agent is locked, so the installer stops agents first: `vss_cli agent stop` for the installing user, then `taskkill` by image name for the agents of other signed-in users, whose pipes even an administrator cannot open. The ports stop; the running setup was saved and comes back at the next start. This is a new installer step, and `check-windows-installer.ps1` gains `vss_agent.exe` | The same stop, then the files. The `Run` value and `running-setup.json` are per user and are not removed today; that gap exists for `vss_gui` already |
+| Windows (NSIS, per machine, elevated) | The program file of a running agent is locked, so the installer ends every agent and gateway that runs from its folder first, in every session (`stop-studio.ps1`). The ports stop. `check-windows-installer.ps1` holds both programs open through an upgrade and an uninstall | The same stop, then the files. The `Run` value and `running-setup.json` are per user and are not removed today; that gap exists for `vss_gui` already |
 | deb, rpm | The files are replaced under a running agent, which keeps running the old ones. The next client is newer, gets `version_mismatch` and offers the restart. No maintainer script is added | The files go; a running agent keeps going until it is stopped or the session ends. A `prerm` that stops agents would be the first maintainer script and is the owner's call |
 | macOS (dmg) | As deb and rpm | As deb and rpm |
 
@@ -309,8 +312,8 @@ agent:   {"id": 8, "reply": "value", "value": 4} + null
 ```
 
 A `call` runs one function of `vss::studio_access` by its name. The arguments are a JSON array in the blob, and the number
-in the header is its length. The bytes of traffic and the text of a setup follow the array, in the order the arguments name
-them. The answer has the same form.
+in the header is its length. The bytes of traffic, the text of a setup and the script of a port follow the array, in the
+order the arguments name them. The answer has the same form.
 
 * **The types are described once** (`libs/vss_agent/src/studio_codec.hpp`), as a list of the members of each struct. Both
   directions follow from that list. A new member of `serial_settings` is one line there and a new protocol version.
@@ -521,7 +524,7 @@ The slice came out at a little more than one line of test for each line of code,
 
 | PR | What | Size |
 |---|---|---|
-| 1 (this slice, built) | This page; `libs/vss_agent_proto`; `libs/vss_agent` (transport, server, client); `vss_agent`; `vss_cli agent`; the tests of section 9. Loopback ports only, not in the installers yet | 10 700 measured: 4 800 of code, 5 400 of tests and the fuzz harness, 500 of documents |
+| 1 (this slice, built) | This page; `libs/vss_agent_proto`; `libs/vss_agent` (transport, server, client); `vss_agent`; `vss_cli agent`; the tests of section 9. Loopback ports only | 10 700 measured: 4 800 of code, 5 400 of tests and the fuzz harness, 500 of documents |
 | 2 to 4, in part (built) | `studio_access`, the `call` request and `connect_studio`. They replace a request for each operation, so the snapshot, the quick and the slow operations and the error table of these rows are done. Progress, cancel, the benchmark, `batch` and the single writer are not | 2 800 |
 | 6 to 8, in part (built) | The window on the agent behind a setting, start on demand, exit when idle. The running setup stays with the window. Not built: refusing to run elevated, the restart prompt for another version, and the agent as the default | 1 300 |
 | 2 | The whole snapshot (full port and link views, capabilities by name), the rest of the quick operations, the error table for Asio and serial categories | 4 000 |
@@ -531,7 +534,7 @@ The slice came out at a little more than one line of test for each line of code,
 | 6 | The running setup and its restore move into the agent; start on demand; exit when idle; refuse to run elevated; `RegisterApplicationRestart` | 2 500 |
 | 7 | `RemoteStudioBackend`, behind a switch, with the window's tests run against it | 6 000 |
 | 8 | The window uses the agent by default: what the tray, the single-instance lock and the sign-in entry become (decision 4); the restart-the-agent prompt | 2 500 |
-| 9 | Installers: `vss_agent` in all four, stopping agents on Windows, the signing lists, the optional systemd unit and launchd agent | 1 000 |
+| 9 | Installers: `vss_agent` in all four, stopping agents on Windows, the signing lists (built); the optional systemd unit and launchd agent | 1 000 |
 | 10 | `--agent` for the `vss_cli` commands of section 8, `agent apply`, `respond` in the agent | 2 500 |
 | 11 | VM guest runs: two users, driver ports, sign-in, upgrade | scripts |
 

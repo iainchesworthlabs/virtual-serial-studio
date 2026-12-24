@@ -20,6 +20,7 @@ Authoritative values: `tokens/tokens.json`. This page explains how to use them i
 | accentStrong / accentText | Accent text, links and accent icons | #1A52C4 / #1D56C9 | #9BBCF7 / #9BBCF7 |
 | accentSoft / accentLine | Selection fill and its edge, RX tag | #E8EFFD / #B9CDF6 | #232F4A / #3D5A9C |
 | violet / violetSoft | TX tag, fixture tiles and chips | #6941C6 / #EDE9FB | #B7A8F0 / #2B2644 |
+| plot1 to plot8 | Lines of a chart, in this order. Never for text: four of the light ones are under 3:1, so a chart also has a table | #257DE0 #F47230 #00B894 #F2A600 #EE7FAC #008A17 #6A4CE2 #EC4647 | #338CED #E76624 #00A888 #D28E05 #E24D8B #0AAC23 #9887EF #EB6263 |
 | ok, okSoft, okLine | Healthy | #17744B ... | #5BC694 ... |
 | amber, amberSoft, amberLine | Attention | #9A5806 ... | #E8B260 ... |
 | bad, badSoft, badLine | Failure | #C4321F ... | #F28B7E ... |

@@ -1,0 +1,1 @@
+**A capture file opens in Studio.** **File > Open capture** (Advanced) shows a `.cap` or `.jsonl` file in a window of its own, with the filters, search, gaps, highlights, bookmarks and exports of the Monitor. The running setup is not touched, and you can compare more than one file.

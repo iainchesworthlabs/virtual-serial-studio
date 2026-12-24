@@ -147,6 +147,9 @@ endif()
 if(VSS_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+if(VSS_BUILD_TESTS OR VSS_INSTALL)
   add_subdirectory(adapters)
 endif()
 

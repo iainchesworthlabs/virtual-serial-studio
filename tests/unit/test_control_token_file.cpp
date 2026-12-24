@@ -48,20 +48,20 @@ control::wall_clock::time_point at(std::int64_t millis)
            std::chrono::milliseconds(millis);
 }
 
-control::token_digest digest_of(unsigned seed)
+control::token_key key_of(unsigned seed)
 {
-    control::token_digest digest{};
-    for (std::size_t position = 0; position < digest.size(); ++position)
-        digest[position] = static_cast<std::uint8_t>(
+    control::token_key key{};
+    for (std::size_t position = 0; position < key.size(); ++position)
+        key[position] = static_cast<std::uint8_t>(
             (std::size_t{seed} * 31 + position * 7) & 0xffu);
-    return digest;
+    return key;
 }
 
-std::string hex_of(const control::token_digest& digest)
+std::string hex_of(const control::token_key& key)
 {
     constexpr std::string_view digits = "0123456789abcdef";
     std::string out;
-    for (const std::uint8_t byte : digest)
+    for (const std::uint8_t byte : key)
     {
         out.push_back(digits[static_cast<std::size_t>(byte >> 4)]);
         out.push_back(digits[static_cast<std::size_t>(byte & 0x0fu)]);
@@ -80,7 +80,7 @@ control::token_file_content three_records()
     first.transports = {control::transport::local};
     first.created = at(1794562200123);
     first.expires = at(1797154200123);
-    first.hash = digest_of(1);
+    first.key = key_of(1);
 
     control::token_record second;
     second.id = "nopqrstuvwxyz";
@@ -91,7 +91,7 @@ control::token_file_content three_records()
     second.created = at(1794562300000);
     second.expires = at(1795000000000);
     second.last_used = at(1794600000456);
-    second.hash = digest_of(2);
+    second.key = key_of(2);
 
     control::token_record third;
     third.id = "2233445566abc";
@@ -101,7 +101,7 @@ control::token_file_content three_records()
     third.created = at(1794562400999);
     third.expires = at(1794900000001);
     third.revoked = true;
-    third.hash = digest_of(3);
+    third.key = key_of(3);
 
     control::token_file_content content;
     content.tokens = {first, second, third};
@@ -305,7 +305,8 @@ TEST_CASE("control token file: saving twice leaves one file and no temp file")
     REQUIRE(*loaded == second);
 }
 
-TEST_CASE("control token file: the text holds the hash as hex and is JSON")
+TEST_CASE(
+    "control token file: the text holds the public key as hex and is JSON")
 {
     const vss_test_support::scratch_directory scratch;
     const auto file = scratch.path() / "state" / "tokens.json";
@@ -315,14 +316,14 @@ TEST_CASE("control token file: the text holds the hash as hex and is JSON")
     const std::string text = read_file(file);
     for (const control::token_record& record : content.tokens)
     {
-        REQUIRE(text.find(hex_of(record.hash)) != std::string::npos);
+        REQUIRE(text.find(hex_of(record.key)) != std::string::npos);
         REQUIRE(text.find(record.id) != std::string::npos);
     }
 
     const json::value document = json::parse(text);
     REQUIRE(document.is_object());
     const json::object& root = document.as_object();
-    REQUIRE_EQ(root.at("version").as_int64(), std::int64_t{1});
+    REQUIRE_EQ(root.at("version").as_int64(), std::int64_t{2});
     REQUIRE_EQ(root.at("latest_seen").as_int64(), std::int64_t{1794600000999});
     const json::array& records = root.at("tokens").as_array();
     REQUIRE_EQ(records.size(), std::size_t{3});
@@ -335,7 +336,7 @@ TEST_CASE("control token file: the text holds the hash as hex and is JSON")
     REQUIRE(!first.at("revoked").as_bool());
     REQUIRE_EQ(first.at("created").as_int64(), std::int64_t{1794562200123});
     REQUIRE_EQ(first.at("expires").as_int64(), std::int64_t{1797154200123});
-    REQUIRE_EQ(text_of(first.at("hash")), hex_of(content.tokens[0].hash));
+    REQUIRE_EQ(text_of(first.at("public_key")), hex_of(content.tokens[0].key));
 
     const json::array& scopes = first.at("scopes").as_array();
     REQUIRE_EQ(scopes.size(), std::size_t{2});
@@ -359,7 +360,7 @@ TEST_CASE("control token file: a document that is not JSON is refused")
     save_good(file, three_records());
 
     // Nested deeper than a token file ever is.
-    const std::string deep = std::string("{\"version\":1,\"latest_seen\":0,") +
+    const std::string deep = std::string("{\"version\":2,\"latest_seen\":0,") +
                              "\"tokens\":[],\"extra\":[[[[[[[[[[1]]]]]]]]]]}";
     const std::string cases[] = {"this is not json", "{\"version\": 1,", "[]",
                                  "null", "42", "\"text\"",
@@ -388,15 +389,30 @@ TEST_CASE("control token file: another version or no version is refused")
     const auto file = scratch.path() / "state" / "tokens.json";
 
     require_refused_after(file, [](json::object& root)
-                          { root["version"] = json::value(2); });
+                          { root["version"] = json::value(1); });
+    require_refused_after(file, [](json::object& root)
+                          { root["version"] = json::value(3); });
     require_refused_after(file, [](json::object& root)
                           { root["version"] = json::value(0); });
     require_refused_after(file, [](json::object& root)
-                          { root["version"] = json::value("1"); });
+                          { root["version"] = json::value("2"); });
     require_refused_after(file, [](json::object& root)
-                          { root["version"] = json::value(1.5); });
+                          { root["version"] = json::value(2.5); });
     require_refused_after(file,
                           [](json::object& root) { root.erase("version"); });
+}
+
+TEST_CASE("control token file: one of an earlier version is refused and says "
+          "what to do")
+{
+    const vss_test_support::scratch_directory scratch;
+    const auto file = scratch.path() / "state" / "tokens.json";
+    save_good(file, three_records());
+    overwrite_file(file, R"({"version":1,"latest_seen":0,"tokens":[]})");
+    std::string why;
+    const auto loaded = control::load_token_file(file, &why);
+    REQUIRE(!loaded);
+    REQUIRE(why.find("make new tokens") != std::string::npos);
 }
 
 TEST_CASE("control token file: a bad top level is refused")
@@ -411,7 +427,7 @@ TEST_CASE("control token file: a bad top level is refused")
     require_refused_after(file, [](json::object& root)
                           { root["latest_seen"] = json::value("soon"); });
     require_refused_after(file, [](json::object& root)
-                          { root["latest_seen"] = json::value(1.5); });
+                          { root["latest_seen"] = json::value(2.5); });
     require_refused_after(file,
                           [](json::object& root) { root.erase("tokens"); });
     require_refused_after(file, [](json::object& root)
@@ -430,7 +446,7 @@ TEST_CASE("control token file: a record with a field missing is refused")
 
     const char* const keys[] = {"id",         "label",   "scopes",
                                 "transports", "created", "expires",
-                                "last_used",  "revoked", "hash"};
+                                "last_used",  "revoked", "public_key"};
     for (const char* const key : keys)
     {
         require_refused_after_record(file, [key](json::object& record)
@@ -445,7 +461,7 @@ TEST_CASE("control token file: a field of the wrong type is refused")
 
     const char* const keys[] = {"id",         "label",   "scopes",
                                 "transports", "created", "expires",
-                                "last_used",  "revoked", "hash"};
+                                "last_used",  "revoked", "public_key"};
     for (const char* const key : keys)
     {
         // An object is the wrong type for every field.
@@ -458,9 +474,9 @@ TEST_CASE("control token file: a field of the wrong type is refused")
     require_refused_after_record(file, [](json::object& record)
                                  { record["label"] = json::value(7); });
     require_refused_after_record(file, [](json::object& record)
-                                 { record["created"] = json::value("1"); });
+                                 { record["created"] = json::value("2"); });
     require_refused_after_record(file, [](json::object& record)
-                                 { record["created"] = json::value(1.5); });
+                                 { record["created"] = json::value(2.5); });
     require_refused_after_record(file, [](json::object& record)
                                  { record["expires"] = json::value(-5); });
     require_refused_after_record(file, [](json::object& record)
@@ -476,7 +492,7 @@ TEST_CASE("control token file: a field of the wrong type is refused")
         file, [](json::object& record)
         { record["transports"] = json::value("local"); });
     require_refused_after_record(file, [](json::object& record)
-                                 { record["hash"] = json::value(7); });
+                                 { record["public_key"] = json::value(7); });
 }
 
 TEST_CASE("control token file: an id of the wrong form is refused")
@@ -498,11 +514,11 @@ TEST_CASE("control token file: an id of the wrong form is refused")
     }
 }
 
-TEST_CASE("control token file: a hash that is not 64 lower-case hex is refused")
+TEST_CASE("control token file: a key that is not 64 lower-case hex is refused")
 {
     const vss_test_support::scratch_directory scratch;
     const auto file = scratch.path() / "state" / "tokens.json";
-    const std::string good = hex_of(three_records().tokens[0].hash);
+    const std::string good = hex_of(three_records().tokens[0].key);
     REQUIRE_EQ(good.size(), std::size_t{64});
 
     std::string upper = good;
@@ -517,17 +533,17 @@ TEST_CASE("control token file: a hash that is not 64 lower-case hex is refused")
     std::string odd_letter = good;
     odd_letter[10] = 'g';
 
-    const std::string hashes[] = {"",         good.substr(0, 63),
-                                  good + "0", upper,
-                                  odd_letter, "0x" + good.substr(2)};
-    for (const std::string& hash : hashes)
+    const std::string keys[] = {"",         good.substr(0, 63),
+                                good + "0", upper,
+                                odd_letter, "0x" + good.substr(2)};
+    for (const std::string& key : keys)
     {
         require_refused_after_record(
             file,
-            [&hash](json::object& record)
+            [&key](json::object& record)
             {
-                record["hash"] =
-                    json::value(json::string(hash.data(), hash.size()));
+                record["public_key"] =
+                    json::value(json::string(key.data(), key.size()));
             });
     }
 }

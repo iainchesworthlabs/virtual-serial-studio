@@ -13,6 +13,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -58,8 +59,8 @@ struct responder_poll
     std::vector<responder_poll_step> steps;
 };
 
-/// The behaviour of a scripted device or master.  A script lives in its own
-/// JSON file, apart from the topology.
+/// The behaviour of a scripted device or master.  A script is a JSON file of
+/// its own, or the `script` of a port in a setup.
 ///
 /// ```json
 /// {
@@ -117,6 +118,15 @@ public:
         hub& engine, std::shared_ptr<endpoint> target,
         const responder_script& script);
 
+    /// Stands as the device at the end of the endpoint's links, for a
+    /// fixture: the bytes the links deliver are matched, and `say` carries
+    /// what the device says.  `say` runs on a worker of the hub and must not
+    /// block; it can still be running for a moment after #stop.
+    static result<std::shared_ptr<responder>>
+    start_as_device(hub& engine, std::shared_ptr<endpoint> target,
+                    const responder_script& script,
+                    std::function<void(bytes_view)> say);
+
     ~responder();
 
     responder(const responder&) = delete;
@@ -137,6 +147,11 @@ public:
 private:
     struct state;
     explicit responder(std::shared_ptr<state> shared);
+
+    static result<std::shared_ptr<responder>>
+    start_at(hub& engine, std::shared_ptr<endpoint> target,
+             const responder_script& script,
+             std::function<void(bytes_view)> say);
 
     std::shared_ptr<state> state_;
 };

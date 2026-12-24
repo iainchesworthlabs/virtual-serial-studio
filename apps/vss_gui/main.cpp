@@ -143,10 +143,9 @@ try
         bool declined =
             qEnvironmentVariable("VSS_PROFILE") == QLatin1String("0");
         for (int index = 1; index < argc; ++index)
-            declined = declined ||
-                       std::strcmp(argv[index], "--no-profile") == 0;
-        if (!declined &&
-            vss::gui::support::load_ui_settings().profile_on_start)
+            declined =
+                declined || std::strcmp(argv[index], "--no-profile") == 0;
+        if (!declined && vss::gui::support::load_ui_settings().profile_on_start)
         {
             auto remembered = profile;
             remembered.enable = true;
@@ -280,13 +279,12 @@ try
         }
         if (parser.isSet(version_option))
         {
-            std::fprintf(stdout, "%s %s\n",
-                         QCoreApplication::applicationName()
-                             .toLocal8Bit()
-                             .constData(),
-                         QCoreApplication::applicationVersion()
-                             .toLocal8Bit()
-                             .constData());
+            std::fprintf(
+                stdout, "%s %s\n",
+                QCoreApplication::applicationName().toLocal8Bit().constData(),
+                QCoreApplication::applicationVersion()
+                    .toLocal8Bit()
+                    .constData());
             std::fflush(stdout);
             return 0;
         }
@@ -360,6 +358,8 @@ try
         if (!access)
         {
             studio = std::make_unique<vss::studio>(vss::studio_options{});
+            // A device that is unplugged opens again when it is back.
+            studio->set_device_reconnect(true);
             access = vss::make_local_access(*studio);
         }
         vss::gui::EngineStudioBackend backend(std::move(access));
@@ -473,10 +473,9 @@ try
         if (updates)
         {
             window.set_update_service(&updates->service());
-            QObject::connect(&window,
-                             &vss::gui::ShellWindow::update_dialog_requested,
-                             &window,
-                             &vss::gui::ShellWindow::show_update_dialog);
+            QObject::connect(
+                &window, &vss::gui::ShellWindow::update_dialog_requested,
+                &window, &vss::gui::ShellWindow::show_update_dialog);
             // The installer has started: Studio closes as Quit does, which
             // stops the running ports.
             QObject::connect(&updates->service(),

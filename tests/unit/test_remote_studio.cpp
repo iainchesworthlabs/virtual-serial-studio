@@ -12,6 +12,7 @@
 #include <vss/agent/remote_studio.hpp>
 #include <vss/agent/server.hpp>
 #include <vss/core/bytes.hpp>
+#include <vss/ports/loopback_transport.hpp>
 #include <vss/studio/studio.hpp>
 #include <vss/studio/studio_access.hpp>
 #include <vss/testkit/harness.hpp>
@@ -53,7 +54,8 @@ struct fixture
     std::atomic<int> lost{0};
     std::unique_ptr<vss::studio_access> remote;
 
-    fixture() : server(app, options_for(instance))
+    explicit fixture(vss::studio_options studio = {})
+        : app(std::move(studio)), server(app, options_for(instance))
     {
         REQUIRE(server.start());
         agent::remote_studio_options options;
@@ -152,6 +154,7 @@ TEST_CASE("remote studio: settings and link options arrive whole")
     settings.stop_bits = vss::stop_bits_mode::two;
     settings.flow_control = vss::flow_control_mode::hardware;
     settings.read_timeout = 25ms;
+    settings.follow_program = true;
     const auto device = env.remote->create_mock_port("m", settings, "sensor");
     REQUIRE(device);
     REQUIRE(env.port(*device).settings == settings);
@@ -286,6 +289,79 @@ TEST_CASE("remote studio: a setup goes both ways")
     REQUIRE_EQ(refused.error(), vss::config::validate(bad));
 }
 
+TEST_CASE("remote studio: a port script and the window's notes go both ways")
+{
+    const fixture env;
+    const vss::endpoint_id port = env.loopback("p");
+    const std::string script = R"({"rules":[{"match":"01","reply":"02"}]})";
+    REQUIRE(env.remote->set_port_script(port, vss::as_bytes(script)));
+    REQUIRE(!env.app.port_script(port).empty());
+    REQUIRE_EQ(vss::to_string(env.remote->port_script(port)),
+               env.app.port_script(port));
+    const auto counts = env.remote->port_script_stats(port);
+    REQUIRE(counts.has_value());
+    REQUIRE_EQ(counts->matches, std::uint64_t{0});
+    REQUIRE(env.remote->set_port_script(port, {}));
+    REQUIRE(env.remote->port_script(port).empty());
+
+    vss::config::window_notes notes;
+    notes.diagram = {{"p", -40, 60}};
+    notes.jobs = {{"p", "Z\u00e4hler", true, false}};
+    REQUIRE(env.remote->set_window_notes(notes));
+    REQUIRE(env.app.window_notes() == notes);
+    REQUIRE(env.remote->window_notes() == notes);
+}
+
+TEST_CASE("remote studio: the agent opens an unplugged device again")
+{
+    std::mutex mutex;
+    std::vector<vss::serial_device_info> devices(1);
+    devices.front().path = "/dev/ttyUSB0";
+    devices.front().identity = "usb:a";
+
+    // Only the device is made up: a loopback stands in for the open port.
+    vss::studio_options options;
+    options.device_wait_step = 20ms;
+    options.list_devices = [&]
+    {
+        const std::lock_guard lock(mutex);
+        return devices;
+    };
+    options.make_transport = [](const vss::transport::executor_type& executor,
+                                const std::string&, const vss::serial_settings*,
+                                vss::error_code&)
+    { return vss::loopback_transport::create(executor); };
+    fixture env(options);
+    REQUIRE(env.remote->set_device_reconnect(true));
+    const auto id = env.remote->attach_serial("device", "serial:///dev/ttyUSB0",
+                                              vss::serial_settings{}, false);
+    REQUIRE(id);
+    REQUIRE(env.port(*id).info.state == vss::endpoint_state::open);
+
+    {
+        const std::lock_guard lock(mutex);
+        devices.clear();
+    }
+    env.app.find("device")->close();
+    REQUIRE(vss::testkit::wait_until(
+        [&]
+        {
+            const vss::port_status now = env.port(*id);
+            return now.connection && now.connection->retrying;
+        },
+        long_wait));
+
+    {
+        const std::lock_guard lock(mutex);
+        devices.resize(1);
+        devices.front().path = "/dev/ttyUSB1";
+        devices.front().identity = "usb:a";
+    }
+    REQUIRE(vss::testkit::wait_until(
+        [&] { return env.port(*id).info.state == vss::endpoint_state::open; },
+        long_wait));
+}
+
 TEST_CASE("remote studio: a refusal keeps its code")
 {
     fixture env;
@@ -353,11 +429,15 @@ TEST_CASE("remote studio: every function has an answer in the agent")
     note(studio.inject_fault(none, vss::fault_kind::hangup));
     note(studio.set_fixture_echo(none, true));
     note(studio.share_serial("", 1));
-    note(studio.bridge("", ""));
+    note(studio.bridge("", "", false));
+    note(studio.set_port_script(none, vss::as_bytes("{}")));
     REQUIRE(refusals.size() > 20);
     for (const vss::error_code& refusal : refusals)
         REQUIRE(refusal.category() != agent::protocol_category());
     REQUIRE(!studio.fixture_echo(none));
+    REQUIRE(studio.port_script(none).empty());
+    REQUIRE(!studio.port_script_stats(none));
+    REQUIRE_EQ(studio.queued_bytes(none), std::uint64_t{0});
     REQUIRE(!studio.driver_holder(none));
     REQUIRE(studio.lost_ports().empty());
     REQUIRE(studio.running());

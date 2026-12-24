@@ -152,7 +152,8 @@ constexpr std::array expected_operations{
     expected_row{control::operation::ports_rename, "ports.rename",
                  control::scope::control_ports},
     expected_row{control::operation::audit_verify, "audit.verify",
-                 control::scope::admin}};
+                 control::scope::admin},
+    expected_row{control::operation::hello_prove, "hello.prove", std::nullopt}};
 
 } // namespace
 
@@ -170,11 +171,13 @@ TEST_CASE("control proto: every request survives the wire")
     REQUIRE(round_trip(stop) == stop);
 
     control::hello_request with_token{1, "rig"};
-    with_token.token = control::secret_string(std::string_view(
-        "vsst1_aaaaaaaaaaaaa_"
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"));
+    with_token.token_id = "aaaaaaaaaaaaa";
     const control::request tokened{11, with_token};
     REQUIRE(round_trip(tokened) == tokened);
+    control::hello_prove_request proof;
+    proof.signature.fill(0xa5);
+    const control::request proving{11, proof};
+    REQUIRE(round_trip(proving) == proving);
     const control::request create{
         12, control::tokens_create_request{
                 "Lab rig 3", {"monitor", "monitor.data"}, 86400, {"loopback"}}};
@@ -186,28 +189,57 @@ TEST_CASE("control proto: every request survives the wire")
     REQUIRE(round_trip(revoke) == revoke);
 }
 
-TEST_CASE("control proto: a hello's token is text of a token's size at most")
+TEST_CASE("control proto: a hello names a token by its id and never carries "
+          "one")
 {
-    const auto with = [](const std::string& token)
+    const auto with = [](const std::string& field)
     {
-        return control::decode_request(header_frame(
-            R"({"id":1,"op":"hello","api":1,"token":)" + token + "}"));
+        return control::decode_request(
+            header_frame(R"({"id":1,"op":"hello","api":1,)" + field + "}"));
     };
-    const auto good = with("\"" + std::string(72, 'a') + "\"");
+    const auto good = with(R"("token_id":"aaaaaaaaaaaaa")");
     REQUIRE(good);
     const auto* hello = std::get_if<control::hello_request>(&good->body);
     REQUIRE(hello != nullptr);
-    REQUIRE_EQ(hello->token.size(), std::size_t{72});
-    // No token and an empty one are the same: none.
-    const auto none = with("\"\"");
-    REQUIRE(none);
-    REQUIRE(std::get<control::hello_request>(none->body).token.empty());
-
-    REQUIRE(!with("\"" + std::string(control::max_token_text_size + 1, 'a') +
+    REQUIRE_EQ(hello->token_id, std::string("aaaaaaaaaaaaa"));
+    // An empty one is not the same as none, which is the local user.
+    REQUIRE(!with(R"("token_id":"")"));
+    REQUIRE(!with(R"("token_id":")" +
+                  std::string(control::max_token_id_text_size + 1, 'a') +
                   "\""));
-    REQUIRE(!with("12345"));
-    REQUIRE(!with("null"));
-    REQUIRE(!with("[\"a\"]"));
+    REQUIRE(!with(R"("token_id":12345)"));
+    REQUIRE(!with(R"("token_id":null)"));
+    REQUIRE(!with(R"("token_id":["a"])"));
+    // What earlier versions sent.  It is refused and not left out, so that a
+    // client that means to be a token never becomes the local user.
+    REQUIRE(!with(R"("token":"later")"));
+    REQUIRE(!with(R"("token":"")"));
+}
+
+TEST_CASE("control proto: a challenge and its answer have one form")
+{
+    const auto prove = [](const std::string& signature)
+    {
+        return control::decode_request(header_frame(
+            R"({"id":2,"op":"hello.prove","signature":")" + signature + "\"}"));
+    };
+    REQUIRE(prove(std::string(128, 'a')));
+    REQUIRE(!prove(std::string(127, 'a')));
+    REQUIRE(!prove(std::string(130, 'a')));
+    REQUIRE(!prove(std::string(128, 'A')));
+    REQUIRE(!prove(std::string(128, 'g')));
+    REQUIRE(!prove(""));
+    REQUIRE(!control::decode_request(
+        header_frame(R"({"id":2,"op":"hello.prove"})")));
+
+    const auto challenge = [](const std::string& text)
+    {
+        return control::decode_reply(header_frame(
+            R"({"id":1,"reply":"challenge","challenge":")" + text + "\"}"));
+    };
+    REQUIRE(challenge(std::string(64, '0')));
+    REQUIRE(!challenge(std::string(62, '0')));
+    REQUIRE(!challenge(std::string(64, 'x')));
 }
 
 TEST_CASE("control proto: the token replies survive the wire")
@@ -222,7 +254,7 @@ TEST_CASE("control proto: the token replies survive the wire")
     entry.last_used_ms = 0;
 
     control::token_created_reply created;
-    created.token = control::secret_string(std::string_view("vsst1_x_y"));
+    created.token = control::secret_string(std::string_view("vsst2_x_y"));
     created.entry = entry;
     const control::reply made{5, created};
     REQUIRE(round_trip(made) == made);
@@ -247,6 +279,11 @@ TEST_CASE("control proto: every reply survives the wire")
 {
     const control::reply done{3, control::done_reply{}};
     REQUIRE(round_trip(done) == done);
+
+    control::challenge_reply asked;
+    asked.challenge.fill(0x5a);
+    const control::reply challenge{4, asked};
+    REQUIRE(round_trip(challenge) == challenge);
 
     control::hello_reply welcome;
     welcome.version = "0.1.0";
@@ -284,9 +321,9 @@ TEST_CASE("control proto: every reply survives the wire")
 
 TEST_CASE("control proto: a field this version does not know is ignored")
 {
-    const auto request = control::decode_request(header_frame(
-        R"({"id":1,"op":"hello","api":1,"client":"x","token":"later",)"
-        R"("future":{"a":[1,2]}})"));
+    const auto request = control::decode_request(
+        header_frame(R"({"id":1,"op":"hello","api":1,"client":"x",)"
+                     R"("future":{"a":[1,2]}})"));
     REQUIRE(request);
     REQUIRE(std::holds_alternative<control::hello_request>(request->body));
 
@@ -597,12 +634,14 @@ TEST_CASE("control policy: every operation has a row, a name and a scope")
         REQUIRE(names.insert(row.name).second);
         REQUIRE(control::find_operation(expected.name) == &row);
     }
-    // Only `hello` (how a caller becomes a principal) and the two that show
+    // Only `hello` and `hello.prove` (how a caller becomes a principal) and
+    // the two that show
     // and change nothing of the ports, `ping` and `session.close`, name no
     // scope.
     for (const control::operation_info& row : table)
     {
         if (row.id != control::operation::hello &&
+            row.id != control::operation::hello_prove &&
             row.id != control::operation::ping &&
             row.id != control::operation::session_close)
         {

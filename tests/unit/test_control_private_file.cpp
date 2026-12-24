@@ -55,7 +55,7 @@ TEST_CASE("control private file: the bytes are written to a new file")
     const vss_test_support::scratch_directory scratch;
     const auto file = scratch.path() / "rig.token";
 
-    const std::string line = "vsst1_example\n";
+    const std::string line = "vsst2_example\n";
     REQUIRE(!control::create_private_file(file, line));
     REQUIRE_EQ(read_all(file), line);
 
@@ -81,21 +81,21 @@ TEST_CASE("control private file: a file that exists is refused and left alone")
     write_all(file, "an earlier file\n");
 
     const vss::error_code refused =
-        control::create_private_file(file, "vsst1_new\n");
+        control::create_private_file(file, "vsst2_new\n");
     REQUIRE_EQ(refused, exists_already());
     REQUIRE_EQ(read_all(file), std::string("an earlier file\n"));
 
     // An empty one counts as a file that exists.
     const auto empty = scratch.path() / "empty";
     write_all(empty, "");
-    REQUIRE_EQ(control::create_private_file(empty, "vsst1_new\n"),
+    REQUIRE_EQ(control::create_private_file(empty, "vsst2_new\n"),
                exists_already());
     REQUIRE_EQ(std::filesystem::file_size(empty), std::uintmax_t{0});
 
     // And so does a directory.
     const auto directory = scratch.path() / "folder";
     std::filesystem::create_directory(directory);
-    REQUIRE_EQ(control::create_private_file(directory, "vsst1_new\n"),
+    REQUIRE_EQ(control::create_private_file(directory, "vsst2_new\n"),
                exists_already());
     REQUIRE(std::filesystem::is_directory(directory));
 }

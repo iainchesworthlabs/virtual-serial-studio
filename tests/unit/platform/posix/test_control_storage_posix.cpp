@@ -455,7 +455,7 @@ TEST_CASE("control private file: a file has mode 0600 from the start, with no "
     const mode_t before = ::umask(0);
     const auto file = scratch.path() / "rig.token";
     const vss::error_code made =
-        control::create_private_file(file, "vsst1_example\n");
+        control::create_private_file(file, "vsst2_example\n");
     static_cast<void>(::umask(before));
     REQUIRE(!made);
 
@@ -477,7 +477,7 @@ TEST_CASE("control private file: a file that exists is not used, whoever "
     }
     REQUIRE(::chmod(file.c_str(), 0644) == 0);
 
-    REQUIRE(control::create_private_file(file, "vsst1_example\n") ==
+    REQUIRE(control::create_private_file(file, "vsst2_example\n") ==
             vss::make_error_code(vss::errc::already_exists));
     // Not written to, and its mode is not changed to look private.
     std::ifstream in(file, std::ios::binary);
@@ -500,7 +500,7 @@ TEST_CASE("control private file: a link is not followed, to a file or to "
     }
     const auto to_file = scratch.path() / "to-file.token";
     std::filesystem::create_symlink(target, to_file);
-    REQUIRE(control::create_private_file(to_file, "vsst1_example\n") ==
+    REQUIRE(control::create_private_file(to_file, "vsst2_example\n") ==
             vss::make_error_code(vss::errc::already_exists));
 
     // A link to a name that is not there would be made by an open that
@@ -508,7 +508,7 @@ TEST_CASE("control private file: a link is not followed, to a file or to "
     const auto elsewhere = scratch.path() / "not-yet.txt";
     const auto to_nothing = scratch.path() / "to-nothing.token";
     std::filesystem::create_symlink(elsewhere, to_nothing);
-    REQUIRE(control::create_private_file(to_nothing, "vsst1_example\n") ==
+    REQUIRE(control::create_private_file(to_nothing, "vsst2_example\n") ==
             vss::make_error_code(vss::errc::already_exists));
     REQUIRE(!std::filesystem::exists(elsewhere));
 

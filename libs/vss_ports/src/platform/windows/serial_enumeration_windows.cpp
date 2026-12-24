@@ -242,6 +242,7 @@ std::vector<serial_device_info> platform_enumerate_serial_devices()
         device.path = extract_com_name(friendly);
         device.description = friendly;
         device.hardware_id = hardware;
+        device.identity = instance;
 
         if (device.path.empty())
             continue;

@@ -48,8 +48,8 @@ struct token_record
     wall_clock::time_point expires;
     std::optional<wall_clock::time_point> last_used;
     bool revoked = false;
-    /// `hash_token_secret` of its secret.
-    token_digest hash{};
+    /// `token_public_key` of its secret.
+    token_key key{};
 
     friend bool operator==(const token_record&, const token_record&) = default;
 };
@@ -76,7 +76,7 @@ struct new_token
 enum class token_check
 {
     accepted,
-    /// Not the form of a token.
+    /// Not the form of a token's id.
     malformed,
     /// No token has this id.
     unknown,
@@ -103,13 +103,12 @@ struct token_verdict
 
 /// The tokens of this user's gateway (docs/remote-control.md, section 4).
 ///
-/// A token is made here, on the receiving side, and only its SHA-256 is
-/// kept, in a file only this user can read.  Whoever reads the file gets
-/// nothing that can be presented as a token.
+/// A token is made here, on the receiving side, and only the public half of
+/// its key pair is kept, in a file only this user can read.  Whoever reads
+/// the file gets nothing that can answer a challenge.
 ///
-/// Verifying does the same work whatever is wrong: the presented secret is
-/// always hashed once and one digest is always compared in constant time,
-/// against a dummy when there is no record to compare with.
+/// Verifying does the same work whatever is wrong: one signature is always
+/// checked, against the key of nobody when there is no record.
 ///
 /// Time: the store remembers the latest time it has seen, in its file, and
 /// takes that when the system clock says something earlier, so setting the
@@ -143,8 +142,14 @@ public:
     /// `max_tokens` are kept already.
     result<new_token> create(const token_request& request);
 
-    /// Checks a token that came over `via`.
-    token_verdict verify(const secret_string& presented, transport via);
+    /// A challenge for one connection.
+    static result<token_challenge> make_challenge();
+
+    /// Checks the answer the token `id` gave to `challenge` over `via`, on a
+    /// connection to `place`.
+    token_verdict verify(std::string_view id, std::string_view place,
+                         const token_challenge& challenge,
+                         const token_signature& signature, transport via);
 
     /// Whether a session that was opened with token `id` may go on:
     /// `accepted`, `revoked`, `expired` or `unknown`.
@@ -157,9 +162,9 @@ public:
     /// Every record, oldest first, revoked ones included until they expire.
     std::vector<token_record> list();
 
-    /// Secrets hashed since the store was opened, for the test that every
+    /// Signatures checked since the store was opened, for the test that every
     /// refusal costs the same.
-    std::uint64_t hashes_computed() const noexcept;
+    std::uint64_t signatures_checked() const noexcept;
 
 private:
     class impl;

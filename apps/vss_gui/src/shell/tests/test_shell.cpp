@@ -40,9 +40,10 @@
 #include "support/tests/licence_samples.hpp"
 
 #include "theme/theme.hpp"
+#include "topology/topology_view.hpp"
+#include "widgets/controls.hpp"
 #include "widgets/dialogs.hpp"
 #include "widgets/notes.hpp"
-#include "widgets/controls.hpp"
 
 #include <QAbstractButton>
 #include <QAccessible>
@@ -69,6 +70,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <functional>
 
 namespace
 {
@@ -2954,4 +2956,53 @@ TEST_CASE(
     REQUIRE(vss_test::wait_until([&] { return chip->isVisibleTo(&window); }));
     REQUIRE(!tab->isVisible());
     access.disable();
+}
+
+TEST_CASE("shell: moving a tile, rewiring and naming mark the setup changed")
+{
+    using change = std::function<void(vss::gui::ShellWindow&,
+                                      vss::gui::FakeStudioBackend&)>;
+    const std::vector<change> changes{
+        [](vss::gui::ShellWindow& window, vss::gui::FakeStudioBackend& backend)
+        {
+            auto* view = window.findChild<vss::gui::topology::TopologyView*>();
+            REQUIRE(view != nullptr);
+            const auto id = backend.ports()[0].id;
+            view->move_node(id, view->node_rect(id).topLeft() +
+                                    QPointF(0.0, 200.0));
+            // The file gets where every tile is, by the name of its port.
+            const auto places = backend.snapshot().window.diagram;
+            REQUIRE_EQ(places.size(), std::size_t{2});
+            REQUIRE_EQ(places[0].port, std::string("console"));
+            REQUIRE_EQ(places[0].y,
+                       view->node_rect(id).topLeft().toPoint().y());
+        },
+        [](vss::gui::ShellWindow&, vss::gui::FakeStudioBackend& backend)
+        {
+            vss::gui::line_wiring wiring;
+            wiring.dtr_to_ri = true;
+            REQUIRE(backend.set_link_wiring(backend.links()[0].id, wiring));
+            REQUIRE(backend.snapshot().links[0].wiring.dtr_to_ri);
+        }};
+    for (const auto& make : changes)
+    {
+        clear_settings();
+        QSettings().setValue(QStringLiteral("ui/advanced"), true);
+        QTemporaryDir directory;
+        write_clean_running(running_file(directory));
+
+        vss::gui::FakeStudioBackend backend;
+        vss::gui::capabilities caps;
+        caps.line_matrix = true;
+        backend.set_capabilities(caps);
+        vss::gui::ShellWindow window(backend);
+        window.enable_background(running_file(directory), false);
+        wait_applied(window);
+        QApplication::processEvents();
+        REQUIRE(!window.windowTitle().contains(QLatin1Char('*')));
+        make(window, backend);
+        QApplication::processEvents();
+        REQUIRE(window.windowTitle().contains(QLatin1Char('*')));
+        clear_settings();
+    }
 }

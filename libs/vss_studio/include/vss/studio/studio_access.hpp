@@ -44,6 +44,8 @@ struct port_status
     /// Empty for a port that cannot be stopped.
     std::optional<bool> stopped;
     bool paused = false;
+    /// For a port made from a network address, and for a real device, which
+    /// `retrying` says the studio waits for.
     std::optional<studio::connection_status> connection;
     /// The settings the user gave the port, which may be newer than the ones
     /// in `info`.
@@ -87,6 +89,12 @@ public:
     traffic(std::size_t limit) const = 0;
     virtual std::vector<endpoint_id> lost_ports() const = 0;
     virtual bool fixture_echo(endpoint_id id) const = 0;
+    /// The script of a port as JSON text, or empty for none.
+    virtual byte_buffer port_script(endpoint_id id) const = 0;
+    virtual std::optional<port_script_counts>
+    port_script_stats(endpoint_id id) const = 0;
+    /// The bytes that were given to a port and are not written yet.
+    virtual std::uint64_t queued_bytes(endpoint_id id) const = 0;
     virtual std::optional<driver_peer_info>
     driver_holder(endpoint_id id) const = 0;
 
@@ -183,6 +191,8 @@ public:
     virtual result<void> refresh_lines(endpoint_id id) = 0;
     virtual result<void> inject_fault(endpoint_id id, fault_kind fault) = 0;
     virtual result<void> set_fixture_echo(endpoint_id id, bool on) = 0;
+    /// `script` is JSON text, and an empty one ends the script.
+    virtual result<void> set_port_script(endpoint_id id, bytes_view script) = 0;
 
     /// Whether `run_benchmark` works here.
     virtual bool can_benchmark() const noexcept { return true; }
@@ -193,9 +203,15 @@ public:
                   const benchmark_progress_handler& progress,
                   const std::atomic<bool>* cancel) = 0;
 
+    /// Whether a serial device that is unplugged opens again when it is back.
+    virtual result<void> set_device_reconnect(bool enabled) = 0;
+
     // -- setups --------------------------------------------------------------
 
     virtual result<config::document> snapshot() const = 0;
+    virtual config::window_notes window_notes() const = 0;
+    virtual result<void>
+    set_window_notes(const config::window_notes& notes) = 0;
     /// Slow.
     virtual result<void> apply(const config::document& value,
                                bool rollback_on_error) = 0;
@@ -206,7 +222,8 @@ public:
                                                       int listeners) = 0;
     /// Slow.
     virtual result<link_id> bridge(const std::string& from_uri,
-                                   const std::string& to_uri) = 0;
+                                   const std::string& to_uri,
+                                   bool follow_program) = 0;
 
 protected:
     studio_access() = default;

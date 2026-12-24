@@ -11,6 +11,7 @@
 #include <QThread>
 
 #include <boost/system/errc.hpp>
+#include <vss/studio/responder.hpp>
 #include <vss/studio/studio.hpp>
 
 #include <algorithm>
@@ -134,6 +135,19 @@ void FakeStudioBackend::set_peer_state(vss::endpoint_id id, peer_state state)
     if (port_view* view = find_port(id))
     {
         view->peer = state;
+        refresh();
+    }
+}
+
+void FakeStudioBackend::set_waiting_for_device(vss::endpoint_id id,
+                                               bool waiting)
+{
+    if (port_view* view = find_port(id))
+    {
+        view->waiting_for_device = waiting;
+        view->open = !waiting;
+        view->state =
+            waiting ? vss::endpoint_state::failed : vss::endpoint_state::open;
         refresh();
     }
 }
@@ -485,7 +499,9 @@ vss::result<void> FakeStudioBackend::remove_port(vss::endpoint_id id)
     const QString gone = it->name;
     ports_.erase(it);
     static_cast<void>(port_plugins_.erase(gone.toStdString()));
+    window_notes_.forget_port(gone.toStdString());
     std::erase(echoing_, id);
+    static_cast<void>(scripts_.erase(id));
 
     std::vector<vss::link_id> removed_links;
     for (const auto& view : links_)
@@ -521,6 +537,7 @@ vss::result<void> FakeStudioBackend::rename_port(vss::endpoint_id id,
                     { return view.name == name; });
     if (taken)
         return vss::make_error_code(vss::errc::already_exists);
+    window_notes_.rename_port(it->name.toStdString(), name.toStdString());
     it->name = name;
     refresh();
     return {};
@@ -962,6 +979,7 @@ vss::result<void> FakeStudioBackend::set_link_wiring(vss::link_id id,
     if (!caps_.line_matrix)
         return vss::make_error_code(vss::errc::unsupported);
     wiring_.insert(id, wiring);
+    find_link(id)->options.wiring = to_modem_wiring(wiring);
     refresh();
     return {};
 }
@@ -1012,6 +1030,8 @@ vss::result<void> FakeStudioBackend::set_echo(vss::endpoint_id id, bool on)
         return vss::make_error_code(vss::errc::not_found);
     if (!caps_.fixture_echo || view->kind != vss::endpoint_kind::mock)
         return vss::make_error_code(vss::errc::unsupported);
+    if (on && scripts_.contains(id))
+        return vss::make_error_code(vss::errc::unsupported);
     std::erase(echoing_, id);
     if (on)
         echoing_.push_back(id);
@@ -1021,6 +1041,45 @@ vss::result<void> FakeStudioBackend::set_echo(vss::endpoint_id id, bool on)
 bool FakeStudioBackend::echo(vss::endpoint_id id) const
 {
     return std::find(echoing_.begin(), echoing_.end(), id) != echoing_.end();
+}
+
+vss::result<void> FakeStudioBackend::set_port_script(vss::endpoint_id id,
+                                                     const QString& script)
+{
+    if (const auto error = take_error())
+        return *error;
+    if (find_port(id) == nullptr)
+        return vss::make_error_code(vss::errc::not_found);
+    if (!caps_.port_scripts || (!script.isEmpty() && echo(id)))
+        return vss::make_error_code(vss::errc::unsupported);
+    if (script.isEmpty())
+    {
+        static_cast<void>(scripts_.erase(id));
+        return {};
+    }
+    const std::string text = script.toStdString();
+    if (const auto read = vss::parse_responder_script(text); !read)
+        return read.error();
+    const auto compact = vss::config::format_port_script(text);
+    if (!compact)
+        return compact.error();
+    scripts_[id] = *compact;
+    return {};
+}
+
+QString FakeStudioBackend::port_script(vss::endpoint_id id) const
+{
+    const auto it = scripts_.find(id);
+    return it == scripts_.end() ? QString()
+                                : QString::fromStdString(it->second);
+}
+
+std::optional<vss::port_script_counts>
+FakeStudioBackend::port_script_stats(vss::endpoint_id id) const
+{
+    if (!scripts_.contains(id))
+        return std::nullopt;
+    return vss::port_script_counts{};
 }
 
 vss::result<void> FakeStudioBackend::send_break(vss::endpoint_id id,
@@ -1156,6 +1215,9 @@ vss::config::document FakeStudioBackend::snapshot() const
         vss::config::port_entry entry;
         entry.name = view.name.toStdString();
         entry.serial = view.serial;
+        if (const auto script = scripts_.find(view.id);
+            script != scripts_.end())
+            entry.script = script->second;
         // Where the address goes depends on the kind, as it does in the file:
         // a virtual port says whether it is a loopback pair, a mock names what
         // it is made to be, and the rest give a URI.
@@ -1254,13 +1316,40 @@ vss::config::document FakeStudioBackend::snapshot() const
             entry.half_duplex = view.options.half_duplex;
         else
             entry.wire_timing = view.options.wire_timing;
+        if (view.shape != link_shape::bus && entry.emulate_modem_lines)
+            entry.wiring = view.options.wiring;
         document.links.push_back(std::move(entry));
     }
     // What a plugin provides at a port is kept beside the port, as the engine
     // keeps it, and goes back into the entry of that name here; a record whose
     // port has gone is dropped with it.
     apply_recorded_plugins(document, port_plugins_);
+    document.window = window_notes_;
     return document;
+}
+
+vss::config::window_notes FakeStudioBackend::window_notes() const
+{
+    const std::lock_guard<std::recursive_mutex> lock(mutex_);
+    return window_notes_;
+}
+
+vss::result<void>
+FakeStudioBackend::set_window_notes(const vss::config::window_notes& notes)
+{
+    const std::lock_guard<std::recursive_mutex> lock(mutex_);
+    const auto known = [this](const std::string& name)
+    {
+        return std::any_of(ports_.begin(), ports_.end(),
+                           [&name](const port_view& port)
+                           { return port.name.toStdString() == name; });
+    };
+    window_notes_ = notes;
+    std::erase_if(window_notes_.diagram,
+                  [&known](const auto& place) { return !known(place.port); });
+    std::erase_if(window_notes_.jobs,
+                  [&known](const auto& job) { return !known(job.port); });
+    return {};
 }
 
 void FakeStudioBackend::set_port_plugins(
@@ -1409,6 +1498,8 @@ FakeStudioBackend::build_document(const vss::config::document& document,
             view.kind = *kind;
         }
         names.emplace_back(entry.name, view.id);
+        if (!entry.script.empty())
+            scripts_[view.id] = entry.script;
         next_ports.push_back(std::move(view));
     }
 
@@ -1451,6 +1542,7 @@ FakeStudioBackend::build_document(const vss::config::document& document,
         view.options.delay_ms = entry.delay_ms;
         view.options.jitter_ms = entry.jitter_ms;
         view.options.wire_timing = entry.wire_timing;
+        view.options.wiring = entry.wiring;
         // Map the document's mode name to a shape.  Any other mode is
         // one-way.  A bus needs a backend that supports shared buses.
         if (entry.mode == "duplex")
@@ -1514,7 +1606,15 @@ FakeStudioBackend::build_document(const vss::config::document& document,
     ports_ = std::move(next_ports);
     links_ = std::move(next_links);
     if (!additive)
+    {
         wiring_.clear();
+        window_notes_ = document.window;
+    }
+    for (const auto& link : links_)
+    {
+        if (link.options.wiring != vss::modem_wiring{})
+            wiring_.insert(link.id, to_line_wiring(link.options.wiring));
+    }
     next_port_ = next_port;
     next_link_ = next_link;
     refresh();
@@ -1719,13 +1819,16 @@ vss::result<void> FakeStudioBackend::set_network_address(vss::endpoint_id id,
 }
 
 vss::result<vss::link_id> FakeStudioBackend::bridge(const QString& from_uri,
-                                                    const QString& to_uri)
+                                                    const QString& to_uri,
+                                                    bool follow_program)
 {
     if (const auto error = take_error())
         return *error;
 
-    const auto from = attach_serial(QStringLiteral("bridge-a"), from_uri,
-                                    vss::serial_settings{}, true);
+    vss::serial_settings device;
+    device.follow_program = follow_program;
+    const auto from =
+        attach_serial(QStringLiteral("bridge-a"), from_uri, device, true);
     if (!from)
         return from.error();
     const auto to = attach_serial(QStringLiteral("bridge-b"), to_uri,

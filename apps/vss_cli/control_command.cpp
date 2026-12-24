@@ -8,6 +8,7 @@
 //
 
 #include "control_command.hpp"
+#include "token_file_argument.hpp"
 
 #include <vss/agent/proto/error.hpp>
 #include <vss/control/client.hpp>
@@ -49,8 +50,6 @@ constexpr int exit_refused = 1;
 constexpr int exit_usage = 2;
 constexpr int exit_not_running = 3;
 
-/// The most bytes of a token file that are looked at.  A token is shorter.
-constexpr std::size_t token_file_read_limit = 256;
 /// The longest a token may live, in days, and the length of a day.
 constexpr unsigned longest_life_days = 365;
 constexpr std::uint64_t seconds_per_day = 86400;
@@ -1571,37 +1570,6 @@ int run_report(client& gateway, const control_arguments& args)
     return exit_ok;
 }
 
-/// The token on the first line of the file at `path`, without its line
-/// ending.  Nothing when the file cannot be read or holds no token.  The text
-/// is read into a buffer that is wiped before this returns.
-std::optional<secret_string> read_token_file(const std::string& path)
-{
-    std::ifstream file(path, std::ios::binary);
-    if (!file)
-        return std::nullopt;
-    std::string buffer(token_file_read_limit, '\0');
-    file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-    const auto count = static_cast<std::size_t>(file.gcount());
-
-    std::optional<secret_string> token;
-    if (!file.bad())
-    {
-        const std::string_view text(buffer.data(), count);
-        std::size_t end = text.find('\n');
-        // A first line that fills the buffer is too long to be a token.
-        const bool complete =
-            end != std::string_view::npos || count < buffer.size();
-        if (end == std::string_view::npos)
-            end = count;
-        if (end > 0 && buffer[end - 1] == '\r')
-            --end;
-        if (complete && end > 0)
-            token.emplace(text.substr(0, end));
-    }
-    vss::control::secure_wipe(buffer.data(), buffer.size());
-    return token;
-}
-
 } // namespace
 
 /// The usage text of the `control` commands, one block for each command and
@@ -1617,9 +1585,7 @@ const char* control_usage() noexcept
            "[--token-file=<file>]\n"
            "  vss_cli control stop [--instance=<name>]\n"
            "      Ask this user's control gateway, which is `vss_gate` and is\n"
-           "      started by hand for now.  vss_gate is built from source and\n"
-           "      is not in the installers yet (docs/control-how-to.md).\n"
-           "      status says who you are to it and\n"
+           "      started by hand for now.  status says who you are to it and\n"
            "      what you may do; stop closes its sessions and ends it, and\n"
            "      closes no port.  Exit code 3 means no gateway is running.\n"
            "      With --token-file status connects as the token whose first\n"
@@ -1808,13 +1774,11 @@ int command_control(const std::vector<std::string>& arguments)
     options.loopback_port = args.loopback_port;
     if (args.token_file)
     {
-        auto token = read_token_file(*args.token_file);
+        auto token =
+            token_from_file(*args.token_file,
+                            std::string("control ") + action_name(args.action));
         if (!token)
-        {
-            std::fprintf(stderr, "control %s: cannot read a token from %s\n",
-                         action_name(args.action), args.token_file->c_str());
             return exit_usage;
-        }
         options.token = std::move(*token);
     }
     auto connected = client::connect(options);

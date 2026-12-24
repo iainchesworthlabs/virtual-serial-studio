@@ -44,6 +44,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <ul>
 <li>A mock fixture that echoes, or sends a text line, a pattern, a counter or random bytes at a rate you choose.</li>
 <li><code>vss_cli respond</code> runs a script of rules that say what to send when certain bytes arrive, after a delay and jitter. It also runs a poll list that makes a port act as a master.</li>
+<li>A setup can hold the script of a port. The port then answers in the window and with <code>vss_cli run</code>.</li>
 <li>Response timing rules that a test can reach. <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
 
@@ -60,7 +61,7 @@ description: "Every feature of Virtual Serial Studio in one list: virtual ports,
 <ul>
 <li>Setups saved as files, and run with no window by <code>vss_cli run</code>. <a href="../test-automation-and-ci/">Automate tests in a lab</a></li>
 <li><strong>Export as command</strong>, which shows the command that builds the setup that you have open.</li>
-<li>A test script that makes ports, sends bytes, waits for a reply and keeps a JUnit report, in Python or from the command line. <span class="vss-chip vss-chip--src">Built from source only</span></li>
+<li>A test script that makes ports, sends bytes, waits for a reply and keeps a JUnit report, in Python or from the command line.</li>
 <li>TLS for network ports, and client libraries other than Python. <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
 
