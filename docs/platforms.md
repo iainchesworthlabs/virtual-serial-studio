@@ -171,8 +171,8 @@ cannot be asked answers `unknown`, and the Setup check shows "Not checked yet".
   one thing. `vss_cli permissions firewall-allow` makes the firewall rule. Studio
   starts it with the `runas` verb, so Windows shows its own prompt. The helper
   validates its arguments: one port, one protocol, and the local subnet unless the caller
-  said otherwise, never every network. It refuses a program that is not `vss_gui.exe`
-  or `vss_cli.exe` in its own folder. It replaces only a rule with its own name.
+  said otherwise, never every network. It refuses a program that is not `vss_gui.exe`,
+  `vss_cli.exe` or `vss_agent.exe` in its own folder. It replaces only a rule with its own name.
   The prompt shows the name and the publisher of the helper. A release that is signed in `test` mode
   reads "Unknown publisher" on some machines. These machines do not trust the CA of the owner (see
   [the Windows driver notes](windows-com-driver.md#signing-the-studios-windows-programs)).

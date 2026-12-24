@@ -175,6 +175,25 @@ use the window only to set up the ports and to watch them.
     While Studio applies a setup from **Topology JSON**, these do nothing:
     **File → Open**, **File → New**, **File → Setups and templates**, Quit and the
     close button. They work again when Studio finishes.
+
+### When Studio stops unexpectedly
+
+If Studio stops without a Quit, its ports stop with it. They start again the next
+time that Studio starts. A program that had a port open must open it again.
+
+To keep the ports running, use **Settings → Running** and turn on **Run the
+ports in the background agent**. Then quit Studio and start it again. The ports
+now run in `vss_agent`, a small program beside Studio. If the window stops, the
+ports and their links keep running. Start Studio again to see them.
+
+- **Quit** still stops every port and link.
+- If the agent itself stops, Studio starts it again with the same ports. If the
+  agent stops three times in two minutes, Studio offers **Start again**
+  instead.
+- Plugins, the benchmark and debug access are not available in this mode.
+- If the agent cannot start, a banner says so. The ports then run in the window.
+
+The switch is off until you turn it on. It is not available on macOS yet.
 - **Settings → Running → When I close the window** can make Studio quit when you
   close the window, as before.
 - On a desktop with no notification area, Studio asks if you want to minimise the
