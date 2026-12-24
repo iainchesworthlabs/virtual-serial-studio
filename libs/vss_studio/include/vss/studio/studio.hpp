@@ -167,6 +167,9 @@ struct studio_options
     /// means `vss::enumerate_serial_devices`.  It is there so that a test can
     /// unplug a device.
     std::function<std::vector<serial_device_info>()> list_devices;
+    /// The first #studio::set_reconnect_policy: a client that loses its
+    /// connection is opened again unless this turns it off.
+    reconnect_policy reconnect{.enabled = true};
     /// How often a device that went away is looked for.
     std::chrono::milliseconds device_wait_step{1000};
     /// How long `replace` waits for a COM number it freed, and how often it
@@ -530,7 +533,7 @@ public:
     /// `tcp://` or `rfc2217://` client whose connection drops (not a listener,
     /// not a serial device) is opened again after a delay that doubles with
     /// each failure; every step is logged as a `log_message` event on the
-    /// endpoint.  Off by default.
+    /// endpoint.  On from the start (`studio_options::reconnect`).
     void set_reconnect_policy(const reconnect_policy& policy);
 
     /// Turns the wait for unplugged devices on or off.  With it on, a serial
@@ -1019,6 +1022,11 @@ private:
     result<void> reconnect_attempt_untraced(endpoint_id id);
     /// True for an endpoint the retry policy applies to.
     static bool reconnects(const port_record& record);
+    /// Makes a network port that is not open, for a try to open it later, and
+    /// turns the retry policy on when it is off.
+    result<std::shared_ptr<endpoint>>
+    make_waiting(const std::string& name, const std::string& uri,
+                 const serial_settings& settings);
 
     studio_options options_;
     std::shared_ptr<vss::hub> hub_;

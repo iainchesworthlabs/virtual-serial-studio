@@ -86,8 +86,7 @@ the server to use the COM-PORT option. When the server agrees, these rules apply
   measured.
 
 A server that does not offer RFC 2217 is used as a plain byte stream, and the
-log says so. If the connection is lost, the port stops. A reconnect policy then
-opens the address again, as it does for `tcp://`.
+log says so.
 
 A framing, parity or overrun error that the server reports for a byte that it
 received badly does not end the connection. The error is counted in the port's
@@ -160,6 +159,26 @@ If the computer cannot accept a connection, the port waits 100 ms before it trie
 again. It then waits longer, up to 5 seconds. The port says so in the log. This
 happens, for example, when the program uses all the open connections and files
 that the system allows it.
+
+## When a connection is lost
+
+A `tcp://` or `rfc2217://` client whose connection drops shows **Retrying** and
+keeps its links. Studio waits 1 second and opens the address again. After each
+failure it waits twice as long, up to 30 seconds. **Stop** ends the tries.
+
+A serial server that loses its power or its network cable does not close the
+connection. Studio asks a quiet server for a sign of life, and treats the
+connection as lost about 30 seconds after the server stops answering. On Linux,
+Studio also does this for a server that takes no data for 30 seconds.
+
+A `tcp-listen` or `rfc2217-listen` port that is linked to such a client stays
+open. Its clients stay connected and new ones can connect. They get no data
+until the device is back, and then it continues on the same connection. A
+program that must notice the gap needs a time limit of its own for data.
+
+If another program has the address of a server when you open a setup, the rest of
+the setup opens. Studio tries the address again in the same steps until it is
+free. The log says so.
 
 ## A device on another computer
 

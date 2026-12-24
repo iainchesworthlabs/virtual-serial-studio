@@ -5,7 +5,7 @@
 | Create one virtual port | `vss_cli virtual --kind=auto` |
 | Create a Windows port with the COM number you choose | `vss_cli virtual --kind=windows-driver --com=3` |
 | Create a port with a stable name (Linux, macOS) | `vss_cli vport --name=ttyVSS0` (see [Virtual ports on Linux and macOS](../posix-virtual-ports.md)) |
-| Create and hold a topology | `vss_cli run topology.json --seconds=60` (add `--reconnect` to open lost network clients and unplugged serial devices again; see [Setups](setups.md)) |
+| Create and hold a topology | `vss_cli run topology.json --seconds=60` (add `--reconnect` to open unplugged serial devices again; see [Setups](setups.md)) |
 | Share a device | `vss_cli share serial://COM3 --listeners=3 --seconds=60` |
 | Join publishers | `vss_cli join tcp://a:1 tcp://b:2 --target=serial://COM4 --seconds=60` |
 | Put ports on a shared bus, with a listen-only tap | `vss_cli bus --virtual=3 --tap=virtual` |

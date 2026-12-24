@@ -24,8 +24,9 @@ std::chrono::milliseconds backoff_delay(const reconnect_policy& policy,
     return std::min(delay, cap);
 }
 
-reconnector::reconnector(attempt_fn attempt, note_fn note)
-    : attempt_(std::move(attempt)), note_(std::move(note))
+reconnector::reconnector(attempt_fn attempt, note_fn note, stopped_fn stopped)
+    : attempt_(std::move(attempt)), note_(std::move(note)),
+      stopped_(std::move(stopped))
 {
     thread_ = std::thread(
         [this]
@@ -127,6 +128,21 @@ void reconnector::lost(endpoint_id id)
     wake_.notify_all();
 }
 
+void reconnector::begin(endpoint_id id)
+{
+    std::chrono::milliseconds delay{};
+    {
+        std::lock_guard lock(mutex_);
+        if (!policy_.enabled || stopping_ || waiting_.count(id) != 0)
+            return;
+        delay = backoff_delay(policy_, 0);
+        waiting_[id] = entry{std::chrono::steady_clock::now() + delay, 0};
+    }
+    announce(id, "could not open; trying again in " +
+                     std::to_string(delay.count()) + " ms");
+    wake_.notify_all();
+}
+
 void reconnector::forget(endpoint_id id)
 {
     std::lock_guard lock(mutex_);
@@ -215,6 +231,16 @@ void reconnector::run()
                              : "reconnected after " +
                                    std::to_string(attempt + 1) +
                                    (attempt == 0 ? " try" : " tries"));
+            // A connection that dropped again while the try was finishing was
+            // reported while this entry was there, so #lost did nothing.  The
+            // entry went under the lock that is still held: a later loss is
+            // reported after this look and starts a sequence itself.
+            if (allowed_.count(id) != 0 && stopped_ && stopped_(id))
+            {
+                lock.unlock();
+                lost(id);
+                lock.lock();
+            }
             continue;
         }
 
