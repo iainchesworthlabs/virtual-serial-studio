@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_GUI_FLOWS_SCRIPT_DIALOG_HPP
-#define VSS_GUI_FLOWS_SCRIPT_DIALOG_HPP
+#pragma once
 
 #include "backend/studio_backend.hpp"
 #include "flows/flow_dialog.hpp"
@@ -62,5 +61,3 @@ private:
 };
 
 } // namespace vss::gui
-
-#endif // VSS_GUI_FLOWS_SCRIPT_DIALOG_HPP
