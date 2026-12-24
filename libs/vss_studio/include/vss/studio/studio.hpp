@@ -34,6 +34,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace vss
@@ -964,6 +965,13 @@ private:
     make_links(const std::vector<config::link_entry>& links,
                const std::unordered_map<std::string, endpoint_id>& ids,
                std::vector<link_id>& made);
+
+    /// Starts the scripts of the ports a setup made, each a port and its
+    /// script.  `apply` and `replace` call it after `make_links`: a script
+    /// can speak at once, and what it says before the links are there is
+    /// lost.
+    result<void> start_scripts(
+        const std::vector<std::pair<endpoint_id, std::string>>& scripts);
 
     /// The entry `snapshot` writes for a record, and what a running port is
     /// compared with when a setup replaces it.
