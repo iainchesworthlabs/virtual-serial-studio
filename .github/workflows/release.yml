@@ -92,7 +92,9 @@ jobs:
       && (needs.version.result == 'success' || needs.version.result == 'skipped')
       && (needs.docs.result == 'success' || needs.docs.result == 'skipped') }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # A Windows build without a cache takes up to 42 minutes on a slow runner, and the
+    # installers, their tests and the uploads after it take another 18.
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
