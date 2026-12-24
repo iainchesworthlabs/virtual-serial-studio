@@ -6,6 +6,7 @@
 
 #include "test_framework.hpp"
 
+#include "advanced/plot_panel.hpp"
 #include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "shell/dock_panes.hpp"
@@ -728,6 +729,46 @@ TEST_CASE("dock panes: choosing a pane behind a tab brings it forward")
     QApplication::processEvents();
     REQUIRE(!log_action->isChecked());
     REQUIRE(!panes.log->isVisible());
+}
+
+TEST_CASE("dock panes: the Plot is closed until it is asked for")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::ShellWindow window(backend);
+    const Panes panes = find_panes(window);
+    show_advanced(window, panes);
+    auto* plot = window.findChild<QDockWidget*>(QStringLiteral("plotDock"));
+    auto* panel = window.findChild<vss::gui::PlotPanel*>();
+    QAction* action = window.findChild<QAction*>(QStringLiteral("view.plot"));
+    REQUIRE(plot != nullptr);
+    REQUIRE(panel != nullptr);
+    REQUIRE(action != nullptr);
+    REQUIRE(plot->isHidden());
+    REQUIRE(!action->isChecked());
+
+    vss::gui::gui_event event;
+    event.kind = vss::event_kind::data;
+    event.endpoint = 7;
+    event.data = vss::gui::event_payload(QByteArrayLiteral("1\n2\n"));
+    Q_EMIT backend.batch_ready({event});
+    REQUIRE(panel->numbers().empty());
+
+    action->trigger();
+    QApplication::processEvents();
+    REQUIRE(plot->isVisible());
+    REQUIRE(!plot->visibleRegion().isEmpty());
+    // The first line may have begun while the pane was closed.
+    Q_EMIT backend.batch_ready({event});
+    REQUIRE(!panel->numbers().empty());
+    REQUIRE_EQ(panel->numbers().series().front().points.size(), std::size_t{1});
+    save_shot(window, QStringLiteral("plot-light.png"));
+
+    // Reset layout closes it again.
+    window.findChild<QAction*>(QStringLiteral("view.resetLayout"))->trigger();
+    QApplication::processEvents();
+    REQUIRE(plot->isHidden());
+    REQUIRE(!action->isChecked());
 }
 
 TEST_CASE("dock panes: no pane is squeezed below what its controls need")
