@@ -94,6 +94,16 @@ try {
     $status = if ($code -eq 0 -and $ran) { 'pass' } else { 'fail' }
     $tests += New-TestRecord 'C5' 'the studio client reports a break between the bytes written around it, with the time of the call on its own clock' $status "$detail ($($watch.Elapsed.TotalSeconds.ToString('0.0')) s)"
 
+    # C6: DTR and RTS of a program on one port reach the program on a linked port.
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $run = Invoke-Case 'DTR and RTS cross a link between two ports'
+    $output = $run.Output
+    $code = $run.Code
+    $detail = ($output -split "\r?\n" | Select-Object -Last 6) -join '; '
+    $ran = $output -match '1 tests?, 1 passed, 0 failed, 0 skipped'
+    $status = if ($code -eq 0 -and $ran) { 'pass' } else { 'fail' }
+    $tests += New-TestRecord 'C6' 'DTR and RTS cross a link between two ports with no byte sent, both ways' $status "$detail ($($watch.Elapsed.TotalSeconds.ToString('0.0')) s)"
+
     # C2: COM numbers and the program on the port, through the helper service. Without
     # the helper service it is skipped.
     $helperRunning = [bool]([IO.Directory]::GetFiles('\\.\pipe\') -contains "\\.\pipe\$HelperPipeName")
