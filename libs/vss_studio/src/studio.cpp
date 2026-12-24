@@ -279,7 +279,17 @@ studio::studio(const studio_options& options)
             event.message = std::move(text);
             event.when = clock_type::now();
             hub_->publish(std::move(event));
+        },
+        [this](endpoint_id id)
+        {
+            const auto found = hub_->find_endpoint(id);
+            if (!found)
+                return false;
+            const auto state = found->state();
+            return state == endpoint_state::failed ||
+                   state == endpoint_state::closed;
         });
+    reconnector_->set_policy(options_.reconnect);
 
     // A connection that is lost shows as the endpoint stopping.  The sink holds
     // the reconnector and the hub weakly, not the studio, so a delivery that is
@@ -800,6 +810,20 @@ studio::attach_waiting(const std::string& name, const std::string& uri,
         is_listen_uri(uri))
         return make_error_code(errc::invalid_uri);
 
+    auto added = make_waiting(name, uri, settings);
+    if (!added)
+        return added;
+    // The stop that the first read causes may come before the port is allowed
+    // in `register_port`'s caller, so the loss is announced here as well.
+    reconnector_->allow((*added)->id());
+    reconnector_->lost((*added)->id());
+    return added;
+}
+
+result<std::shared_ptr<endpoint>>
+studio::make_waiting(const std::string& name, const std::string& uri,
+                     const serial_settings& settings)
+{
     endpoint_options options = default_options();
     options.serial = settings;
     port_record record;
@@ -808,7 +832,8 @@ studio::attach_waiting(const std::string& name, const std::string& uri,
     record.capture = options.capture_traffic;
     record.serial = settings;
     record.settings_given = true;
-    record.kind = to_string(*kind);
+    if (const auto kind = classify_uri(uri))
+        record.kind = to_string(*kind);
 
     auto stand_in = std::make_shared<waiting_transport>(hub_->executor(), uri);
     auto added = register_port(std::move(record), std::move(stand_in), options);
@@ -821,10 +846,6 @@ studio::attach_waiting(const std::string& name, const std::string& uri,
         policy.enabled = true;
         reconnector_->set_policy(policy);
     }
-    // The stop that the first read causes may come before the port is allowed
-    // in `register_port`'s caller, so the loss is announced here as well.
-    reconnector_->allow((*added)->id());
-    reconnector_->lost((*added)->id());
     return added;
 }
 
@@ -1863,7 +1884,21 @@ result<void> studio::reopen_untraced(endpoint_id id)
     if (const auto handed = hand_over(id, found, std::move(fresh)); !handed)
         return handed;
     if (uri != record.uri)
+    {
         note_device_moved(id, uri, opened);
+    }
+    else if (record.target.empty() && !opened.empty())
+    {
+        // A port that was made waiting has no path until it opens.
+        std::lock_guard lock(record_mutex_);
+        if (const auto it = records_.find(id); it != records_.end())
+        {
+            it->second.target = opened;
+            if (it->second.advertised.empty())
+                it->second.advertised = opened;
+            claimed_paths_.insert(opened);
+        }
+    }
     return {};
 }
 
@@ -2708,6 +2743,21 @@ studio::make_port(const config::port_entry& port)
     else
     {
         added = attach_serial(port.name, port.uri, port.serial, options);
+        // A server whose address another program has, or whose address this
+        // computer does not have yet, waits for it.  An address that another
+        // port of the setup has stays an error, as it would never be free.
+        if (!added && is_listen_uri(port.uri) &&
+            (added.error() == boost::system::errc::address_in_use ||
+             added.error() == boost::system::errc::address_not_available) &&
+            check_listen_free(port.uri))
+        {
+            auto waiting = make_waiting(port.name, port.uri, port.serial);
+            if (waiting)
+            {
+                reconnector_->begin((*waiting)->id());
+                added = std::move(waiting);
+            }
+        }
         // A client of a network address whose server is not there, or is
         // busy with another client, is still made, and keeps trying.  Without
         // that one refusal stops the whole setup from opening.

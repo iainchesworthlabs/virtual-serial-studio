@@ -223,6 +223,8 @@ target_include_directories(vss_unit_tests PRIVATE
   ${PROJECT_SOURCE_DIR}/libs/vss_control/src
   # tx_order.hpp of the ports library, for the test of the break and write marks.
   ${PROJECT_SOURCE_DIR}/libs/vss_ports/src
+  # reconnector.hpp of the studio library, for a loss at a chosen moment.
+  ${PROJECT_SOURCE_DIR}/libs/vss_studio/src
   # replay_inputs.hpp and perf_common.hpp, which test_tool_paths.cpp exercises.
   ${CMAKE_CURRENT_SOURCE_DIR}/fuzz
   ${PROJECT_SOURCE_DIR}/perf)

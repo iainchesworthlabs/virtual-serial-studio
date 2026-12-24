@@ -139,9 +139,9 @@ void print_usage(std::FILE* out)
         "SIGTERM,\n"
         "      or for N seconds.  A virtual port with a\n"
         "      \"com_number\" gets that COM number from the Windows driver.\n"
-        "      --reconnect opens a tcp:// or rfc2217:// client again when its\n"
-        "      connection drops, after 1 s and then twice as long up to 30 s,\n"
-        "      and a serial device again when it is plugged back in.\n"
+        "      A tcp:// or rfc2217:// client whose connection drops is opened\n"
+        "      again.  --reconnect also opens a serial device again when it\n"
+        "      is plugged back in.\n"
         "\n"
         "  vss_cli capture [<topology.json>] [--uri=<uri>...] --out=<file>\n"
         "                  [--format=cap|csv|jsonl] "
@@ -962,12 +962,7 @@ int command_run(const arguments& args)
     }
 
     if (args.has("--reconnect"))
-    {
-        vss::reconnect_policy policy;
-        policy.enabled = true;
-        app.set_reconnect_policy(policy);
         app.set_device_reconnect(true);
-    }
 
     print_topology(app);
     keep_alive(app, args.number("--seconds", 0), args.has("--verbose"));

@@ -7,6 +7,7 @@
 // connection, and the ports of the Windows driver that a restart takes away.
 //
 
+#include "reconnector.hpp"
 #include "support/scripted_transport.hpp"
 #include "support/test_support.hpp"
 
@@ -493,22 +494,83 @@ TEST_CASE("reopen: a listener binds its address again")
     REQUIRE((*listener)->is_open());
 }
 
-TEST_CASE("reconnect: it is off unless asked for")
+TEST_CASE("reconnect: it is on from the start, and off when turned off")
 {
-    REQUIRE(!reconnect_policy{}.enabled);
-
     tcp_server server;
     studio app;
-    REQUIRE(!app.current_reconnect_policy().enabled);
+    REQUIRE(app.current_reconnect_policy().enabled);
     const auto port = app.attach_serial("remote", uri_of(server));
     REQUIRE(port);
     REQUIRE(wait_until([&] { return server.accepted() == 1; }, 5000ms));
+    server.drop();
+    REQUIRE(wait_until([&] { return server.accepted() == 2; }, 10000ms));
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
 
+    app.set_reconnect_policy(reconnect_policy{});
+    REQUIRE(!app.current_reconnect_policy().enabled);
     server.drop();
     REQUIRE(wait_for_state(*port, endpoint_state::closed));
     std::this_thread::sleep_for(400ms);
     REQUIRE((*port)->state() == endpoint_state::closed);
-    REQUIRE_EQ(server.accepted(), std::size_t{1});
+    REQUIRE_EQ(server.accepted(), std::size_t{2});
+}
+
+TEST_CASE("reconnect: a loss during the try that succeeded starts new tries")
+{
+    // The server accepts the connection and hangs up before the try that made
+    // it has returned, so the loss is reported while the port still counts as
+    // waiting.
+    constexpr endpoint_id id = 7;
+    std::atomic<int> tries{0};
+    std::promise<reconnector*> made;
+    std::shared_future<reconnector*> self(made.get_future());
+    reconnector retry(
+        [&](endpoint_id lost) -> result<void>
+        {
+            if (++tries == 1)
+                self.get()->lost(lost);
+            return {};
+        },
+        {}, [&](endpoint_id) { return tries.load() < 2; });
+    made.set_value(&retry);
+    retry.set_policy(quick_policy());
+    retry.allow(id);
+    retry.lost(id);
+    REQUIRE(wait_until([&] { return tries.load() == 2; }, 5000ms));
+    REQUIRE(wait_until([&] { return retry.pending() == 0; }, 5000ms));
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(tries.load(), 2);
+}
+
+TEST_CASE("apply: a server whose address is taken waits for it")
+{
+    auto holder = std::make_unique<tcp_server>();
+    config::document document;
+    config::port_entry listener;
+    listener.name = "shared";
+    listener.kind = "tcp";
+    listener.uri = "tcp-listen://127.0.0.1:" + std::to_string(holder->port());
+    document.ports.push_back(listener);
+
+    studio app;
+    log_watch watch(app);
+    app.set_reconnect_policy(quick_policy());
+    REQUIRE(app.apply(document));
+    const auto port = app.find("shared");
+    REQUIRE(port != nullptr);
+    REQUIRE(
+        wait_until([&] { return watch.saw("could not reconnect"); }, 5000ms));
+    REQUIRE(port->state() != endpoint_state::open);
+
+    holder.reset();
+    REQUIRE(wait_for_state(port, endpoint_state::open));
+    REQUIRE(!app.advertised_path(port->id()).empty());
+
+    // Two ports of one setup can never both have it, so that is an error.
+    listener.name = "second";
+    document.ports.push_back(listener);
+    studio other;
+    REQUIRE(!other.apply(document));
 }
 
 TEST_CASE("reconnect: a lost connection is opened again, and it says so")

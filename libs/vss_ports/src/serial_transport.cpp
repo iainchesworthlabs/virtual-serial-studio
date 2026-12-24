@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include "platform/dead_peer_platform.hpp"
+
 #include <vss/core/profile.hpp>
 #include <vss/ports/listen_transport.hpp>
 #include <vss/ports/native_lines.hpp>
@@ -256,6 +258,11 @@ serial_transport::serial_transport(const executor_type& executor,
     }
 
     port_ = std::make_unique<vs::any_serial_port>(std::move(port));
+    // A server that loses its power or its cable says nothing, and a client
+    // that only reads would wait for hours. Without this the port still works.
+    if (kind_ == endpoint_kind::tcp)
+        static_cast<void>(detail::platform_detect_dead_peer(
+            static_cast<std::uintptr_t>(port_->native_handle())));
     lines_.set(control_line::dtr, true);
     lines_.set(control_line::rts, true);
     watch_for_breaks();
@@ -310,6 +317,11 @@ serial_transport::serial_transport(const executor_type& executor,
     }
 
     port_ = std::make_unique<vs::any_serial_port>(std::move(port));
+    // A server that loses its power or its cable says nothing, and a client
+    // that only reads would wait for hours. Without this the port still works.
+    if (kind_ == endpoint_kind::tcp)
+        static_cast<void>(detail::platform_detect_dead_peer(
+            static_cast<std::uintptr_t>(port_->native_handle())));
     lines_.set(control_line::dtr, true);
     lines_.set(control_line::rts, true);
     watch_for_breaks();

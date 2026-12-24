@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include "platform/dead_peer_platform.hpp"
+
 #include <vss/ports/rfc2217_client.hpp>
 #include <vss/trace/recorder.hpp>
 
@@ -15,6 +17,7 @@
 #include <boost/asio/connect.hpp>
 #include <boost/asio/dispatch.hpp>
 #include <boost/asio/error.hpp>
+#include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -25,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <bitset>
+#include <chrono>
 #include <cstdint>
 #include <deque>
 #include <iterator>
@@ -759,6 +763,44 @@ struct rfc2217_client_transport::state
 
 namespace {
 
+/// How long a server can take to answer a connection. The system's own limit is
+/// 21 seconds to two minutes, and Studio cannot close while a try is running.
+constexpr std::chrono::seconds connect_limit{10};
+
+/// Connects `socket` to the first of `results` that answers, within
+/// #connect_limit. It runs on a context of its own, because the caller waits
+/// and can be a thread that `socket` needs.
+error_code connect_in_time(asio::ip::tcp::socket& socket,
+                           const asio::ip::tcp::resolver::results_type& results)
+{
+    asio::io_context io;
+    asio::ip::tcp::socket trying(io);
+    std::optional<error_code> outcome;
+    asio::ip::tcp::endpoint reached;
+    asio::async_connect(trying, results,
+                        [&](error_code ec, const asio::ip::tcp::endpoint& peer)
+                        {
+                            outcome = ec;
+                            reached = peer;
+                        });
+    io.run_for(connect_limit);
+    if (!outcome)
+    {
+        error_code ignored;
+        trying.close(ignored);
+        io.restart();
+        io.run();
+        return asio::error::timed_out;
+    }
+    if (*outcome)
+        return *outcome;
+    error_code ec;
+    const auto handle = trying.release(ec);
+    if (!ec)
+        socket.assign(reached.protocol(), handle, ec);
+    return ec;
+}
+
 /// Resolves the host of `target` and connects to it.
 error_code resolve_and_connect(asio::ip::tcp::socket& socket,
                                const transport::executor_type& executor,
@@ -777,7 +819,7 @@ error_code resolve_and_connect(asio::ip::tcp::socket& socket,
     if (resolving.finish(ec) != 0)
         return ec;
     trace::call_scope connecting("net.connect", 0, where);
-    asio::connect(socket, results, ec);
+    ec = connect_in_time(socket, results);
     if (connecting.finish(ec) != 0)
     {
         error_code ignored;
@@ -786,7 +828,10 @@ error_code resolve_and_connect(asio::ip::tcp::socket& socket,
     }
     error_code ignored;
     socket.set_option(asio::ip::tcp::no_delay(true), ignored);
-    socket.set_option(asio::socket_base::keep_alive(true), ignored);
+    // A server that loses its power or its cable says nothing, and a client
+    // that only reads would wait for hours. Without this the port still works.
+    static_cast<void>(detail::platform_detect_dead_peer(
+        static_cast<std::uintptr_t>(socket.native_handle())));
     return {};
 }
 

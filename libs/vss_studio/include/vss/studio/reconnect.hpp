@@ -15,9 +15,10 @@ namespace vss {
 ///
 /// The studio waits `first_delay`, tries, and on a failure waits twice as long
 /// as the last time, up to `max_delay`.  A try that succeeds ends the
-/// sequence; the next loss starts a new one from `first_delay`.  It is off by
-/// default: a connection that drops is reported and stays down until
-/// `studio::reopen` is called.
+/// sequence; the next loss starts a new one from `first_delay`.  While it is
+/// not enabled, a connection that drops is reported and stays down until
+/// `studio::reopen` is called.  A studio starts with it enabled
+/// (`studio_options::reconnect`).
 struct reconnect_policy
 {
     bool enabled = false;
