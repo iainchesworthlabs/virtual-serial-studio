@@ -1,0 +1,1 @@
+**On Windows, DTR and RTS now cross a link between two Studio COM ports.** A program on one port that raised DTR or RTS was not seen by the program on the other port: CTS, DSR and DCD stayed low there, so a program that waits for them before it sends could wait for ever. The lines now follow at once, in both directions and with no data sent.

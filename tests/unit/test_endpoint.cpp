@@ -17,6 +17,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -32,6 +33,38 @@ using namespace vss_test_support;
 
 namespace {
 using namespace std::chrono_literals;
+
+/// A transport that keeps its lines, never completes a read, and calls
+/// `on_set` when it is given a line, before it takes it.
+class line_transport final : public transport
+{
+public:
+    std::string describe() const override { return "line transport"; }
+    bool is_open() const override { return true; }
+    void async_read_some(boost::asio::mutable_buffer, io_handler) override {}
+    void async_write_some(boost::asio::const_buffer, io_handler) override {}
+    void close() override {}
+
+    bool supports_control_lines() const noexcept override { return true; }
+    void set_control_line(control_line line, bool state) override
+    {
+        if (on_set)
+            on_set();
+        const std::lock_guard lock(mutex_);
+        lines_.set(line, state);
+    }
+    control_lines lines() const override
+    {
+        const std::lock_guard lock(mutex_);
+        return lines_;
+    }
+
+    std::function<void()> on_set;
+
+private:
+    mutable std::mutex mutex_;
+    control_lines lines_;
+};
 }
 
 TEST_CASE("endpoint: starts open and reports its identity")
@@ -627,6 +660,49 @@ TEST_CASE("endpoint: loopback control lines publish events")
 
     port->refresh_lines();
     REQUIRE(port->lines().dtr());
+}
+
+TEST_CASE("endpoint: a refresh while a peer drives the inputs loses none of them")
+{
+    auto hub = start_hub();
+    auto device = std::make_shared<line_transport>();
+    auto added = hub->add_endpoint("device", endpoint_kind::mock, device,
+                                   test_options());
+    REQUIRE(added);
+    const std::shared_ptr<endpoint>& port = *added;
+
+    // The refresh comes from another thread between the endpoint taking the
+    // inputs and the transport getting them.  It may wait for the transport,
+    // so this one waits for it only for a while.
+    std::thread other;
+    device->on_set = [&]
+    {
+        if (other.joinable())
+            return;
+        std::promise<void> refreshed;
+        auto done = refreshed.get_future();
+        other = std::thread(
+            [port, refreshed = std::move(refreshed)]() mutable
+            {
+                port->refresh_lines();
+                refreshed.set_value();
+            });
+        static_cast<void>(done.wait_for(200ms));
+    };
+
+    control_lines raised;
+    raised.set(control_line::cts, true);
+    raised.set(control_line::dsr, true);
+    port->set_peer_inputs(raised);
+    other.join();
+    device->on_set = nullptr;
+    REQUIRE_EQ(device->lines().bits, raised.bits);
+    REQUIRE_EQ(port->lines().bits, raised.bits);
+
+    // The peer drops them again: that has to reach the device.
+    port->set_peer_inputs(control_lines{});
+    REQUIRE_EQ(device->lines().bits, 0u);
+    REQUIRE_EQ(port->lines().bits, 0u);
 }
 
 TEST_CASE("endpoint: peer inputs merge into the line state")
