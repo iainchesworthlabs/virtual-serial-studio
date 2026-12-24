@@ -3993,8 +3993,10 @@ TEST_CASE("control gateway: a pattern that arrives in pieces is found")
         }
     }
     REQUIRE(found);
-    // It began at a byte that follows an `x`: every sixth byte is one.
-    REQUIRE_EQ(found->offset % 6, std::uint64_t{1});
+    // The offset counts from where the gateway began to listen, which can be
+    // at any byte of a round.  The next whole pattern is at most five on.
+    REQUIRE_EQ(found->events_lost, std::uint64_t{0});
+    REQUIRE(found->offset < 6);
 }
 
 TEST_CASE("control gateway: a pattern that does not come is a timeout, and "
