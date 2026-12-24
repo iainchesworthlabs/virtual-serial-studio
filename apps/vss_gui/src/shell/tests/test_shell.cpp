@@ -16,6 +16,7 @@
 #include "panes/ports_panel.hpp"
 #include "panes/selection_service.hpp"
 #include "shell/action_registry.hpp"
+#include "shell/canvas_controller.hpp"
 #include "shell/command_palette.hpp"
 #include "shell/format.hpp"
 #include "shell/launcher.hpp"
@@ -602,6 +603,59 @@ TEST_CASE("undo: the history reverses and repeats steps in order")
     REQUIRE(!history.can_redo());
     REQUIRE(history.redo_text().isEmpty());
     REQUIRE(changes > 0);
+}
+
+TEST_CASE("canvas: undoing an added bus takes the whole bus away")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    vss::gui::UndoService history;
+    vss::gui::CanvasController canvas(backend, history, nullptr, nullptr,
+                                      nullptr);
+    for (const char* name : {"client", "server"})
+        REQUIRE(backend
+                    .create_mock_port(QString::fromLatin1(name), {},
+                                      QStringLiteral("scripted"))
+                    .has_value());
+
+    // A bus made of the two ports that are there and one new fixture.
+    vss::gui::bundle_request request;
+    request.item = vss::gui::canvas_item::bus;
+    request.slots = {
+        {vss::gui::slot_kind::existing, QStringLiteral("client")},
+        {vss::gui::slot_kind::existing, QStringLiteral("server")},
+        {vss::gui::slot_kind::new_fixture, QStringLiteral("fixture-1")}};
+    REQUIRE(canvas.add_request(request));
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+
+    // The two ports could carry a bus on, but this step made the bus.
+    REQUIRE(history.undo());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{2});
+    REQUIRE(backend.links().empty());
+    REQUIRE(history.redo());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+
+    // Deleting the fixture is another matter: the bus stays, and Undo puts
+    // the fixture back on it.
+    canvas.set_confirm([](const QString&, const QString&) { return true; });
+    const vss::link_id bus = backend.links().front().id;
+    vss::endpoint_id fixture = 0;
+    for (const auto& port : backend.ports())
+    {
+        if (port.name == QStringLiteral("fixture-1"))
+            fixture = port.id;
+    }
+    REQUIRE(canvas.remove({fixture}, {}));
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+    REQUIRE(history.undo());
+    REQUIRE_EQ(backend.links().front().id, bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
 }
 
 TEST_CASE("undo: a step that cannot be applied clears the history")

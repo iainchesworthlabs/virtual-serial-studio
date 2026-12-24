@@ -6,11 +6,13 @@
 
 #include "backend/canvas_edit.hpp"
 #include "backend/driver_error.hpp"
+#include "backend/engine_studio_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 
 #include "test_framework.hpp"
 
 #include <vss/core/error.hpp>
+#include <vss/studio/studio.hpp>
 
 #include <QString>
 
@@ -210,6 +212,145 @@ TEST_CASE("canvas edit: a removal is made again by name")
     REQUIRE_EQ(backend.ports().size(), std::size_t{2});
     REQUIRE_EQ(backend.links().size(), std::size_t{1});
     REQUIRE(named(backend, name).has_value());
+}
+
+namespace
+{
+
+void allow_shared_bus(FakeStudioBackend& backend)
+{
+    capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+}
+
+/// Makes a fixture for each name and returns the ids.
+std::vector<vss::endpoint_id> fixtures(StudioBackend& backend,
+                                       std::initializer_list<const char*> names)
+{
+    std::vector<vss::endpoint_id> ids;
+    for (const char* name : names)
+    {
+        const auto made = backend.create_mock_port(
+            QString::fromLatin1(name), {}, QStringLiteral("scripted"));
+        REQUIRE(made.has_value());
+        ids.push_back(*made);
+    }
+    backend.refresh();
+    return ids;
+}
+
+/// Deletes one of the three ports on a bus, and brings it back.
+void delete_a_bus_member(StudioBackend& backend)
+{
+    const auto ids = fixtures(backend, {"client", "server", "fixture"});
+    vss::link_options options;
+    options.delay_ms = 5;
+    const auto bus = backend.bus(ids, options);
+    REQUIRE(bus.has_value());
+    backend.refresh();
+
+    // The first member goes: nothing about the bus depends on which one it is.
+    const removal what = describe_removal(backend, {ids[0]}, {});
+    REQUIRE(what.links.isEmpty());
+    REQUIRE_EQ(what.departures.size(), 1);
+    REQUIRE(apply_removal(backend, what).has_value());
+    REQUIRE(!named(backend, QStringLiteral("client")).has_value());
+
+    // The same bus, with the other two on it.
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    link_view left = backend.links().front();
+    REQUIRE_EQ(left.id, *bus);
+    REQUIRE(left.shape == link_shape::bus);
+    REQUIRE_EQ(left.options.delay_ms, 5u);
+    REQUIRE((left.sources == QVector<vss::endpoint_id>{ids[1], ids[2]}));
+
+    REQUIRE(restore_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    left = backend.links().front();
+    REQUIRE_EQ(left.id, *bus);
+    REQUIRE_EQ(left.sources.size(), 3);
+    REQUIRE(left.sources.contains(
+        vss_test::require_value(named(backend, QStringLiteral("client"))).id));
+
+    // Redo runs the same description again.
+    REQUIRE(apply_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, *bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+}
+
+/// Deletes one program of a share that has the line, and brings it back.
+void delete_a_share_program(StudioBackend& backend)
+{
+    const auto ids = fixtures(backend, {"device", "one", "two"});
+    vss::link_options options;
+    options.policy = vss::merge_policy::owner;
+    const auto share = backend.split(ids[0], {ids[1], ids[2]}, options);
+    REQUIRE(share.has_value());
+    REQUIRE(backend.set_owner(*share, ids[1]).has_value());
+    backend.refresh();
+
+    const removal what = describe_removal(backend, {ids[1]}, {});
+    REQUIRE(apply_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, *share);
+    REQUIRE(
+        (backend.links().front().targets == QVector<vss::endpoint_id>{ids[2]}));
+
+    REQUIRE(restore_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    const link_view back = backend.links().front();
+    REQUIRE_EQ(back.id, *share);
+    REQUIRE_EQ(back.targets.size(), 2);
+    REQUIRE_EQ(
+        back.owner,
+        vss_test::require_value(named(backend, QStringLiteral("one"))).id);
+}
+
+} // namespace
+
+TEST_CASE("canvas edit: deleting a bus member keeps the bus")
+{
+    FakeStudioBackend fake;
+    allow_shared_bus(fake);
+    delete_a_bus_member(fake);
+
+    vss::studio studio;
+    EngineStudioBackend engine(studio);
+    delete_a_bus_member(engine);
+}
+
+TEST_CASE("canvas edit: deleting a program of a share keeps the share")
+{
+    FakeStudioBackend fake;
+    delete_a_share_program(fake);
+
+    vss::studio studio;
+    EngineStudioBackend engine(studio);
+    delete_a_share_program(engine);
+}
+
+TEST_CASE("canvas edit: a link goes when too few ports are left on it")
+{
+    FakeStudioBackend backend;
+    allow_shared_bus(backend);
+    const auto ids = fixtures(backend, {"a", "b", "c", "d", "e"});
+    const auto bus = backend.bus({ids[0], ids[1], ids[2]}, {});
+    REQUIRE(bus.has_value());
+    REQUIRE(backend.split(ids[3], {ids[4], ids[0]}, {}).has_value());
+
+    // One member left, and a split without its source.
+    const removal what =
+        describe_removal(backend, {ids[0], ids[1], ids[3]}, {});
+    REQUIRE_EQ(what.links.size(), 2);
+    REQUIRE(what.departures.isEmpty());
+
+    // A bus that is itself deleted goes whole, whatever is left on it.
+    const removal whole = describe_removal(backend, {ids[0]}, {*bus});
+    REQUIRE_EQ(whole.links.size(), 1);
+    REQUIRE(whole.links.first().shape == link_shape::bus);
+    REQUIRE_EQ(whole.departures.size(), 1);
 }
 
 TEST_CASE("canvas edit: new link options change the link in place")
