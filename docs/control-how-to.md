@@ -9,6 +9,7 @@ one computer. It covers these topics:
 - How to watch what happens.
 - How to keep a test report.
 - How to let another program in with a token.
+- How to let an assistant read the ports.
 
 The design, the threat model and the full table of operations are in [remote-control.md](remote-control.md). The agent
 that owns the ports is described in [agent.md](agent.md).
@@ -205,6 +206,52 @@ vss_cli control token revoke <id>
 - A token is valid for 30 days unless you give `--days` (1 to 365).
 - Never give a token on a command line, because other programs can read it. Commands take `--token-file`.
 - `revoke` ends the token and closes its sessions.
+
+## Let an assistant read the ports (MCP)
+
+Assistants and code editors that speak the [Model Context Protocol](https://modelcontextprotocol.io) can use the gateway
+through `vss_cli mcp`. The assistant starts the command itself and talks to it on standard input and output. Start
+`vss_agent` and `vss_gate` first. Then make a token that can look and read the bytes, and nothing more:
+
+```bash
+vss_cli control token create --label=assistant --scope=monitor,monitor.data --out=assistant.token
+```
+
+Add the server to the settings of the assistant. Many programs take this form. Give the full path of the token file:
+
+```json
+{
+  "mcpServers": {
+    "serial-ports": {
+      "command": "vss_cli",
+      "args": ["mcp", "--token-file=/home/me/assistant.token"]
+    }
+  }
+}
+```
+
+The assistant gets these tools:
+
+| Tool | What it does | Scope | Needs `--allow-changes` |
+|---|---|---|---|
+| `list_ports` | Lists the ports, the links and the counters | `monitor` | No |
+| `watch_port` | Listens to a port for 30 seconds at most, and gives the bytes that went by | `monitor.data` | No |
+| `send_bytes` | Sends bytes, and can listen for the reply | `control.data`, and `monitor.data` to listen | Yes |
+| `create_port`, `remove_port` | Makes or removes a loopback port | `control.ports` | Yes |
+| `connect_ports`, `disconnect_link` | Links two ports or removes a link | `control.ports` | Yes |
+
+- **Two locks protect the ports.** Without `--allow-changes`, the assistant has no tool that sends or changes anything.
+  The gateway also refuses what the token does not allow.
+- **What the assistant reads leaves this program.** An assistant can send the bytes of your ports to the service that
+  runs its model. Do not let it watch a port that carries secrets.
+- **Bytes from a device can hold text that looks like an instruction.** The server tells the assistant to treat them as
+  data, but it cannot make the assistant obey. Read what the assistant proposes before you allow a change.
+- **It sees only the ports of the agent.** The ports of the Studio window are not among them.
+- **One call at a time.** The server answers calls in order. To see the reply to bytes that the assistant sends, it uses
+  `listen_port` of `send_bytes`.
+
+Without a token, the assistant has the role that you gave `vss_gate`. The command serves revision 2026-07-28 of the
+protocol and the revisions back to 2024-11-05.
 
 ## Use TCP on this computer
 

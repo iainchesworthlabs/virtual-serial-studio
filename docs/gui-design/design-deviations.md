@@ -452,12 +452,10 @@ current lines through it at once, so a peer's inputs follow the new wires
 without waiting for the next change. This is the second change to `vss_core`
 in the capability work. `emulate_modem_lines` still switches all crossing off.
 
-The wiring is not in the topology JSON. The schema is unchanged, so a saved
-setup, `snapshot()` and Undo's remade link use the default wiring. Saving it
-would add an optional field to each link; that is left for a decision. RI can
-be wired, and Studio shows it, but a transport that cannot set RI (the
-pseudo terminal and the serial transports set only CTS, DSR and DCD) cannot
-pass it on to a program.
+The topology JSON has the optional field `wiring` on a link, written when the
+wiring is not the standard one. RI can be wired, and Studio shows it, but a
+transport that cannot set RI (the pseudo terminal and the serial transports set
+only CTS, DSR and DCD) cannot pass it on to a program.
 
 The bundle's Faults mockup shows the matrix on the left of "Inject a fault";
 the wording in `screens/05` says rows DTR and RTS and columns DSR, CTS, DCD,
