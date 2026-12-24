@@ -221,9 +221,8 @@ QString state_sentence(const lic::status& status, const QString& computer_name)
     case lic::state::none:
         return QCoreApplication::translate(
             "LicenceDialog",
-            "No licence is installed. This is the Community edition: free "
-            "software, complete for capturing, monitoring and sharing serial "
-            "ports.");
+            "No licence is installed. This is the Community edition. It is "
+            "the whole application, and it is free.");
     case lic::state::valid:
         return QCoreApplication::translate("LicenceDialog", "Valid until %1.")
             .arg(expiry_date(status));

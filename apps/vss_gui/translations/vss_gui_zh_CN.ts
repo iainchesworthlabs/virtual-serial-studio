@@ -23448,8 +23448,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />
-            <source>No licence is installed. This is the Community edition: free software, complete for capturing, monitoring and sharing serial ports.</source>
-            <translation>未安装许可证。这是 Community 版：自由软件，具备捕获、监视和共享串口所需的全部功能。</translation>
+            <source>No licence is installed. This is the Community edition. It is the whole application, and it is free.</source>
+            <translation>未安装许可证。这是 Community 版。它是完整的应用程序，并且免费。</translation>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />

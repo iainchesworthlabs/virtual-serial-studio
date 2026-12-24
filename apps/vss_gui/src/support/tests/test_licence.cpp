@@ -295,9 +295,8 @@ TEST_CASE("licence text: the state chip and sentence for every state")
 
     check(lic::no_licence(), QStringLiteral("Community"), tone::neutral,
           QStringLiteral(
-              "No licence is installed. This is the Community edition: free "
-              "software, complete for capturing, monitoring and sharing "
-              "serial ports."));
+              "No licence is installed. This is the Community edition. It is "
+              "the whole application, and it is free."));
     check(sample::valid_status(), QStringLiteral("Valid"), tone::ok,
           QStringLiteral("Valid until %1.").arg(ends));
     check(sample::judge_days_left(sample::annual(), 10),

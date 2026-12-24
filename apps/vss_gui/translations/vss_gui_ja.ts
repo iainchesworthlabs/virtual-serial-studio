@@ -23448,8 +23448,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />
-            <source>No licence is installed. This is the Community edition: free software, complete for capturing, monitoring and sharing serial ports.</source>
-            <translation>ライセンスはインストールされていません。これはCommunityエディションです。フリーソフトウェアで、シリアルポートのキャプチャ、監視、共有に必要な機能がそろっています。</translation>
+            <source>No licence is installed. This is the Community edition. It is the whole application, and it is free.</source>
+            <translation>ライセンスはインストールされていません。これはCommunityエディションです。アプリケーションのすべてを無料で使えます。</translation>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />
