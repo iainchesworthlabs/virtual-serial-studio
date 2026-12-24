@@ -6,6 +6,7 @@
 
 #include <vss/core/profile.hpp>
 
+#include <vss/studio/responder.hpp>
 #include <vss/studio/studio.hpp>
 
 #include <vss/ports/listen_transport.hpp>
@@ -348,6 +349,12 @@ studio::~studio()
         hub_->unsubscribe(trace_subscription_);
     if (hub_ && reconnect_subscription_ != 0)
         hub_->unsubscribe(reconnect_subscription_);
+    // So does a script; a reply that is under way ends before the join below.
+    for (const auto& [id, record] : records_)
+    {
+        if (record.scripted)
+            record.scripted->stop();
+    }
     // A rule set's actions call the studio, so every set is closed first.
     if (hub_)
         close_all_rules();
@@ -1051,6 +1058,8 @@ result<void> studio::set_fixture_echo(endpoint_id id, bool on)
         const auto it = records_.find(id);
         if (it == records_.end())
             return make_error_code(errc::not_found);
+        if (on && it->second.scripted)
+            return make_error_code(errc::unsupported);
         previous = it->second.echo;
         if (on == (previous != 0))
             return {};
@@ -1104,6 +1113,116 @@ std::optional<serial_settings> studio::port_settings(endpoint_id id) const
     if (it == records_.end())
         return std::nullopt;
     return it->second.serial;
+}
+
+result<void> check_port_scripts(const config::document& value,
+                                std::string& problem)
+{
+    problem.clear();
+    for (std::size_t index = 0; index < value.ports.size(); ++index)
+    {
+        if (value.ports[index].script.empty())
+            continue;
+        std::string detail;
+        if (const auto script =
+                parse_responder_script(value.ports[index].script, &detail);
+            !script)
+        {
+            problem = "ports[" + std::to_string(index) + "].script: " + detail;
+            return script.error();
+        }
+    }
+    return {};
+}
+
+result<void> studio::set_port_script(endpoint_id id, std::string_view script,
+                                     std::string* detail)
+{
+    VSS_PROFILE_ZONE("studio.set_port_script");
+    std::string text;
+    responder_script parsed;
+    if (!script.empty())
+    {
+        auto read = parse_responder_script(script, detail);
+        if (!read)
+            return read.error();
+        parsed = std::move(*read);
+        auto compact = config::format_port_script(script);
+        if (!compact)
+        {
+            if (detail != nullptr)
+                *detail = "the script is too long";
+            return compact.error();
+        }
+        text = std::move(*compact);
+    }
+    const auto target = hub_->find_endpoint(id);
+    if (!target)
+        return make_error_code(errc::not_found);
+
+    // The old script ends before the new one starts, so no request is
+    // answered twice.
+    std::shared_ptr<responder> previous;
+    bool fixture = false;
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it == records_.end())
+            return make_error_code(errc::not_found);
+        if (!text.empty() && it->second.echo != 0)
+            return make_error_code(errc::unsupported);
+        fixture = it->second.kind == "mock";
+        previous = std::exchange(it->second.scripted, nullptr);
+        it->second.script.clear();
+    }
+    if (previous)
+        previous->stop();
+    if (text.empty())
+        return {};
+
+    // The destructor joins the hub's workers before anything of the studio
+    // goes, so a reply that is under way still finds it.
+    auto started = fixture
+                       ? responder::start_as_device(
+                             *hub_, target, parsed, [this, id](bytes_view data)
+                             { static_cast<void>(inject_data(id, data)); })
+                       : responder::start(*hub_, target, parsed);
+    if (!started)
+        return started.error();
+    {
+        std::lock_guard lock(record_mutex_);
+        const auto it = records_.find(id);
+        if (it != records_.end() && !it->second.scripted)
+        {
+            it->second.scripted = std::move(*started);
+            it->second.script = std::move(text);
+            return {};
+        }
+    }
+    (*started)->stop();
+    return make_error_code(errc::not_found);
+}
+
+std::string studio::port_script(endpoint_id id) const
+{
+    std::lock_guard lock(record_mutex_);
+    const auto it = records_.find(id);
+    return it == records_.end() ? std::string{} : it->second.script;
+}
+
+std::optional<port_script_counts>
+studio::port_script_stats(endpoint_id id) const
+{
+    std::shared_ptr<responder> scripted;
+    {
+        std::lock_guard lock(record_mutex_);
+        if (const auto it = records_.find(id); it != records_.end())
+            scripted = it->second.scripted;
+    }
+    if (!scripted)
+        return std::nullopt;
+    return port_script_counts{scripted->matches(), scripted->replies_sent(),
+                              scripted->polls_sent()};
 }
 
 result<void> studio::reconfigure_port(endpoint_id id,
@@ -1282,6 +1401,7 @@ result<void> studio::remove_port(endpoint_id id)
         if (it != records_.end())
             echo = it->second.echo;
     }
+    static_cast<void>(set_port_script(id, {}));
 
     if (echo != 0)
         hub_->unsubscribe(echo);
@@ -2611,6 +2731,15 @@ studio::make_port(const config::port_entry& port)
             record != records_.end())
             record->second.plugins = port.plugins;
     }
+    if (!port.script.empty())
+    {
+        if (const auto scripted = set_port_script((*added)->id(), port.script);
+            !scripted)
+        {
+            static_cast<void>(remove_port((*added)->id()));
+            return scripted.error();
+        }
+    }
     return added;
 }
 
@@ -2709,6 +2838,9 @@ result<void> studio::replace(const config::document& value)
     VSS_PROFILE_ZONE("studio.replace");
     if (const error_code invalid = config::validate(value))
         return invalid;
+    std::string problem;
+    if (const auto scripts = check_port_scripts(value, problem); !scripts)
+        return scripts.error();
     // Two ports of the driver cannot have one COM number.  Say so at once,
     // before anything is removed, instead of waiting for a number that cannot
     // come free.
@@ -2977,6 +3109,9 @@ result<void> studio::apply(const config::document& value,
     VSS_PROFILE_MESSAGE("studio.apply_config");
     if (const error_code invalid = config::validate(value))
         return invalid;
+    std::string problem;
+    if (const auto scripts = check_port_scripts(value, problem); !scripts)
+        return scripts.error();
     std::lock_guard change(change_mutex_);
     forget_plugins_of_removed_links();
 
@@ -3070,6 +3205,7 @@ config::port_entry studio::entry_of(const port_record& record)
         record.virtual_kind, record.serial, record.capture);
     entry.com_number = record.com_number;
     entry.plugins = record.plugins;
+    entry.script = record.script;
     entry.paused = record.run == port_record::run_state::paused;
     if (record.kind == "mock")
     {

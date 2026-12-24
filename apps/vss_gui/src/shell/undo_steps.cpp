@@ -156,4 +156,19 @@ undo_step rename_step(StudioBackend& backend, vss::endpoint_id port,
             [rename, after] { return rename(after); }};
 }
 
+undo_step script_step(StudioBackend& backend, vss::endpoint_id port,
+                      const QString& before, const QString& after,
+                      const QString& text)
+{
+    const auto give = [&backend, port](const QString& script)
+    {
+        if (!backend.set_port_script(port, script))
+            return false;
+        backend.refresh();
+        return true;
+    };
+    return {text, [give, before] { return give(before); },
+            [give, after] { return give(after); }};
+}
+
 } // namespace vss::gui

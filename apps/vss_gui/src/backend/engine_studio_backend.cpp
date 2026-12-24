@@ -318,6 +318,8 @@ capabilities EngineStudioBackend::caps() const
     // `vss::studio::set_fixture_echo` sends every byte written to a fixture
     // back as if the device had sent it.
     caps.fixture_echo = true;
+    // `vss::studio::set_port_script`; the setup file keeps the script.
+    caps.port_scripts = true;
     // A pseudo terminal on Linux can be checked for a program that has it
     // open; every other port reads as unknown and the GUI says nothing.
     caps.peer_open = vss::peer_open_supported();
@@ -424,6 +426,23 @@ vss::result<void> EngineStudioBackend::set_echo(vss::endpoint_id id, bool on)
 bool EngineStudioBackend::echo(vss::endpoint_id id) const
 {
     return studio_.fixture_echo(id);
+}
+
+vss::result<void> EngineStudioBackend::set_port_script(vss::endpoint_id id,
+                                                       const QString& script)
+{
+    return studio_.set_port_script(id, script.toStdString());
+}
+
+QString EngineStudioBackend::port_script(vss::endpoint_id id) const
+{
+    return QString::fromStdString(studio_.port_script(id));
+}
+
+std::optional<vss::port_script_counts>
+EngineStudioBackend::port_script_stats(vss::endpoint_id id) const
+{
+    return studio_.port_script_stats(id);
 }
 
 vss::result<vss::endpoint_id> EngineStudioBackend::create_virtual_port(

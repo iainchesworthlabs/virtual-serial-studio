@@ -2714,6 +2714,11 @@ Networks: %5</source>
             <source>The generator stopped: %1</source>
             <translation>דער גענעראַטאָר האָט זיך אָפּגעשטעלט: %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="231" />
+            <source>A script answers on this port. Remove the script, then turn the echo on.</source>
+            <translation>אַ סקריפּט ענטפֿערט אויף דעם פּאָרט. נעמט אַוועק דעם סקריפּט, און שאַלט דעמאָלט אײַן דעם ווידערהילך.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3323,6 +3328,11 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="814" />
             <source>Decode as</source>
             <translation>דעקאדירן ווי</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1111" />
+            <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
+            <translation>אַ סקריפּט ענטפֿערט אויף דעם פּאָרט. דערקענטע בקשות: %1. געשיקטע ענטפֿערס: %2. געשיקטע אָנפֿרעג־טריט: %3.</translation>
         </message>
     </context>
     <context>
@@ -10923,6 +10933,26 @@ Networks: %5</source>
             <translation>דער פּאַנעל איז נישט בנימצא. זײַן פּלאַגין מוז זײַן אָנגעשטעלט און לויפֿן.</translation>
         </message>
         <message>
+            <location filename="../src/shell/shell_window.cpp" line="3556" />
+            <source>Change the script</source>
+            <translation>ענדערן דעם סקריפּט</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3562" />
+            <source>A script answers on %1.</source>
+            <translation>אַ סקריפּט ענטפֿערט אויף %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="3563" />
+            <source>The script of %1 is removed.</source>
+            <translation>דער סקריפּט פֿון %1 איז אַוועקגענומען.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4448" />
+            <source>The script of a port in this setup cannot run.</source>
+            <translation>דער סקריפּט פֿון אַ פּאָרט אין דער אײַנשטעלונג קען נישט לויפֿן.</translation>
+        </message>
+        <message>
             <location filename="../src/shell/shell_window.cpp" line="4398" />
             <source>Open capture</source>
             <translation>עפֿענען קאַפּטשער</translation>
@@ -12157,6 +12187,12 @@ Networks: %5</source>
             <location filename="../src/advanced/json_validation.cpp" line="414" />
             <source>Use true or false.</source>
             <translation>ניצט true אָדער false.</translation>
+        </message>
+        <message>
+            <location filename="../src/advanced/json_validation.cpp" line="1455" />
+            <location filename="../src/advanced/json_validation.cpp" line="1459" />
+            <source>The script of a port cannot run</source>
+            <translation>דער סקריפּט פֿון אַ פּאָרט קען נישט לויפֿן</translation>
         </message>
     </context>
     <context>
@@ -26996,6 +27032,11 @@ From the plugin %2
             <source>From the plugin %1</source>
             <translation>פֿון דעם פּלאַגין %1</translation>
         </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Answer with a script...</source>
+            <translation>ענטפֿערן מיט אַ סקריפּט...</translation>
+        </message>
     </context>
     <context>
         <name>WireTimingFields</name>
@@ -29637,6 +29678,98 @@ Program: %4</source>
             <location filename="../src/topology/toolbox.cpp" line="316" />
             <source>Plugins</source>
             <translation>פּלאַגינס</translation>
+        </message>
+    </context>
+    <context>
+        <name>ScriptDialog</name>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="112" />
+            <source>Cancel</source>
+            <translation>אַנולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="114" />
+            <source>Apply</source>
+            <translation>אָנווענדן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="203" />
+            <source>Saved %1.</source>
+            <translation>%1 איז אָפּגעהיט.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="56" />
+            <source>Answer with a script</source>
+            <translation>ענטפֿערן מיט אַ סקריפּט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="62" />
+            <source>The script answers what arrives on %1. It is saved in the setup.</source>
+            <translation>דער סקריפּט ענטפֿערט אויף וואָס קומט אָן אויף %1. ער ווערט אָפּגעהיט אין דער אײַנשטעלונג.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="67" />
+            <location filename="../src/flows/script_dialog.cpp" line="122" />
+            <source>Open a script file</source>
+            <translation>עפֿענען אַ סקריפּט־טעקע</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="68" />
+            <location filename="../src/flows/script_dialog.cpp" line="131" />
+            <source>Save as a script file</source>
+            <translation>אָפּהיטן ווי אַ סקריפּט־טעקע</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="76" />
+            <location filename="../src/flows/script_dialog.cpp" line="85" />
+            <source>Script</source>
+            <translation>סקריפּט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="86" />
+            <source>The same text as a script file of vss_cli respond.</source>
+            <translation>דער זעלבער טעקסט ווי אין אַ סקריפּט־טעקע פֿון vss_cli respond.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="108" />
+            <source>Remove the script</source>
+            <translation>אַוועקנעמען דעם סקריפּט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="123" />
+            <location filename="../src/flows/script_dialog.cpp" line="133" />
+            <source>Scripts (*.json);;All files (*)</source>
+            <translation>סקריפּטן (*.json);;אַלע טעקעס (*)</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="166" />
+            <source>This script cannot run yet: %1</source>
+            <translation>דער סקריפּט קען נאָך נישט לויפֿן: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="171" />
+            <source>Rules: %1.</source>
+            <translation>כּללים: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="174" />
+            <source>Poll steps: %1.</source>
+            <translation>אָנפֿרעג־טריט: %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="186" />
+            <source>Studio could not read %1.</source>
+            <translation>Studio האָט נישט געקענט לייענען %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="200" />
+            <source>Studio could not write %1.</source>
+            <translation>Studio האָט נישט געקענט שרײַבן %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/script_dialog.cpp" line="215" />
+            <source>This fixture echoes what it receives. Turn the echo off, then apply the script.</source>
+            <translation>די פֿיקסטור שיקט צוריק וואָס זי באַקומט. שאַלט אויס דעם ווידערהילך, און ווענדט דעמאָלט אָן דעם סקריפּט.</translation>
         </message>
     </context>
     <context>

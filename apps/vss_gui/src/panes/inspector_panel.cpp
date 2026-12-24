@@ -1108,6 +1108,16 @@ void InspectorPanel::update_content()
     const QString status = PortModel::status_text(port);
     if (!status.isEmpty())
         note = note.isEmpty() ? status : note + QStringLiteral(" ") + status;
+    if (const auto counts = backend_.port_script_stats(port.id))
+    {
+        const QString script =
+            tr("A script answers on this port. Requests matched: %1. Replies "
+               "sent: %2. Poll steps sent: %3.")
+                .arg(QString::number(counts->matches),
+                     QString::number(counts->replies),
+                     QString::number(counts->polls));
+        note = note.isEmpty() ? script : note + QStringLiteral(" ") + script;
+    }
     if (const QString feed = fixture_feed_note(port); !feed.isEmpty())
         note = note.isEmpty() ? feed : note + QStringLiteral(" ") + feed;
     help_text_->setVisible(!note.isEmpty());
