@@ -23480,8 +23480,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />
-            <source>No licence is installed. This is the Community edition: free software, complete for capturing, monitoring and sharing serial ports.</source>
-            <translation>לא מותקן רישיון. זו מהדורת Community: תוכנה חופשית, שלמה ללכידה, ניטור ושיתוף של יציאות טוריות.</translation>
+            <source>No licence is installed. This is the Community edition. It is the whole application, and it is free.</source>
+            <translation>לא מותקן רישיון. זו מהדורת Community. זהו היישום המלא, והוא ללא תשלום.</translation>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />

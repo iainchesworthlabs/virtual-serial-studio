@@ -2,8 +2,7 @@
 
 A licence is one signed file with the extension `.vsslic`. Studio checks it on
 this computer and never contacts a server. With no licence, Studio is the
-Community edition, which is complete for capturing, monitoring and sharing
-serial ports. A Pro or Enterprise licence adds official plugins, the
+Community edition, which is the whole application and is free. A Pro or Enterprise licence adds official plugins, the
 Microsoft-signed driver and support. A licence never limits ports, setups,
 capture or files.
 

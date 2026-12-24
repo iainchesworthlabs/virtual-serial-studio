@@ -23602,8 +23602,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />
-            <source>No licence is installed. This is the Community edition: free software, complete for capturing, monitoring and sharing serial ports.</source>
-            <translation>لا يوجد ترخيص مثبّت. هذه هي طبعة Community: برنامج حر وكامل لالتقاط المنافذ التسلسلية ومراقبتها ومشاركتها.</translation>
+            <source>No licence is installed. This is the Community edition. It is the whole application, and it is free.</source>
+            <translation>لا يوجد ترخيص مثبّت. هذه هي طبعة Community. وهي التطبيق الكامل، وهي مجانية.</translation>
         </message>
         <message>
             <location filename="../src/support/licence_text.cpp" line="1" />

@@ -46,7 +46,7 @@ State chip and sentence:
 
 | State | Chip | Sentence |
 |---|---|---|
-| none | "Community" neutral | "No licence is installed. This is the Community edition: free software, complete for capturing, monitoring and sharing serial ports." |
+| none | "Community" neutral | "No licence is installed. This is the Community edition. It is the whole application, and it is free." |
 | valid | "Valid" ok | "Valid until <expiry date>." |
 | expiring | "Ends soon" warn | "Valid until <expiry date>. <n> days left." (`%n`; "Ends today.") |
 | grace | "Ended" warn | "Ended on <expiry date>. Official plugins keep working until <grace end date>, then switch off." |
