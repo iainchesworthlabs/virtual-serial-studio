@@ -23,6 +23,7 @@
 #   D42-D47 break marks  when the program called SetCommBreak and ClearCommBreak and WriteFile, as raw performance
 #                       counts and byte offsets that the hub reads (driver version 5): order with the bytes, lengths, a
 #                       thousand breaks, a break held at close and across a new hub handle, write marks, a burst
+#   D48 ninth bit      the parity that was in force at each WriteFile (driver version 6)
 #   D32-D41 line errors the hub raises a break or a framing, parity or overrun error (driver version 4): what
 #                       ClearCommError reports, EV_ERR and EV_BREAK, the error and break characters, a request
 #                       that waits behind the bytes before it, fAbortOnError, EV_RXFLAG, cancel and close races, special characters
@@ -298,9 +299,9 @@ public sealed class HubIo : IDisposable
     const uint IOCTL_LINE_ERROR = 0x80002014;
     // Version 3 of the driver added AppProcessId to the state and version 5 BreakCount: thirteen words.
     const int StateWords = 13;
-    // IOCTL_VSSCOM_HUB_READ_BREAKS (version 5): VSSCOM_HUB_MARKS, 6680 bytes.
+    // IOCTL_VSSCOM_HUB_READ_BREAKS (version 5; version 6 added Parity to a write mark): VSSCOM_HUB_MARKS, 8728 bytes.
     const uint IOCTL_READ_BREAKS = 0x80002018;
-    public const int MarksSize = 6680;
+    public const int MarksSize = 8728;
     public const int TimedOut = 258;
 
     IntPtr handle;
@@ -3051,8 +3052,9 @@ function Get-Marks($Hub) {
     }
     $writes = @()
     for ($i = 0; $i -lt $writeCount; $i++) {
-        $at = 24 + 40 * 64 + 16 * $i
-        $writes += [pscustomobject]@{ Time = [BitConverter]::ToUInt64($raw, $at); Offset = [BitConverter]::ToUInt64($raw, $at + 8) }
+        $at = 24 + 40 * 64 + 24 * $i
+        $writes += [pscustomobject]@{ Time = [BitConverter]::ToUInt64($raw, $at); Offset = [BitConverter]::ToUInt64($raw, $at + 8)
+                                      Parity = [BitConverter]::ToUInt32($raw, $at + 16) }
     }
     [pscustomobject]@{ Frequency = [BitConverter]::ToUInt64($raw, 0); Breaks = $breaks; Writes = $writes
                        Dropped = [BitConverter]::ToUInt32($raw, 16); Merged = [BitConverter]::ToUInt32($raw, 20) }
@@ -3247,6 +3249,28 @@ Add-Test 'D47' 'each write has a mark with the time of its call, and a burst pas
         Assert ($m.Writes.Count + $m.Merged -eq 10000) "gave $($m.Writes.Count) marks and merged $($m.Merged), which is not 10000"
         Assert ($m.Writes.Count -le 256 -and $m.Merged -gt 0) 'the burst was not limited and counted'
         '100 writes marked within the call (the longest call took {0:N2} ms); a burst of 10000 gave {1} marks and merged {2}' -f $worst, $m.Writes.Count, $m.Merged
+    } finally { [VssComm]::Close($app); $hub.Dispose() }
+}
+
+# A 9-bit program changes between mark and space parity around each address byte.
+Add-Test 'D48' 'each write mark has the parity that was in force at its call' {
+    $hub = Open-Hub $hubPath
+    $app = Open-Port $port
+    try {
+        Clear-HubBytes $hub
+        Get-Marks $hub | Out-Null
+        $sent = @(@(3, 0x10), @(4, 0x01), @(4, 0x02), @(3, 0x20), @(0, 0x03))
+        foreach ($step in $sent) {
+            Assert ([VssComm]::SetState($app, 9600, 8, $step[0], 0)) "SetCommState failed for parity $($step[0])"
+            Assert ([VssComm]::Write($app, [byte[]]@($step[1])) -eq 1) "the write of $($step[1]) failed"
+        }
+        Assert ((Read-Hub $hub 5).Length -eq 5) 'the hub did not read 5 bytes'
+        $m = Get-Marks $hub
+        Assert ($m.Writes.Count -eq 5) "the driver gave $($m.Writes.Count) write marks, not 5"
+        for ($i = 0; $i -lt 5; $i++) {
+            Assert ($m.Writes[$i].Parity -eq $sent[$i][0]) "write $i is marked with parity $($m.Writes[$i].Parity), not $($sent[$i][0])"
+        }
+        'five writes with mark, space, space, mark and no parity are marked so'
     } finally { [VssComm]::Close($app); $hub.Dispose() }
 }
 

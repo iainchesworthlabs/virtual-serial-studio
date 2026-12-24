@@ -261,6 +261,30 @@ TEST_CASE("capture: JSON Lines reads back what it wrote")
     REQUIRE(read->records[1].direction == data_direction::tx);
 }
 
+TEST_CASE("capture: JSON Lines keeps the ninth bit where it is known")
+{
+    std::ostringstream out;
+    {
+        capture_writer writer(out, capture_format::jsonl, fixture_header());
+        auto record = make_record(1, data_direction::rx, "a", {0x10});
+        record.ninth = ninth_bit::set;
+        writer.write(record);
+        record.ninth = ninth_bit::clear;
+        writer.write(record);
+        record.ninth = ninth_bit::unknown;
+        writer.write(record);
+        writer.finish();
+    }
+    std::istringstream in(out.str());
+    const auto read = read_capture(in);
+    REQUIRE(read);
+    REQUIRE_EQ(read->records.size(), std::size_t{3});
+    REQUIRE(read->records[0].ninth == ninth_bit::set);
+    REQUIRE(read->records[1].ninth == ninth_bit::clear);
+    REQUIRE(read->records[2].ninth == ninth_bit::unknown);
+    REQUIRE(out.str().find("\"ninth_bit\":1") != std::string::npos);
+}
+
 TEST_CASE("capture: CSV is written but not read, and a missing file is not found")
 {
     std::istringstream csv("time_utc,offset_ms,port,direction,bytes,hex\n");

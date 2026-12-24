@@ -10,6 +10,7 @@
 #include <vss/core/bytes.hpp>
 #include <vss/core/control_lines.hpp>
 #include <vss/core/line_break.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/stats.hpp>
 #include <vss/core/types.hpp>
 
@@ -51,6 +52,8 @@ struct endpoint_event
     std::string name;
     data_direction direction = data_direction::rx;
     std::shared_ptr<const byte_buffer> data;
+    /// For `data`: the ninth bit of the bytes, where it is known.
+    ninth_bit ninth = ninth_bit::unknown;
     control_lines lines;
     boost::system::error_code error;
     std::string message;
