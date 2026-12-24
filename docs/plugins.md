@@ -13,7 +13,8 @@ Studio runs plugins. The checks that come before a plugin runs are a library, `l
 it. The window has a Plugins page (**Tools, Plugins...**), and `vss_cli plugin run <id>` runs one plugin from a command
 line. Each of these has tests. **The four official plugins are in the Pro release 1.0.0-beta.9**, a pre-release that
 has files for Windows and Linux. They are Diagnostics and replay (section 19), Protocol decoding and triggers (section
-20), Remote control and monitoring ([remote control](remote-control.md)) and Advanced fixture, a scripted device for a bench. A plugin that someone else writes runs the same way, after the user decides about it.
+20), Remote control and monitoring ([remote control](remote-control.md)) and Advanced fixture, a scripted device for a bench. Nine more are planned
+for Pro 1.0.0 ([what they do](pro/more-plugins.md)), and most of them are decoders of section 20.6. A plugin that someone else writes runs the same way, after the user decides about it.
 
 The ways in for a user:
 
@@ -2217,7 +2218,9 @@ ASCII, NMEA 0183, MIDI, LIN and DMX512, a decoder that reads a protocol descript
 AquaLink. The MIDI, LIN and DMX512 decoders are not checked against a device, and the AquaLink decoder is not checked
 against a controller. It reads the trigger rules file of section 20.8, and it has a bundle section for triggers
 that the support bundle dialog of Studio offers. The description reader does not carry out `framing.length` and refuses the
-field type `bits`. The corpus of a description and `vss_cli protocol check` are not built. The rest of this section is
+field type `bits`. **From Pro 1.0.0** the MIDI and DMX512 decoders are in the plugin Stage and lighting, the NMEA 0183
+decoder is in Navigation and drones and the LIN decoder is in Vehicle buses. That release also carries out
+`framing.length` with `"counts": "frame"` and `framing.fixed_length` (section 20.5). The corpus of a description and `vss_cli protocol check` are not built. The rest of this section is
 the design.
 
 ### 20.1 What it does
@@ -2257,7 +2260,7 @@ device against a protocol they already know.
 | The engine's own events in the log: line changes, line errors, `bus_fault` | Yes, as today | Also joined to the frames they touched |
 | **A basic framing view**: the traffic view starts a new row at a silence the user sets, at a byte the user sets (for example `0A`), or every n bytes | Yes. It is a way of showing bytes. It marks nothing as right or wrong | The description's framing replaces it for a place that has one |
 | Protocol descriptions: fields, message types, check values | No | Yes |
-| Decoders for protocols a description cannot express | No | Yes; Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512 come with the plugin |
+| Decoders for protocols a description cannot express | No | Yes; Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN and DMX512 come with the plugin. From Pro 1.0.0, the last four are in the plugins of their field |
 | Anomaly detection | No | Yes |
 | Triggers, delivery to a harness, a recording kept on a trigger, an engine action on a trigger | No | Yes |
 | The description format, the corpus format and the trigger format | Public and documented | The same formats |
@@ -2396,12 +2399,23 @@ still a file from someone else: it is read with limits, unknown keys are errors,
 
 | Part | What it can say |
 |---|---|
-| `framing` | Any of: a start marker, an end marker, an escape byte for markers inside the data, a length field (where, how wide, what it counts, a constant to add), a delimiter, a fixed length, a silence (`gap_us`) before a frame or after it. `max_length` is required |
+| `framing` | Any of: a start marker, an end marker, an escape byte for markers inside the data, a length field (where, how wide, what it counts, a constant to add), a delimiter, a fixed length, a silence (`gap_us`) before a frame or after it. `max_length` is required. The forms of a length are below |
 | `check` | A named value (`crc16_modbus`, `crc16_ccitt`, `sum8`, `xor8`, `lrc`: the names `docs/response-timing.md` uses, with the same results) or a CRC by its parameters (width 8, 16 or 32, polynomial, start value, reflection, final xor); the range it covers; where it is; its byte order. For a text protocol: the value as two or four hex characters |
 | Fields | `u8` to `u64`, `i8` to `i64`, `f32`, `f64`, `bcd`, `ascii`, `bytes`, and `bits` (named parts of one integer). A length is a number, another field, or `rest`. A field may list `values` with names, a `range`, and `strict` (a value outside them is an anomaly) |
 | `messages` | A name, how it is recognised (the type field's value, and who sends it where the protocol has a controller), its fields, and the reply it expects: which messages, within how long, and which fields must be the same |
 | `sequence` | A counter field, its step and where it wraps, counted for each address or for the whole place |
 | `unknown_type` | `anomaly` or `ignore` |
+
+**A length in `framing`**, as the Pro plugin reads it from Pro 1.0.0:
+
+| Key | Meaning |
+|---|---|
+| `length` with `"counts": "frame"` | The value of the field plus `add` is the length of the whole frame, with its markers and its check value. `at` and `size` say where the field is |
+| `fixed_length` | Every frame has this many bytes, with its markers |
+
+Both need a start marker or a silence, so that the first frame can be found. `"counts": "payload"` in the example above
+is not carried out, because this section does not say yet which bytes it counts. `type_field` can be left out when there is one
+message, which then has no `type`, and `header` can be left out too.
 
 What it cannot say, on purpose: loops, arithmetic, conditions on field values beyond the message type, or state
 beyond request and reply and one counter. The reader builds tables from it, and decoding a frame takes a number of

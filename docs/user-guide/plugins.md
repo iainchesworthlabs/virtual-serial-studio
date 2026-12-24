@@ -362,6 +362,12 @@ The Pro release 1.0.0-beta.9 goes with Studio v1.0.0-beta.9. It is a pre-release
 four plugins: Diagnostics and replay, Protocol decoding and triggers, Remote
 control and monitoring, and Advanced fixture.
 
+Nine more plugins are planned for Pro 1.0.0. In that release, the decoders for
+DMX512, MIDI, NMEA 0183 and LIN move from Protocol decoding and triggers to three
+of the new plugins. [Nine more plugins](../pro/more-plugins.md) says which. If a
+port uses one of these decoders, choose **Decode as...** on that port again after
+the update.
+
 We send the files to Pro customers. They are not on the Downloads page. To ask for
 them, use [Support](../support.md#talk-to-us).
 
