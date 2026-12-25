@@ -405,6 +405,31 @@ TEST_CASE("plugin panel: the columns of a list fit what they hold")
     REQUIRE(table->columnWidth(0) >= table->fontMetrics().horizontalAdvance(name));
 }
 
+TEST_CASE("plugin panel: a column grows with its values, and keeps the width "
+          "that a person gave it")
+{
+    plugin_panel_view view = fake_recorder_view();
+    Rig rig(view);
+    const auto* table = rig.panel->list_table(QStringLiteral("recordings"));
+    const int before = table->columnWidth(0);
+
+    // A longer value makes the column wider, a short one leaves it.
+    view.lists.front().rows.front().cells.front() =
+        QStringLiteral("a much longer name than before");
+    rig.next(view);
+    const int wide = table->columnWidth(0);
+    REQUIRE(wide > before);
+    view.lists.front().rows.front().cells.front() = QStringLiteral("a");
+    rig.next(view);
+    REQUIRE_EQ(table->columnWidth(0), wide);
+
+    table->horizontalHeader()->resizeSection(0, 60);
+    view.lists.front().rows.front().cells.front() =
+        QStringLiteral("a much longer name than before, and longer");
+    rig.next(view);
+    REQUIRE_EQ(table->columnWidth(0), 60);
+}
+
 TEST_CASE("plugin panel: a half-typed value survives a new view")
 {
     Rig rig;
