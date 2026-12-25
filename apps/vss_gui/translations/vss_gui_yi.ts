@@ -21318,6 +21318,11 @@ Networks: %5</source>
             <translation>%1 עפֿנט</translation>
         </message>
         <message>
+            <location filename="../src/simple/setup_page.cpp" line="591" />
+            <source>Waiting for device</source>
+            <translation>וואַרט אויף אַפּאַראַט</translation>
+        </message>
+        <message>
             <location filename="../src/simple/setup_page.cpp" line="412" />
             <location filename="../src/simple/setup_page.cpp" line="557" />
             <source>Not open</source>
@@ -21474,6 +21479,11 @@ Networks: %5</source>
             <location filename="../src/simple/simple_page.cpp" line="71" />
             <source>%1, no program yet</source>
             <translation>%1, נאָך קיין פּראָגראַם</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="93" />
+            <source>%1, waiting for device</source>
+            <translation>%1, וואַרט אויף אַפּאַראַט</translation>
         </message>
         <message>
             <location filename="../src/simple/simple_page.cpp" line="77" />

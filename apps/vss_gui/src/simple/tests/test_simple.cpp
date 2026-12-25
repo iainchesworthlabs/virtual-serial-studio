@@ -1376,6 +1376,40 @@ TEST_CASE(
     REQUIRE(lines.contains(QStringLiteral("No program yet")));
 }
 
+TEST_CASE("simple: an unplugged device shows as waited for until it is back")
+{
+    FakeStudioBackend backend;
+    backend.set_capabilities(windows_caps());
+    with_devices(backend);
+    REQUIRE(build_setup(backend, share_plan(2)).has_value());
+    const auto device = setups(backend)[0].device;
+    SimplePage page(backend);
+    page.select_setup(setups(backend)[0].key());
+    REQUIRE(page.setup_page() != nullptr);
+    const auto listed = [&page](const QString& text)
+    { return page.list()->item(0)->text().contains(text); };
+    const auto on_page = [&page](const QString& text)
+    {
+        return page.setup_page()
+            ->port_lines()
+            .join(QLatin1Char('\n'))
+            .contains(text);
+    };
+    const QString in_list = QStringLiteral("COM3, waiting for device");
+    const QString in_page = QStringLiteral("COM3: Waiting for device");
+    REQUIRE(listed(QStringLiteral("COM3, device")));
+    REQUIRE(on_page(QStringLiteral("COM3: Open at")));
+
+    backend.set_waiting_for_device(device, true);
+    REQUIRE(vss_test::wait_until([&] { return listed(in_list); }));
+    REQUIRE(on_page(in_page));
+
+    backend.set_waiting_for_device(device, false);
+    REQUIRE(vss_test::wait_until([&] { return !listed(in_list); }));
+    REQUIRE(listed(QStringLiteral("COM3, device")));
+    REQUIRE(on_page(QStringLiteral("COM3: Open at")));
+}
+
 TEST_CASE("simple: the page lists setups and opens the one just made")
 {
     FakeStudioBackend backend;
@@ -1456,6 +1490,10 @@ TEST_CASE("simple: pictures for a person to review")
     page.refresh();
     settle();
     page.grab().save(folder + QStringLiteral("/3-share-page.png"));
+    backend.set_waiting_for_device(found[0].device, true);
+    settle();
+    page.grab().save(folder + QStringLiteral("/3-share-waiting.png"));
+    backend.set_waiting_for_device(found[0].device, false);
     page.open_job(job::port);
     settle();
     page.grab().save(folder + QStringLiteral("/4-port-form.png"));

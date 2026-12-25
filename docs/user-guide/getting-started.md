@@ -53,7 +53,8 @@ mode". The entry has a button that turns Advanced mode on.
 
 - **Your setups** (left): one row for each setup. A setup is the ports that were
   built together and the links between them. Under each row are the ports that
-  the setup holds. If you make a setup at the Advanced level and no job
+  the setup holds. A device that you unplug reads **waiting for device** until
+  it is back. If you make a setup at the Advanced level and no job
   describes it, the setup has the title "Made in Advanced mode". **New** goes
   back to the jobs. **Save…**, **Open…** and **Remove all** are below the list.
 - **The page** (right) is one of three things: the job grid, a job form, or the
@@ -224,7 +225,8 @@ The page of a setup says what to do next:
 - **Ports**: each port with its name, a copy button and a chip. The chip reads
   **No program yet** until a program opens the port. After that, it reads **Open
   in a program**, or **Open** only where Studio cannot see that. A device row
-  shows **Open at 115200 baud**. A network listener shows how many computers are
+  shows **Open at 115200 baud**, or **Waiting for device** while the device is
+  unplugged. A network listener shows how many computers are
   connected. If a program sets a baud rate that is different from the baud rate
   of the device, a note says so. **Add a program** adds a port and does not
   interrupt the other ports. The minus button closes one port.
