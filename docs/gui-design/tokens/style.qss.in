@@ -75,24 +75,24 @@ QPushButton[size="small"] { min-height: 28px; padding: 0 10px; }
 QPushButton[size="icon"] { min-height: 28px; min-width: 28px; padding: 0; }
 
 /* fields: the only outlined controls */
-QLineEdit, QSpinBox, QComboBox, QPlainTextEdit, QTextEdit { min-height: 30px; padding: 0 10px; border: 1px solid %line2%; border-radius: %radius.control%; background: %panel%; color: %ink%; selection-background-color: %accent%; selection-color: %onAccent%; }
+QLineEdit, QAbstractSpinBox, QComboBox, QPlainTextEdit, QTextEdit { min-height: 30px; padding: 0 10px; border: 1px solid %line2%; border-radius: %radius.control%; background: %panel%; color: %ink%; selection-background-color: %accent%; selection-color: %onAccent%; }
 QPlainTextEdit, QTextEdit { padding: 6px 10px; }
 QLineEdit:read-only { background: %sunken%; }
 QLineEdit QToolButton { min-width: 24px; min-height: 24px; padding: 0; border: 0; background: transparent; }
 QComboBox::drop-down { border: 0; width: 28px; subcontrol-origin: padding; subcontrol-position: center right; }
 QComboBox::down-arrow { image: url(:/indicators/chevron-down-%theme%.svg); width: 16px; height: 16px; }
-QSpinBox { padding-right: 24px; }
-QSpinBox::up-button, QSpinBox::down-button { width: 22px; border: 0; background: transparent; subcontrol-origin: border; }
-QSpinBox::up-button { subcontrol-position: top right; }
-QSpinBox::down-button { subcontrol-position: bottom right; }
-QSpinBox::up-button:hover, QSpinBox::down-button:hover { background: %hover%; }
-QSpinBox::up-arrow { image: url(:/indicators/chevron-up-%theme%.svg); width: 12px; height: 12px; }
-QSpinBox::down-arrow { image: url(:/indicators/chevron-down-%theme%.svg); width: 12px; height: 12px; }
-QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QPlainTextEdit:hover, QTextEdit:hover { border-color: %control%; }
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus { border-color: %accent%; }
+QAbstractSpinBox { padding-right: 24px; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 22px; border: 0; background: transparent; subcontrol-origin: border; }
+QAbstractSpinBox::up-button { subcontrol-position: top right; }
+QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: %hover%; }
+QAbstractSpinBox::up-arrow { image: url(:/indicators/chevron-up-%theme%.svg); width: 12px; height: 12px; }
+QAbstractSpinBox::down-arrow { image: url(:/indicators/chevron-down-%theme%.svg); width: 12px; height: 12px; }
+QLineEdit:hover, QComboBox:hover, QAbstractSpinBox:hover, QPlainTextEdit:hover, QTextEdit:hover { border-color: %control%; }
+QLineEdit:focus, QComboBox:focus, QAbstractSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus { border-color: %accent%; }
 QComboBox QAbstractItemView { background: %panel%; color: %ink%; border: 1px solid %line2%; border-radius: %radius.group%; padding: 4px; outline: 0; selection-background-color: %fill%; selection-color: %ink%; }
-QLineEdit[invalid="true"], QComboBox[invalid="true"], QSpinBox[invalid="true"] { border: 2px solid %bad%; }
-QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled { background: %sunken%; border-color: %line%; color: %disabledText%; }
+QLineEdit[invalid="true"], QComboBox[invalid="true"], QAbstractSpinBox[invalid="true"] { border: 2px solid %bad%; }
+QLineEdit:disabled, QComboBox:disabled, QAbstractSpinBox:disabled { background: %sunken%; border-color: %line%; color: %disabledText%; }
 QLineEdit[search="true"] { border-radius: 16px; padding-left: 4px; }
 QCheckBox, QRadioButton { spacing: 8px; min-width: 24px; min-height: 24px; }
 QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid %control%; border-radius: 4px; background: %panel%; }

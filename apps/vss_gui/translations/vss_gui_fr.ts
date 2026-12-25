@@ -3339,6 +3339,16 @@ Réseaux : %5</translation>
             <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
             <translation>Un script répond sur ce port. Requêtes reconnues : %1. Réponses envoyées : %2. Étapes d'interrogation envoyées : %3.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Settings...</source>
+            <translation>Paramètres...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Decoder settings</source>
+            <translation>Paramètres du décodeur</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -11043,6 +11053,21 @@ Réseaux : %5</translation>
             <source>open capture recording traffic log monitor</source>
             <translation>ouvrir capture enregistrement trafic journal moniteur</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2948" />
+            <source>%1 is on for %2.</source>
+            <translation>%1 est activé pour %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2949" />
+            <source>%1 is off for %2.</source>
+            <translation>%1 est désactivé pour %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2989" />
+            <source>%1 started again on %2 with the new settings.</source>
+            <translation>%1 a redémarré sur %2 avec les nouveaux paramètres.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -15399,6 +15424,16 @@ Réseaux : %5</translation>
             <source>Pause %1</source>
             <translation>Mettre %1 en pause</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Settings...</source>
+            <translation>Paramètres...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Decoder settings</source>
+            <translation>Paramètres du décodeur</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -19616,6 +19651,21 @@ Réseaux : %5</translation>
             <location filename="../src/shell/shell_window.cpp" line="668" />
             <source>update version new release download</source>
             <translation>mise à jour version nouvelle publication télécharger</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2948" />
+            <source>%1 is on for %2.</source>
+            <translation>%1 est activé pour %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2949" />
+            <source>%1 is off for %2.</source>
+            <translation>%1 est désactivé pour %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2989" />
+            <source>%1 started again on %2 with the new settings.</source>
+            <translation>%1 a redémarré sur %2 avec les nouveaux paramètres.</translation>
         </message>
     </context>
     <context>
@@ -26358,6 +26408,11 @@ Du module %2
             <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 n’est pas autorisé à lire des fichiers, il refusera donc ce que vous choisissez ici. Pour changer cela, ouvrez Modules et choisissez %2.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="802" />
+            <source>%1 reads as many ports as it can at a time.</source>
+            <translation>%1 lit déjà autant de ports qu'il peut à la fois.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -26743,16 +26798,6 @@ Du module %2
             <translation>Décoder %1</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="27" />
-            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
-            <translation>Affiche les données de %1 sous forme de messages d'un protocole et signale ce qui ne correspond pas. Le décodage ne fait que lire. Il ne modifie ni ne retarde jamais les données.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="41" />
-            <source>Protocol</source>
-            <translation>Protocole</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="81" />
             <source>Cancel</source>
             <translation>Annuler</translation>
@@ -26768,14 +26813,97 @@ Du module %2
             <translation>Du module %1.</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="110" />
-            <source>%1 will read the data that passes through %2.</source>
-            <translation>%1 lira les données qui passent par %2.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="122" />
             <source>Not available in this build</source>
             <translation>Non disponible dans cette version</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="225" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
+            <translation>Affiche le trafic sous forme de messages d'un protocole. Le décodage ne fait que lire. Il ne modifie ni ne retarde jamais les données.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="233" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
+            <translation>Affiche le trafic sous forme de messages d'un protocole. Le décodage ne fait que lire. Il ne modifie ni ne retarde jamais les données. Le port est réglé sur %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="289" />
+            <source>Families of protocols</source>
+            <translation>Familles de protocoles</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="297" />
+            <source>Find a protocol, device or standard</source>
+            <translation>Chercher un protocole, un appareil ou une norme</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="298" />
+            <source>Find a protocol</source>
+            <translation>Chercher un protocole</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="303" />
+            <source>Protocols</source>
+            <translation>Protocoles</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="309" />
+            <source>No protocol has that name. Try the device or the standard.</source>
+            <translation>Aucun protocole ne porte ce nom. Essayez l'appareil ou la norme.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="316" />
+            <source>Protocol not known? Work it out from the traffic</source>
+            <translation>Protocole inconnu ? Le déterminer à partir du trafic</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="358" />
+            <source>Settings</source>
+            <translation>Paramètres</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/flows/decode_dialog.cpp" line="400" />
+            <source>%1, %n protocol(s)</source>
+            <translation>
+                <numerusform>%1, %n protocole</numerusform>
+                <numerusform>%1, %n protocoles</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="403" />
+            <source>All protocols</source>
+            <translation>Tous les protocoles</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="458" />
+            <source>Used before</source>
+            <translation>Déjà utilisés</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="592" />
+            <source>From the official plugin %1.</source>
+            <translation>Du module officiel %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="621" />
+            <source>Decode as %1</source>
+            <translation>Décoder comme %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="629" />
+            <source>%1 must be given before it can start.</source>
+            <translation>%1 doit être indiqué avant le démarrage.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="632" />
+            <source>This protocol has no settings.</source>
+            <translation>Ce protocole n'a pas de paramètres.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="633" />
+            <source>You can change these later from the Inspector.</source>
+            <translation>Vous pourrez les modifier plus tard dans l'Inspecteur.</translation>
         </message>
     </context>
     <context>
@@ -27112,6 +27240,21 @@ Du module %2
             <location filename="../src/widgets/port_menu.cpp" line="45" />
             <source>Answer with a script...</source>
             <translation>Répondre avec un script...</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Analyse</source>
+            <translation>Analyser</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="50" />
+            <source>Simulate</source>
+            <translation>Simuler</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="97" />
+            <source>Open the %1 panel</source>
+            <translation>Ouvrir le panneau %1</translation>
         </message>
     </context>
     <context>
@@ -27915,6 +28058,11 @@ Programme : %4</translation>
             <source>%1 (optional)</source>
             <translation>%1 (facultatif)</translation>
         </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="403" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
     </context>
     <context>
         <name>PluginPanel</name>
@@ -28242,17 +28390,6 @@ Programme : %4</translation>
             <translation>Décoder %1</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="27" />
-            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
-            <translation>Affiche les données de %1 sous forme de messages d'un protocole et signale ce qui ne correspond pas. Le décodage ne fait que lire. Il ne modifie ni ne retarde jamais les données.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="41" />
-            <location filename="../src/flows/decode_dialog.cpp" line="68" />
-            <source>Protocol</source>
-            <translation>Protocole</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="83" />
             <source>Cancel</source>
             <translation>Annuler</translation>
@@ -28268,14 +28405,97 @@ Programme : %4</translation>
             <translation>Du module %1.</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="112" />
-            <source>%1 will read the data that passes through %2.</source>
-            <translation>%1 lira les données qui passent par %2.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="124" />
             <source>Not available in this build</source>
             <translation>Non disponible dans cette version</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="225" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
+            <translation>Affiche le trafic sous forme de messages d'un protocole. Le décodage ne fait que lire. Il ne modifie ni ne retarde jamais les données.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="233" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
+            <translation>Affiche le trafic sous forme de messages d'un protocole. Le décodage ne fait que lire. Il ne modifie ni ne retarde jamais les données. Le port est réglé sur %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="289" />
+            <source>Families of protocols</source>
+            <translation>Familles de protocoles</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="297" />
+            <source>Find a protocol, device or standard</source>
+            <translation>Chercher un protocole, un appareil ou une norme</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="298" />
+            <source>Find a protocol</source>
+            <translation>Chercher un protocole</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="303" />
+            <source>Protocols</source>
+            <translation>Protocoles</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="309" />
+            <source>No protocol has that name. Try the device or the standard.</source>
+            <translation>Aucun protocole ne porte ce nom. Essayez l'appareil ou la norme.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="316" />
+            <source>Protocol not known? Work it out from the traffic</source>
+            <translation>Protocole inconnu ? Le déterminer à partir du trafic</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="358" />
+            <source>Settings</source>
+            <translation>Paramètres</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/flows/decode_dialog.cpp" line="400" />
+            <source>%1, %n protocol(s)</source>
+            <translation>
+                <numerusform>%1, %n protocole</numerusform>
+                <numerusform>%1, %n protocoles</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="403" />
+            <source>All protocols</source>
+            <translation>Tous les protocoles</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="458" />
+            <source>Used before</source>
+            <translation>Déjà utilisés</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="592" />
+            <source>From the official plugin %1.</source>
+            <translation>Du module officiel %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="621" />
+            <source>Decode as %1</source>
+            <translation>Décoder comme %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="629" />
+            <source>%1 must be given before it can start.</source>
+            <translation>%1 doit être indiqué avant le démarrage.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="632" />
+            <source>This protocol has no settings.</source>
+            <translation>Ce protocole n'a pas de paramètres.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="633" />
+            <source>You can change these later from the Inspector.</source>
+            <translation>Vous pourrez les modifier plus tard dans l'Inspecteur.</translation>
         </message>
     </context>
     <context>
@@ -30167,6 +30387,158 @@ Programme : %4</translation>
             <location filename="../src/panes/capture_window.cpp" line="143" />
             <source>Lines that could not be read: %1.</source>
             <translation>Lignes illisibles : %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AnalysisStrip</name>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="36" />
+            <location filename="../src/support/analysis_strip.cpp" line="41" />
+            <source>Port or link</source>
+            <translation>Port ou liaison</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="50" />
+            <source>Settings...</source>
+            <translation>Paramètres...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="134" />
+            <source>%1, on</source>
+            <translation>%1, activé</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="187" />
+            <source>%1 for %2</source>
+            <translation>%1 pour %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="194" />
+            <source>Switch it on to change its settings.</source>
+            <translation>Activez-le pour modifier ses paramètres.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="198" />
+            <source>Add a port to use this.</source>
+            <translation>Ajoutez un port pour utiliser ceci.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="203" />
+            <source>Off. Switch it on to look at the traffic on %1.</source>
+            <translation>Désactivé. Activez-le pour examiner le trafic sur %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="205" />
+            <source>The plugin refused to start it.</source>
+            <translation>Le module a refusé de le démarrer.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="207" />
+            <source>Starting.</source>
+            <translation>Démarrage.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DecoderSettingsDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="657" />
+            <source>Settings of %1</source>
+            <translation>Paramètres de %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="658" />
+            <source>For %1. It starts again with the new settings, and what it found so far is cleared.</source>
+            <translation>Pour %1. Il redémarre avec les nouveaux paramètres, et ce qu'il a trouvé jusqu'ici est effacé.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="671" />
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="673" />
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DecoderSettingsDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="657" />
+            <source>Settings of %1</source>
+            <translation>Paramètres de %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="658" />
+            <source>For %1. It starts again with the new settings, and what it found so far is cleared.</source>
+            <translation>Pour %1. Il redémarre avec les nouveaux paramètres, et ce qu'il a trouvé jusqu'ici est effacé.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="671" />
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="673" />
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::AnalysisStrip</name>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="36" />
+            <location filename="../src/support/analysis_strip.cpp" line="41" />
+            <source>Port or link</source>
+            <translation>Port ou liaison</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="50" />
+            <source>Settings...</source>
+            <translation>Paramètres...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="134" />
+            <source>%1, on</source>
+            <translation>%1, activé</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="187" />
+            <source>%1 for %2</source>
+            <translation>%1 pour %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="194" />
+            <source>Switch it on to change its settings.</source>
+            <translation>Activez-le pour modifier ses paramètres.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="198" />
+            <source>Add a port to use this.</source>
+            <translation>Ajoutez un port pour utiliser ceci.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="203" />
+            <source>Off. Switch it on to look at the traffic on %1.</source>
+            <translation>Désactivé. Activez-le pour examiner le trafic sur %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="205" />
+            <source>The plugin refused to start it.</source>
+            <translation>Le module a refusé de le démarrer.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="207" />
+            <source>Starting.</source>
+            <translation>Démarrage.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::BundleSettingsForm</name>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="403" />
+            <source> ms</source>
+            <translation> ms</translation>
         </message>
     </context>
 </TS>

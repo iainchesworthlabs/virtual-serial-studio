@@ -283,15 +283,27 @@ In the Advanced view, the menu of a port has **Decode as...** while a plugin tha
 has a decoder is switched on. The menu of a monitor link also has it. The entry is
 disabled while no decoder can be used. Its tool tip gives the reason.
 
-The entry opens **Decode** and the name of the port. The question asks for the
-**Protocol**. It says which plugin the decoder comes from. It also says that the
-decoder will read the data that passes through the port.
+The entry opens **Decode** and the name of the port. It has three parts:
 
-A decoder can read a port only once. If it already reads the port, the question lists it
-as disabled and says so. You can start a different decoder on the same port, for
-example Bus health beside a protocol decoder.
+- On the left, the families of protocols. Each plugin with decoders is a family.
+- In the middle, the protocols of the family, with a line about each. Type in
+  **Find a protocol, device or standard** to see only the protocols that fit. The
+  protocols that you used before are at the top.
+- On the right, the protocol that you chose, the plugin that it comes from and its
+  **Settings**. A setting that you do not change keeps the value of the plugin. A
+  setting without a value must get one, for example the file of a protocol
+  description.
 
-**Start decoding** starts the decoder. The decoder only reads. It never changes or delays the data.
+If you do not know the protocol, choose **Protocol not known? Work it out from the
+traffic**. It is there while the plugin Protocol detective is on. It switches that
+plugin on for the port and opens its panel.
+
+A decoder can read a port only once. If it already reads the port, the list shows it
+as disabled and says so. You can start a different decoder on the same port.
+
+**Decode as** and the name of the protocol starts the decoder. The decoder only
+reads. It never changes or delays the data. In the menu of the port, a check mark
+and the name of the protocol show that the port is decoded.
 
 The Monitor then changes to its **Decoded** view. The **Preview** column shows
 each frame and its values, and **Bytes** shows the length of the frame. The view
@@ -308,6 +320,8 @@ plugin *plugin*". If the plugin does not run, a line under it says so.
 
 - **Change...** opens the same question as **Decode as...**. When you start the new
   decoder, the decoder that read the port stops.
+- **Settings...** changes the settings of the decoder. The decoder starts again with
+  them.
 - **Stop decoding** stops the decoder. The section does not need you to select the
   port again. It changes when a decoder starts or stops, also when you do that in
   **Plugins**.
@@ -326,6 +340,21 @@ If you allowed it, a plugin can also record the data of ports and links that you
 name into its own folder. It can also play a recording of its own onto a port of
 your setup. While a plugin reads data, the status bar chip says **Reading data**
 or **Recording**.
+
+## Tools that look at a whole line
+
+Some plugins do not read messages for you. They look at the traffic of a whole port
+or link and tell you something about it. Examples are Bus health, Golden run and
+Protocol detective. They are not in **Decode as...**. You switch them on and off:
+
+- In the panel of the tool. Choose the port under **Port or link**, then use the
+  switch. **Settings...** changes how the tool works on that port.
+- In the menu of a port, under **Analyse**. A check mark shows which tools are on.
+  **Open the ... panel** goes to the results.
+
+A tool that needs to know the protocol starts with the protocol that the port is
+decoded as. You can change it in **Settings...**. A tool only reads. It works beside
+a decoder and does not change the **Decoded** view.
 
 ## When a plugin asks you something
 

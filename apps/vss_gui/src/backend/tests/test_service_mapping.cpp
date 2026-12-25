@@ -447,10 +447,12 @@ TEST_CASE("service mapping: a setting that may be left out is not asked for "
     REQUIRE(view.adds[0].decoder);
     REQUIRE(!view.adds[0].needs_settings);
     REQUIRE(view.adds[0].asks.empty());
-    // A decoder is not placed on a sheet that draws its settings, so its
-    // optional setting is not offered anywhere: not as an ask and not as an
-    // option. The trigger rules file of the Protocol decoding plugin is one.
-    REQUIRE(view.adds[0].options.empty());
+    // "Decode as..." draws the settings of a decoder, so one that may be left
+    // out is offered there. The trigger rules file of the Protocol decoding
+    // plugin is one.
+    REQUIRE_EQ(view.adds[0].options.size(), std::size_t{1});
+    REQUIRE(view.adds[0].options[0].optional);
+    REQUIRE(view.adds[0].options[0].type == plugin_setting_type::path);
     // A path that must be given is asked for, with a file picker.
     REQUIRE(!view.adds[1].needs_settings);
     REQUIRE_EQ(view.adds[1].asks.size(), std::size_t{1});
@@ -603,6 +605,7 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
     // text, bytes, a port, a link and a place. A check box, a number and a
     // choice always send a value, and a duration and a secret are not drawn.
     const plugin_addition& fixture = view.adds[0];
+    REQUIRE_EQ(view.adds[1].options.size(), std::size_t{6});
     REQUIRE_EQ(fixture.options.size(), std::size_t{6});
     REQUIRE(fixture.options[0].type == plugin_setting_type::path);
     REQUIRE(fixture.options[1].type == plugin_setting_type::text);
@@ -615,8 +618,8 @@ TEST_CASE("service mapping: only the optional settings a form can leave empty "
     REQUIRE(fixture.options[5].place_kind == plugin_place_kind::any);
     for (const plugin_setting_view& each : fixture.options)
         REQUIRE(each.optional);
-    // The other kinds of point have no sheet that draws them.
-    for (std::size_t at = 1; at < view.adds.size(); ++at)
+    // The other kinds of point have no form that draws them.
+    for (std::size_t at = 2; at < view.adds.size(); ++at)
         REQUIRE(view.adds[at].options.empty());
 }
 
@@ -1390,4 +1393,76 @@ TEST_CASE("service mapping: the places of a setting that the manifest "
             std::vector<std::string>{"Wire, A to B"});
     // Without the manifest only the keys places, place and port are read.
     REQUIRE(place_names_of(R"({"wires":["a"]})").empty());
+}
+
+TEST_CASE("service mapping: a duration is a setting in milliseconds, and an "
+          "instance says what it was started with")
+{
+    host::service_plugin plugin = make_entry("org.example.bus");
+    plug::manifest declared;
+    declared.id = "org.example.bus";
+    plug::extension_point point;
+    point.kind = plug::extension_kind::decoder;
+    point.id = "modbus";
+    point.name.entries.push_back({"", "Modbus"});
+    plug::parameter silence;
+    silence.id = "silence";
+    silence.type = plug::parameter_type::duration;
+    silence.default_value = std::int64_t{1'750'000};
+    silence.max = std::int64_t{1'000'000'000};
+    point.parameters.push_back(silence);
+    declared.extension_points.push_back(point);
+    plugin.declared = declared;
+    host::instance_view running;
+    running.spec.instance = 3;
+    running.spec.kind = plug::extension_kind::decoder;
+    running.spec.type = "modbus";
+    running.spec.params = R"({"place":"bus","silence":"2500us"})";
+    plugin.instances.push_back(running);
+
+    const plugin_view view = one(plugin);
+    REQUIRE_EQ(view.adds.size(), std::size_t{1});
+    REQUIRE_EQ(view.adds[0].options.size(), std::size_t{1});
+    const plugin_setting_view& drawn = view.adds[0].options[0];
+    REQUIRE(drawn.type == plugin_setting_type::duration);
+    REQUIRE_EQ(drawn.default_number, 1.75);
+    REQUIRE_EQ(drawn.minimum, 0.0);
+    REQUIRE_EQ(drawn.maximum, 1000.0);
+    REQUIRE_EQ(view.instances.size(), std::size_t{1});
+    REQUIRE_EQ(view.instances[0].values.value(QStringLiteral("silence")),
+               QStringLiteral("2500us"));
+    REQUIRE_EQ(view.instances[0].places, QStringList{QStringLiteral("bus")});
+}
+
+TEST_CASE("service mapping: the theme is what the manifest says, or follows "
+          "from what the plugin adds")
+{
+    const auto theme_with =
+        [](plug::plugin_theme said, std::vector<plug::extension_kind> kinds)
+    {
+        host::service_plugin plugin = make_entry("org.example.theme");
+        plug::manifest declared;
+        declared.id = "org.example.theme";
+        declared.theme = said;
+        for (const plug::extension_kind kind : kinds)
+        {
+            plug::extension_point point;
+            point.kind = kind;
+            point.id = "p" + std::to_string(declared.extension_points.size());
+            declared.extension_points.push_back(point);
+        }
+        plugin.declared = declared;
+        return one(plugin).theme;
+    };
+    using kind = plug::extension_kind;
+    REQUIRE(theme_with(plug::plugin_theme::analyse, {kind::decoder}) ==
+            plugin_theme::analyse);
+    REQUIRE(theme_with(plug::plugin_theme::record, {kind::fixture}) ==
+            plugin_theme::record);
+    REQUIRE(theme_with(plug::plugin_theme::none,
+                       {kind::fixture, kind::decoder}) == plugin_theme::decode);
+    REQUIRE(theme_with(plug::plugin_theme::none, {kind::generator}) ==
+            plugin_theme::simulate);
+    REQUIRE(theme_with(plug::plugin_theme::none, {kind::adapter}) ==
+            plugin_theme::other);
 }

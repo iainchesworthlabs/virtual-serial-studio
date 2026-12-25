@@ -3281,3 +3281,28 @@ TEST_CASE("plugin manifest: the format version does not change for panels")
     REQUIRE_EQ(max_panels, std::size_t{4});
     REQUIRE_EQ(max_place_actions, std::size_t{4});
 }
+
+// -- themes -------------------------------------------------------------------
+
+TEST_CASE("plugin manifest: the theme is one of five and may be left out")
+{
+    const std::string point = R"j(, "extension_points": [
+        { "kind": "adapter", "id": "a", "name": "A" } ])j";
+    REQUIRE(parse_ok(bare_text(point)).theme == plugin_theme::none);
+    const auto theme_of = [&](std::string_view name)
+    {
+        return parse_ok(bare_text(point + ", \"theme\": \"" +
+                                  std::string(name) + "\""))
+            .theme;
+    };
+    for (const plugin_theme each :
+         {plugin_theme::decode, plugin_theme::analyse, plugin_theme::record,
+          plugin_theme::simulate, plugin_theme::remote})
+        REQUIRE(theme_of(to_string(each)) == each);
+    REQUIRE(to_string(plugin_theme::none).empty());
+
+    expect_invalid(bare_text(point + R"j(, "theme": "games")j"),
+                   "theme: unknown value \"games\"");
+    expect_invalid(bare_text(point + R"j(, "theme": "")j"), "theme");
+    expect_invalid(bare_text(point + R"j(, "theme": 1)j"), "theme");
+}

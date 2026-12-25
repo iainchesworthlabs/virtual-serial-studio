@@ -15,6 +15,7 @@
 #include "test_framework.hpp"
 #include "zip_reader.hpp"
 
+#include "backend/canvas_edit.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "support/bundle.hpp"
 #include "support/bundle_settings_form.hpp"
@@ -23,7 +24,9 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDateTime>
+#include <QDoubleSpinBox>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -1037,4 +1040,61 @@ TEST_CASE("bundle sections: the preview shows the section's bytes and the zip "
     REQUIRE_EQ(traffic.value(QLatin1String("added_by")).toString(),
                kDiagnostics);
     REQUIRE_EQ(traffic.value(QLatin1String("files")).toArray().size(), 3);
+}
+
+TEST_CASE("settings form: a duration is given in milliseconds, what runs is "
+          "where it starts, and only what differs is kept")
+{
+    plugin_setting_view silence;
+    silence.id = QStringLiteral("silence");
+    silence.label = QStringLiteral("Silence");
+    silence.type = plugin_setting_type::duration;
+    silence.default_number = 1.75;
+    silence.has_maximum = true;
+    silence.maximum = 1000;
+    plugin_setting_view requests;
+    requests.id = QStringLiteral("requests");
+    requests.label = QStringLiteral("Requests");
+    requests.type = plugin_setting_type::choice;
+    requests.default_text = QStringLiteral("tx");
+    requests.choices = {{QStringLiteral("tx"), QStringLiteral("Sent")},
+                        {QStringLiteral("rx"), QStringLiteral("Received")}};
+    plugin_setting_view file;
+    file.id = QStringLiteral("description");
+    file.label = QStringLiteral("Description file");
+    file.type = plugin_setting_type::path;
+    file.required = true;
+    const std::vector<plugin_setting_view> settings{silence, requests, file};
+
+    REQUIRE_EQ(support::encode_duration(1.75), QStringLiteral("1750us"));
+    REQUIRE_EQ(*support::decode_duration(QStringLiteral("1750us")), 1.75);
+    REQUIRE_EQ(*support::decode_duration(QStringLiteral("1s")), 1000.0);
+    REQUIRE_EQ(*support::decode_duration(QStringLiteral("500000ns")), 0.5);
+    REQUIRE(!support::decode_duration(QStringLiteral("soon")).has_value());
+
+    const QMap<QString, QString> running{
+        {QStringLiteral("silence"), QStringLiteral("2ms")},
+        {QStringLiteral("requests"), QStringLiteral("rx")}};
+    plugin_bundle_section_view section;
+    section.settings = support::settings_with_values(settings, running);
+    support::BundleSettingsForm form(section, {});
+    const auto values = [&]
+    {
+        return support::values_that_differ(
+            settings,
+            vss::gui::instance_values_from_params(form.settings_json()));
+    };
+    REQUIRE_EQ(values().value(QStringLiteral("silence")),
+               QStringLiteral("2000us"));
+    REQUIRE_EQ(values().value(QStringLiteral("requests")),
+               QStringLiteral("rx"));
+    // The file has to be given, and the form says which one is missing.
+    REQUIRE_EQ(form.missing(), QStringLiteral("Description file"));
+    qobject_cast<QLineEdit*>(form.controls()[2])
+        ->setText(QStringLiteral("/tmp/a.json"));
+    REQUIRE(form.missing().isEmpty());
+    // Back at the plugin's own values, nothing but the file is recorded.
+    qobject_cast<QDoubleSpinBox*>(form.controls()[0])->setValue(1.75);
+    qobject_cast<QComboBox*>(form.controls()[1])->setCurrentIndex(0);
+    REQUIRE_EQ(values().keys(), QStringList{QStringLiteral("description")});
 }

@@ -14,12 +14,15 @@
 
 #include "backend/plugin_view.hpp"
 
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
 #include <QWidget>
 
 #include <functional>
+#include <optional>
+#include <vector>
 
 class QPushButton;
 class QVBoxLayout;
@@ -35,6 +38,25 @@ namespace vss::gui::support
 QString encode_places(const QStringList& names);
 QStringList decode_places(const QString& text);
 
+/// How a duration travels as the text of a setting: whole microseconds, such
+/// as `1750us`. Reading takes every unit a manifest may use.
+QString encode_duration(double milliseconds);
+std::optional<double> decode_duration(const QString& text);
+
+/// The settings of a point with `values` (what an instance runs with, as
+/// `plugin_instance_view::values`) in the place of their defaults, so that a
+/// form starts on them. A value that does not read as its type is left out.
+std::vector<plugin_setting_view>
+settings_with_values(std::vector<plugin_setting_view> settings,
+                     const QMap<QString, QString>& values);
+
+/// `values` without those that are the plugin's default, so that a setup
+/// records only what the person chose.
+QMap<QString, QString>
+values_that_differ(const std::vector<plugin_setting_view>& settings,
+                   QMap<QString, QString> values);
+
+/// The settings of a point of a plugin, or of one bundle section, as a form.
 class BundleSettingsForm final : public QWidget
 {
     Q_OBJECT
@@ -59,6 +81,10 @@ public:
     /// array.
     QString settings_json() const;
 
+    /// The label of the first setting that must be given and is empty, or
+    /// nothing when every such setting has a value.
+    QString missing() const;
+
     /// The controls, in the order the manifest declares them, for the keyboard
     /// order of the dialog.
     QVector<QWidget*> controls() const { return controls_; }
@@ -78,6 +104,8 @@ private:
         plugin_setting_type type = plugin_setting_type::text;
         QWidget* control = nullptr;
         QPushButton* browse = nullptr;
+        /// The label when the setting must be given, or empty.
+        QString required_label;
     };
 
     QString pick(const QString& title, plugin_path_kind kind,

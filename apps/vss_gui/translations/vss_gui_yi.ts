@@ -3339,6 +3339,16 @@ Networks: %5</source>
             <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
             <translation>אַ סקריפּט ענטפֿערט אויף דעם פּאָרט. דערקענטע בקשות: %1. געשיקטע ענטפֿערס: %2. געשיקטע אָנפֿרעג־טריט: %3.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Settings...</source>
+            <translation>פּאַראַמעטערס...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Decoder settings</source>
+            <translation>דעקאָדער־פּאַראַמעטערס</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -11043,6 +11053,21 @@ Networks: %5</source>
             <source>open capture recording traffic log monitor</source>
             <translation>עפֿענען קאַפּטשער רעקאָרדירונג טראַפֿיק מאָניטאָר</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2948" />
+            <source>%1 is on for %2.</source>
+            <translation>%1 איז אָנגעצונדן פֿאַר %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2949" />
+            <source>%1 is off for %2.</source>
+            <translation>%1 איז אויסגעלאָשן פֿאַר %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2989" />
+            <source>%1 started again on %2 with the new settings.</source>
+            <translation>%1 האָט ווידער אָנגעהויבן אויף %2 מיט די נײַע פּאַראַמעטערס.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -15399,6 +15424,16 @@ Networks: %5</source>
             <source>Pause %1</source>
             <translation>%1 אָפּשטעלן פֿאַר אַ וויילע</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Settings...</source>
+            <translation>פּאַראַמעטערס...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Decoder settings</source>
+            <translation>דעקאָדער־פּאַראַמעטערס</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -19616,6 +19651,21 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="668" />
             <source>update version new release download</source>
             <translation>דערהײַנטיקונג ווערסיע נײַ ריליס אַראָפּלאָדן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2948" />
+            <source>%1 is on for %2.</source>
+            <translation>%1 איז אָנגעצונדן פֿאַר %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2949" />
+            <source>%1 is off for %2.</source>
+            <translation>%1 איז אויסגעלאָשן פֿאַר %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2989" />
+            <source>%1 started again on %2 with the new settings.</source>
+            <translation>%1 האָט ווידער אָנגעהויבן אויף %2 מיט די נײַע פּאַראַמעטערס.</translation>
         </message>
     </context>
     <context>
@@ -26358,6 +26408,11 @@ From the plugin %2
             <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>%1 טאָר נישט לײענען טעקעס, דעריבער וועט עס אָפּוואַרפֿן וואָס איר קלײַבט דאָ. כּדי דאָס צו טוישן, עפֿנט פּלאַגינס און קלײַבט %2.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="802" />
+            <source>%1 reads as many ports as it can at a time.</source>
+            <translation>%1 לייענט שוין אַזוי פֿיל פּאָרטן ווי ער קען אויף אַ מאָל.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -26743,16 +26798,6 @@ From the plugin %2
             <translation>דעקאדירן %1</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="27" />
-            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
-            <translation>ווייזט די דאטן אויף %1 ווי מעסעדזשעס פון א פראטאקאל און מעלדט וואס פאסט נישט. דעקאדירן לייענט נאר. עס ענדערט אדער פארשפעטיקט קיינמאל נישט די דאטן.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="41" />
-            <source>Protocol</source>
-            <translation>פראטאקאל</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="81" />
             <source>Cancel</source>
             <translation>אַנולירן</translation>
@@ -26768,14 +26813,97 @@ From the plugin %2
             <translation>פון דער פּלאגין %1.</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="110" />
-            <source>%1 will read the data that passes through %2.</source>
-            <translation>%1 וועט לייענען די דאטן וואס גייען דורך %2.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="122" />
             <source>Not available in this build</source>
             <translation>נישט פֿאַראַנען אין דער דאָזיקער ווערסיע</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="225" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
+            <translation>ווײַזט דעם טראַפֿיק ווי מעלדונגען פֿון אַ פּראָטאָקאָל. דעקאדירן לייענט נאָר. עס ענדערט קיינמאָל נישט די דאַטן און פֿאַרהאַלט זיי נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="233" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
+            <translation>ווײַזט דעם טראַפֿיק ווי מעלדונגען פֿון אַ פּראָטאָקאָל. דעקאדירן לייענט נאָר. עס ענדערט קיינמאָל נישט די דאַטן און פֿאַרהאַלט זיי נישט. דער פּאָרט איז אײַנגעשטעלט אויף %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="289" />
+            <source>Families of protocols</source>
+            <translation>משפּחות פֿון פּראָטאָקאָלן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="297" />
+            <source>Find a protocol, device or standard</source>
+            <translation>זוכט אַ פּראָטאָקאָל, אַפּאַראַט אָדער סטאַנדאַרד</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="298" />
+            <source>Find a protocol</source>
+            <translation>זוכט אַ פּראָטאָקאָל</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="303" />
+            <source>Protocols</source>
+            <translation>פּראָטאָקאָלן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="309" />
+            <source>No protocol has that name. Try the device or the standard.</source>
+            <translation>קיין פּראָטאָקאָל הייסט נישט אַזוי. פּרוּווט דעם אַפּאַראַט אָדער דעם סטאַנדאַרד.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="316" />
+            <source>Protocol not known? Work it out from the traffic</source>
+            <translation>דער פּראָטאָקאָל איז נישט באַקאַנט? געפֿינט אים אויס פֿונעם טראַפֿיק</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="358" />
+            <source>Settings</source>
+            <translation>פּרעפֿערענצן</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/flows/decode_dialog.cpp" line="400" />
+            <source>%1, %n protocol(s)</source>
+            <translation>
+                <numerusform>%1, %n פּראָטאָקאָל</numerusform>
+                <numerusform>%1, %n פּראָטאָקאָלן</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="403" />
+            <source>All protocols</source>
+            <translation>אַלע פּראָטאָקאָלן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="458" />
+            <source>Used before</source>
+            <translation>פֿריִער געניצט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="592" />
+            <source>From the official plugin %1.</source>
+            <translation>פֿונעם אָפֿיציעלן פּלאַגין %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="621" />
+            <source>Decode as %1</source>
+            <translation>דעקאדירן ווי %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="629" />
+            <source>%1 must be given before it can start.</source>
+            <translation>מע מוז אָנגעבן %1 איידער עס קען אָנהייבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="632" />
+            <source>This protocol has no settings.</source>
+            <translation>דער פּראָטאָקאָל האָט נישט קיין פּאַראַמעטערס.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="633" />
+            <source>You can change these later from the Inspector.</source>
+            <translation>איר קענט דאָס שפּעטער ענדערן אין אינספּעקטאָר.</translation>
         </message>
     </context>
     <context>
@@ -27112,6 +27240,21 @@ From the plugin %2
             <location filename="../src/widgets/port_menu.cpp" line="45" />
             <source>Answer with a script...</source>
             <translation>ענטפֿערן מיט אַ סקריפּט...</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Analyse</source>
+            <translation>אַנאַליזירן</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="50" />
+            <source>Simulate</source>
+            <translation>סימולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="97" />
+            <source>Open the %1 panel</source>
+            <translation>עפֿענען דעם פּאַנעל %1</translation>
         </message>
     </context>
     <context>
@@ -27915,6 +28058,11 @@ Program: %4</source>
             <source>%1 (optional)</source>
             <translation>%1 (אָפּציאָנעל)</translation>
         </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="403" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
     </context>
     <context>
         <name>PluginPanel</name>
@@ -28242,17 +28390,6 @@ Program: %4</source>
             <translation>דעקאדירן %1</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="27" />
-            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
-            <translation>ווייזט די דאטן אויף %1 ווי מעסעדזשעס פון א פראטאקאל און מעלדט וואס פאסט נישט. דעקאדירן לייענט נאר. עס ענדערט אדער פארשפעטיקט קיינמאל נישט די דאטן.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="41" />
-            <location filename="../src/flows/decode_dialog.cpp" line="68" />
-            <source>Protocol</source>
-            <translation>פראטאקאל</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="83" />
             <source>Cancel</source>
             <translation>אַנולירן</translation>
@@ -28268,14 +28405,97 @@ Program: %4</source>
             <translation>פון דער פּלאגין %1.</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="112" />
-            <source>%1 will read the data that passes through %2.</source>
-            <translation>%1 וועט לייענען די דאטן וואס גייען דורך %2.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="124" />
             <source>Not available in this build</source>
             <translation>נישט פֿאַראַנען אין דער דאָזיקער ווערסיע</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="225" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
+            <translation>ווײַזט דעם טראַפֿיק ווי מעלדונגען פֿון אַ פּראָטאָקאָל. דעקאדירן לייענט נאָר. עס ענדערט קיינמאָל נישט די דאַטן און פֿאַרהאַלט זיי נישט.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="233" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
+            <translation>ווײַזט דעם טראַפֿיק ווי מעלדונגען פֿון אַ פּראָטאָקאָל. דעקאדירן לייענט נאָר. עס ענדערט קיינמאָל נישט די דאַטן און פֿאַרהאַלט זיי נישט. דער פּאָרט איז אײַנגעשטעלט אויף %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="289" />
+            <source>Families of protocols</source>
+            <translation>משפּחות פֿון פּראָטאָקאָלן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="297" />
+            <source>Find a protocol, device or standard</source>
+            <translation>זוכט אַ פּראָטאָקאָל, אַפּאַראַט אָדער סטאַנדאַרד</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="298" />
+            <source>Find a protocol</source>
+            <translation>זוכט אַ פּראָטאָקאָל</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="303" />
+            <source>Protocols</source>
+            <translation>פּראָטאָקאָלן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="309" />
+            <source>No protocol has that name. Try the device or the standard.</source>
+            <translation>קיין פּראָטאָקאָל הייסט נישט אַזוי. פּרוּווט דעם אַפּאַראַט אָדער דעם סטאַנדאַרד.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="316" />
+            <source>Protocol not known? Work it out from the traffic</source>
+            <translation>דער פּראָטאָקאָל איז נישט באַקאַנט? געפֿינט אים אויס פֿונעם טראַפֿיק</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="358" />
+            <source>Settings</source>
+            <translation>פּרעפֿערענצן</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/flows/decode_dialog.cpp" line="400" />
+            <source>%1, %n protocol(s)</source>
+            <translation>
+                <numerusform>%1, %n פּראָטאָקאָל</numerusform>
+                <numerusform>%1, %n פּראָטאָקאָלן</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="403" />
+            <source>All protocols</source>
+            <translation>אַלע פּראָטאָקאָלן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="458" />
+            <source>Used before</source>
+            <translation>פֿריִער געניצט</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="592" />
+            <source>From the official plugin %1.</source>
+            <translation>פֿונעם אָפֿיציעלן פּלאַגין %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="621" />
+            <source>Decode as %1</source>
+            <translation>דעקאדירן ווי %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="629" />
+            <source>%1 must be given before it can start.</source>
+            <translation>מע מוז אָנגעבן %1 איידער עס קען אָנהייבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="632" />
+            <source>This protocol has no settings.</source>
+            <translation>דער פּראָטאָקאָל האָט נישט קיין פּאַראַמעטערס.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="633" />
+            <source>You can change these later from the Inspector.</source>
+            <translation>איר קענט דאָס שפּעטער ענדערן אין אינספּעקטאָר.</translation>
         </message>
     </context>
     <context>
@@ -30167,6 +30387,158 @@ Program: %4</source>
             <location filename="../src/panes/capture_window.cpp" line="143" />
             <source>Lines that could not be read: %1.</source>
             <translation>שורות וואָס מען האָט נישט געקענט לייענען: %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AnalysisStrip</name>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="36" />
+            <location filename="../src/support/analysis_strip.cpp" line="41" />
+            <source>Port or link</source>
+            <translation>פּאָרט אָדער פֿאַרבינדונג</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="50" />
+            <source>Settings...</source>
+            <translation>פּאַראַמעטערס...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="134" />
+            <source>%1, on</source>
+            <translation>%1, אָנגעצונדן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="187" />
+            <source>%1 for %2</source>
+            <translation>%1 פֿאַר %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="194" />
+            <source>Switch it on to change its settings.</source>
+            <translation>צינדט עס אָן כּדי צו ענדערן די פּאַראַמעטערס.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="198" />
+            <source>Add a port to use this.</source>
+            <translation>לייגט צו אַ פּאָרט כּדי דאָס צו ניצן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="203" />
+            <source>Off. Switch it on to look at the traffic on %1.</source>
+            <translation>אויסגעלאָשן. צינדט עס אָן כּדי צו באַטראַכטן דעם טראַפֿיק אויף %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="205" />
+            <source>The plugin refused to start it.</source>
+            <translation>דער פּלאַגין האָט זיך אָפּגעזאָגט עס אָנצוהייבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="207" />
+            <source>Starting.</source>
+            <translation>הייבט אָן.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DecoderSettingsDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="657" />
+            <source>Settings of %1</source>
+            <translation>פּאַראַמעטערס פֿון %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="658" />
+            <source>For %1. It starts again with the new settings, and what it found so far is cleared.</source>
+            <translation>פֿאַר %1. עס הייבט ווידער אָן מיט די נײַע פּאַראַמעטערס, און וואָס עס האָט ביז איצט געפֿונען ווערט אויסגעמעקט.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="671" />
+            <source>Cancel</source>
+            <translation>אַנולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="673" />
+            <source>Save</source>
+            <translation>אָפּהיטן</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DecoderSettingsDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="657" />
+            <source>Settings of %1</source>
+            <translation>פּאַראַמעטערס פֿון %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="658" />
+            <source>For %1. It starts again with the new settings, and what it found so far is cleared.</source>
+            <translation>פֿאַר %1. עס הייבט ווידער אָן מיט די נײַע פּאַראַמעטערס, און וואָס עס האָט ביז איצט געפֿונען ווערט אויסגעמעקט.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="671" />
+            <source>Cancel</source>
+            <translation>אַנולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="673" />
+            <source>Save</source>
+            <translation>אָפּהיטן</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::AnalysisStrip</name>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="36" />
+            <location filename="../src/support/analysis_strip.cpp" line="41" />
+            <source>Port or link</source>
+            <translation>פּאָרט אָדער פֿאַרבינדונג</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="50" />
+            <source>Settings...</source>
+            <translation>פּאַראַמעטערס...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="134" />
+            <source>%1, on</source>
+            <translation>%1, אָנגעצונדן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="187" />
+            <source>%1 for %2</source>
+            <translation>%1 פֿאַר %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="194" />
+            <source>Switch it on to change its settings.</source>
+            <translation>צינדט עס אָן כּדי צו ענדערן די פּאַראַמעטערס.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="198" />
+            <source>Add a port to use this.</source>
+            <translation>לייגט צו אַ פּאָרט כּדי דאָס צו ניצן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="203" />
+            <source>Off. Switch it on to look at the traffic on %1.</source>
+            <translation>אויסגעלאָשן. צינדט עס אָן כּדי צו באַטראַכטן דעם טראַפֿיק אויף %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="205" />
+            <source>The plugin refused to start it.</source>
+            <translation>דער פּלאַגין האָט זיך אָפּגעזאָגט עס אָנצוהייבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="207" />
+            <source>Starting.</source>
+            <translation>הייבט אָן.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::BundleSettingsForm</name>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="403" />
+            <source> ms</source>
+            <translation> ms</translation>
         </message>
     </context>
 </TS>

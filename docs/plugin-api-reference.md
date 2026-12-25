@@ -8,7 +8,9 @@ wire.
 The definition in code is `libs/vss_plugin/include/vss/plugin/api_*.hpp`. A test checks that every message of the code
 has a row here. If this page and the code differ, the code is correct and this page has a mistake.
 
-The API version is 1.3. Version 1.3 added these:
+The API version is 1.4. Version 1.4 added the manifest key `theme`, which says where Studio shows the plugin
+([plugins.md](plugins.md), section 13.1). It added no message. A plugin that has the key writes `"min": "1.4"` in its
+manifest and says 1.4 in its `hello`. Version 1.3 added these:
 
 - the messages of the section "Panels";
 - the manifest keys `contributes.panels` and `panel` of an extension point;
