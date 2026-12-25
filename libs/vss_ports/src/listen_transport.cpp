@@ -963,8 +963,23 @@ private:
                      {control_line::dtr, control_line::rts,
                       control_line::break_signal})
                     outputs_.set(line, driven.test(line));
-                if (const auto commanded = session.commanded_lines())
-                    program_lines_ = commanded;
+                // Only the lines that this client commanded move.  One that
+                // connects beside another must not turn on what that one, or
+                // one that left, had turned off.  Nobody has moved a line of
+                // a port that has no program lines, so both are high there.
+                if (fed.commanded != control_lines{})
+                {
+                    if (!program_lines_)
+                    {
+                        program_lines_.emplace();
+                        program_lines_->set(control_line::dtr, true);
+                        program_lines_->set(control_line::rts, true);
+                    }
+                    for (const control_line line :
+                         {control_line::dtr, control_line::rts})
+                        if (fed.commanded.test(line))
+                            program_lines_->set(line, driven.test(line));
+                }
             }
             // The endpoint learns of the change through a read that returns
             // no bytes; see deliver().

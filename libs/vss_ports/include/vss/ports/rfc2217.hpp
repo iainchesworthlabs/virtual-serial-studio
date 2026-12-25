@@ -29,6 +29,8 @@ struct feed_result
     std::string reply;
     /// The client changed DTR, RTS or break.
     bool outputs_changed = false;
+    /// A bit for each of DTR and RTS that the client commanded in these bytes.
+    control_lines commanded;
     /// The client set the baud rate, the data bits, the parity or the stop
     /// bits.  Setting what they already were counts: the client chose it.
     /// Asking for them, or a value that is out of range, does not.

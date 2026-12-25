@@ -8,6 +8,7 @@
 #include <vss/core/profile.hpp>
 #include <vss/core/hub.hpp>
 
+#include <boost/asio/bind_executor.hpp>
 #include <boost/asio/error.hpp>
 #include <boost/asio/post.hpp>
 
@@ -19,6 +20,15 @@
 #include <vector>
 
 namespace vss {
+
+namespace
+{
+
+/// How long one of DTR and RTS waits for the other, so that a board gets both
+/// in one step (endpoint::apply_program_lines).
+constexpr std::chrono::milliseconds k_lines_wait{250};
+
+} // namespace
 
 endpoint::endpoint(hub& owner, endpoint_id id, std::string name,
                    endpoint_kind kind, std::shared_ptr<transport> transport,
@@ -32,6 +42,7 @@ endpoint::endpoint(hub& owner, endpoint_id id, std::string name,
     , strand_(boost::asio::make_strand(owner.executor()))
     , read_buffer_(options_.read_buffer_size == 0 ? std::size_t{1}
                                                   : options_.read_buffer_size)
+    , lines_wait_(strand_)
 {
     stats_.started = clock_type::now();
     if (options_.max_write_queue_bytes == 0)
@@ -438,7 +449,11 @@ result<void> endpoint::reopen(std::shared_ptr<transport> fresh)
     if (follows_format())
     {
         boost::asio::dispatch(strand_, [self = shared_from_this()]
-                              { self->followed_lines_.reset(); });
+                              {
+                                  self->followed_lines_.reset();
+                                  self->lines_waiting_ = false;
+                                  self->lines_wait_.cancel();
+                              });
         owner_.settle_formats();
     }
     return state() == endpoint_state::open ? result<void>()
@@ -781,6 +796,9 @@ void endpoint::request_write()
 void endpoint::start_next_write(std::uint64_t generation)
 {
     VSS_PROFILE_ZONE("endpoint.arm_write");
+    // The bytes come after the lines that the program set before them.
+    if (lines_waiting_)
+        move_program_lines();
     std::shared_ptr<pending_write> next;
     {
         std::lock_guard lock(write_mutex_);
@@ -1160,12 +1178,52 @@ void endpoint::apply_program_lines(const std::optional<control_lines>& program)
 {
     if (program == followed_lines_)
         return;
+    // What waits is a reset (RTS alone) and DTR goes high: the program did
+    // mean that reset, so the device gets it first.
+    if (lines_waiting_ && followed_lines_ && !followed_lines_->dtr() &&
+        program && program->dtr())
+        move_program_lines();
+    const bool arrives = !followed_lines_;
     followed_lines_ = program;
     if (program)
         unfollowed_logged_ = false;
 
-    const bool dtr = !program || program->dtr();
-    const bool rts = !program || program->rts();
+    // An upload tool ends the reset of an ESP32 board with two moves: DTR high,
+    // then RTS low.  The board starts its own program when more than a moment
+    // passes between them, and over the network 50 to 100 ms do.  So a device
+    // that is held in reset (RTS alone) gets DTR together with the move of RTS,
+    // or after a short time when RTS does not move.
+    //
+    // The same goes for a program that connects and turns both off, DTR first.
+    // Both are high until then, so the board would be in reset in between.
+    const control_lines now_on = lines();
+    const bool ends_reset = program && program->dtr() && program->rts() &&
+                            !now_on.dtr() && now_on.rts();
+    const bool turns_off = program && arrives && !program->dtr() &&
+                           program->rts() && now_on.dtr() && now_on.rts();
+    lines_waiting_ = ends_reset || turns_off;
+    if (!lines_waiting_)
+    {
+        lines_wait_.cancel();
+        move_program_lines();
+        return;
+    }
+    lines_wait_.expires_after(k_lines_wait);
+    lines_wait_.async_wait(boost::asio::bind_executor(
+        strand_,
+        [weak = weak_from_this()](error_code ec)
+        {
+            const auto self = weak.lock();
+            if (self && !ec && self->lines_waiting_)
+                self->move_program_lines();
+        }));
+}
+
+void endpoint::move_program_lines()
+{
+    lines_waiting_ = false;
+    const bool dtr = !followed_lines_ || followed_lines_->dtr();
+    const bool rts = !followed_lines_ || followed_lines_->rts();
     const auto move = [this](control_line line, bool state)
     {
         if (lines().test(line) != state)

@@ -350,7 +350,7 @@ unsigned session::set_control(unsigned request, feed_result& result)
     case 8:
     case 9:
         outputs_.set(control_line::dtr, request == 8);
-        commanded_.set(control_line::dtr, true);
+        result.commanded.set(control_line::dtr, true);
         result.outputs_changed = true;
         break;
     case 10:
@@ -359,7 +359,7 @@ unsigned session::set_control(unsigned request, feed_result& result)
     case 11:
     case 12:
         outputs_.set(control_line::rts, request == 11);
-        commanded_.set(control_line::rts, true);
+        result.commanded.set(control_line::rts, true);
         result.outputs_changed = true;
         break;
     case 13:
