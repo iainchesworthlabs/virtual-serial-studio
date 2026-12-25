@@ -40,6 +40,16 @@ QString decode_label()
     return text("Decode as...");
 }
 
+QString analyse_label()
+{
+    return QCoreApplication::translate("PortMenu", "Analyse");
+}
+
+QString simulate_label()
+{
+    return QCoreApplication::translate("PortMenu", "Simulate");
+}
+
 QString script_label()
 {
     return QCoreApplication::translate("PortMenu", "Answer with a script...");
@@ -55,6 +65,47 @@ QString echo_label()
     return text("Echo received bytes");
 }
 
+/// "Analyse": each tool with a check mark while it is on, and a way to the
+/// panel of each that is.
+void add_tools(QMenu* menu, QObject* context, const port_menu_state& state)
+{
+    QMenu* analyse = menu->addMenu(analyse_label());
+    analyse->setToolTipsVisible(true);
+    const auto chosen = state.tool_chosen;
+    for (const port_menu_tool& tool : state.tools)
+    {
+        QAction* action = analyse->addAction(tool.name, context,
+                                             [chosen, tool]
+                                             {
+                                                 if (chosen)
+                                                     chosen(tool, false);
+                                             });
+        action->setCheckable(true);
+        action->setChecked(tool.on);
+        action->setEnabled(tool.reason.isEmpty());
+        if (!tool.reason.isEmpty())
+            action->setToolTip(tool.reason);
+    }
+    bool separated = false;
+    for (const port_menu_tool& tool : state.tools)
+    {
+        if (!tool.on || tool.panel_id.isEmpty())
+            continue;
+        if (!separated)
+            analyse->addSeparator();
+        separated = true;
+        analyse->addAction(
+            QCoreApplication::translate("PortMenu", "Open the %1 panel")
+                .arg(tool.name),
+            context,
+            [chosen, tool]
+            {
+                if (chosen)
+                    chosen(tool, true);
+            });
+    }
+}
+
 } // namespace
 
 QStringList port_menu_labels(const port_menu_state& state)
@@ -66,14 +117,17 @@ QStringList port_menu_labels(const port_menu_state& state)
     labels << monitor_label();
     if (state.advanced && state.decode_shown)
         labels << decode_label();
+    if (state.advanced && !state.tools.empty())
+        labels << analyse_label();
     if (state.advanced)
     {
-        labels << script_label();
         for (const panel_menu_entry& each : state.panel_entries)
             labels << each.label;
     }
     if (state.fixture)
-        labels << generator_label(state.generating) << echo_label();
+        labels << simulate_label();
+    else if (state.advanced)
+        labels << script_label();
     return labels;
 }
 
@@ -117,21 +171,50 @@ void add_port_menu_actions(QMenu* menu, QObject* context,
         decode->setEnabled(state.decode_enabled);
         if (!state.decode_enabled)
             decode->setToolTip(state.decode_reason);
+        if (!state.decoded_as.isEmpty())
+        {
+            // The protocol stands where other entries have their shortcut.
+            QString name = state.decoded_as;
+            name.replace(QLatin1Char('&'), QLatin1String("&&"));
+            decode->setText(decode_label() + QLatin1Char('\t') + name);
+            decode->setCheckable(true);
+            decode->setChecked(true);
+        }
     }
+    if (state.advanced && !state.tools.empty())
+        add_tools(menu, context, state);
+    if (state.advanced)
+        add_panel_menu_entries(menu, context, state.panel_entries,
+                               state.panel_chosen);
+
+    // What stands in for a device: a menu of its own when there is more than
+    // the script.
+    QMenu* simulate = menu;
+    if (state.fixture)
+    {
+        simulate = menu->addMenu(simulate_label());
+        simulate->setToolTipsVisible(true);
+    }
+    const auto add_simulated =
+        [&](const QString& label, port_menu_action action)
+    {
+        return simulate->addAction(label, context,
+                                   [trigger, action] { trigger(action); });
+    };
     if (state.advanced)
     {
-        QAction* script = add(script_label(), port_menu_action::edit_script);
+        QAction* script =
+            add_simulated(script_label(), port_menu_action::edit_script);
         script->setEnabled(state.script_available);
         if (!state.script_available)
             script->setToolTip(text("Not available in this build"));
-        add_panel_menu_entries(menu, context, state.panel_entries,
-                               state.panel_chosen);
     }
     if (!state.fixture)
         return;
 
-    add(generator_label(state.generating), port_menu_action::toggle_generator);
-    QAction* echo = add(echo_label(), port_menu_action::toggle_echo);
+    add_simulated(generator_label(state.generating),
+                  port_menu_action::toggle_generator);
+    QAction* echo = add_simulated(echo_label(), port_menu_action::toggle_echo);
     echo->setCheckable(true);
     echo->setChecked(state.echoing);
     if (!state.echo_available)

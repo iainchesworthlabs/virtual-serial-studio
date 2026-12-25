@@ -1,0 +1,1 @@
+**Decode as is easier to use:** the protocols are grouped by family, with a search, a line about each one and the ones you used before at the top. The settings of a decoder are shown before it starts, and **Settings...** in the Inspector changes them later.

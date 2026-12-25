@@ -3339,6 +3339,16 @@ Networks: %5</source>
             <source>A script answers on this port. Requests matched: %1. Replies sent: %2. Poll steps sent: %3.</source>
             <translation>סקריפט עונה ביציאה זו. בקשות שזוהו: %1. תשובות שנשלחו: %2. שלבי תשאול שנשלחו: %3.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Settings...</source>
+            <translation>הגדרות...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Decoder settings</source>
+            <translation>הגדרות המפענח</translation>
+        </message>
     </context>
     <context>
         <name>JobForm</name>
@@ -11043,6 +11053,21 @@ Networks: %5</source>
             <source>open capture recording traffic log monitor</source>
             <translation>פתיחה לכידה הקלטה תעבורה יומן מוניטור</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2948" />
+            <source>%1 is on for %2.</source>
+            <translation>%1 פועל עבור %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2949" />
+            <source>%1 is off for %2.</source>
+            <translation>%1 כבוי עבור %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2989" />
+            <source>%1 started again on %2 with the new settings.</source>
+            <translation>%1 הופעל מחדש על %2 עם ההגדרות החדשות.</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -15399,6 +15424,16 @@ Networks: %5</source>
             <source>Pause %1</source>
             <translation>השהה את %1</translation>
         </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Settings...</source>
+            <translation>הגדרות...</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="800" />
+            <source>Decoder settings</source>
+            <translation>הגדרות המפענח</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::JsonCodeEdit</name>
@@ -19616,6 +19651,21 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="668" />
             <source>update version new release download</source>
             <translation>עדכון גרסה חדשה הפצה הורדה</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2948" />
+            <source>%1 is on for %2.</source>
+            <translation>%1 פועל עבור %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2949" />
+            <source>%1 is off for %2.</source>
+            <translation>%1 כבוי עבור %2.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="2989" />
+            <source>%1 started again on %2 with the new settings.</source>
+            <translation>%1 הופעל מחדש על %2 עם ההגדרות החדשות.</translation>
         </message>
     </context>
     <context>
@@ -26368,6 +26418,11 @@ From the plugin %2
             <source>%1 is not allowed to read files, so it will turn down what you choose here. To change that, open Plugins and choose %2.</source>
             <translation>ל-%1 אין הרשאה לקרוא קבצים, ולכן הוא ידחה את מה שתבחרו כאן. כדי לשנות זאת, פתחו את התוספים ובחרו %2.</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="802" />
+            <source>%1 reads as many ports as it can at a time.</source>
+            <translation>%1 כבר קורא את מספר היציאות המרבי שהוא יכול בו־זמנית.</translation>
+        </message>
     </context>
     <context>
         <name>PluginTrafficChip</name>
@@ -26753,16 +26808,6 @@ From the plugin %2
             <translation>פענוח %1</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="27" />
-            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
-            <translation>מציג את הנתונים ב-%1 כהודעות של פרוטוקול ומדווח על מה שאינו מתאים. הפענוח רק קורא. הוא אף פעם לא משנה או מעכב את הנתונים.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="41" />
-            <source>Protocol</source>
-            <translation>פרוטוקול</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="81" />
             <source>Cancel</source>
             <translation>ביטול</translation>
@@ -26778,14 +26823,97 @@ From the plugin %2
             <translation>מהתוסף %1.</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="110" />
-            <source>%1 will read the data that passes through %2.</source>
-            <translation>%1 יקרא את הנתונים שעוברים דרך %2.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="122" />
             <source>Not available in this build</source>
             <translation>לא זמין בגרסה זו</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="225" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
+            <translation>מציג את התעבורה כהודעות של פרוטוקול. הפענוח רק קורא. הוא לעולם אינו משנה או מעכב את הנתונים.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="233" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
+            <translation>מציג את התעבורה כהודעות של פרוטוקול. הפענוח רק קורא. הוא לעולם אינו משנה או מעכב את הנתונים. היציאה מוגדרת ל־%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="289" />
+            <source>Families of protocols</source>
+            <translation>משפחות פרוטוקולים</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="297" />
+            <source>Find a protocol, device or standard</source>
+            <translation>חיפוש פרוטוקול, התקן או תקן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="298" />
+            <source>Find a protocol</source>
+            <translation>חיפוש פרוטוקול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="303" />
+            <source>Protocols</source>
+            <translation>פרוטוקולים</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="309" />
+            <source>No protocol has that name. Try the device or the standard.</source>
+            <translation>אין פרוטוקול בשם הזה. נסו את שם ההתקן או את התקן.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="316" />
+            <source>Protocol not known? Work it out from the traffic</source>
+            <translation>הפרוטוקול אינו ידוע? לגלות אותו מתוך התעבורה</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="358" />
+            <source>Settings</source>
+            <translation>הגדרות</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/flows/decode_dialog.cpp" line="400" />
+            <source>%1, %n protocol(s)</source>
+            <translation>
+                <numerusform>%1, %n פרוטוקול</numerusform>
+                <numerusform>%1, %n פרוטוקולים</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="403" />
+            <source>All protocols</source>
+            <translation>כל הפרוטוקולים</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="458" />
+            <source>Used before</source>
+            <translation>בשימוש קודם</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="592" />
+            <source>From the official plugin %1.</source>
+            <translation>מהתוסף הרשמי %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="621" />
+            <source>Decode as %1</source>
+            <translation>פענוח כ־%1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="629" />
+            <source>%1 must be given before it can start.</source>
+            <translation>יש לציין %1 לפני שאפשר להתחיל.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="632" />
+            <source>This protocol has no settings.</source>
+            <translation>לפרוטוקול הזה אין הגדרות.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="633" />
+            <source>You can change these later from the Inspector.</source>
+            <translation>אפשר לשנות את אלה מאוחר יותר מהמפקח.</translation>
         </message>
     </context>
     <context>
@@ -27122,6 +27250,21 @@ From the plugin %2
             <location filename="../src/widgets/port_menu.cpp" line="45" />
             <source>Answer with a script...</source>
             <translation>מענה באמצעות סקריפט...</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="45" />
+            <source>Analyse</source>
+            <translation>ניתוח</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="50" />
+            <source>Simulate</source>
+            <translation>הדמיה</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="97" />
+            <source>Open the %1 panel</source>
+            <translation>פתיחת הלוח %1</translation>
         </message>
     </context>
     <context>
@@ -27925,6 +28068,11 @@ Program: %4</source>
             <source>%1 (optional)</source>
             <translation>%1 (אופציונלי)</translation>
         </message>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="403" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
     </context>
     <context>
         <name>PluginPanel</name>
@@ -28252,17 +28400,6 @@ Program: %4</source>
             <translation>פענוח %1</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="27" />
-            <source>Shows the data on %1 as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data.</source>
-            <translation>מציג את הנתונים ב-%1 כהודעות של פרוטוקול ומדווח על מה שאינו מתאים. הפענוח רק קורא. הוא אף פעם לא משנה או מעכב את הנתונים.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="41" />
-            <location filename="../src/flows/decode_dialog.cpp" line="68" />
-            <source>Protocol</source>
-            <translation>פרוטוקול</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="83" />
             <source>Cancel</source>
             <translation>ביטול</translation>
@@ -28278,14 +28415,97 @@ Program: %4</source>
             <translation>מהתוסף %1.</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="112" />
-            <source>%1 will read the data that passes through %2.</source>
-            <translation>%1 יקרא את הנתונים שעוברים דרך %2.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="124" />
             <source>Not available in this build</source>
             <translation>לא זמין בגרסה זו</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="225" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
+            <translation>מציג את התעבורה כהודעות של פרוטוקול. הפענוח רק קורא. הוא לעולם אינו משנה או מעכב את הנתונים.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="233" />
+            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
+            <translation>מציג את התעבורה כהודעות של פרוטוקול. הפענוח רק קורא. הוא לעולם אינו משנה או מעכב את הנתונים. היציאה מוגדרת ל־%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="289" />
+            <source>Families of protocols</source>
+            <translation>משפחות פרוטוקולים</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="297" />
+            <source>Find a protocol, device or standard</source>
+            <translation>חיפוש פרוטוקול, התקן או תקן</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="298" />
+            <source>Find a protocol</source>
+            <translation>חיפוש פרוטוקול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="303" />
+            <source>Protocols</source>
+            <translation>פרוטוקולים</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="309" />
+            <source>No protocol has that name. Try the device or the standard.</source>
+            <translation>אין פרוטוקול בשם הזה. נסו את שם ההתקן או את התקן.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="316" />
+            <source>Protocol not known? Work it out from the traffic</source>
+            <translation>הפרוטוקול אינו ידוע? לגלות אותו מתוך התעבורה</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="358" />
+            <source>Settings</source>
+            <translation>הגדרות</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/flows/decode_dialog.cpp" line="400" />
+            <source>%1, %n protocol(s)</source>
+            <translation>
+                <numerusform>%1, %n פרוטוקול</numerusform>
+                <numerusform>%1, %n פרוטוקולים</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="403" />
+            <source>All protocols</source>
+            <translation>כל הפרוטוקולים</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="458" />
+            <source>Used before</source>
+            <translation>בשימוש קודם</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="592" />
+            <source>From the official plugin %1.</source>
+            <translation>מהתוסף הרשמי %1.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="621" />
+            <source>Decode as %1</source>
+            <translation>פענוח כ־%1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="629" />
+            <source>%1 must be given before it can start.</source>
+            <translation>יש לציין %1 לפני שאפשר להתחיל.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="632" />
+            <source>This protocol has no settings.</source>
+            <translation>לפרוטוקול הזה אין הגדרות.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="633" />
+            <source>You can change these later from the Inspector.</source>
+            <translation>אפשר לשנות את אלה מאוחר יותר מהמפקח.</translation>
         </message>
     </context>
     <context>
@@ -30177,6 +30397,158 @@ Program: %4</source>
             <location filename="../src/panes/capture_window.cpp" line="143" />
             <source>Lines that could not be read: %1.</source>
             <translation>שורות שלא ניתן היה לקרוא: %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AnalysisStrip</name>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="36" />
+            <location filename="../src/support/analysis_strip.cpp" line="41" />
+            <source>Port or link</source>
+            <translation>יציאה או קישור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="50" />
+            <source>Settings...</source>
+            <translation>הגדרות...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="134" />
+            <source>%1, on</source>
+            <translation>%1, פועל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="187" />
+            <source>%1 for %2</source>
+            <translation>%1 עבור %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="194" />
+            <source>Switch it on to change its settings.</source>
+            <translation>הפעילו אותו כדי לשנות את ההגדרות שלו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="198" />
+            <source>Add a port to use this.</source>
+            <translation>הוסיפו יציאה כדי להשתמש בזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="203" />
+            <source>Off. Switch it on to look at the traffic on %1.</source>
+            <translation>כבוי. הפעילו אותו כדי לבחון את התעבורה ב־%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="205" />
+            <source>The plugin refused to start it.</source>
+            <translation>התוסף סירב להפעיל אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="207" />
+            <source>Starting.</source>
+            <translation>מתחיל.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DecoderSettingsDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="657" />
+            <source>Settings of %1</source>
+            <translation>ההגדרות של %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="658" />
+            <source>For %1. It starts again with the new settings, and what it found so far is cleared.</source>
+            <translation>עבור %1. הוא מופעל מחדש עם ההגדרות החדשות, ומה שמצא עד כה נמחק.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="671" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="673" />
+            <source>Save</source>
+            <translation>שמירה</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::DecoderSettingsDialog</name>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="657" />
+            <source>Settings of %1</source>
+            <translation>ההגדרות של %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="658" />
+            <source>For %1. It starts again with the new settings, and what it found so far is cleared.</source>
+            <translation>עבור %1. הוא מופעל מחדש עם ההגדרות החדשות, ומה שמצא עד כה נמחק.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="671" />
+            <source>Cancel</source>
+            <translation>ביטול</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="673" />
+            <source>Save</source>
+            <translation>שמירה</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::AnalysisStrip</name>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="36" />
+            <location filename="../src/support/analysis_strip.cpp" line="41" />
+            <source>Port or link</source>
+            <translation>יציאה או קישור</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="50" />
+            <source>Settings...</source>
+            <translation>הגדרות...</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="134" />
+            <source>%1, on</source>
+            <translation>%1, פועל</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="187" />
+            <source>%1 for %2</source>
+            <translation>%1 עבור %2</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="194" />
+            <source>Switch it on to change its settings.</source>
+            <translation>הפעילו אותו כדי לשנות את ההגדרות שלו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="198" />
+            <source>Add a port to use this.</source>
+            <translation>הוסיפו יציאה כדי להשתמש בזה.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="203" />
+            <source>Off. Switch it on to look at the traffic on %1.</source>
+            <translation>כבוי. הפעילו אותו כדי לבחון את התעבורה ב־%1.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="205" />
+            <source>The plugin refused to start it.</source>
+            <translation>התוסף סירב להפעיל אותו.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="207" />
+            <source>Starting.</source>
+            <translation>מתחיל.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::support::BundleSettingsForm</name>
+        <message>
+            <location filename="../src/support/bundle_settings_form.cpp" line="403" />
+            <source> ms</source>
+            <translation> ms</translation>
         </message>
     </context>
 </TS>

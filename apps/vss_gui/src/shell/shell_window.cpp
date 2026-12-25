@@ -17,6 +17,7 @@
 #include "advanced/wiring_dialog.hpp"
 #include "backend/place_name.hpp"
 #include "backend/share_edit.hpp"
+#include "dialogs/common.hpp"
 #include "dialogs/connect_ports.hpp"
 #include "dialogs/network_endpoint.hpp"
 #include "dialogs/recent_files.hpp"
@@ -160,6 +161,10 @@ namespace
 {
 
 constexpr const char* kRecentFiles = "ui/recentFiles";
+/// The decoders that "Decode as..." started, the last one first, and how many
+/// of them are kept.
+constexpr const char* kDecodersUsed = "ui/decodersUsed";
+constexpr qsizetype kDecodersKept = 4;
 
 /// Whether two setups are the same: the same name, description and ports in
 /// the same order, and the same links in any order.  The engine writes links
@@ -1331,26 +1336,13 @@ void ShellWindow::build_docks()
                                           { return port_menu_state_for(id); });
     topology_->set_menu_state_provider([this](vss::endpoint_id id)
                                        { return port_menu_state_for(id); });
-    topology_->set_link_panel_provider([this]
-                                       { return panel_menu_entries(true); });
+    topology_->set_link_panel_provider(
+        [this](vss::link_id id)
+        { return panel_menu_entries(true, link_place(id)); });
     connect(topology_, &topology::TopologyView::link_panel_requested, this,
             [this](const panel_menu_entry& entry, vss::link_id id)
             {
-                // A link is a place by the names of its ends, as the plugin
-                // service names it.
-                QString place;
-                for (const link_view& link : backend_.links())
-                {
-                    if (link.id != id)
-                        continue;
-                    place = link_place_name(
-                        link,
-                        [this](vss::endpoint_id port) -> QString
-                        {
-                            const auto found = backend_.port(port);
-                            return found ? found->name : QString();
-                        });
-                }
+                const QString place = link_place(id);
                 if (place.isEmpty())
                     return;
                 run_panel_place(entry, place);
@@ -1756,6 +1748,14 @@ void ShellWindow::connect_plugins()
     connect(inspector_panel_, &InspectorPanel::decode_requested, this,
             [this](vss::endpoint_id id, const QString& plugin_id,
                    quint64 instance) { show_decode(id, plugin_id, instance); });
+    connect(inspector_panel_, &InspectorPanel::decoder_settings_requested, this,
+            [this](vss::endpoint_id id, const QString& plugin_id,
+                   const QString& type_id, quint64 instance)
+            {
+                if (const auto port = backend_.port(id))
+                    change_decoder_settings(plugin_id, type_id, port->name,
+                                            instance);
+            });
     connect(inspector_panel_, &InspectorPanel::plugin_action_requested, this,
             [this](const QString& id, int action)
             { handle_part_action(id, action); });
@@ -2782,10 +2782,47 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
                 state.decode_shown = available.shown;
                 state.decode_enabled = available.enabled;
                 state.decode_reason = available.reason;
+                const auto port = backend_.port(id);
+                const QString name = port ? port->name : QString();
+                QStringList decoded;
+                for (const support::decoder_in_use& each :
+                     support::decoders_reading(*snapshot, name))
+                    decoded << each.type_name;
+                state.decoded_as = decoded.join(QStringLiteral(", "));
+                for (const support::analysis_tool& each :
+                     support::analysis_tools_for(*snapshot, name))
+                {
+                    port_menu_tool tool;
+                    tool.plugin_id = each.choice.plugin_id;
+                    tool.type_id = each.choice.type_id;
+                    tool.panel_id = each.panel_id;
+                    tool.name = each.choice.type_name;
+                    tool.reason = each.choice.reason;
+                    tool.on = each.on;
+                    state.tools.push_back(std::move(tool));
+                }
             }
         }
+        if (!state.tools.empty())
+        {
+            ShellWindow* const self = const_cast<ShellWindow*>(this);
+            state.tool_chosen =
+                [self, id](const port_menu_tool& tool, bool open)
+            {
+                const auto port = self->backend_.port(id);
+                if (!port)
+                    return;
+                if (open)
+                    self->open_tool(tool.plugin_id, tool.panel_id, port->name);
+                else
+                    self->switch_tool(tool.plugin_id, tool.type_id, port->name,
+                                      !tool.on);
+            };
+        }
         // The entries that the panels of plugins add for a port.
-        state.panel_entries = panel_menu_entries(false);
+        const auto here = backend_.port(id);
+        state.panel_entries =
+            panel_menu_entries(false, here ? here->name : QString());
         if (!state.panel_entries.empty())
         {
             // The menu is made from a const question, and the entry acts on
@@ -2802,8 +2839,24 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
     return state;
 }
 
+QString ShellWindow::link_place(vss::link_id id) const
+{
+    for (const link_view& link : backend_.links())
+    {
+        if (link.id != id)
+            continue;
+        return link_place_name(link,
+                               [this](vss::endpoint_id port) -> QString
+                               {
+                                   const auto found = backend_.port(port);
+                                   return found ? found->name : QString();
+                               });
+    }
+    return {};
+}
+
 std::vector<panel_menu_entry>
-ShellWindow::panel_menu_entries(bool for_link) const
+ShellWindow::panel_menu_entries(bool for_link, const QString& place) const
 {
     std::vector<panel_menu_entry> out;
     if (!level_.advanced())
@@ -2817,6 +2870,18 @@ ShellWindow::panel_menu_entries(bool for_link) const
     for (const plugin_view& plugin : snapshot->plugins)
     {
         if (plugin.state != plugin_state::available)
+            continue;
+        // The tools of a port have their own menu, "Analyse", which leads to
+        // their panels.
+        if (!for_link && plugin.theme == plugin_theme::analyse)
+            continue;
+        // The panel of a decoder has nothing to show about a place that the
+        // plugin does not decode.
+        if (plugin.theme == plugin_theme::decode && !place.isEmpty() &&
+            std::none_of(plugin.instances.begin(), plugin.instances.end(),
+                         [&place](const plugin_instance_view& each) {
+                             return each.decoder && each.places.contains(place);
+                         }))
             continue;
         for (const plugin_panel_decl& panel : plugin.panels)
         {
@@ -2851,9 +2916,79 @@ void ShellWindow::run_panel_place(const panel_menu_entry& entry,
     // The panel is open now, so the plugin has been told so before this event.
     if (plugin_panel_dock(entry.plugin_id, entry.panel_id) == nullptr)
         return;
+    support::PluginPanel* page =
+        plugin_panel_page(entry.plugin_id, entry.panel_id);
+    if (page != nullptr && page->show_tool_place(place))
+        return;
     host->panel_event(entry.plugin_id, entry.panel_id,
                       plugin_panel_event_kind::place, entry.action_id,
                       QJsonArray{place}, {});
+}
+
+void ShellWindow::switch_tool(const QString& plugin_id, const QString& type_id,
+                              const QString& place, bool on)
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    const plugin_snapshot_ptr snapshot = host->snapshot();
+    if (!snapshot)
+        return;
+    for (const support::analysis_tool& each :
+         support::analysis_tools_for(*snapshot, place))
+    {
+        if (each.choice.plugin_id != plugin_id ||
+            each.choice.type_id != type_id || each.on == on)
+            continue;
+        support::switch_analysis(*host, *snapshot, plugin_id, type_id, place,
+                                 on);
+        if (on)
+            open_tool(plugin_id, each.panel_id, place);
+        status_->showMessage(
+            on ? tr("%1 is on for %2.").arg(each.choice.type_name, place)
+               : tr("%1 is off for %2.").arg(each.choice.type_name, place),
+            5000);
+        return;
+    }
+}
+
+void ShellWindow::open_tool(const QString& plugin_id, const QString& panel_id,
+                            const QString& place)
+{
+    if (panel_id.isEmpty())
+        return;
+    open_plugin_panel(plugin_id, panel_id);
+    if (support::PluginPanel* page = plugin_panel_page(plugin_id, panel_id))
+        page->show_tool_place(place);
+}
+
+void ShellWindow::change_decoder_settings(const QString& plugin_id,
+                                          const QString& type_id,
+                                          const QString& place,
+                                          quint64 instance)
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    const plugin_snapshot_ptr snapshot = host->snapshot();
+    if (!snapshot)
+        return;
+    const std::optional<support::decoder_to_change> found =
+        support::find_decoder(*snapshot, plugin_id, type_id, instance);
+    if (!found || found->choice.settings.empty())
+        return;
+    DecoderSettingsDialog dialog(found->choice.type_name, place,
+                                 found->choice.settings, found->values,
+                                 host->place_names(), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    // The engine has no way to change a setting of a decoder that runs, so it
+    // starts again.
+    host->remove_instance(plugin_id, instance);
+    support::start_decoder(*host, found->choice, place, dialog.values());
+    status_->showMessage(tr("%1 started again on %2 with the new settings.")
+                             .arg(found->choice.type_name, place),
+                         5000);
 }
 
 void ShellWindow::open_in_monitor(vss::endpoint_id id)
@@ -2882,24 +3017,56 @@ void ShellWindow::show_decode(vss::endpoint_id id,
     const plugin_snapshot_ptr snapshot = host->snapshot();
     if (!snapshot)
         return;
-    DecodeDialog dialog(port->name,
-                        support::decoder_choices_for(*snapshot, port->name,
-                                                     replace_plugin,
-                                                     replace_instance),
-                        this);
-    if (dialog.exec() != QDialog::Accepted || dialog.chosen() == nullptr)
+    decode_question question;
+    question.place = port->name;
+    if (port->kind == vss::endpoint_kind::physical ||
+        port->kind == vss::endpoint_kind::rfc2217)
+        question.line = serial_short_label(port->serial);
+    question.choices = support::decoder_choices_for(
+        *snapshot, port->name, replace_plugin, replace_instance);
+    question.places = host->place_names();
+    QSettings settings;
+    question.used_before =
+        settings.value(QLatin1String(kDecodersUsed)).toStringList();
+    for (const support::decoder_in_use& each :
+         support::decoders_reading(*snapshot, port->name))
+    {
+        if (replace_instance == 0 || each.plugin_id != replace_plugin ||
+            each.instance != replace_instance)
+            continue;
+        question.current = each.plugin_id + QLatin1Char('/') + each.type_id;
+        question.current_values = each.values;
+    }
+    // The tool that finds out what an unknown protocol is, when there is one.
+    const std::optional<support::analysis_tool> detective =
+        support::unknown_protocol_tool(*snapshot, port->name);
+    question.can_work_out = detective.has_value();
+    DecodeDialog dialog(std::move(question), this);
+    const bool accepted = dialog.exec() == QDialog::Accepted;
+    if (dialog.wants_work_out() && detective)
+    {
+        if (detective->on)
+            open_tool(detective->choice.plugin_id, detective->panel_id,
+                      port->name);
+        else
+            switch_tool(detective->choice.plugin_id, detective->choice.type_id,
+                        port->name, true);
+        return;
+    }
+    if (!accepted || dialog.chosen() == nullptr)
         return;
     const support::decoder_choice choice = *dialog.chosen();
-    QMap<QString, QString> values;
-    if (!choice.place_setting.isEmpty())
-        values.insert(choice.place_setting,
-                      choice.place_multiple
-                          ? plugin_list_value(QStringList{port->name})
-                          : port->name);
     // "Change...": the decoder the port had goes, so that it has one.
     if (replace_instance != 0)
         host->remove_instance(replace_plugin, replace_instance);
-    host->add_instance(choice.plugin_id, choice.type_id, values);
+    support::start_decoder(*host, choice, port->name, dialog.values());
+    QStringList used =
+        settings.value(QLatin1String(kDecodersUsed)).toStringList();
+    used.removeAll(support::decoder_key(choice));
+    used.prepend(support::decoder_key(choice));
+    while (used.size() > kDecodersKept)
+        used.removeLast();
+    settings.setValue(QLatin1String(kDecodersUsed), used);
     status_->showMessage(tr("Decoding %1 as %2. The Monitor shows the frames "
                             "in its Decoded view.")
                              .arg(port->name, choice.type_name),
@@ -3992,6 +4159,10 @@ void ShellWindow::sync_plugin_docks()
                     &support::PluginPanel::refresh_places);
             connect(page, &support::PluginPanel::plugins_requested, this,
                     [this](const QString& id) { open_plugins(id); });
+            connect(page, &support::PluginPanel::tool_settings_requested, this,
+                    [this](const QString& id, const QString& type,
+                           const QString& place, quint64 instance)
+                    { change_decoder_settings(id, type, place, instance); });
             plugin_panels_.push_back({key, plugin.id, panel.id, dock, page});
 
             QAction* action = plugin_panel_actions_.value(key);

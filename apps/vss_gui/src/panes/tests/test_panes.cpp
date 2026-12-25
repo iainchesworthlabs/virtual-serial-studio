@@ -3199,23 +3199,27 @@ TEST_CASE("port menu: Send, Monitor, repeat and the fixture actions")
                QStringList({QStringLiteral("Send bytes"),
                             QStringLiteral("Start repeat"),
                             QStringLiteral("Open in monitor"),
-                            QStringLiteral("Answer with a script..."),
-                            QStringLiteral("Start generator"),
-                            QStringLiteral("Echo received bytes")}));
+                            QStringLiteral("Simulate")}));
     fixture.generating = true;
-    REQUIRE(vss::gui::port_menu_labels(fixture).contains(
-        QStringLiteral("Stop generator")));
 
     // Echo is present but disabled when the build cannot do it.
     QMenu menu;
     vss::gui::add_port_menu_actions(&menu, &menu, fixture,
                                     [](vss::gui::port_menu_action) {});
+    QMenu* simulate = menu.actions().back()->menu();
+    REQUIRE(simulate != nullptr);
+    QStringList simulated;
     QAction* echo = nullptr;
-    for (QAction* action : menu.actions())
+    for (QAction* action : simulate->actions())
     {
+        simulated << action->text();
         if (action->text() == QStringLiteral("Echo received bytes"))
             echo = action;
     }
+    REQUIRE_EQ(simulated,
+               QStringList({QStringLiteral("Answer with a script..."),
+                            QStringLiteral("Stop generator"),
+                            QStringLiteral("Echo received bytes")}));
     REQUIRE(echo != nullptr);
     REQUIRE(!echo->isEnabled());
     REQUIRE_EQ(echo->toolTip(), QStringLiteral("Not available in this build"));

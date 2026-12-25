@@ -93,6 +93,10 @@ Q_SIGNALS:
     /// replaces; for "Decode as..." both are empty.
     void decode_requested(vss::endpoint_id id, const QString& plugin_id,
                           quint64 instance);
+    /// "Settings..." of a decoder that reads this port.
+    void decoder_settings_requested(vss::endpoint_id id,
+                                    const QString& plugin_id,
+                                    const QString& type_id, quint64 instance);
     void error_message(const QString& message);
     /// "Show in Plugins" or the action of the note: `action` is a
     /// `vss::gui::part_action`.

@@ -150,7 +150,7 @@ public:
     /// The entries that the panels of plugins add to the menu of a link. Asked
     /// each time a link's menu is made. Without one the menu has none.
     void set_link_panel_provider(
-        std::function<std::vector<panel_menu_entry>()> provider)
+        std::function<std::vector<panel_menu_entry>(vss::link_id)> provider)
     {
         link_panel_entries_ = std::move(provider);
     }
@@ -455,7 +455,8 @@ private:
     QHash<vss::endpoint_id, vss::gui::part_description> plugin_parts_;
 
     std::function<port_menu_state(vss::endpoint_id)> menu_state_;
-    std::function<std::vector<panel_menu_entry>()> link_panel_entries_;
+    std::function<std::vector<panel_menu_entry>(vss::link_id)>
+        link_panel_entries_;
     QLabel* empty_ = nullptr;
     QTimer* spin_timer_ = nullptr;
     QLabel* hint_ = nullptr;

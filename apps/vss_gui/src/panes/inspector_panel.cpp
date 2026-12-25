@@ -718,11 +718,13 @@ void InspectorPanel::update_decoding()
                         QString::number(available.enabled) +
                         QLatin1Char('\x1e') + available.reason;
     for (const support::decoder_in_use& each : in_use)
-        signature += QLatin1Char('\x1e') + each.plugin_id + QLatin1Char('\x1f') +
-                     each.plugin_name + QLatin1Char('\x1f') + each.type_name +
+        signature += QLatin1Char('\x1e') + each.plugin_id +
+                     QLatin1Char('\x1f') + each.plugin_name +
+                     QLatin1Char('\x1f') + each.type_name +
                      QLatin1Char('\x1f') + QString::number(each.instance) +
                      QLatin1Char('\x1f') +
-                     QString::number(static_cast<int>(each.state));
+                     QString::number(static_cast<int>(each.state)) +
+                     QString::number(each.has_settings);
     if (signature == decoding_signature_)
         return;
     decoding_signature_ = signature;
@@ -792,6 +794,21 @@ void InspectorPanel::update_decoding()
         }
         auto* buttons = new QHBoxLayout();
         buttons->setSpacing(8);
+        if (each.has_settings)
+        {
+            QPushButton* settings =
+                make_button(tr("Settings..."), tr("Decoder settings"),
+                            QStringLiteral("inspectorDecodingSettings"));
+            connect(settings, &QPushButton::clicked, this,
+                    [this, plugin_id = each.plugin_id, type_id = each.type_id,
+                     number = each.instance]
+                    {
+                        if (selected_ != 0)
+                            Q_EMIT decoder_settings_requested(
+                                selected_, plugin_id, type_id, number);
+                    });
+            buttons->addWidget(settings);
+        }
         QPushButton* change =
             make_button(tr("Change..."), tr("Change decoder"),
                         QStringLiteral("inspectorDecodingChange"));

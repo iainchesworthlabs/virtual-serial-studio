@@ -154,11 +154,27 @@ public:
     /// says so in the status bar.
     void open_plugin_panel(const QString& plugin_id, const QString& panel_id);
     /// The entries that the panels of available plugins add to the menu of a
-    /// port or a link, in the order of the plugins. None in Simple mode.
-    std::vector<panel_menu_entry> panel_menu_entries(bool for_link) const;
+    /// port or a link, in the order of the plugins. None in Simple mode. With
+    /// `place`, the panels of a decoder plugin are left out unless the plugin
+    /// decodes that place.
+    std::vector<panel_menu_entry>
+    panel_menu_entries(bool for_link, const QString& place = {}) const;
     /// An entry of a port's or a link's menu was chosen: opens the panel and
     /// sends it the `place` event with the name of the place.
     void run_panel_place(const panel_menu_entry& entry, const QString& place);
+    /// A link as a place, by the names of its ends, as the plugin service
+    /// names it. Empty when there is no such link.
+    QString link_place(vss::link_id id) const;
+    /// What the menu of a port shows now, in the Ports list and on the
+    /// Topology.
+    port_menu_state port_menu_state_for(vss::endpoint_id id) const;
+    /// Switches a tool of "Analyse", such as Bus health, on or off for a port
+    /// or a link. Switched on, its panel is shown.
+    void switch_tool(const QString& plugin_id, const QString& type_id,
+                     const QString& place, bool on);
+    /// Shows the panel of a tool, for that port or link.
+    void open_tool(const QString& plugin_id, const QString& panel_id,
+                   const QString& place);
 
     /// The movable bottom panes (Monitor, Links, Log, Topology JSON and the
     /// panels of plugins).
@@ -275,12 +291,16 @@ private:
     /// the decoder that port had is stopped when another is chosen.
     void show_decode(vss::endpoint_id id, const QString& replace_plugin = {},
                      quint64 replace_instance = 0);
+    /// "Settings..." of a decoder or a tool that runs: asks for them and
+    /// starts it again with the answer.
+    void change_decoder_settings(const QString& plugin_id,
+                                 const QString& type_id, const QString& place,
+                                 quint64 instance);
     /// "Decoded traffic": what every running decoder has found.
     void show_decoded();
     /// "Remote computer": watch or control the other computer of a seat
     /// through the Remote plugin.
     void show_remote();
-    port_menu_state port_menu_state_for(vss::endpoint_id id) const;
     void run_port_action(vss::endpoint_id id, port_menu_action action);
     void run_job(const QString& job);
     void placeholder(const QString& what);

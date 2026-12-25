@@ -462,6 +462,13 @@ constexpr std::array place_kind_names{
     std::pair{"port"sv, panel_place_kind::port},
     std::pair{"link"sv, panel_place_kind::link}};
 
+constexpr std::array theme_names{
+    std::pair{"decode"sv, plugin_theme::decode},
+    std::pair{"analyse"sv, plugin_theme::analyse},
+    std::pair{"record"sv, plugin_theme::record},
+    std::pair{"simulate"sv, plugin_theme::simulate},
+    std::pair{"remote"sv, plugin_theme::remote}};
+
 constexpr std::array timeout_action_names{
     std::pair{"fail_open"sv, timeout_action::fail_open},
     std::pair{"fail_closed"sv, timeout_action::fail_closed}};
@@ -1895,6 +1902,14 @@ manifest read_manifest(context& ctx, const json::value& root)
             read_text(ctx, *description, "description", max_description_length);
     if (const json::value* const license = reader.take("license"))
         out.license = read_text(ctx, *license, "license", max_name_length);
+    if (const json::value* const theme = reader.take("theme"))
+    {
+        const std::string_view text = read_word(ctx, *theme, "theme");
+        if (const auto known = find_named(theme_names, text))
+            out.theme = *known;
+        else if (!ctx.failed())
+            ctx.invalid("theme", "unknown value " + in_quotes(text));
+    }
     const auto read_day =
         [&](std::string_view key,
             std::optional<std::chrono::year_month_day>& into) {
@@ -2024,6 +2039,12 @@ std::string_view to_string(extension_kind value) noexcept
 std::string_view to_string(timing_class value) noexcept
 {
     return name_of(timing_class_names, value);
+}
+
+std::string_view to_string(plugin_theme value) noexcept
+{
+    return value == plugin_theme::none ? std::string_view{}
+                                       : name_of(theme_names, value);
 }
 
 std::string_view to_string(panel_place_kind value) noexcept

@@ -2252,7 +2252,7 @@ QStringList TopologyView::link_menu_labels(vss::link_id id) const
     QStringList labels;
     if (link_panel_entries_)
     {
-        for (const panel_menu_entry& each : link_panel_entries_())
+        for (const panel_menu_entry& each : link_panel_entries_(id))
             labels << each.label;
     }
     labels << topology_text::remove_link_action();
@@ -2263,7 +2263,7 @@ void TopologyView::add_link_panel_entries(QMenu* menu, vss::link_id id)
 {
     if (!link_panel_entries_)
         return;
-    add_panel_menu_entries(menu, this, link_panel_entries_(),
+    add_panel_menu_entries(menu, this, link_panel_entries_(id),
                            [this, id](const panel_menu_entry& entry)
                            { Q_EMIT link_panel_requested(entry, id); });
 }

@@ -15,6 +15,8 @@ add_library(vss_gui_support STATIC
   build_stamp.hpp
   bundle.cpp
   bundle.hpp
+  analysis_strip.cpp
+  analysis_strip.hpp
   bundle_settings_form.cpp
   bundle_settings_form.hpp
   check_row.cpp

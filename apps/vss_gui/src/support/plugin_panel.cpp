@@ -6,6 +6,8 @@
 
 #include "support/plugin_panel.hpp"
 
+#include "support/analysis_strip.hpp"
+
 #include "support/plugin_text.hpp"
 #include "support/plugin_widgets.hpp"
 #include "theme/theme.hpp"
@@ -366,6 +368,8 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
         QCoreApplication::translate("PluginPanel", "%1, panel of the plugin %2")
             .arg(title_text_, plugin_name_));
 
+    update_strip(snapshot, plugin, panel);
+
     const bool had_view = has_view_;
     const bool changed =
         panel != nullptr && (!had_view || view_ != panel->view);
@@ -394,6 +398,54 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
         has_view_ = false;
     }
     update_availability();
+}
+
+void PluginPanel::update_strip(const plugin_snapshot& snapshot,
+                               const plugin_view* plugin,
+                               const plugin_panel_decl* panel)
+{
+    const bool tool = usable_ && plugin != nullptr && panel != nullptr &&
+                      plugin->theme == plugin_theme::analyse;
+    if (!tool)
+    {
+        if (strip_ != nullptr)
+            strip_->hide();
+        return;
+    }
+    // The first entry for a place is the one that shows the panel for it.
+    place_action_ = panel->place_actions.empty()
+                        ? QString()
+                        : panel->place_actions.front().id;
+    if (strip_ == nullptr)
+    {
+        strip_ = new AnalysisStrip(backend_, plugin_id_, this);
+        auto* outer = qobject_cast<QVBoxLayout*>(layout());
+        outer->insertWidget(outer->indexOf(notice_), strip_);
+        connect(strip_, &AnalysisStrip::place_changed, this,
+                [this](const QString& place)
+                {
+                    if (place.isEmpty() || place == told_place_ ||
+                        place_action_.isEmpty())
+                        return;
+                    told_place_ = place;
+                    backend_.panel_event(plugin_id_, panel_id_,
+                                         plugin_panel_event_kind::place,
+                                         place_action_, QJsonArray{place}, {});
+                });
+        connect(strip_, &AnalysisStrip::settings_requested, this,
+                [this](const QString& type_id, const QString& place,
+                       quint64 instance) {
+                    Q_EMIT tool_settings_requested(plugin_id_, type_id, place,
+                                                   instance);
+                });
+    }
+    strip_->update_from(snapshot, names_for(plugin_place_kind::any));
+}
+
+bool PluginPanel::show_tool_place(const QString& place)
+{
+    return strip_ != nullptr && !strip_->isHidden() &&
+           strip_->show_place(place);
 }
 
 void PluginPanel::update_availability()
@@ -779,6 +831,7 @@ QWidget* PluginPanel::make_control(const plugin_panel_control& control,
     }
     case plugin_setting_type::integer:
     case plugin_setting_type::number:
+    case plugin_setting_type::duration:
     {
         auto* spin = new QDoubleSpinBox(box);
         spin->setKeyboardTracking(false);
@@ -1037,6 +1090,7 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
     }
     case plugin_setting_type::integer:
     case plugin_setting_type::number:
+    case plugin_setting_type::duration:
     {
         auto* spin = qobject_cast<QDoubleSpinBox*>(each.editor);
         // An integer has no decimals. A limit the plugin did not give is the
@@ -1345,6 +1399,7 @@ void PluginPanel::send_control(const QString& id)
             qobject_cast<QDoubleSpinBox*>(found->editor)->value()));
         break;
     case plugin_setting_type::number:
+    case plugin_setting_type::duration:
         value = qobject_cast<QDoubleSpinBox*>(found->editor)->value();
         break;
     case plugin_setting_type::choice:

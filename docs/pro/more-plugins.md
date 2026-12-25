@@ -17,7 +17,8 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 <div class="vss-intro">
 <h2>What to know first</h2>
 <p>No published Pro release has these plugins yet. They are built, and their automatic tests pass on Windows and Linux. They are not checked against real equipment yet.</p>
-<p>All of them only read. They never change or delay your data. You start one with <strong>Decode as...</strong> on a port or a link, as you do with <a href="../protocol-decoding/">Protocol decoding and triggers</a>. Each of them also has a panel.</p>
+<p>All of them only read. They never change or delay your data. Each of them has a panel.</p>
+<p>The six plugins for one field of work add protocols to <strong>Decode as...</strong> on a port, as <a href="../protocol-decoding/">Protocol decoding and triggers</a> does. You switch the other three on or off for a port, in their panel or under <strong>Analyse</strong> in the menu of the port.</p>
 </div>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">Use it for</th></tr></thead>
@@ -39,7 +40,7 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 <h2>For any protocol</h2>
 </div>
 <h3 id="protocol-detective">Protocol detective</h3>
-<p>Decode a port with it, and its panel proposes how the unknown protocol works. It looks for the start and the end of a frame, the check value, and the job of each byte. It can work out the polynomial of a CRC from the frames.</p>
+<p>Switch it on for a port, and its panel proposes how the unknown protocol works. It looks for the start and the end of a frame, the check value, and the job of each byte. It can work out the polynomial of a CRC from the frames.</p>
 <p>You can save the result as a draft protocol description. Protocol decoding and triggers then decodes the port with it.</p>
 <p>The plugin proposes, and it does not know. It does not find escape bytes or a check value that is sent as text.</p>
 <h3 id="bus-health">Bus health</h3>
