@@ -55,12 +55,15 @@ when there is no SBOM. For the same reason the deb of a pre-release is named
 
 | System | State |
 |---|---|
-| Windows | The `SIGN_WINDOWS` repository variable chooses: `false` (the default) leaves the files unsigned and names the package `-unsigned`, `test` signs with a leaf certificate from the owner's own certificate authority (`-testsigned`), and `production` is reserved for the signing service that has not been chosen yet. `vss_gui.exe`, `vss_cli.exe` and any `vss_*.dll` are signed before the zip and the installer are made, as are the driver files in `bin/driver` (`vsscom_um.dll`, its catalog and `vsscom_helper.exe`, signed by the same action the `driver` job of `ci.yml` uses). The installer is built from those signed files, and then the installer `.exe` itself is signed. Every signature is verified; a run without the secrets leaves them all unsigned and says so in the job summary. The `Uninstall.exe` that the installer writes on the machine is not signed ([the installer](#the-windows-installer)) |
+| Windows | The `SIGN_WINDOWS` repository variable chooses: `false` (the default) leaves the files unsigned and names the package `-unsigned`, `test` signs with a leaf certificate from the owner's own certificate authority (`-testsigned`), and `production` is reserved for a signing service, which is a later goal: none has been chosen, and 1.0.0 ships in `test` mode. `vss_gui.exe`, `vss_cli.exe` and any `vss_*.dll` are signed before the zip and the installer are made, as are the driver files in `bin/driver` (`vsscom_um.dll`, its catalog and `vsscom_helper.exe`, signed by the same action the `driver` job of `ci.yml` uses). The installer is built from those signed files, and then the installer `.exe` itself is signed. Every signature is verified; a run without the secrets leaves them all unsigned and says so in the job summary. The `Uninstall.exe` that the installer writes on the machine is not signed ([the installer](#the-windows-installer)) |
 | macOS | Not signed or notarised yet, so the `.dmg` and the tar.gz are unsigned and Gatekeeper asks the user to allow the app (see "Installing on macOS"). The `SIGN_MACOS` repository variable turns signing on once the owner has added the certificate and notary secrets (below); until then the job summary says the package is unsigned |
 | Linux | Not signed beyond the GPG signature on the file |
 
 A test-signed Windows package is trusted only on a machine that has the owner's
-certificate authority installed. The release notes say so.
+certificate authority installed. Anywhere else Windows warns about the installer, and
+the driver is not installed. The user guide says what a user sees and can do
+([The signature on the Windows files](user-guide/windows.md#the-signature-on-the-windows-files)),
+and the notes of every test-signed release say so too ([The release notes](#the-release-notes)).
 
 ## Before you tag
 
@@ -119,9 +122,12 @@ Tag `v1.0.0-rc.1` when these are true:
 Tag `v1.0.0` when `v1.0.0-rc.1` has been installed and tried on each system, and these are
 also true:
 
-- The Windows programs are signed by a production service. The test authority is not
-  enough for 1.0.0: it gives a SmartScreen warning on every new build. The owner has not
-  chosen the service yet.
+- The Windows programs, the driver and the installer are signed, and the release says how.
+  The test authority is enough: the owner decided on 25 December 2026 that 1.0.0 ships
+  test-signed, because there is no production signing service. `SIGN_WINDOWS` is `test`, so
+  the Windows files are named `-testsigned` (never `-unsigned`), and the release notes have
+  the paragraph on the test signature ([The release notes](#the-release-notes)). Production
+  signing stays a goal for a later release and holds nothing back.
 - `main` can be moved to the tag. `main` holds the history that `develop` had in
   November, which shares no commit with `develop` today, so the publish job cannot
   fast-forward it. The owner replaces `main` once with the tip of `develop`, under the
@@ -204,11 +210,26 @@ projects in this organisation, so a reader sees the same thing every time:
    machine requirements (glibc 2.38 on Linux; the Windows driver and what to do
    when it is not trusted; Gatekeeper on macOS), and how to check a download
    (`SHA512SUMS`, the `.asc` signatures and `gh attestation verify`, with a link to
-   `SECURITY.md`).
+   `SECURITY.md`). While `SIGN_WINDOWS` is `test`, a final release included, this section
+   has the paragraph below.
 4. **`**Full Changelog**: …/compare/v<previous>...v<this>`** (leave out for the first
    release).
 5. **For a pre-release, a closing block quote** that says what has been tested on
    which system and what has not, and asks for reports.
+
+The paragraph for a test-signed Windows build:
+
+```markdown
+**The Windows build is test-signed.** The installer, the programs and the COM port driver carry a
+test certificate of Iain Chesworth Labs, which Windows does not know. Windows can show "Windows
+protected your PC" (check the download, then choose **More info**, **Run anyway**) and an unknown
+publisher. Smart App Control, where it is on, can block Studio. Studio installs and runs on an
+ordinary PC, but **the virtual COM port driver does not install there**: Windows must first trust the
+test certificate. [What this means and what you can
+do](SITE_URL/guide/windows/#the-signature-on-the-windows-files).
+```
+
+Put the address that `site_url` gives in `mkdocs.yml` in place of `SITE_URL`.
 
 The publish job writes item 2 with `tools/ci/release_notes.py`, and for a
 pre-release the heading of item 1. GitHub takes at most 125,000 characters in a
@@ -580,8 +601,9 @@ The installer **does not add certificates and does not turn test signing on**, a
 no option that does. When the state is `not-trusted` it installs Studio anyway and shows
 a message saying that the driver was not installed, why, what to do (run
 `bin\driver\trust\install-trust.ps1` with the public certificates of the authority that
-signed the build, or turn on test signing on a test machine, then choose **Set up Virtual
-Serial Studio**) and where the log is. A silent install shows nothing, exits 0 and leaves
+signed the build, then choose **Set up Virtual Serial Studio**) and where the log is. Test
+signing mode does not help: `setup-driver.ps1` wants the signer in Trusted Publishers in
+that mode too. A silent install shows nothing, exits 0 and leaves
 the log and the `VssDriver` value; automation reads the value. A package signed by
 Microsoft's hardware publisher installs with no step by hand, and so does one whose
 signer is in Trusted Publishers (`trust/install-trust.ps1 -Package` puts it there); a
@@ -756,8 +778,10 @@ desktop and `pnputil` refused at once, which is why it was not seen there. Now:
 
 - The release has a signed driver only as far as `SIGN_WINDOWS` signs it: `test` gives the
   owner's own certificate authority, which a machine trusts once `install-trust.ps1` has
-  run, and `production` waits for the signing service. Until then an ordinary machine ends
-  in `not-trusted`, which is as honest as the installer can be.
+  run, and `production` waits for the signing service. Until then, 1.0.0 included, an
+  ordinary machine ends in `not-trusted`, which is as honest as the installer can be.
+- The public certificates that `install-trust.ps1` needs are not in the package, in this
+  repository or on the site. Only someone who has them from the owner can install the driver.
 - The kernel-mode driver is not shipped. It needs the Microsoft signature (an EV
   certificate and attestation signing, in `docs/windows-com-driver.md`).
 - ARM64: the release builds x64 only. `stage-package.ps1 -Platform ARM64` and the CPack

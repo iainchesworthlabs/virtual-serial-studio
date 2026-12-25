@@ -25,7 +25,7 @@ The official plugins are not on this page. They are in the Pro release, and [Plu
 
 Virtual Serial Studio runs on Windows, Linux and macOS.
 
-- **Windows:** x86-64 only. There is no Arm build. The virtual COM port driver is test-signed with a certificate from the certificate authority of Iain Chesworth Labs. Windows accepts it only on a computer where that authority is installed. On any other computer the installer installs Studio but not the driver.
+- **Windows:** x86-64 only. There is no Arm build. The installer, the programs and the virtual COM port driver are test-signed, so Windows warns you before it opens the installer. Windows accepts the driver only on a computer that trusts the test certificate. On any other computer the installer installs Studio but not the driver, and Studio cannot make `COM` ports for other programs. Read [what the test signature means](user-guide/windows.md#the-signature-on-the-windows-files) before you install.
 - **macOS:** Apple silicon only. The files are not signed or notarised, so macOS asks you to confirm before it opens Studio.
 - **Linux:** x86-64, with glibc 2.38 or newer and the C++ library from GCC 13.2 or newer. This is Ubuntu 24.04, Debian 13, or later. On an older system the packages do not install and the archive does not start.
 

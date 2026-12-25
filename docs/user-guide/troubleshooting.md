@@ -20,6 +20,12 @@ an old driver, the button is **Update the driver**. **Copy details** copies what
 the check found, for a request for help. See **Tools → Setup check** and [The driver
 and its helper service](when-the-system-asks.md#windows).
 
+**Windows does not trust the signature on the driver files.** The driver is
+test-signed, so Windows accepts it only on a PC that trusts the test certificate.
+Studio works without the driver, but it cannot make a `COM` port for other
+programs. See [The signature on the Windows
+files](windows.md#the-signature-on-the-windows-files).
+
 **A COM number was refused.** Each message has its own meaning:
 
 - `COM7 already belongs to another device on this PC` means that a real port,

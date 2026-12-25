@@ -150,6 +150,41 @@ What to know:
 
 ## Installing and removing Studio on Windows
 
+### The signature on the Windows files
+
+The Windows build is test-signed. The installer, the programs and the virtual COM
+port driver carry a certificate from a test certificate authority of Iain
+Chesworth Labs. Windows does not know this authority. The names of the files end
+with `-testsigned`. A signature that Windows trusts on every PC is planned.
+
+On a PC that does not trust the authority, this is what occurs:
+
+- **The installer starts after a warning.** Windows can show "Windows protected
+  your PC". First [check the download](../downloads.md#verify). Then choose
+  **More info** and **Run anyway**. The policy of an organisation can remove this
+  choice.
+- **The permission prompt shows an unknown publisher.** This also applies to the
+  prompts that Studio opens later.
+- **Smart App Control can block Studio.** This is a Windows 11 feature. It has no
+  exception for one program. If it is on and it blocks Studio, Studio does not
+  run on that PC. We do not recommend that you turn it off for Studio.
+- **Studio installs, but the driver does not.** Studio cannot make a `COM` port
+  that other programs can open. Real serial ports and network ports work without
+  the driver. If com0com is on the PC, Studio can use its ports.
+
+To install the driver, the PC must trust the test authority. The script
+`bin\driver\trust\install-trust.ps1` does this, and it needs the two public
+certificates of the authority. The download does not contain them, and they are
+not published.
+
+If you trust an authority, Windows accepts every program that the authority
+signs. Do this only on a PC that you own.
+
+Windows test signing mode is not a solution. The driver setup refuses the driver
+in that mode also.
+
+### The installer and the zip
+
 The Windows release has an installer, `virtual-serial-studio-<tag>-windows-x86_64.exe`,
 and a `.zip` with the same files. The zip is the way to run Studio without
 administrator rights. It also carries the driver files in `bin\driver`, so
@@ -180,10 +215,9 @@ and stops.
   `/REPAIRDRIVER=1` installs the driver again.
 - **When Windows does not trust the driver files.** The installer installs Studio
   anyway. The driver is not installed, and the installer says why. The installer
-  adds no certificate and does not turn on test signing. To install the driver
-  later, run `bin\driver\trust\install-trust.ps1` as administrator on a machine
-  that you own. On a test machine, you can instead turn on Windows test signing
-  and restart. Then choose **Set up Virtual Serial Studio** in Studio. The file
+  adds no certificate and does not turn on test signing. See [The signature on the
+  Windows files](#the-signature-on-the-windows-files). When the PC trusts the
+  certificate, choose **Set up Virtual Serial Studio** in Studio. The file
   `driver-setup.log` in the install folder says what happened.
 
 To remove Studio, use Apps & features or `Uninstall.exe`. If Studio runs, the
