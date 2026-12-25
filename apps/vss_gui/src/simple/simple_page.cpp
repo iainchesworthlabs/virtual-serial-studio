@@ -86,6 +86,10 @@ QString end_line(const port_view& port)
                 .arg(shown);
         return shown;
     }
+    if (port.waiting_for_device)
+        return QCoreApplication::translate("vss::gui::simple::SimplePage",
+                                           "%1, waiting for device")
+            .arg(shown);
     if (port.kind == vss::endpoint_kind::physical)
         return QCoreApplication::translate("vss::gui::simple::SimplePage",
                                            "%1, device")

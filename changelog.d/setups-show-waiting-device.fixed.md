@@ -1,0 +1,1 @@
+**Simple mode says when Studio waits for an unplugged device.** The device in **Your setups** now reads "waiting for device", and its row on the setup page shows **Waiting for device** and says that the port opens again by itself. Before, the list looked the same as with the device there, and the page said **Not open**.

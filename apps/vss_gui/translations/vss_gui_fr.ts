@@ -21318,6 +21318,11 @@ Réseaux : %5</translation>
             <translation>%1 ouvre</translation>
         </message>
         <message>
+            <location filename="../src/simple/setup_page.cpp" line="591" />
+            <source>Waiting for device</source>
+            <translation>En attente de l'appareil</translation>
+        </message>
+        <message>
             <location filename="../src/simple/setup_page.cpp" line="412" />
             <location filename="../src/simple/setup_page.cpp" line="557" />
             <source>Not open</source>
@@ -21474,6 +21479,11 @@ Réseaux : %5</translation>
             <location filename="../src/simple/simple_page.cpp" line="71" />
             <source>%1, no program yet</source>
             <translation>%1, aucun programme pour l'instant</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="93" />
+            <source>%1, waiting for device</source>
+            <translation>%1, en attente de l'appareil</translation>
         </message>
         <message>
             <location filename="../src/simple/simple_page.cpp" line="77" />

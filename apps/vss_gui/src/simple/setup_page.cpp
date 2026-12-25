@@ -7,6 +7,7 @@
 #include "simple/setup_page.hpp"
 #include "language/bidi.hpp"
 
+#include "backend/connection_text.hpp"
 #include "theme/icon_provider.hpp"
 #include "widgets/chips.hpp"
 #include "widgets/common.hpp"
@@ -565,11 +566,13 @@ QWidget* SetupPage::device_row(const port_view& port, QWidget* parent)
     layout->setContentsMargins(14, 10, 14, 10);
     layout->setSpacing(4);
     const bool physical = port.kind == vss::endpoint_kind::physical;
-    layout->addWidget(muted(
-        physical ? tr("Device. Studio has it open, so your programs use their "
-                      "own ports instead.")
-                 : tr("Network device. Studio is connected to it."),
-        row));
+    QString about = tr("Network device. Studio is connected to it.");
+    if (port.waiting_for_device)
+        about = connection_text::device_wait();
+    else if (physical)
+        about = tr("Device. Studio has it open, so your programs use their "
+                   "own ports instead.");
+    layout->addWidget(muted(about, row));
     auto* line = new QHBoxLayout();
     auto* name = new QLabel(port_shown_name(port), row);
     name->setFont(Theme::instance().font(text_style::portName));
@@ -581,6 +584,11 @@ QWidget* SetupPage::device_row(const port_view& port, QWidget* parent)
         chip->set_kind(StatusChip::kind::healthy);
         state = physical ? tr("Open at %1 baud").arg(port.serial.baud_rate)
                          : tr("Connected");
+    }
+    else if (port.waiting_for_device)
+    {
+        chip->set_kind(StatusChip::kind::waiting);
+        state = tr("Waiting for device");
     }
     else
     {
