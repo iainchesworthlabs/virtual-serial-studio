@@ -351,13 +351,15 @@ void NetworkEndpointDialog::build()
     // RFC 2217 carries the speed and framing the program chose, so the device
     // can run at them.
     follow_check_ = new QCheckBox(
-        tr("Let the program that connects set the speed of the device"), body);
+        tr("Let the program that connects set the speed, DTR and RTS of the "
+           "device"),
+        body);
     follow_check_->setObjectName(QStringLiteral("networkFollowProgram"));
     follow_check_->setAccessibleName(follow_check_->text());
     follow_check_->setToolTip(
         tr("The device runs at the baud rate, data bits, parity and stop bits "
-           "that the RFC 2217 client asks for. It starts with the device "
-           "settings above."));
+           "that the RFC 2217 client asks for, and its DTR and RTS follow the "
+           "client. It starts with the device settings above."));
     follow_check_->setChecked(true);
     follow_check_->hide();
     connect(follow_check_, &QCheckBox::toggled, this,
