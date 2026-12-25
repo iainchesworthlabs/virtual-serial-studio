@@ -559,7 +559,21 @@ TEST_CASE(
     REQUIRE(held.has_value());
     REQUIRE(!held->dtr());
 
-    // It leaves, and the endpoint hears of it through a read of no bytes.
+    // A second client moves the lines it commands and no other.  Turning DTR
+    // off as it connects leaves RTS off too: RTS alone would reset a board.
+    asio::ip::tcp::socket second(client_io);
+    second.connect(
+        {asio::ip::make_address("127.0.0.1"), transport.local_port()});
+    asio::write(second, asio::buffer(bytes({iac, do_option, com_port}) +
+                                     command(5, bytes({9}))));
+    REQUIRE(!read_from(transport).error);
+    held = transport.program_lines();
+    REQUIRE(held.has_value());
+    REQUIRE(!held->dtr());
+    REQUIRE(!held->rts());
+    second.close();
+
+    // The last one leaves, and the endpoint hears of it through a read of no bytes.
     client.close();
     const auto heard = read_from(transport);
     REQUIRE(!heard.error);

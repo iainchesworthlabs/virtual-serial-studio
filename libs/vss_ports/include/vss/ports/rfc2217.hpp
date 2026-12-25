@@ -29,6 +29,8 @@ struct feed_result
     std::string reply;
     /// The client changed DTR, RTS or break.
     bool outputs_changed = false;
+    /// A bit for each of DTR and RTS that the client commanded in these bytes.
+    control_lines commanded;
     /// The client set the baud rate, the data bits, the parity or the stop
     /// bits.  Setting what they already were counts: the client chose it.
     /// Asking for them, or a value that is out of range, does not.
@@ -89,9 +91,6 @@ public:
     const serial_settings& settings() const noexcept { return settings_; }
     /// DTR, RTS and break as the client set them.
     control_lines outputs() const noexcept { return outputs_; }
-    /// The outputs as a device should have them: the ones the client has
-    /// commanded, and high for the others.  Empty until it commands DTR or RTS.
-    std::optional<control_lines> commanded_lines() const noexcept;
     /// True once the client has agreed to the COM-PORT option.
     bool com_port_active() const noexcept;
 
@@ -135,8 +134,6 @@ private:
     option unsupported_;
     serial_settings settings_;
     control_lines outputs_;
-    /// A bit for each of DTR and RTS that the client has commanded.
-    control_lines commanded_;
     control_lines last_inputs_;
     unsigned char modem_mask_ = 0xFF;
     unsigned char line_mask_ = 0;
