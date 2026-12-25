@@ -229,9 +229,7 @@ public:
 
     void async_read_some(boost::asio::mutable_buffer, io_handler handler) override
     {
-        boost::asio::post(executor_, [handler] {
-            handler(boost::asio::error::operation_aborted, 0);
-        });
+        idle_.park(std::move(handler));
     }
 
     void async_write_some(boost::asio::const_buffer buffer,
@@ -260,8 +258,12 @@ public:
 
     bool discards_writes() const noexcept override { return discarding_; }
 
-    void close() override { open_ = false; }
-    void cancel() override {}
+    void close() override
+    {
+        open_ = false;
+        idle_.end(executor_);
+    }
+    void cancel() override { idle_.end(executor_); }
 
     /// Lets the write that waits go, and every one after it.
     void release()
@@ -294,6 +296,7 @@ private:
     };
 
     executor_type executor_;
+    vss_test_support::idle_read idle_;
     std::atomic<bool> open_{true};
     std::atomic<bool> discarding_{false};
     mutable std::mutex mutex_;
@@ -1482,6 +1485,56 @@ TEST_CASE("endpoint: a failed read of the replaced transport leaves the new one 
     REQUIRE(fresh->is_open());
     REQUIRE_EQ(fixture.endpoint->state(), endpoint_state::open);
     REQUIRE_EQ(fresh->reads_armed(), std::size_t{1});
+    REQUIRE_EQ(recorder.count(event_kind::error), std::size_t{0});
+}
+
+TEST_CASE("endpoint: a read that the system aborts is a failure")
+{
+    // Nobody cancelled it: a Windows driver ends the read of a program that
+    // way when its device goes away.
+    scripted_endpoint fixture;
+    event_recorder recorder;
+    subscription_guard guard(
+        *fixture.hub, event_filter{fixture.endpoint->id(), std::nullopt},
+        [recorder](const endpoint_event& event) { recorder.record(event); });
+
+    REQUIRE(wait_until(
+        [&]
+        {
+            return fixture.transport->fail_read(
+                boost::asio::error::operation_aborted);
+        },
+        5000ms));
+    REQUIRE(wait_until(
+        [&] { return fixture.endpoint->state() == endpoint_state::failed; },
+        5000ms));
+    // Closed, or the name of the device would stay taken.
+    REQUIRE(!fixture.transport->is_open());
+    REQUIRE(wait_until([&] { return recorder.count(event_kind::error) == 1; },
+                       5000ms));
+
+    const auto fresh = make_scripted(*fixture.hub);
+    REQUIRE(fixture.endpoint->reopen(fresh));
+    REQUIRE_EQ(fixture.endpoint->state(), endpoint_state::open);
+}
+
+TEST_CASE("endpoint: a read that a stop cancels is no failure")
+{
+    scripted_endpoint fixture;
+    event_recorder recorder;
+    subscription_guard guard(
+        *fixture.hub, event_filter{fixture.endpoint->id(), std::nullopt},
+        [recorder](const endpoint_event& event) { recorder.record(event); });
+
+    REQUIRE(wait_until([&] { return fixture.transport->reads_armed() == 1; },
+                       5000ms));
+    fixture.endpoint->stop();
+    REQUIRE(wait_until(
+        [&] { return fixture.endpoint->state() == endpoint_state::closed; },
+        5000ms));
+    drain_strand(*fixture.endpoint);
+    drain_strand(*fixture.endpoint);
+    REQUIRE_EQ(fixture.endpoint->state(), endpoint_state::closed);
     REQUIRE_EQ(recorder.count(event_kind::error), std::size_t{0});
 }
 
