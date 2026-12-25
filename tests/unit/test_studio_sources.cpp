@@ -117,6 +117,27 @@ TEST_CASE("studio sources: a link keeps at least one source")
     REQUIRE_EQ(f.only_link().sources, names{"two"});
 }
 
+TEST_CASE("studio sources: a join goes on without a removed port")
+{
+    ports_fixture f;
+    const auto link = f.app.join({"one", "two", "three"}, "device");
+    REQUIRE(link);
+    REQUIRE(f.app.remove_port("one"));
+    REQUIRE_EQ(f.app.link_infos().front().id, *link);
+    REQUIRE_EQ(f.only_link().sources, (names{"two", "three"}));
+    REQUIRE(f.app.remove_port("two"));
+    REQUIRE_EQ(f.app.link_infos().front().id, *link);
+    REQUIRE_EQ(f.only_link().sources, names{"three"});
+    // The last source takes the link with it, and so does the target.
+    REQUIRE(f.app.remove_port("three"));
+    REQUIRE(f.app.link_infos().empty());
+
+    REQUIRE(f.app.create_mock_port("one"));
+    REQUIRE(f.app.join({"one", "four"}, "device"));
+    REQUIRE(f.app.remove_port("device"));
+    REQUIRE(f.app.link_infos().empty());
+}
+
 TEST_CASE("studio sources: duplex links take no sources")
 {
     ports_fixture f;

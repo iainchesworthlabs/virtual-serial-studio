@@ -1,0 +1,1 @@
+**Closing a Windows port no longer hangs now and then.** When the program on a virtual COM port closed it, or changed DTR or RTS, at the moment Virtual Serial Studio closed the port or changed its COM number, Virtual Serial Studio could wait forever. It now always finishes.

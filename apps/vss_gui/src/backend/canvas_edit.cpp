@@ -900,20 +900,55 @@ vss::result<bundle_made> duplicate_ports(StudioBackend& backend,
 namespace
 {
 
+/// The list of a link that ports can leave while the link goes on.
+enum class open_end
+{
+    members, ///< of a bus
+    sources, ///< of a one-way link, so of a join
+    targets  ///< of a two-way link, so of a share
+};
+
+open_end open_end_of(vss::link_mode mode)
+{
+    if (mode == vss::link_mode::bus)
+        return open_end::members;
+    return mode == vss::link_mode::one_way ? open_end::sources
+                                           : open_end::targets;
+}
+
+open_end open_end_of(link_shape shape)
+{
+    switch (shape)
+    {
+    case link_shape::bus:
+        return open_end::members;
+    case link_shape::one_way:
+    case link_shape::monitor:
+    case link_shape::join:
+        return open_end::sources;
+    case link_shape::two_way:
+    case link_shape::split:
+        break;
+    }
+    return open_end::targets;
+}
+
 /// The ports on `link` that are `going`, when the link can go on without them.
 /// Empty when none is, or when the link has to go as well.
 QVector<vss::endpoint_id> ports_leaving(const link_view& link,
                                         const QSet<vss::endpoint_id>& going)
 {
-    // A bus needs two members.  A two-way link needs its source and a target.
-    const bool bus = link.shape == link_shape::bus;
-    if (!bus && (link.mode != vss::link_mode::duplex ||
-                 std::any_of(link.sources.begin(), link.sources.end(),
-                             [&going](vss::endpoint_id id)
-                             { return going.contains(id); })))
+    const open_end end = open_end_of(link.mode);
+    const bool from_targets = end == open_end::targets;
+    const QVector<vss::endpoint_id>& ends =
+        from_targets ? link.targets : link.sources;
+    const QVector<vss::endpoint_id>& others =
+        from_targets ? link.sources : link.targets;
+    if (std::any_of(others.begin(), others.end(), [&going](vss::endpoint_id id)
+                    { return going.contains(id); }))
         return {};
-    const QVector<vss::endpoint_id>& ends = bus ? link.sources : link.targets;
-    const qsizetype needed = bus ? 2 : 1;
+    // A bus needs two members, and the other links one port at this end.
+    const qsizetype needed = end == open_end::members ? 2 : 1;
     QVector<vss::endpoint_id> leaving;
     for (const vss::endpoint_id id : ends)
     {
@@ -925,31 +960,36 @@ QVector<vss::endpoint_id> ports_leaving(const link_view& link,
     return leaving;
 }
 
-/// The link of a departure once the ports have left it.  A two-way link with
-/// one target left can be reported as either shape, so the shape is compared
-/// only as far as bus or not.
+/// The link of a departure once the ports have left it.  The shape changes with
+/// the number of ports (a join with one source left is a one-way link or a
+/// monitor), so only the kind of the link is compared.
 std::optional<link_view> find_departed(const StudioBackend& backend,
                                        const link_departure& departure)
 {
-    const bool bus = departure.before.shape == link_shape::bus;
+    const open_end end = open_end_of(departure.before.shape);
     QStringList source_names = departure.before.sources;
     QStringList target_names = departure.before.targets;
-    QStringList& ends = bus ? source_names : target_names;
+    QStringList& ends = end == open_end::targets ? target_names : source_names;
     for (const QString& name : departure.leaving)
         ends.removeAll(name);
     const auto sources = ids_of(backend, source_names);
     const auto targets = ids_of(backend, target_names);
     if (!sources || !targets)
         return std::nullopt;
+    std::optional<link_view> found;
     for (const link_view& link : backend.links())
     {
-        const bool same_kind = bus ? link.shape == link_shape::bus
-                                   : link.mode == vss::link_mode::duplex;
-        if (same_kind && sorted(link.sources) == sorted(*sources) &&
-            sorted(link.targets) == sorted(*targets))
+        if (open_end_of(link.mode) != end ||
+            sorted(link.sources) != sorted(*sources) ||
+            sorted(link.targets) != sorted(*targets))
+            continue;
+        // A monitor of the port that is left can have the same ends.
+        if (link.id == departure.id)
             return link;
+        if (!found)
+            found = link;
     }
-    return std::nullopt;
+    return found;
 }
 
 vss::result<void> take_off(StudioBackend& backend,
@@ -958,15 +998,18 @@ vss::result<void> take_off(StudioBackend& backend,
     const auto link = find_link(backend, departure.before);
     if (!link)
         return {};
-    const bool bus = departure.before.shape == link_shape::bus;
+    const open_end end = open_end_of(link->mode);
     for (const QString& name : departure.leaving)
     {
         const auto port = port_named(backend, name);
         if (!port)
             continue;
-        if (auto done = bus ? backend.remove_member(link->id, port->id)
-                            : backend.remove_target(link->id, port->id);
-            !done)
+        const auto done = end == open_end::members
+                              ? backend.remove_member(link->id, port->id)
+                          : end == open_end::sources
+                              ? backend.remove_source(link->id, port->id)
+                              : backend.remove_target(link->id, port->id);
+        if (!done)
             return done;
     }
     return {};
@@ -980,15 +1023,17 @@ vss::result<void> put_back(StudioBackend& backend,
     const auto link = find_departed(backend, departure);
     if (!link)
         return vss::make_error_code(vss::errc::not_found);
-    const bool bus = departure.before.shape == link_shape::bus;
+    const open_end end = open_end_of(link->mode);
     for (const QString& name : departure.leaving)
     {
         const auto port = port_named(backend, name);
         if (!port)
             return vss::make_error_code(vss::errc::not_found);
-        if (auto done = bus ? backend.add_member(link->id, port->id)
-                            : backend.add_target(link->id, port->id);
-            !done)
+        const auto done =
+            end == open_end::members   ? backend.add_member(link->id, port->id)
+            : end == open_end::sources ? backend.add_source(link->id, port->id)
+                                       : backend.add_target(link->id, port->id);
+        if (!done)
             return done;
         // The link lost its owner with the port.
         if (name == departure.before.owner)
@@ -1024,6 +1069,7 @@ removal describe_removal(const StudioBackend& backend,
         {
             link_departure departure;
             departure.before = recipe_of(views, link);
+            departure.id = link.id;
             for (const vss::endpoint_id id : leaving)
                 departure.leaving.append(name_of(views, id));
             what.departures.append(std::move(departure));

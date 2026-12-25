@@ -397,7 +397,7 @@ private:
     /// followed (both on the strand only).
     std::optional<control_lines> forwarded_lines_;
     std::optional<control_lines> followed_lines_;
-    /// Runs while DTR waits for RTS (see #apply_program_lines), on the strand
+    /// Runs while DTR and RTS wait for each other (see #apply_program_lines), on the strand
     /// only.
     boost::asio::steady_timer lines_wait_;
     bool lines_waiting_ = false;

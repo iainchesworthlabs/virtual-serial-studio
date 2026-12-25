@@ -24,8 +24,8 @@ namespace vss {
 namespace
 {
 
-/// How long DTR waits for RTS at the end of a board's reset
-/// (endpoint::apply_program_lines).
+/// How long one of DTR and RTS waits for the other, so that a board gets both
+/// in one step (endpoint::apply_program_lines).
 constexpr std::chrono::milliseconds k_lines_wait{250};
 
 } // namespace
@@ -671,10 +671,18 @@ void endpoint::handle_read_failure(std::uint64_t generation,
                                    const boost::system::error_code& ec,
                                    std::string_view what)
 {
-    if (ec == boost::asio::error::operation_aborted)
+    // A read that this endpoint cancels ends with `operation_aborted` too, but
+    // the endpoint stops running, moves to a new generation or closes the
+    // transport when it cancels one, and the state changes there.  With none
+    // of the three it was the system that ended the read: a Windows driver
+    // does so when its device goes away.  Taking that for a cancel of ours
+    // would leave a dead port open, with nothing to read it or reopen it.
+    const bool aborted = ec == boost::asio::error::operation_aborted;
+    if (aborted)
     {
-        // A cancel from stop()/close(); the state transition is handled there.
-        return;
+        const auto current = active_transport();
+        if (!current || !current->is_open())
+            return;
     }
 
     VSS_PROFILE_ZONE("endpoint.read_failure");
@@ -717,7 +725,13 @@ void endpoint::handle_read_failure(std::uint64_t generation,
     else
     {
         transition(endpoint_state::failed);
-        emit(ec, std::string(what) + " failed");
+        // The system's own text for an abort speaks of a request by the
+        // program, which nobody made.
+        if (aborted)
+            emit(make_error_code(errc::io_error),
+                 std::string(what) + " failed: the device ended it");
+        else
+            emit(ec, std::string(what) + " failed");
     }
 }
 
@@ -1164,6 +1178,12 @@ void endpoint::apply_program_lines(const std::optional<control_lines>& program)
 {
     if (program == followed_lines_)
         return;
+    // What waits is a reset (RTS alone) and DTR goes high: the program did
+    // mean that reset, so the device gets it first.
+    if (lines_waiting_ && followed_lines_ && !followed_lines_->dtr() &&
+        program && program->dtr())
+        move_program_lines();
+    const bool arrives = !followed_lines_;
     followed_lines_ = program;
     if (program)
         unfollowed_logged_ = false;
@@ -1173,9 +1193,15 @@ void endpoint::apply_program_lines(const std::optional<control_lines>& program)
     // passes between them, and over the network 50 to 100 ms do.  So a device
     // that is held in reset (RTS alone) gets DTR together with the move of RTS,
     // or after a short time when RTS does not move.
+    //
+    // The same goes for a program that connects and turns both off, DTR first.
+    // Both are high until then, so the board would be in reset in between.
     const control_lines now_on = lines();
-    lines_waiting_ = program && program->dtr() && program->rts() &&
-                     !now_on.dtr() && now_on.rts();
+    const bool ends_reset = program && program->dtr() && program->rts() &&
+                            !now_on.dtr() && now_on.rts();
+    const bool turns_off = program && arrives && !program->dtr() &&
+                           program->rts() && now_on.dtr() && now_on.rts();
+    lines_waiting_ = ends_reset || turns_off;
     if (!lines_waiting_)
     {
         lines_wait_.cancel();

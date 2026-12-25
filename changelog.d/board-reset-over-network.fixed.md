@@ -1,1 +1,1 @@
-**An upload tool can put an ESP32 board in its bootloader through an RFC 2217 port.** The end of the reset now reaches the board as one step. Before, the board started its own program, because the network added 50 to 100 ms between DTR and RTS.
+**An upload tool can put an ESP32 board in its bootloader through an RFC 2217 port.** The end of the reset now reaches the board as one step. Before, the board started its own program, because the network added 50 to 100 ms between DTR and RTS. A tool that only connects to the port no longer restarts the board.

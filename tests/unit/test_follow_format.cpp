@@ -343,6 +343,50 @@ TEST_CASE("follow lines: a slow end of a reset reaches the device in one step")
     REQUIRE(device.transport->moved() == moved);
 }
 
+TEST_CASE("follow lines: a program that connects does not reset the device")
+{
+    auto hub = start_hub();
+    const auto device = add(*hub, "device", true);
+    const auto program = add(*hub, "program");
+    REQUIRE(hub->connect(device.id, program.id));
+    const auto holds = [&](std::optional<control_lines> lines)
+    {
+        program.transport->program_holds(lines);
+        hub->route_program_lines(program.id);
+    };
+    const auto moves_to = [&](const texts& moved)
+    {
+        return wait_until([&] { return device.transport->moved() == moved; },
+                          2000ms);
+    };
+
+    // DTR goes low 50 ms before RTS, as over RFC 2217.  In between, the board
+    // must not see RTS alone.
+    holds(held(false, true));
+    std::this_thread::sleep_for(50ms);
+    REQUIRE(device.transport->moved().empty());
+    holds(held(false, false));
+    texts moved{"rts low", "dtr low"};
+    REQUIRE(moves_to(moved));
+
+    // A reset that the program does later does not wait.
+    holds(held(false, true));
+    moved.emplace_back("rts high");
+    REQUIRE(moves_to(moved));
+    holds(std::nullopt);
+    moved.emplace_back("dtr high");
+    REQUIRE(moves_to(moved));
+
+    // A reset as the first thing a program does still reaches the board.
+    holds(held(false, true));
+    holds(held(true, true));
+    moved.emplace_back("dtr low");
+    REQUIRE(moves_to(moved));
+    holds(held(true, false));
+    moved.insert(moved.end(), {"dtr high", "rts low"});
+    REQUIRE(moves_to(moved));
+}
+
 TEST_CASE(
     "follow lines: a device keeps its lines unless it follows one program")
 {
