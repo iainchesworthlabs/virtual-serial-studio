@@ -141,6 +141,11 @@ VOID VssComEvtFileCleanup(_In_ WDFFILEOBJECT FileObject)
 
     if (file->Kind == VSSCOM_FILE_APP)
     {
+        // First, so that the pump ends the reads and writes of this handle, wherever
+        // they are, and none of them is there when the next program opens the port.
+        VssComLockAcquire(context->Lock);
+        file->Closed = TRUE;
+        VssComLockRelease(context->Lock);
         VssComResetPort(context);
         VssComLockAcquire(context->Lock);
         context->AppOpen = FALSE;
@@ -715,19 +720,21 @@ BOOLEAN VssComServiceAppWrites(_In_ PVSSCOM_DEVICE_CONTEXT Context)
         BOOLEAN hub;
         BOOLEAN finished;
         BOOLEAN timed_out;
+        NTSTATUS gone;
 
         if (!NT_SUCCESS(WdfIoQueueRetrieveNextRequest(Context->AppWriteQueue,
                                                       &request)))
             return moved;
 
-        // A write of a handle that was revoked ends here, wherever it was when the
-        // revoke ran.
-        if (VssComRequestRevoked(request))
+        // A write of a handle that was revoked or closed ends here, wherever it was
+        // when that happened.
+        gone = VssComFileGoneStatus(WdfRequestGetFileObject(request));
+        if (!NT_SUCCESS(gone))
         {
             VssComLockAcquire(Context->Lock);
             Context->AppWritesPending--;
             VssComLockRelease(Context->Lock);
-            VssComFinishPipe(request, STATUS_DEVICE_REMOVED);
+            VssComFinishPipe(request, gone);
             moved = TRUE;
             continue;
         }

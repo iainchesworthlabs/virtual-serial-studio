@@ -438,7 +438,12 @@ cancel or a closing handle. A request the driver has retrieved is the driver's t
 complete and the framework no longer cancels it through the queue; a request the
 framework cancelled is no longer in the queue, so the retrieve finds nothing.
 Either way it is completed once, and a request that neither side has taken is
-still in the queue, where the handle's cleanup finds it. The injecting request
+still in the queue, where the handle's cleanup finds it. The one gap is a request
+that the driver holds while the framework cancels those of a closing handle: put
+back into its queue, it would wait on and take the bytes of the next program. So
+the cleanup marks the handle as closed under the lock, and the driver ends a read,
+a write or a wait of such a handle instead of serving it or putting it back (test
+D49). The injecting request
 and `ClearCommError` meet only under the lock: an error is either latched before
 the status is read, and reported, or after, and reported next time.
 
