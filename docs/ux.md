@@ -86,7 +86,7 @@ change.
 | Main area | **Your setups** list and a page: the job grid, a job form, or the page of one setup | The topology diagram with a toolbox and a row of buttons (Attach, Connect, Mock, Share, Fit, Remove) |
 | Panes | None: the setup's page holds what to open, **Type to** and **Data going through** | Ports, Inspector, Send and Monitor |
 | Ports | A row per port on the setup's page, with a copy button and a chip | A table with name, role and path, state, RX, TX, Dropped and a filter |
-| Inspector | Not shown | State, path, COM number, traffic, control lines (DTR and RTS switches, Break), fixture behaviour, Release port |
+| Inspector | Not shown | State, path, what is wrong and the traffic of the last minute. Sections for decoding, analysis, connection, port settings, links, control lines (DTR and RTS switches, Break) and fixture behaviour |
 | Send and Monitor | A text box and a live data list per setup | Send (Repeat, Saved sends) and Monitor (filters, search, ASCII or Hex, Export) with Log and Topology JSON tabs |
 | Dialogs | Guided, with a read-only address and collapsed settings | Address editable, settings open, More options |
 | Status bar | Counts, rates, hub state, readiness chip | Adds a chip when bytes were dropped |
@@ -127,9 +127,9 @@ Advanced:
 ```
 Menu: File Edit Ports Topology Tools View Help     [Search actions] [Simple|Advanced]
 ┌───────────────┐  ┌──────────────────────┐  ┌──────────────────┐
-│ Ports         │  │ Buttons              │  │ Inspector        │
-│               │  │ Toolbox | Topology   │  ├──────────────────┤
-│               │  │          Owner bar   │  │ Send             │
+│ Ports         │  │ Buttons              │  │ Inspector | Send │
+│               │  │ Toolbox | Topology   │  │                  │
+│               │  │          Owner bar   │  │                  │
 └───────────────┘  └──────────────────────┘  └──────────────────┘
 Monitor | Log | Topology JSON
 Status: Ports Links RX TX Hub  [dropped]               Setup ready

@@ -273,7 +273,7 @@ after you tick **I understand that Studio is not keeping this plugin apart**.
     - A plugin was withdrawn (**Plugins**).
 
     A notice never takes the focus. **Dismiss** hides the notice.
-- **Panels.** A plugin can have a panel. A panel is a tab beside the Monitor. The plugin fills the tab, and Studio draws it. For example, Diagnostics and replay has the panel **Recorder**. Studio opens a panel as soon as its plugin is on and running. The tab is beside the Monitor, and the Monitor stays in front. If you close the tab, it stays closed, also after Studio starts again. To open it again, choose it in **View → Panes**, or press **Open** on the page of the plugin in Plugins. **Reset layout** opens every panel again. A panel can add an entry to the menu of a port or a link, and that entry opens the panel too. A panel is an Advanced tab. If you are in Simple mode, Studio goes to Advanced mode when you open one. A panel is there only while its plugin is on and running. The panel starts with one line. It has the name of the plugin, what the panel is for, and **Configure**. **Configure** opens the page of the plugin in Plugins. In a wide tab, the groups of the panel stand side by side. In a narrow tab, they are one under another. Everything in a panel comes from the plugin. Studio shows it as plain text. When you change a control, Studio tells the plugin, and the plugin sends the new content. A panel can make instances of its own, such as a recording. They are not in the setup file, and they end when the plugin ends. Plugins lists them, and **Stop** ends one. An instance that a panel manages is not in the **Add...** menu.
+- **Panels.** A plugin can have a panel. A panel is a tab beside the Monitor. The plugin fills the tab, and Studio draws it. For example, Diagnostics and replay has the panel **Recorder**. A panel has a tab while it has something to show. For example, the tab **Bus health** comes when you switch Bus health on for a port. It goes when you switch it off for the last one. The tab opens beside the Monitor, and the Monitor stays in front. A tab that you look at does not go by itself. To open any other panel, press **Panels** in the status bar. The menu lists every panel by what it is for, with a check mark for those that have a tab. You can also choose a panel in **View → Panes**, or press **Open** on the page of the plugin in Plugins. A panel that you open stays open, and a panel that you close stays closed, also after Studio starts again. **Reset layout** shows only the panels that have something to show. A panel can add an entry to the menu of a port or a link, and that entry opens the panel too. A panel is an Advanced tab. If you are in Simple mode, Studio goes to Advanced mode when you open one. A panel is there only while its plugin is on and running. The panel starts with one line. It has the name of the plugin, what the panel is for, and **Configure**. **Configure** opens the page of the plugin in Plugins. In a wide tab, the groups of the panel stand side by side. In a narrow tab, they are one under another. Everything in a panel comes from the plugin. Studio shows it as plain text. When you change a control, Studio tells the plugin, and the plugin sends the new content. A panel can make instances of its own, such as a recording. They are not in the setup file, and they end when the plugin ends. Plugins lists them, and **Stop** ends one. An instance that a panel manages is not in the **Add...** menu.
 - **Status bar.** While a plugin reads the data of ports or links, a chip shows **Reading data**. The chip is to the left of the edition chip. When a plugin records, the chip reads **Recording**. When a plugin plays a recording, the chip reads **Playing**. If the chip comes from a panel, it opens the panel. Otherwise it opens Plugins. Studio also puts a short message in the status bar when you switch a plugin on or off or start it again. An example is "*name* is on." A message in the status bar takes the place of the counts on the left until the message goes. The counts are ports, links, receive and transmit rates, and the engine. Then the counts come back. The chips on the right stay.
 - **Licence.** The row of the official plugins on the Licence page has a **Plugins** link.
 
@@ -330,6 +330,10 @@ plugin *plugin*". If the plugin does not run, a line under it says so.
   gives the same reason as the menu of the port. In the Simple view the section
   shows only a decoder that is already reading the port.
 
+The section **Analyse** below it has a switch for each tool that looks at the whole
+line, such as Bus health. While a tool is on, **Open** goes to its results and
+**Settings...** changes what it measures.
+
 **Tools → Decoded traffic...** is also in the Advanced view. It opens a window
 with what the decoders found, newest first. The window has a table with **Time**,
 **Place**, **Direction** (Received or Sent), **Type** (Frame or Trigger),
@@ -351,6 +355,7 @@ Protocol detective. They are not in **Decode as...**. You switch them on and off
   switch. **Settings...** changes how the tool works on that port.
 - In the menu of a port, under **Analyse**. A check mark shows which tools are on.
   **Open the ... panel** goes to the results.
+- In the Inspector of a port, under **Analyse**.
 
 A tool that needs to know the protocol starts with the protocol that the port is
 decoded as. You can change it in **Settings...**. A tool only reads. It works beside
