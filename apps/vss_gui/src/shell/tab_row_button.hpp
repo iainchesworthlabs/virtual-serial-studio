@@ -37,7 +37,7 @@ Q_SIGNALS:
     /// It came or went. The menu needs another button while it is gone.
     void shown_changed(bool shown);
 
-protected:
+public:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:

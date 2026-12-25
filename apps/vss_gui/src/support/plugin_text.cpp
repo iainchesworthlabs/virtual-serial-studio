@@ -228,7 +228,7 @@ QString card_line(const plugin_view& plugin)
 {
     if (plugin.trust == plugin_trust::official)
     {
-        const QString summary = plain_text(plugin.summary);
+        QString summary = plain_text(plugin.summary);
         if (!summary.isEmpty())
             return summary;
         const auto protocols = std::count_if(

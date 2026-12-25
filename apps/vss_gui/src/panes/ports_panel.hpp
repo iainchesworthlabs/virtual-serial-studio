@@ -96,6 +96,8 @@ Q_SIGNALS:
 
 public:
     bool eventFilter(QObject* watched, QEvent* event) override;
+
+protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
