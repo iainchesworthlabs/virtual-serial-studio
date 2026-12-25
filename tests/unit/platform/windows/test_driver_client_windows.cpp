@@ -14,6 +14,7 @@
 #include <vss/ports/vcom_driver.hpp>
 #include <vss/studio/studio.hpp>
 
+#include "platform/windows/device_control.hpp"
 #include <vss/testkit/harness.hpp>
 
 #include "test_framework.hpp"
@@ -660,9 +661,122 @@ TEST_CASE("driver client: against the real driver, DTR and RTS cross a link betw
     REQUIRE(wait_gone(name_b));
 }
 
+// The wait for a driver's next change can start just after the stop that is
+// meant to end it. An opportunistic lock on a file stands in for the driver:
+// that request also stays pending until something happens.
+TEST_CASE("driver client: a stop also ends a request that starts after it")
+{
+    wchar_t folder[MAX_PATH + 1]{};
+    REQUIRE(::GetTempPathW(MAX_PATH + 1, folder) != 0);
+    const std::wstring name = std::wstring(folder) + L"vss-stop-test-" +
+                              std::to_wstring(::GetCurrentProcessId());
+    const HANDLE file = ::CreateFileW(
+        name.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE, 0, nullptr, CREATE_ALWAYS,
+        FILE_FLAG_OVERLAPPED | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    REQUIRE(file != INVALID_HANDLE_VALUE);
+    const HANDLE stop = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    REQUIRE(stop != nullptr);
+
+    const auto request = [&]
+    {
+        return detail::control(file, FSCTL_REQUEST_OPLOCK_LEVEL_1, nullptr, 0,
+                               nullptr, 0, nullptr, stop);
+    };
+    const auto ends = [&](std::future<bool>& pending)
+    {
+        const bool ended = pending.wait_for(5s) == std::future_status::ready;
+        // So that the case fails and does not hang.
+        while (pending.wait_for(50ms) != std::future_status::ready)
+            ::CancelIoEx(file, nullptr);
+        return ended;
+    };
+
+    auto before = std::async(std::launch::async, request);
+    const bool waits = before.wait_for(200ms) == std::future_status::timeout;
+    ::SetEvent(stop);
+    const bool first_ended = ends(before);
+    auto after = std::async(std::launch::async, request);
+    const bool second_ended = ends(after);
+    ::CloseHandle(stop);
+    ::CloseHandle(file);
+
+    REQUIRE(waits);
+    REQUIRE(first_ended);
+    REQUIRE(second_ended);
+    REQUIRE(!before.get());
+    REQUIRE(!after.get());
+}
+
+// The program changes a line, and the transport closes a moment later: about
+// when its thread has reported the change and waits for the next one. The moment
+// differs in each round. test-client.ps1 runs it as C7.
+TEST_CASE("driver client: against the real driver, a port closes just after its program changes a line")
+{
+    char enabled[8]{};
+    const DWORD length = ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled,
+                                                   sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP("needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    boost::asio::io_context io;
+    auto guard = boost::asio::make_work_guard(io);
+    std::thread runner([&io] { io.run(); });
+
+    int made_ports = 0;
+    int slow_closes = 0;
+    constexpr int rounds = 100;
+    for (int round = 0; round < rounds && slow_closes == 0; ++round)
+    {
+        auto made = create_driver_port(io.get_executor(), "guest close test");
+        if (!made)
+            break;
+        const HANDLE app = open_com(made->path);
+        if (app == INVALID_HANDLE_VALUE)
+            break;
+        ++made_ports;
+        ::EscapeCommFunction(app, CLRDTR);
+        std::this_thread::sleep_for(5ms);
+
+        std::promise<void> closed;
+        auto done = closed.get_future();
+        ::EscapeCommFunction(app, SETDTR);
+        // Too short for a sleep.
+        const auto moment = std::chrono::steady_clock::now() +
+                            std::chrono::microseconds(4 * round);
+        while (std::chrono::steady_clock::now() < moment)
+        {
+        }
+        std::thread closer(
+            [&]
+            {
+                made->port->close();
+                closed.set_value();
+            });
+        if (done.wait_for(5s) != std::future_status::ready)
+        {
+            ++slow_closes;
+            // One more change ends a wait that the close missed, so that the
+            // case fails and does not hang.
+            while (done.wait_for(50ms) != std::future_status::ready)
+            {
+                ::EscapeCommFunction(app, CLRDTR);
+                ::EscapeCommFunction(app, SETDTR);
+            }
+        }
+        closer.join();
+        ::CloseHandle(app);
+    }
+
+    guard.reset();
+    io.stop();
+    runner.join();
+    REQUIRE_EQ(slow_closes, 0);
+    REQUIRE_EQ(made_ports, rounds);
+}
+
 // A second driver port stands in for a board: one Studio holds its hub end and
 // the other opens its COM port as a real device.  A program does the reset that
-// an upload tool does, and the board sees it.  test-client.ps1 runs it as C7.
+// an upload tool does, and the board sees it.  test-client.ps1 runs it as C8.
 TEST_CASE("driver client: against the real driver, a device gets the DTR and "
           "RTS of the program")
 {

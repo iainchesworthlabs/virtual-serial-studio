@@ -476,6 +476,9 @@ public:
     /// The serial settings the studio keeps for a port, which `snapshot` saves.
     std::optional<serial_settings> port_settings(endpoint_id id) const;
 
+    /// Removes a port and the links that cannot go on without it.  A bus goes
+    /// on while it has two members, and a link with several sources (a join)
+    /// goes on while it has its target and one source.
     result<void> remove_port(endpoint_id id);
     result<void> remove_port(std::string_view name);
 
