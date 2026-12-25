@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Removes the attribution footer that a web session of a coding tool adds to each pull request body,
+# issue, comment and review it saves. The work is done by the reusable workflow of icl-common-infra,
+# which every repository shares ("Attribution footers" in its docs/using.md). It checks out nothing, a
+# text with nothing to remove takes no runner, and an edit made with the Actions token starts no new
+# run, so it cannot loop. Commits are not touched. It is not a required check.
+name: Strip footers
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment: # zizmor: ignore[dangerous-triggers] checks out nothing; the text goes from the API to a script
+    types: [created, edited]
+  pull_request:
+    types: [opened, edited, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+
+permissions: {}
+
+jobs:
+  strip:
+    name: Strip the footer
+    permissions:
+      issues: write # edit an issue
+      pull-requests: write # edit a pull request body, a review or a comment
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/strip-footers.yml@5fd972b69092cb5f83e3d1e132ec7e2b3d1f1b71 # v0.1.49
