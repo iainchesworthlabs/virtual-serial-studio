@@ -736,7 +736,8 @@ result<void> hub::add_target(link_id id, endpoint_id target)
     // The new target must see what the source drives now, not at the
     // source's next change.
     if (source_end && target_end)
-        target_end->set_peer_inputs(wiring.apply(source_end->lines()));
+        target_end->set_peer_inputs(
+            wiring.apply(source_end->lines_for_peers()));
     settle_formats();
     return {};
 }
@@ -831,14 +832,14 @@ result<void> hub::remove_target(link_id id, endpoint_id target)
             target_end->set_peer_inputs(control_lines{});
         for (const auto& driver : target_drivers)
             target_end->set_peer_inputs(
-                driver.wiring.apply(driver.from->lines()));
+                driver.wiring.apply(driver.from->lines_for_peers()));
     }
     if (source_end)
     {
         // The source may have been showing the removed target's lines.
         for (const auto& driver : source_drivers)
             source_end->set_peer_inputs(
-                driver.wiring.apply(driver.from->lines()));
+                driver.wiring.apply(driver.from->lines_for_peers()));
     }
     settle_formats();
     return {};
@@ -991,7 +992,8 @@ result<void> hub::remove_source(link_id id, endpoint_id source)
     for (const auto& end : target_ends)
     {
         for (const auto& driver : drivers)
-            end->set_peer_inputs(driver.wiring.apply(driver.from->lines()));
+            end->set_peer_inputs(
+                driver.wiring.apply(driver.from->lines_for_peers()));
     }
     settle_formats();
     return {};
@@ -1247,7 +1249,7 @@ result<void> hub::set_link_wiring(link_id id, const modem_wiring& wiring)
                 continue;
             const auto sender = endpoints_.find(from);
             if (sender != endpoints_.end())
-                senders.emplace_back(from, sender->second->lines());
+                senders.emplace_back(from, sender->second->lines_for_peers());
         }
     }
 
@@ -1383,7 +1385,8 @@ result<void> hub::set_link_options(link_id id, const link_options& options)
                     continue;
                 const auto sender = endpoints_.find(entry.from);
                 if (sender != endpoints_.end())
-                    senders.emplace_back(entry.from, sender->second->lines());
+                    senders.emplace_back(entry.from,
+                                         sender->second->lines_for_peers());
             }
         }
         if (lines_off)
@@ -1472,7 +1475,7 @@ result<void> hub::set_link_options(link_id id, const link_options& options)
             input.target->set_peer_inputs(control_lines{});
         for (const auto& driver : input.drivers)
             input.target->set_peer_inputs(
-                driver.wiring.apply(driver.from->lines()));
+                driver.wiring.apply(driver.from->lines_for_peers()));
     }
     // The peers must see what the wires carry now, not at the next change.
     for (const auto& [from, lines] : senders)
@@ -1902,6 +1905,20 @@ endpoint_id hub::sole_writer(endpoint_id target) const
     return only;
 }
 
+bool hub::carries_lines(endpoint_id from, endpoint_id target) const
+{
+    const auto routes = routes_.find(from);
+    return routes != routes_.end() &&
+           std::ranges::any_of(
+               routes->second,
+               [&](const route_entry& route)
+               {
+                   const auto link = links_.find(route.link);
+                   return route.to == target && link != links_.end() &&
+                          link->second->options.emulate_modem_lines;
+               });
+}
+
 void hub::settle_formats()
 {
     VSS_PROFILE_ZONE("hub.settle_formats");
@@ -1922,6 +1939,69 @@ void hub::settle_formats()
     {
         if (const auto format = writer->peer_format())
             target->follow_format(*format);
+    }
+    settle_lines();
+}
+
+void hub::settle_lines()
+{
+    VSS_PROFILE_ZONE("hub.settle_lines");
+    std::vector<std::pair<std::shared_ptr<endpoint>, std::shared_ptr<endpoint>>>
+        pairs;
+    {
+        std::shared_lock lock(mutex_);
+        for (const auto& [id, target] : endpoints_)
+        {
+            if (!target->follows_format())
+                continue;
+            const auto writer = endpoints_.find(sole_writer(id));
+            pairs.emplace_back(writer != endpoints_.end() &&
+                                       carries_lines(writer->first, id)
+                                   ? writer->second
+                                   : nullptr,
+                               target);
+        }
+    }
+    for (const auto& [writer, target] : pairs)
+        target->follow_lines(writer ? writer->program_lines() : std::nullopt);
+}
+
+void hub::route_program_lines(endpoint_id from)
+{
+    VSS_PROFILE_ZONE("hub.route_program_lines");
+    settle_lines();
+
+    std::string program;
+    std::vector<std::shared_ptr<endpoint>> shared;
+    {
+        std::shared_lock lock(mutex_);
+        const auto sender = endpoints_.find(from);
+        const auto routes = routes_.find(from);
+        if (sender == endpoints_.end() || routes == routes_.end() ||
+            !sender->second->program_lines())
+            return;
+        program = sender->second->name();
+        for (const auto& route : routes->second)
+        {
+            const auto target = endpoints_.find(route.to);
+            if (target != endpoints_.end() &&
+                target->second->follows_format() &&
+                carries_lines(from, route.to) && sole_writer(route.to) != from)
+                shared.push_back(target->second);
+        }
+    }
+    for (const auto& target : shared)
+    {
+        if (!target->first_unfollowed_lines())
+            continue;
+        endpoint_event event;
+        event.kind = event_kind::log_message;
+        event.endpoint = target->id();
+        event.message = program +
+                        " set DTR and RTS; this port does not follow them, "
+                        "because other ports can write to it too";
+        event.when = now();
+        publish(std::move(event));
     }
 }
 

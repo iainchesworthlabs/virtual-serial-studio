@@ -51,6 +51,34 @@ where no driver pair is free, so the ports work only inside Studio.
 
 <picture><source srcset="../../images/share-ready-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/share-ready-light.png" width="760" height="640" alt="Share step 3. The program terminal is on COM7, the program test-tool is on COM8, and the program logger is Studio only."></picture>
 
+## Uploading to an ESP32 or Arduino board through Studio
+
+An upload tool restarts the board with DTR and RTS, and it can change the speed.
+Usually Studio does not pass these on to a real device, so the upload does not
+start. To pass them on:
+
+1. Share the board with one program.
+2. Open **Settings** for the port of the board.
+3. Choose **Let the program that uses the device set its speed, DTR and RTS**.
+4. In the upload tool, choose the port that Studio made.
+
+Some chips have a USB port of their own, such as the ESP32-C3, ESP32-C6 and
+ESP32-S3. They need another reset, which `esptool` cannot choose by itself
+through Studio. Add `--before usb-reset`.
+
+These rules apply:
+
+- Only one program can control the board. If a second program port can write to
+  it, the board keeps its speed, DTR and RTS, and the log says so.
+- On Windows, this needs a port of the Studio driver. On Linux and macOS, a
+  pseudo terminal has no DTR or RTS. Use an RFC 2217 server there. For example,
+  `esptool` can open `rfc2217://127.0.0.1:4000`.
+- CTS, DSR, DCD and RI of the board do not go to the program.
+- DTR and RTS can move before all the bytes that the program sent are on the
+  wire. Do not use this to switch an RS-485 transmitter.
+
+[Network ports](network.md) has the other rules of this choice.
+
 ## One master, several programs and a silent listener
 
 Some serial protocols put one master and several devices on a single two-wire

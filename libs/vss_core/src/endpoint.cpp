@@ -436,7 +436,11 @@ result<void> endpoint::reopen(std::shared_ptr<transport> fresh)
     // The new transport has the settings it was opened with, not the ones a
     // program set.
     if (follows_format())
+    {
+        boost::asio::dispatch(strand_, [self = shared_from_this()]
+                              { self->followed_lines_.reset(); });
         owner_.settle_formats();
+    }
     return state() == endpoint_state::open ? result<void>()
                                            : result<void>(make_error_code(
                                                  errc::not_open));
@@ -581,6 +585,7 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
         {
             refresh_lines();
             forward_format();
+            forward_program_lines();
         }
         do_read();
         return;
@@ -1058,7 +1063,7 @@ void endpoint::refresh_lines()
             return;
     }
     emit_lines();
-    owner_.route_lines(id_, updated);
+    owner_.route_lines(id_, for_peers(updated));
 }
 
 error_code endpoint::set_line(control_line line, bool state)
@@ -1079,7 +1084,7 @@ error_code endpoint::set_line(control_line line, bool state)
         snapshot = lines_;
     }
     emit_lines();
-    owner_.route_lines(id_, snapshot);
+    owner_.route_lines(id_, for_peers(snapshot));
     return {};
 }
 
@@ -1114,6 +1119,77 @@ void endpoint::forward_format()
         return;
     forwarded_format_ = format;
     owner_.route_format(id_);
+}
+
+std::optional<control_lines> endpoint::program_lines() const
+{
+    const auto current = active_transport();
+    return current ? current->program_lines() : std::nullopt;
+}
+
+void endpoint::forward_program_lines()
+{
+    const auto lines = program_lines();
+    if (lines == forwarded_lines_)
+        return;
+    forwarded_lines_ = lines;
+    owner_.route_program_lines(id_);
+}
+
+void endpoint::follow_lines(const std::optional<control_lines>& program)
+{
+    boost::asio::dispatch(strand_, [self = shared_from_this(), program]
+                          { self->apply_program_lines(program); });
+}
+
+void endpoint::apply_program_lines(const std::optional<control_lines>& program)
+{
+    if (program == followed_lines_)
+        return;
+    followed_lines_ = program;
+    if (program)
+        unfollowed_logged_ = false;
+
+    const bool dtr = !program || program->dtr();
+    const bool rts = !program || program->rts();
+    const auto move = [this](control_line line, bool state)
+    {
+        if (lines().test(line) != state)
+            static_cast<void>(set_line(line, state));
+    };
+    // The lines move one at a time.  On an ESP32 board RTS alone holds the
+    // chip in reset, so the two never pass through that state on the way to
+    // another one.
+    if (dtr)
+    {
+        move(control_line::dtr, dtr);
+        move(control_line::rts, rts);
+    }
+    else
+    {
+        move(control_line::rts, rts);
+        move(control_line::dtr, dtr);
+    }
+}
+
+control_lines endpoint::for_peers(control_lines lines) const
+{
+    if (follows_format())
+    {
+        lines.set(control_line::dtr, true);
+        lines.set(control_line::rts, true);
+    }
+    return lines;
+}
+
+control_lines endpoint::lines_for_peers() const
+{
+    return for_peers(lines());
+}
+
+bool endpoint::first_unfollowed_lines()
+{
+    return !unfollowed_logged_.exchange(true);
 }
 
 void endpoint::set_peer_inputs(control_lines inputs)

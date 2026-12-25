@@ -30,7 +30,8 @@ At the moment, these cases apply:
 - **Flow control sent by an RFC 2217 client.** The server accepts and reports it
   but does not apply it to a real device linked to it. The baud rate, data bits,
   parity and stop bits can go to the device (see [network ports](network.md)).
-  DTR, RTS and break from the client are passed on as control lines.
+  DTR and RTS can go to the device by the same choice. Break from the client goes
+  to the device as a break.
 - **A program's RTS on a half-duplex bus.** A bus that you make a half-duplex
   line reports two programs that send at once. It also reports an answer inside
   the turn-around time. But it gates by RTS on loopback ports only, and does not

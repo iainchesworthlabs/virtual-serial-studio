@@ -112,8 +112,8 @@ public:
     /// The speed and framing a real device is opened with.  Shown only while
     /// a real device is the port to share.
     DeviceSettingsCard* device_settings() const { return device_card_; }
-    /// "Let the program that connects set the speed of the device", shown for
-    /// an RFC 2217 server in front of a real device.
+    /// "Let the program that connects set the speed, DTR and RTS of the
+    /// device", for an RFC 2217 server in front of a real device.
     QCheckBox* follow_check() const { return follow_check_; }
 
     QPushButton* primary_button() const { return primary_; }

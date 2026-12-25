@@ -34,6 +34,14 @@ using vss_test_support::start_hub;
 namespace
 {
 
+control_lines held(bool dtr, bool rts)
+{
+    control_lines out;
+    out.set(control_line::dtr, dtr);
+    out.set(control_line::rts, rts);
+    return out;
+}
+
 /// A port with a program on it, or a device that runs at the program's speed.
 /// It keeps, in order, the speeds it was given and the bytes written to it.
 class speed_transport final : public transport
@@ -73,6 +81,40 @@ public:
             seen_.push_back(label);
     }
 
+    bool supports_control_lines() const noexcept override { return true; }
+    void set_control_line(control_line line, bool state) override
+    {
+        std::lock_guard lock(mutex_);
+        if (lines_.test(line) == state)
+            return;
+        lines_.set(line, state);
+        if (line == control_line::dtr || line == control_line::rts)
+            moved_.push_back((line == control_line::dtr ? "dtr " : "rts ") +
+                             std::string(state ? "high" : "low"));
+    }
+    control_lines lines() const override
+    {
+        std::lock_guard lock(mutex_);
+        return lines_;
+    }
+    std::optional<control_lines> program_lines() const override
+    {
+        std::lock_guard lock(mutex_);
+        return program_;
+    }
+
+    void program_holds(std::optional<control_lines> lines)
+    {
+        std::lock_guard lock(mutex_);
+        program_ = lines;
+    }
+    /// The moves of DTR and RTS since the port opened with both high.
+    std::vector<std::string> moved() const
+    {
+        std::lock_guard lock(mutex_);
+        return moved_;
+    }
+
     void program_sets(unsigned baud)
     {
         std::lock_guard lock(mutex_);
@@ -97,6 +139,9 @@ private:
     std::optional<line_format> format_;
     std::string runs_at_;
     std::vector<std::string> seen_;
+    control_lines lines_ = held(true, true);
+    std::optional<control_lines> program_;
+    std::vector<std::string> moved_;
     std::atomic<bool> open_{true};
 };
 
@@ -211,6 +256,102 @@ TEST_CASE("follow format: a device that opens again is told the speed again")
     again.transport = std::make_shared<speed_transport>(hub->executor(), true);
     REQUIRE(hub->find_endpoint(device.id)->reopen(again.transport));
     REQUIRE(sees(again, {"9600 8N1"}));
+}
+
+TEST_CASE("follow lines: the program's reset sequence reaches the device")
+{
+    auto hub = start_hub();
+    const auto device = add(*hub, "device", true);
+    const auto program = add(*hub, "program");
+    REQUIRE(hub->connect(device.id, program.id));
+    const auto holds =
+        [&](std::optional<control_lines> lines, const texts& moved)
+    {
+        program.transport->program_holds(lines);
+        hub->route_program_lines(program.id);
+        return wait_until([&] { return device.transport->moved() == moved; },
+                          2000ms);
+    };
+
+    // Into the bootloader of an ESP32: reset, then the boot pin as the reset
+    // ends, then both let go.  Both lines go through "both high" and not
+    // through "RTS alone", which is the reset.
+    REQUIRE(holds(held(false, true), {"dtr low"}));
+    REQUIRE(holds(held(true, false), {"dtr low", "dtr high", "rts low"}));
+    REQUIRE(holds(held(false, false),
+                  {"dtr low", "dtr high", "rts low", "dtr low"}));
+    // The program closed the port.
+    REQUIRE(holds(std::nullopt, {"dtr low", "dtr high", "rts low", "dtr low",
+                                 "dtr high", "rts high"}));
+    REQUIRE(holds(held(false, false),
+                  {"dtr low", "dtr high", "rts low", "dtr low", "dtr high",
+                   "rts high", "rts low", "dtr low"}));
+
+    // The program does not see its own lines come back.
+    const auto inputs = hub->find_endpoint(program.id)->lines();
+    REQUIRE(inputs.cts());
+    REQUIRE(inputs.dsr());
+}
+
+TEST_CASE(
+    "follow lines: a device keeps its lines unless it follows one program")
+{
+    auto hub = start_hub();
+    std::atomic<int> told{0};
+    const auto listening = hub->subscribe(
+        event_filter{},
+        [&told](const endpoint_event& event)
+        {
+            if (event.kind == event_kind::log_message &&
+                event.message.find("does not follow them") != std::string::npos)
+                ++told;
+        });
+    const auto plain = add(*hub, "plain");
+    const auto shared = add(*hub, "shared", true);
+    const auto apart = add(*hub, "apart", true);
+    const auto program = add(*hub, "program");
+    const auto other = add(*hub, "other");
+    REQUIRE(hub->connect(plain.id, program.id));
+    const auto link =
+        vss_test::require_value(hub->connect(shared.id, program.id));
+    REQUIRE(hub->connect(shared.id, other.id));
+    // A link that carries no control lines.
+    link_options no_lines;
+    no_lines.emulate_modem_lines = false;
+    REQUIRE(hub->connect(apart.id, program.id, no_lines));
+
+    for (const bool high : {false, true, false})
+    {
+        program.transport->program_holds(held(high, high));
+        hub->route_program_lines(program.id);
+    }
+    REQUIRE(wait_until([&] { return told.load() == 1; }, 2000ms));
+
+    // The other program is alone on the device once the first is unlinked.
+    other.transport->program_holds(held(true, false));
+    REQUIRE(hub->disconnect(link));
+    REQUIRE(wait_until(
+        [&] { return shared.transport->moved() == texts{"rts low"}; }, 2000ms));
+    REQUIRE(plain.transport->moved().empty());
+    REQUIRE(apart.transport->moved().empty());
+    REQUIRE_EQ(told.load(), 1);
+    hub->unsubscribe(listening);
+}
+
+TEST_CASE("follow lines: a device that opens again gets the program's lines")
+{
+    auto hub = start_hub();
+    const auto device = add(*hub, "device", true);
+    const auto program = add(*hub, "program");
+    program.transport->program_holds(held(true, false));
+    REQUIRE(hub->connect(device.id, program.id));
+    REQUIRE(wait_until(
+        [&] { return device.transport->moved() == texts{"rts low"}; }, 2000ms));
+
+    const auto again = std::make_shared<speed_transport>(hub->executor(), true);
+    REQUIRE(hub->find_endpoint(device.id)->reopen(again));
+    REQUIRE(
+        wait_until([&] { return again->moved() == texts{"rts low"}; }, 2000ms));
 }
 
 TEST_CASE("follow format: the setup file keeps the choice, for a device only")
