@@ -75,7 +75,7 @@ These rules apply:
   `esptool` can open `rfc2217://127.0.0.1:4000`.
 - CTS, DSR, DCD and RI of the board do not go to the program.
 - When RTS is high and DTR is low, the board is in reset. If the program then
-  sets DTR high, Studio waits up to 250 ms for RTS to go low, so that the board
+  sets DTR high, Studio waits up to 250 ms for RTS to go low. The board then
   gets both in one step.
 - DTR and RTS can move before all the bytes that the program sent are on the
   wire. Do not use this to switch an RS-485 transmitter.
