@@ -30,8 +30,10 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QSpacerItem>
 #include <QTableWidget>
@@ -115,7 +117,36 @@ public:
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         connect(horizontalScrollBar(), &QScrollBar::rangeChanged, this,
                 [this] { fit(); });
+        connect(horizontalHeader(), &QHeaderView::sectionResized, this,
+                [this](int column, int, int)
+                {
+                    if (!sizing_columns_)
+                        chosen_widths_.insert(column);
+                });
         fit();
+    }
+
+    /// Makes the columns as wide as what they hold, up to a limit. The last
+    /// column takes the rest. With `again`, a list of a new shape starts from
+    /// nothing. Without it, a column only grows, so that values that change
+    /// do not move the table, and keeps the width that a person has dragged.
+    void fit_columns(bool again)
+    {
+        const QScopedValueRollback sizing(sizing_columns_, true);
+        if (again)
+            chosen_widths_.clear();
+        const int widest = fontMetrics().averageCharWidth() * 40;
+        for (int column = 0; column + 1 < columnCount(); ++column)
+        {
+            if (chosen_widths_.contains(column))
+                continue;
+            const int wanted =
+                std::min(std::max(sizeHintForColumn(column),
+                                  horizontalHeader()->sectionSizeHint(column)),
+                         widest);
+            if (again || wanted > columnWidth(column))
+                setColumnWidth(column, wanted);
+        }
     }
 
     QSize sizeHint() const override
@@ -147,6 +178,9 @@ private:
             height += bar->sizeHint().height();
         return height;
     }
+
+    bool sizing_columns_ = false;
+    QSet<int> chosen_widths_; ///< the columns that a person has dragged
 };
 
 } // namespace
@@ -1156,19 +1190,9 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
                 table->item(row, column)->setData(Qt::UserRole, entry.id);
             ++row;
         }
-        // Fit the columns to what they hold when the list has a new shape or
-        // was empty, so a name is not cut to a few letters. The last column
-        // takes the rest. Later views keep the widths a person has dragged.
-        if (each.columns_shown != list.columns || each.rows_shown.empty())
-        {
-            table->resizeColumnsToContents();
-            const int widest = table->fontMetrics().averageCharWidth() * 40;
-            for (int column = 0; column + 1 < table->columnCount(); ++column)
-            {
-                if (table->columnWidth(column) > widest)
-                    table->setColumnWidth(column, widest);
-            }
-        }
+        // A list of a new shape, or one that was empty, gets new widths.
+        table->fit_columns(each.columns_shown != list.columns ||
+                           each.rows_shown.empty());
         table->fit();
         table->setUpdatesEnabled(true);
         table->verticalScrollBar()->setValue(scroll_at);
