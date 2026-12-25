@@ -232,14 +232,25 @@ void StatusBar::set_advanced(bool advanced)
     dropped_->setVisible(advanced &&
                          dropped_->get_kind() == StatusChip::kind::waiting &&
                          !dropped_->text().isEmpty());
-    panels_->setVisible(advanced && has_panels_);
+    show_panels_button();
     refresh();
 }
 
 void StatusBar::set_has_panels(bool has)
 {
     has_panels_ = has;
-    panels_->setVisible(advanced_ && has);
+    show_panels_button();
+}
+
+void StatusBar::set_panels_elsewhere(bool elsewhere)
+{
+    panels_elsewhere_ = elsewhere;
+    show_panels_button();
+}
+
+void StatusBar::show_panels_button()
+{
+    panels_->setVisible(advanced_ && has_panels_ && !panels_elsewhere_);
 }
 
 SegmentedControl* StatusBar::release_level_switch(QWidget* parent)

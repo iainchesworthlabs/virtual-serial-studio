@@ -85,12 +85,13 @@ mode". The entry has a button that turns Advanced mode on.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Ports** (left): one row for each port. A row shows the name of the port,
-  what it is for and its path (with a copy button). It also shows the state, RX,
-  TX and Dropped. **Filter ports** narrows the list, and `Esc` clears the
-  filter. The path is what your other program opens. Select a port here, in the
-  topology or in the monitor, and the other two follow. To sort, click a column
-  heading. Click again to reverse the order. Click a third time to go back to
+- **Ports** (left): one card for each port. A card shows the name of the port, its
+  state, its path or address, and what decodes it. Point at a card to get a button
+  that copies the path. The path is what your other program opens. Select a port
+  here, in the topology or in the monitor, and the other two follow. With 6 ports
+  or more, **Filter ports** narrows the list, and `Esc` clears the filter. Make the
+  pane wider to get a table with the state, RX, TX and Dropped. To sort the table,
+  click a column heading. Click again to reverse the order. Click a third time to go back to
   the order that Studio keeps. `Ctrl+Alt+S` does the same from the keyboard.
   Drag a heading to move the column. Drag its divider to resize the column, or
   press `Ctrl+Alt+Left` and `Ctrl+Alt+Right`. To choose the columns, right-click
@@ -106,8 +107,9 @@ mode". The entry has a button that turns Advanced mode on.
   **View → Panes → Show links as a list** gives the same links as a list that a
   screen reader can read.
 - **Inspector** (right): the selected port. At the top are its state, its path and
-  buttons to pause, stop and release it. **More** opens the menu of the port. If
-  something is wrong, a note says what, and **Find the cause** helps you. Then
+  buttons to pause it, stop it and send to it. **More** opens the menu of the port. If
+  something is wrong, a note says what. **Try now** connects again, and **Find the
+  cause** helps you. Then
   comes the traffic of the last minute. Below it are sections that you can open and
   close, such as **Decoding**, **Analyse**, **Port settings**, **Links** and **Control
   lines**. A closed section still shows its state in

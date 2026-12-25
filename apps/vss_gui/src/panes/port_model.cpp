@@ -239,6 +239,27 @@ void PortModel::publish_changes(const std::vector<QStringList>& before)
     }
 }
 
+void PortModel::set_decoding(QHash<vss::endpoint_id, QString> decoding,
+                             bool known)
+{
+    if (known == decoding_known_ && decoding == decoding_)
+        return;
+    decoding_ = std::move(decoding);
+    decoding_known_ = known;
+    if (rowCount() > 0)
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, port_column),
+                           {decoding_role, Qt::AccessibleDescriptionRole});
+}
+
+QString PortModel::place_text(const port_view& port, bool with_kind)
+{
+    if (!port.connection)
+        return port.path;
+    const QString address =
+        connection_text::address(*port.connection, with_kind);
+    return address.isEmpty() ? port.path : address;
+}
+
 void PortModel::set_filter(const QString& filter)
 {
     if (filter_ == filter)
@@ -458,6 +479,11 @@ QVariant PortModel::data(const QModelIndex& index, int item_role) const
         return status_text(port);
     case format_warning_role:
         return has_format_warning(port);
+    case place_role:
+        return place_text(port, false);
+    case decoding_role:
+        return !decoding_known_ ? QString()
+                                : decoding_.value(port.id, tr("Not decoded"));
     default:
         return {};
     }

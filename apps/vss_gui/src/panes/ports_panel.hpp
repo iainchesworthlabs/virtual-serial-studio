@@ -11,6 +11,7 @@
 #include "panes/selection_service.hpp"
 #include "widgets/port_menu.hpp"
 
+#include <QHash>
 #include <QStringList>
 #include <QWidget>
 
@@ -42,6 +43,13 @@ public:
 
     void set_advanced(bool advanced);
     void set_compact(bool compact);
+    /// What reads each port, for the rows of the list; see
+    /// PortModel::set_decoding.
+    void set_decoding(QHash<vss::endpoint_id, QString> decoding, bool known);
+    /// The pane is this wide or wider when the table has room for its columns.
+    static constexpr int kTableWidth = 480;
+    /// From this many ports on, the list has the filter.
+    static constexpr int kFilterFrom = 6;
     void refresh();
 
     vss::endpoint_id selected_port() const { return selection_.port(); }
@@ -89,7 +97,11 @@ Q_SIGNALS:
 public:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
+    void choose_view();
     void build();
     void set_default_column_widths();
     void restore_column_layout();

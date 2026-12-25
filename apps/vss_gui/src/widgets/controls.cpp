@@ -8,6 +8,7 @@
 
 #include "theme/focus_ring_style.hpp"
 #include "theme/icon_provider.hpp"
+#include "widgets/common.hpp"
 
 #include <QButtonGroup>
 #include <QEnterEvent>
@@ -32,12 +33,6 @@ namespace vss::gui
 {
 namespace
 {
-
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
 
 QString colour_name(colour_role role)
 {
@@ -378,7 +373,7 @@ QSize Switch::sizeHint() const
     // label keep the room it needs (its width and gap, the smallest spacing
     // step) from every edge.
     const int room = Theme::instance().space(0);
-    return QSize(2 * room + 34 + 8 + text_width,
+    return QSize(2 * room + 34 + (text_width > 0 ? 8 + text_width : 1),
                  2 * room + std::max(18, metrics.height()));
 }
 

@@ -320,7 +320,7 @@ TEST_CASE("topology: a network client shows where it connects and its state")
 
     // The address is on the pill, as a server's bind address is.
     REQUIRE_EQ(vss::gui::topology_text::node_detail(ports[1]),
-               QStringLiteral("rfc2217://10.0.0.2:4001"));
+               QStringLiteral("10.0.0.2 port 4001"));
     // Only a failure gets a chip; a try under way turns the icon.
     REQUIRE(!view.node_badges(2).contains(QStringLiteral("Failed")));
     REQUIRE(view.node_badges(3).contains(QStringLiteral("Failed")));

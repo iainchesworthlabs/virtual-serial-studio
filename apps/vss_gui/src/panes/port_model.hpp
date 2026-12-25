@@ -10,6 +10,7 @@
 #include "backend/view_types.hpp"
 
 #include <QAbstractTableModel>
+#include <QHash>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -55,7 +56,9 @@ public:
         dropped_role,
         serial_role,
         status_role,
-        format_warning_role
+        format_warning_role,
+        place_role,
+        decoding_role
     };
 
     /// The columns. The first five are the default view; the rest are offered
@@ -84,6 +87,11 @@ public:
 
     void set_snapshot(std::vector<port_view> ports,
                       std::vector<link_view> links);
+    /// What reads each port, in words, for the list: a port that is not in it
+    /// is not decoded. `known` is false while nothing could decode a port, and
+    /// then the rows do not speak of it.
+    void set_decoding(QHash<vss::endpoint_id, QString> decoding, bool known);
+    bool decoding_known() const noexcept { return decoding_known_; }
     void set_filter(const QString& filter);
     /// Orders the rows by a column, or in the engine's order with -1. Ties
     /// keep the engine's order, and a value the engine does not know (a dash)
@@ -116,6 +124,9 @@ public:
                              const std::vector<port_view>& ports,
                              const std::vector<link_view>& links);
     static QString serial_text(const port_view& port);
+    /// Where the port is, in words: "192.168.1.50 port 4001" for a network
+    /// client, with its protocol in front when `with_kind`, and else its path.
+    static QString place_text(const port_view& port, bool with_kind);
     /// What the cell of `column` shows for `port`; a dash where the engine
     /// does not know the value for this kind of port.
     static QString cell_text(const port_view& port, int column);
@@ -155,6 +166,8 @@ private:
     std::vector<link_view> links_;
     QVector<int> visible_;
     QString filter_;
+    QHash<vss::endpoint_id, QString> decoding_;
+    bool decoding_known_ = false;
     int sort_column_ = -1;
     Qt::SortOrder sort_order_ = Qt::AscendingOrder;
 };

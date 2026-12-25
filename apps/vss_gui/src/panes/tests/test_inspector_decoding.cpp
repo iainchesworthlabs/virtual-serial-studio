@@ -186,14 +186,17 @@ TEST_CASE("inspector decoding: a decoder that was added shows with its plugin, "
     fixture.decode(QStringLiteral("bus"));
     REQUIRE(!fixture.block()->isHidden());
     REQUIRE_EQ(fixture.texts().size(), 1);
-    REQUIRE_EQ(fixture.texts().front(),
-               QStringLiteral("Modbus RTU, from the plugin Protocol Pack"));
+    REQUIRE_EQ(fixture.texts().front(), QStringLiteral("Modbus RTU"));
     // Decoding, so "Decode as..." is not what it offers.
     REQUIRE(fixture.button("inspectorDecodingStart") == nullptr);
     REQUIRE(fixture.button("inspectorDecodingChange") != nullptr);
     REQUIRE(fixture.button("inspectorDecodingStop") != nullptr);
     REQUIRE_EQ(fixture.button("inspectorDecodingStop")->text(),
-               QStringLiteral("Stop decoding"));
+               QStringLiteral("Stop"));
+    // The short word is said in full to a screen reader.
+    REQUIRE(fixture.button("inspectorDecodingStop")
+                ->accessibleName()
+                .contains(QStringLiteral("Stop decoding")));
 }
 
 TEST_CASE("inspector decoding: what reads another port is not shown for this "

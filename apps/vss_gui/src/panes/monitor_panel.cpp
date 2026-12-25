@@ -26,6 +26,7 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -61,6 +62,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace vss::gui
@@ -360,13 +362,25 @@ void MonitorPanel::build()
     page_layout_ = page_layout;
     advanced_bar_->installEventFilter(this);
     port_filter_ = make_port_filter(tr("Filter by port"), advanced_bar_);
-    rx_ = new QCheckBox(tr("RX"), advanced_bar_);
-    tx_ = new QCheckBox(tr("TX"), advanced_bar_);
-    drop_ = new QCheckBox(tr("Dropped"), advanced_bar_);
+    // One button for the directions keeps the bar short enough to show every
+    // control in full.
+    directions_ = new QPushButton(tr("Show"), advanced_bar_);
+    directions_->setProperty("size", QStringLiteral("small"));
+    directions_->setAccessibleDescription(
+        tr("The directions shown: RX, TX and Dropped."));
+    directions_->setToolTip(directions_->accessibleDescription());
+    polish(directions_);
+    auto* directions_menu = new QMenu(directions_);
+    rx_ = directions_menu->addAction(tr("RX"));
+    tx_ = directions_menu->addAction(tr("TX"));
+    drop_ = directions_menu->addAction(tr("Dropped"));
     // Every direction starts shown, so the table is unfiltered at first.
-    rx_->setChecked(true);
-    tx_->setChecked(true);
-    drop_->setChecked(true);
+    for (QAction* each : {rx_, tx_, drop_})
+    {
+        each->setCheckable(true);
+        each->setChecked(true);
+    }
+    directions_->setMenu(directions_menu);
     search_ = make_search_field(tr("Search payload"), advanced_bar_);
     mode_ = new SegmentedControl(advanced_bar_);
     mode_->set_compact(true);
@@ -410,9 +424,7 @@ void MonitorPanel::build()
     connect(capture, &QAction::triggered, this, [this] { export_capture(); });
     export_->setMenu(export_menu);
     advanced_layout->addWidget(port_filter_);
-    advanced_layout->addWidget(rx_);
-    advanced_layout->addWidget(tx_);
-    advanced_layout->addWidget(drop_);
+    advanced_layout->addWidget(directions_);
     advanced_layout->addWidget(search_);
     advanced_layout->addWidget(mode_);
     advanced_layout->addWidget(marks_);
@@ -639,8 +651,8 @@ void MonitorPanel::build()
     // Any change to a filter control re-applies all the filters together.
     connect(port_filter_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int) { update_filters(); });
-    for (QCheckBox* box : {rx_, tx_, drop_})
-        connect(box, &QCheckBox::toggled, this,
+    for (QAction* each : {rx_, tx_, drop_})
+        connect(each, &QAction::toggled, this,
                 [this](bool) { update_filters(); });
     connect(search_, &QLineEdit::textChanged, this,
             [this](const QString&) { update_filters(); });
@@ -1087,8 +1099,9 @@ void MonitorPanel::show_capture(const vss::capture_file& capture)
     set_advanced(true);
     set_follow(false);
     for (QWidget* control : std::initializer_list<QWidget*>{
-             drop_, pause_, advanced_clear_, advanced_follow_})
+             pause_, advanced_clear_, advanced_follow_})
         control->setVisible(false);
+    drop_->setVisible(false);
     model_->load_capture(capture);
     refresh_ports();
     table_->scrollToTop();
@@ -1222,6 +1235,13 @@ void MonitorPanel::update_filters()
                                 port_filter_->currentData().toULongLong());
     if (advanced_)
     {
+        // A filter in a closed menu is easy to forget, so the button says it.
+        const auto left_out = std::ranges::count_if(
+            std::array{rx_, tx_, drop_},
+            [](const QAction* each) { return !each->isChecked(); });
+        directions_->setText(left_out == 0 ? tr("Show")
+                                           : tr("Show, %n hidden", nullptr,
+                                                static_cast<int>(left_out)));
         model_->set_filters(port, rx_->isChecked(), tx_->isChecked(),
                             drop_->isChecked(), search_->text());
     }

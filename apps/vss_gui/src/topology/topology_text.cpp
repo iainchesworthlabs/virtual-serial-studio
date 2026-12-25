@@ -234,20 +234,29 @@ QString node_detail(const port_view& port)
     }
     if (port.studio_only)
         return QCoreApplication::translate("Topology", "Studio only");
+    if (port.connection)
+    {
+        const QString address =
+            connection_text::address(*port.connection, false);
+        if (!address.isEmpty())
+            return address;
+    }
     return port.path;
 }
 
 bool node_detail_is_mono(const port_view& port)
 {
     return port.kind != vss::endpoint_kind::physical &&
-           port.kind != vss::endpoint_kind::mock && !port.studio_only;
+           port.kind != vss::endpoint_kind::mock && !port.studio_only &&
+           !port.connection;
 }
 
 QString node_tooltip(const port_view& port, bool unlinked)
 {
     QString text = port.name;
     const QString detail = node_detail(port);
-    if (!detail.isEmpty())
+    // The sentence of a connection has the full address.
+    if (!detail.isEmpty() && !port.connection)
         text += QLatin1Char('\n') + detail;
     if (port.connection)
         text += QLatin1Char('\n') + connection_text::sentence(*port.connection);

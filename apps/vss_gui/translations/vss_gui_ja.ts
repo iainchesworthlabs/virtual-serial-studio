@@ -2997,11 +2997,6 @@ Networks: %5</source>
             <translation>パス</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="191" />
-            <source>COM number</source>
-            <translation>COM番号</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="199" />
             <source>Change...</source>
             <translation>変更...</translation>
@@ -3026,11 +3021,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
             <source>%1 copied.</source>
             <translation>%1をコピーしました。</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="265" />
-            <source>Release port...</source>
-            <translation>ポートを解放...</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="268" />
@@ -3068,11 +3058,6 @@ Networks: %5</source>
             <translation>エンジンが障害を報告しました。</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="417" />
-            <source>RX %1, TX %2</source>
-            <translation>RX %1, TX %2</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="426" />
             <source>No program has opened %1 yet. The program has to open exactly %1; a different port will not receive anything.</source>
             <translation>%1 を開いているプログラムはまだありません。プログラムは正確に %1 を開く必要があります。別のポートでは何も受信されません。</translation>
@@ -3095,12 +3080,6 @@ Networks: %5</source>
             <translation>%1 オン</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="507" />
-            <location filename="../src/panes/inspector_panel.cpp" line="521" />
-            <source>%1 off</source>
-            <translation>%1 オフ</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="540" />
             <source>%1, %2</source>
             <translation>%1、%2</translation>
@@ -3119,11 +3098,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="1" />
             <source>These settings are kept. They apply again when the plugin is available.</source>
             <translation>これらの設定は保持されます。プラグインが利用できるようになると、再び適用されます。</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="292" />
-            <source>Total traffic</source>
-            <translation>合計トラフィック</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="263" />
@@ -3146,30 +3120,6 @@ Networks: %5</source>
             <translation>%1 をモニターで開く</translation>
         </message>
         <message>
-            <source>%1  %2</source>
-            <translation>%1  %2</translation>
-        </message>
-        <message numerus="yes">
-            <source>%1 in %n read(s)</source>
-            <translation>
-                <numerusform>%1、読み取り: %n 回</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <source>%1 in %n write(s)</source>
-            <translation>
-                <numerusform>%1、書き込み: %n 回</numerusform>
-            </translation>
-        </message>
-        <message>
-            <source>%1, port %2</source>
-            <translation>%1、ポート %2</translation>
-        </message>
-        <message>
-            <source>Connected at</source>
-            <translation>接続時刻</translation>
-        </message>
-        <message>
             <source>Connection</source>
             <translation>接続</translation>
         </message>
@@ -3178,52 +3128,16 @@ Networks: %5</source>
             <translation>最後のエラー</translation>
         </message>
         <message>
-            <source>Local</source>
-            <translation>ローカル</translation>
-        </message>
-        <message>
-            <source>Next try</source>
-            <translation>次の試行</translation>
-        </message>
-        <message>
             <source>None</source>
             <translation>なし</translation>
-        </message>
-        <message>
-            <source>None planned</source>
-            <translation>予定なし</translation>
         </message>
         <message>
             <source>None yet</source>
             <translation>まだありません</translation>
         </message>
         <message>
-            <source>Not connected</source>
-            <translation>未接続</translation>
-        </message>
-        <message>
-            <source>Not reported</source>
-            <translation>報告されていません</translation>
-        </message>
-        <message>
-            <source>Received</source>
-            <translation>受信</translation>
-        </message>
-        <message>
-            <source>Recent events</source>
-            <translation>最近のイベント</translation>
-        </message>
-        <message>
             <source>Reconnects</source>
             <translation>再接続回数</translation>
-        </message>
-        <message>
-            <source>Remote</source>
-            <translation>リモート</translation>
-        </message>
-        <message>
-            <source>Sent</source>
-            <translation>送信</translation>
         </message>
         <message>
             <source>Start</source>
@@ -3285,11 +3199,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
             <source>Decoding</source>
             <translation>デコード</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="809" />
-            <source>This port's traffic is not decoded.</source>
-            <translation>このポートの通信はデコードされていません。</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="793" />
@@ -3384,11 +3293,6 @@ Networks: %5</source>
             <translation>%1を開く</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
-            <source>Settings of %1</source>
-            <translation>%1 の設定</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="1162" />
             <source>On</source>
             <translation>オン</translation>
@@ -3416,14 +3320,206 @@ Networks: %5</source>
             <translation>次の試行は %1 です。リンクとデコードは保持されます。</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
-            <source>Since %1</source>
-            <translation>%1 から</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1383" />
+            <source>The connection was lost at %1</source>
+            <translation>%1 に接続が失われました</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
-            <source>Bytes received and sent in total.</source>
-            <translation>受信と送信の合計バイト数です。</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1385" />
+            <source>The port is not connected</source>
+            <translation>ポートは接続されていません</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1397" />
+            <source>The device is not connected</source>
+            <translation>機器が接続されていません</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1402" />
+            <source>The port does not work</source>
+            <translation>ポートが動作していません</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1769" />
+            <source>Has the port open</source>
+            <translation>ポートを開いています</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1777" />
+            <source>Send bytes to %1</source>
+            <translation>%1 にバイトを送信</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1530" />
+            <source>Up %1</source>
+            <translation>接続時間 %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1534" />
+            <source>1 try</source>
+            <translation>1 回試行</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1535" />
+            <source>%n tries</source>
+            <translation>
+                <numerusform>%n 回試行</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1542" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1773" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1828" />
+            <source>Not known</source>
+            <translation>不明</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1578" />
+            <source>Received %1 and sent %2 since it connected.</source>
+            <translation>接続してから %1 を受信し、%2 を送信しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1694" />
+            <source>RX %1, TX %2 in total</source>
+            <translation>合計 RX %1、TX %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="642" />
+            <source>Send...</source>
+            <translation>送信…</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="649" />
+            <source>Change number...</source>
+            <translation>番号を変更…</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="659" />
+            <source>Release...</source>
+            <translation>解放…</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="689" />
+            <source>Try now</source>
+            <translation>今すぐ試す</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="739" />
+            <source>Connected</source>
+            <translation>接続済み</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="740" />
+            <source>Was up for</source>
+            <translation>接続していた時間</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="741" />
+            <source>Tries since</source>
+            <translation>その後の試行</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="751" />
+            <source>Program</source>
+            <translation>プログラム</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="754" />
+            <source>Speed it set</source>
+            <translation>設定された速度</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="768" />
+            <source>Out</source>
+            <translation>出力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="769" />
+            <source>In</source>
+            <translation>入力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="770" />
+            <source>Lines</source>
+            <translation>制御線</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="965" />
+            <source>Show the traffic as messages of a protocol.</source>
+            <translation>通信をプロトコルのメッセージとして表示します。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1003" />
+            <source>Protocol</source>
+            <translation>プロトコル</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1011" />
+            <source>State</source>
+            <translation>状態</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1016" />
+            <source>Messages</source>
+            <translation>メッセージ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1018" />
+            <source>Problems</source>
+            <translation>問題</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1020" />
+            <source>Show the problems</source>
+            <translation>問題を表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1032" />
+            <source>Last message</source>
+            <translation>最後のメッセージ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>%1, show them</source>
+            <translation>%1 件、表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1120" />
+            <source>%1, now</source>
+            <translation>%1、今</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1122" />
+            <source>%1, %2 ago</source>
+            <translation>%1、%2前</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1131" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1160" />
+            <source>Waiting for data</source>
+            <translation>データを待っています</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1133" />
+            <source>%1, %n problem(s)</source>
+            <translation>
+                <numerusform>%1、問題 %n 件</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1184" />
+            <source>%1 waiting</source>
+            <translation>%1 待機中</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1838" />
+            <source>Not known while disconnected</source>
+            <translation>接続していない間は不明</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1839" />
+            <source>This port has none</source>
+            <translation>このポートにはありません</translation>
         </message>
     </context>
     <context>
@@ -5084,6 +5180,24 @@ Networks: %5</source>
             <source>There is no traffic in this file.</source>
             <translation>このファイルには通信データがありません。</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="367" />
+            <location filename="../src/panes/monitor_panel.cpp" line="1244" />
+            <source>Show</source>
+            <translation>表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="370" />
+            <source>The directions shown: RX, TX and Dropped.</source>
+            <translation>表示する方向: RX、TX、破棄。</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/monitor_panel.cpp" line="1245" />
+            <source>Show, %n hidden</source>
+            <translation>
+                <numerusform>表示、%n 件を非表示</numerusform>
+            </translation>
+        </message>
     </context>
     <context>
         <name>NetworkEndpoint</name>
@@ -6311,6 +6425,11 @@ Networks: %5</source>
             <source>Waiting for device</source>
             <translation>デバイスを待機中</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="486" />
+            <source>Not decoded</source>
+            <translation>デコードなし</translation>
+        </message>
     </context>
     <context>
         <name>PortReadyDialog</name>
@@ -7147,6 +7266,26 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="166" />
             <source>Bus</source>
             <translation>バス</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="232" />
+            <source>%1 min</source>
+            <translation>%1 分</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="235" />
+            <source>%1 h %2 min</source>
+            <translation>%1 時間 %2 分</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="236" />
+            <source>%1 d %2 h</source>
+            <translation>%1 日 %2 時間</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="250" />
+            <source>%1 today</source>
+            <translation>今日 %1</translation>
         </message>
     </context>
     <context>
@@ -11168,6 +11307,11 @@ Networks: %5</source>
             <source>%1 started again on %2 with the new settings.</source>
             <translation>%2 で %1 を新しい設定で再開しました。</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4205" />
+            <source>%1, %2</source>
+            <translation>%1、%2</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -15170,11 +15314,6 @@ Networks: %5</source>
             <translation>パス</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="191" />
-            <source>COM number</source>
-            <translation>COM番号</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="199" />
             <source>Change...</source>
             <translation>変更...</translation>
@@ -15199,11 +15338,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
             <source>%1 copied.</source>
             <translation>%1をコピーしました。</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="265" />
-            <source>Release port...</source>
-            <translation>ポートを解放...</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="268" />
@@ -15241,15 +15375,6 @@ Networks: %5</source>
             <translation>エンジンが障害を報告しました。</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="417" />
-            <source>RX %1, TX %2</source>
-            <translation>RX %1, TX %2</translation>
-        </message>
-        <message>
-            <source>Total traffic</source>
-            <translation>合計トラフィック</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="426" />
             <source>No program has opened %1 yet. The program has to open exactly %1; a different port will not receive anything.</source>
             <translation>%1 を開いているプログラムはまだありません。プログラムは正確に %1 を開く必要があります。別のポートでは何も受信されません。</translation>
@@ -15270,12 +15395,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="520" />
             <source>%1 on</source>
             <translation>%1 オン</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="507" />
-            <location filename="../src/panes/inspector_panel.cpp" line="521" />
-            <source>%1 off</source>
-            <translation>%1 オフ</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="540" />
@@ -15310,11 +15429,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
             <source>Decoding</source>
             <translation>デコード</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="809" />
-            <source>This port's traffic is not decoded.</source>
-            <translation>このポートの通信はデコードされていません。</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="793" />
@@ -15375,39 +15489,9 @@ Networks: %5</source>
             <translation>停止</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="433" />
-            <source>Remote</source>
-            <translation>リモート</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="434" />
-            <source>Local</source>
-            <translation>ローカル</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="435" />
-            <source>Connected at</source>
-            <translation>接続時刻</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="436" />
             <source>Last error</source>
             <translation>最後のエラー</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="437" />
-            <source>Next try</source>
-            <translation>次の試行</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="438" />
-            <source>Received</source>
-            <translation>受信</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="439" />
-            <source>Sent</source>
-            <translation>送信</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="440" />
@@ -15415,60 +15499,14 @@ Networks: %5</source>
             <translation>再接続回数</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="441" />
-            <source>Recent events</source>
-            <translation>最近のイベント</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="694" />
-            <source>%1, port %2</source>
-            <translation>%1、ポート %2</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="700" />
-            <source>Not reported</source>
-            <translation>報告されていません</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="703" />
-            <location filename="../src/panes/inspector_panel.cpp" line="742" />
-            <location filename="../src/panes/inspector_panel.cpp" line="743" />
-            <source>Not connected</source>
-            <translation>未接続</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="705" />
             <source>None</source>
             <translation>なし</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="712" />
-            <source>None planned</source>
-            <translation>予定なし</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="716" />
-            <source>%1  %2</source>
-            <translation>%1  %2</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="719" />
             <source>None yet</source>
             <translation>まだありません</translation>
-        </message>
-        <message numerus="yes">
-            <location filename="../src/panes/inspector_panel.cpp" line="728" />
-            <source>%1 in %n read(s)</source>
-            <translation>
-                <numerusform>%1、読み取り: %n 回</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <location filename="../src/panes/inspector_panel.cpp" line="734" />
-            <source>%1 in %n write(s)</source>
-            <translation>
-                <numerusform>%1、書き込み: %n 回</numerusform>
-            </translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="773" />
@@ -15584,11 +15622,6 @@ Networks: %5</source>
             <translation>%1を開く</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
-            <source>Settings of %1</source>
-            <translation>%1 の設定</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="1162" />
             <source>On</source>
             <translation>オン</translation>
@@ -15616,14 +15649,206 @@ Networks: %5</source>
             <translation>次の試行は %1 です。リンクとデコードは保持されます。</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
-            <source>Since %1</source>
-            <translation>%1 から</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1383" />
+            <source>The connection was lost at %1</source>
+            <translation>%1 に接続が失われました</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
-            <source>Bytes received and sent in total.</source>
-            <translation>受信と送信の合計バイト数です。</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1385" />
+            <source>The port is not connected</source>
+            <translation>ポートは接続されていません</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1397" />
+            <source>The device is not connected</source>
+            <translation>機器が接続されていません</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1402" />
+            <source>The port does not work</source>
+            <translation>ポートが動作していません</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1769" />
+            <source>Has the port open</source>
+            <translation>ポートを開いています</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1777" />
+            <source>Send bytes to %1</source>
+            <translation>%1 にバイトを送信</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1530" />
+            <source>Up %1</source>
+            <translation>接続時間 %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1534" />
+            <source>1 try</source>
+            <translation>1 回試行</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1535" />
+            <source>%n tries</source>
+            <translation>
+                <numerusform>%n 回試行</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1542" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1773" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1828" />
+            <source>Not known</source>
+            <translation>不明</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1578" />
+            <source>Received %1 and sent %2 since it connected.</source>
+            <translation>接続してから %1 を受信し、%2 を送信しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1694" />
+            <source>RX %1, TX %2 in total</source>
+            <translation>合計 RX %1、TX %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="642" />
+            <source>Send...</source>
+            <translation>送信…</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="649" />
+            <source>Change number...</source>
+            <translation>番号を変更…</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="659" />
+            <source>Release...</source>
+            <translation>解放…</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="689" />
+            <source>Try now</source>
+            <translation>今すぐ試す</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="739" />
+            <source>Connected</source>
+            <translation>接続済み</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="740" />
+            <source>Was up for</source>
+            <translation>接続していた時間</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="741" />
+            <source>Tries since</source>
+            <translation>その後の試行</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="751" />
+            <source>Program</source>
+            <translation>プログラム</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="754" />
+            <source>Speed it set</source>
+            <translation>設定された速度</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="768" />
+            <source>Out</source>
+            <translation>出力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="769" />
+            <source>In</source>
+            <translation>入力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="770" />
+            <source>Lines</source>
+            <translation>制御線</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="965" />
+            <source>Show the traffic as messages of a protocol.</source>
+            <translation>通信をプロトコルのメッセージとして表示します。</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1003" />
+            <source>Protocol</source>
+            <translation>プロトコル</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1011" />
+            <source>State</source>
+            <translation>状態</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1016" />
+            <source>Messages</source>
+            <translation>メッセージ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1018" />
+            <source>Problems</source>
+            <translation>問題</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1020" />
+            <source>Show the problems</source>
+            <translation>問題を表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1032" />
+            <source>Last message</source>
+            <translation>最後のメッセージ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>%1, show them</source>
+            <translation>%1 件、表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1120" />
+            <source>%1, now</source>
+            <translation>%1、今</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1122" />
+            <source>%1, %2 ago</source>
+            <translation>%1、%2前</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1131" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1160" />
+            <source>Waiting for data</source>
+            <translation>データを待っています</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1133" />
+            <source>%1, %n problem(s)</source>
+            <translation>
+                <numerusform>%1、問題 %n 件</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1184" />
+            <source>%1 waiting</source>
+            <translation>%1 待機中</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1838" />
+            <source>Not known while disconnected</source>
+            <translation>接続していない間は不明</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1839" />
+            <source>This port has none</source>
+            <translation>このポートにはありません</translation>
         </message>
     </context>
     <context>
@@ -16308,6 +16533,24 @@ Networks: %5</source>
             <location filename="../src/panes/monitor_panel.cpp" line="412" />
             <source>Traffic table columns</source>
             <translation>トラフィック表の列</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="367" />
+            <location filename="../src/panes/monitor_panel.cpp" line="1244" />
+            <source>Show</source>
+            <translation>表示</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="370" />
+            <source>The directions shown: RX, TX and Dropped.</source>
+            <translation>表示する方向: RX、TX、破棄。</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/monitor_panel.cpp" line="1245" />
+            <source>Show, %n hidden</source>
+            <translation>
+                <numerusform>表示、%n 件を非表示</numerusform>
+            </translation>
         </message>
     </context>
     <context>
@@ -17173,6 +17416,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="651" />
             <source>Network server (TCP)</source>
             <translation>ネットワークサーバー (TCP)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="486" />
+            <source>Not decoded</source>
+            <translation>デコードなし</translation>
         </message>
     </context>
     <context>
@@ -19853,6 +20101,11 @@ Networks: %5</source>
             <location filename="../src/shell/shell_window.cpp" line="2989" />
             <source>%1 started again on %2 with the new settings.</source>
             <translation>%2 で %1 を新しい設定で再開しました。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4205" />
+            <source>%1, %2</source>
+            <translation>%1、%2</translation>
         </message>
     </context>
     <context>
@@ -22579,6 +22832,11 @@ Networks: %5</source>
             <source>Select all</source>
             <translation>すべて選択</translation>
         </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="529" />
+            <source>Decoded: %1</source>
+            <translation>デコード: %1</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -23477,6 +23735,11 @@ Networks: %5</source>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
             <source>Add a monitor to the bus...</source>
             <translation>バスに監視側を追加...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="529" />
+            <source>Decoded: %1</source>
+            <translation>デコード: %1</translation>
         </message>
     </context>
     <context>
@@ -26472,11 +26735,6 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/plugins_dialog.cpp" line="1" />
-            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
-            <translation>ここからはまだ何も追加できません。このプラグインが追加するものはすべて、ファイルまたはシークレットが必要ですが、Studio はまだそれらを尋ねることができません。</translation>
-        </message>
-        <message>
-            <location filename="../src/support/plugins_dialog.cpp" line="1" />
             <source>The plugin allows no more of what it adds.</source>
             <translation>プラグインは、追加するものをこれ以上許可していません。</translation>
         </message>
@@ -26529,6 +26787,18 @@ Networks: %5</source>
             <location filename="../src/support/plugins_dialog.cpp" line="1842" />
             <source>Switch the plugin on to open its panel.</source>
             <translation>プラグインをオンにすると、そのパネルを開けます。</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/support/plugin_text.cpp" line="239" />
+            <source>%n protocol(s)</source>
+            <translation>
+                <numerusform>%n 個のプロトコル</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="380" />
+            <source>All plugins</source>
+            <translation>すべてのプラグイン</translation>
         </message>
     </context>
     <context>
@@ -26997,16 +27267,6 @@ From the plugin %2
             <translation>このビルドでは利用できません</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="225" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
-            <translation>トラフィックをプロトコルのメッセージとして表示します。デコードは読み取るだけです。データを変更したり遅らせたりすることはありません。</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="233" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
-            <translation>トラフィックをプロトコルのメッセージとして表示します。デコードは読み取るだけです。データを変更したり遅らせたりすることはありません。ポートの設定は %1 です。</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="289" />
             <source>Families of protocols</source>
             <translation>プロトコルの分類</translation>
@@ -27030,11 +27290,6 @@ From the plugin %2
             <location filename="../src/flows/decode_dialog.cpp" line="309" />
             <source>No protocol has that name. Try the device or the standard.</source>
             <translation>その名前のプロトコルはありません。機器または規格の名前で試してください。</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="316" />
-            <source>Protocol not known? Work it out from the traffic</source>
-            <translation>プロトコルが不明ですか？ トラフィックから割り出す</translation>
         </message>
         <message>
             <location filename="../src/flows/decode_dialog.cpp" line="358" />
@@ -27082,6 +27337,36 @@ From the plugin %2
             <location filename="../src/flows/decode_dialog.cpp" line="633" />
             <source>You can change these later from the Inspector.</source>
             <translation>これらは後でインスペクターから変更できます。</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="248" />
+            <source>General</source>
+            <translation>一般</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="254" />
+            <source>Shows the traffic as messages. Decoding only reads. It never changes or delays the data.</source>
+            <translation>通信をメッセージとして表示します。デコードは読み取るだけです。データを変更したり遅らせたりすることはありません。</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="264" />
+            <source>Port set to %1</source>
+            <translation>ポートの設定: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="366" />
+            <source>No protocol has that name. Try the device or the standard, or work it out from the traffic.</source>
+            <translation>その名前のプロトコルはありません。機器または規格の名前で試すか、通信から調べてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="383" />
+            <source>Protocol not known?</source>
+            <translation>プロトコルが不明ですか?</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="385" />
+            <source>Work it out from the traffic</source>
+            <translation>通信から調べる</translation>
         </message>
     </context>
     <context>
@@ -27289,6 +27574,11 @@ From the plugin %2
             <source>Close</source>
             <translation>閉じる</translation>
         </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="765" />
+            <source>%1 pane menu</source>
+            <translation>%1 のペイン メニュー</translation>
+        </message>
     </context>
     <context>
         <name>DockTitleBar</name>
@@ -27396,6 +27686,16 @@ From the plugin %2
             <source>The device is not there. The port opens again when the device is back.</source>
             <translation>デバイスがありません。デバイスが戻るとポートは再び開きます。</translation>
         </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="41" />
+            <source>%1 port %2</source>
+            <translation>%1 のポート %2</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="47" />
+            <source>%1, %2</source>
+            <translation>%1、%2</translation>
+        </message>
     </context>
     <context>
         <name>PortMenu</name>
@@ -27433,6 +27733,11 @@ From the plugin %2
             <location filename="../src/widgets/port_menu.cpp" line="97" />
             <source>Open the %1 panel</source>
             <translation>%1 パネルを開く</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="185" />
+            <source>On. %1</source>
+            <translation>オン。%1</translation>
         </message>
     </context>
     <context>
@@ -28586,16 +28891,6 @@ Program: %4</source>
             <translation>このビルドでは利用できません</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="225" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
-            <translation>トラフィックをプロトコルのメッセージとして表示します。デコードは読み取るだけです。データを変更したり遅らせたりすることはありません。</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="233" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
-            <translation>トラフィックをプロトコルのメッセージとして表示します。デコードは読み取るだけです。データを変更したり遅らせたりすることはありません。ポートの設定は %1 です。</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="289" />
             <source>Families of protocols</source>
             <translation>プロトコルの分類</translation>
@@ -28619,11 +28914,6 @@ Program: %4</source>
             <location filename="../src/flows/decode_dialog.cpp" line="309" />
             <source>No protocol has that name. Try the device or the standard.</source>
             <translation>その名前のプロトコルはありません。機器または規格の名前で試してください。</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="316" />
-            <source>Protocol not known? Work it out from the traffic</source>
-            <translation>プロトコルが不明ですか？ トラフィックから割り出す</translation>
         </message>
         <message>
             <location filename="../src/flows/decode_dialog.cpp" line="358" />
@@ -28671,6 +28961,36 @@ Program: %4</source>
             <location filename="../src/flows/decode_dialog.cpp" line="633" />
             <source>You can change these later from the Inspector.</source>
             <translation>これらは後でインスペクターから変更できます。</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="248" />
+            <source>General</source>
+            <translation>一般</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="254" />
+            <source>Shows the traffic as messages. Decoding only reads. It never changes or delays the data.</source>
+            <translation>通信をメッセージとして表示します。デコードは読み取るだけです。データを変更したり遅らせたりすることはありません。</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="264" />
+            <source>Port set to %1</source>
+            <translation>ポートの設定: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="366" />
+            <source>No protocol has that name. Try the device or the standard, or work it out from the traffic.</source>
+            <translation>その名前のプロトコルはありません。機器または規格の名前で試すか、通信から調べてください。</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="383" />
+            <source>Protocol not known?</source>
+            <translation>プロトコルが不明ですか?</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="385" />
+            <source>Work it out from the traffic</source>
+            <translation>通信から調べる</translation>
         </message>
     </context>
     <context>
@@ -28836,6 +29156,11 @@ Program: %4</source>
             <location filename="../src/shell/dock_panes.cpp" line="476" />
             <source>Close</source>
             <translation>閉じる</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="765" />
+            <source>%1 pane menu</source>
+            <translation>%1 のペイン メニュー</translation>
         </message>
     </context>
     <context>
@@ -30609,6 +30934,32 @@ Program: %4</source>
             <source>Starting.</source>
             <translation>開始中。</translation>
         </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>On</source>
+            <translation>オン</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>Off</source>
+            <translation>オフ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="312" />
+            <location filename="../src/support/analysis_strip.cpp" line="316" />
+            <source>More settings</source>
+            <translation>その他の設定</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="313" />
+            <source>Settings</source>
+            <translation>設定</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="385" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
     </context>
     <context>
         <name>DecoderSettingsDialog</name>
@@ -30703,6 +31054,32 @@ Program: %4</source>
             <location filename="../src/support/analysis_strip.cpp" line="207" />
             <source>Starting.</source>
             <translation>開始中。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>On</source>
+            <translation>オン</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>Off</source>
+            <translation>オフ</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="312" />
+            <location filename="../src/support/analysis_strip.cpp" line="316" />
+            <source>More settings</source>
+            <translation>その他の設定</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="313" />
+            <source>Settings</source>
+            <translation>設定</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="385" />
+            <source> ms</source>
+            <translation> ms</translation>
         </message>
     </context>
     <context>
@@ -30840,6 +31217,21 @@ Program: %4</source>
                 <numerusform>最後のバイト: %n 時間前</numerusform>
             </translation>
         </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="167" />
+            <source>In</source>
+            <translation>入力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="169" />
+            <source>Out</source>
+            <translation>出力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="202" />
+            <source>In %1, out %2</source>
+            <translation>入力 %1、出力 %2</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::SectionHeader</name>
@@ -30909,6 +31301,21 @@ Program: %4</source>
             <translation>
                 <numerusform>最後のバイト: %n 時間前</numerusform>
             </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="167" />
+            <source>In</source>
+            <translation>入力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="169" />
+            <source>Out</source>
+            <translation>出力</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="202" />
+            <source>In %1, out %2</source>
+            <translation>入力 %1、出力 %2</translation>
         </message>
     </context>
 </TS>

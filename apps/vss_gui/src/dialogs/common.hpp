@@ -8,6 +8,7 @@
 #define VSS_GUI_DIALOGS_COMMON_HPP
 
 #include "backend/studio_backend.hpp"
+#include "widgets/common.hpp"
 
 #include <QDialog>
 #include <QFont>
@@ -56,7 +57,6 @@ QString html_escape(const QString& text);
 /// A bold port or program name for a result sentence.
 QString bold_name(const QString& text);
 
-QFont semibold(QFont font);
 
 /// A dialog surface with the design's panel background and 20 px margins.
 void prepare_dialog(QDialog* dialog, const QString& accessible_title, int width,

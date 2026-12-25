@@ -17,8 +17,10 @@
 #include <functional>
 
 class QEnterEvent;
+class QHBoxLayout;
 class QKeyEvent;
 class QPushButton;
+class QVBoxLayout;
 
 namespace vss::gui
 {
@@ -102,7 +104,15 @@ public:
     void set_text_format(Qt::TextFormat format);
     QString text() const;
 
+    /// Makes the note a card: `title` in bold over the text, no icon, and the
+    /// buttons under the text. Call it before the first action.
+    void set_title(const QString& title);
+    QString title() const;
+
     void set_action(const QString& text, std::function<void()> callback = {});
+    /// Puts one more button at the start of the row of a card.
+    QPushButton* add_primary_action(const QString& text,
+                                    std::function<void()> callback);
     void clear_action();
     QPushButton* action_button() const noexcept { return action_; }
 
@@ -115,7 +125,11 @@ private:
 
     kind kind_ = kind::info;
     QLabel* icon_ = nullptr;
+    QLabel* title_ = nullptr;
     QLabel* text_ = nullptr;
+    QVBoxLayout* words_ = nullptr;
+    /// The row of buttons of a card.
+    QHBoxLayout* buttons_ = nullptr;
     QPushButton* action_ = nullptr;
     QString accessible_text_;
 };

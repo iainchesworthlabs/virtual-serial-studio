@@ -96,12 +96,12 @@ void TrafficGraph::set_samples(std::deque<traffic_sample> samples)
 
 QSize TrafficGraph::sizeHint() const
 {
-    return QSize(240, 36);
+    return QSize(240, 40);
 }
 
 QSize TrafficGraph::minimumSizeHint() const
 {
-    return QSize(80, 36);
+    return QSize(80, 40);
 }
 
 void TrafficGraph::paintEvent(QPaintEvent* event)
@@ -111,8 +111,6 @@ void TrafficGraph::paintEvent(QPaintEvent* event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const qreal floor = height() - 2.5;
-    painter.setPen(QPen(theme.colour(colour_role::line), 1.0));
-    painter.drawLine(QPointF(0, floor + 1), QPointF(width(), floor + 1));
     if (samples_.size() < 2)
         return;
 
@@ -137,8 +135,8 @@ void TrafficGraph::paintEvent(QPaintEvent* event)
         painter.setPen(QPen(theme.colour(role), 1.5));
         painter.drawPolyline(line);
     };
-    draw(&traffic_sample::sent, colour_role::violet);
-    draw(&traffic_sample::received, colour_role::accent);
+    draw(&traffic_sample::sent, colour_role::plot2);
+    draw(&traffic_sample::received, colour_role::plot1);
 }
 
 TrafficStrip::TrafficStrip(QWidget* parent) : QWidget(parent)
@@ -146,7 +144,7 @@ TrafficStrip::TrafficStrip(QWidget* parent) : QWidget(parent)
     setObjectName(QStringLiteral("inspectorTraffic"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(4);
+    layout->setSpacing(8);
     graph_ = new TrafficGraph(this);
     layout->addWidget(graph_);
 
@@ -159,13 +157,26 @@ TrafficStrip::TrafficStrip(QWidget* parent) : QWidget(parent)
         label->setFont(Theme::instance().font(text_style::caption));
         return label;
     };
+    const auto make_name = [&make](const char* name, const QString& text)
+    {
+        QLabel* label = make(name);
+        label->setFont(semibold(label->font()));
+        label->setText(text);
+        return label;
+    };
+    received_name_ = make_name("inspectorReceivedName", tr("In"));
     received_ = make("inspectorRateReceived");
+    sent_name_ = make_name("inspectorSentName", tr("Out"));
     sent_ = make("inspectorRateSent");
     keep_left_to_right(received_);
     keep_left_to_right(sent_);
     last_ = make("inspectorLastByte");
     last_->setProperty("muted", true);
+    row->setSpacing(4);
+    row->addWidget(received_name_);
     row->addWidget(received_);
+    row->addStretch(1);
+    row->addWidget(sent_name_);
     row->addWidget(sent_);
     row->addStretch(1);
     row->addWidget(last_);
@@ -173,8 +184,8 @@ TrafficStrip::TrafficStrip(QWidget* parent) : QWidget(parent)
 
     const auto recolour = [this]
     {
-        colour_label(received_, colour_role::accentText);
-        colour_label(sent_, colour_role::violet);
+        colour_label(received_name_, colour_role::accentText);
+        colour_label(sent_name_, colour_role::amber);
     };
     recolour();
     connect(&Theme::instance(), &Theme::theme_changed, this, recolour);
@@ -185,10 +196,10 @@ void TrafficStrip::show_traffic(const std::deque<traffic_sample>& samples,
 {
     const traffic_sample newest =
         samples.empty() ? traffic_sample{} : samples.back();
-    received_->setText(tr("RX %1").arg(format_rate(newest.received)));
-    sent_->setText(tr("TX %1").arg(format_rate(newest.sent)));
-    graph_->setAccessibleDescription(received_->text() + QStringLiteral(", ") +
-                                     sent_->text());
+    received_->setText(format_rate(newest.received));
+    sent_->setText(format_rate(newest.sent));
+    graph_->setAccessibleDescription(
+        tr("In %1, out %2").arg(received_->text(), sent_->text()));
     graph_->set_samples(samples);
 
     if (last == vss::time_point{})

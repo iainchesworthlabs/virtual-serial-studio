@@ -53,8 +53,9 @@ namespace vss::plugin
 /// The most bytes the text of a view may take.  It is also the most that the
 /// `view` member of `panel.state` holds.
 inline constexpr std::size_t max_panel_view_bytes = 65536;
-/// `status`, in bytes.
+/// `status` and `badge`, in bytes.
 inline constexpr std::size_t max_panel_status = 200;
+inline constexpr std::size_t max_panel_badge = 40;
 /// How many controls, lists, notes and actions a view holds.
 inline constexpr std::size_t max_panel_controls = 64;
 inline constexpr std::size_t max_panel_lists = 4;
@@ -200,6 +201,8 @@ struct panel_column
     std::string id;
     /// 1 to `max_panel_label` bytes.
     std::string label;
+    /// The cells are numbers, so they line up at their end.  API 1.4.
+    bool number = false;
 
     friend bool operator==(const panel_column&, const panel_column&) = default;
 };
@@ -211,6 +214,8 @@ struct panel_row
     std::string id;
     /// One text for each column, each at most `max_panel_cell` bytes.
     std::vector<std::string> cells;
+    /// The row that a person should look at first.  API 1.4.
+    bool attention = false;
 
     friend bool operator==(const panel_row&, const panel_row&) = default;
 };
@@ -246,6 +251,10 @@ struct panel_note
     std::string text;
     /// True to draw it in a fixed-width font.
     bool mono = false;
+    /// What the panel concludes: `label` in one line and `text` for the
+    /// reasons.  Studio draws it as a card beside the lists that have no
+    /// group.  API 1.4.
+    bool finding = false;
 
     friend bool operator==(const panel_note&, const panel_note&) = default;
 };
@@ -313,6 +322,9 @@ struct panel_view
 {
     /// One line under the controls.  Empty, or up to `max_panel_status` bytes.
     std::string status;
+    /// A few words that Studio puts after the title of the panel's tab, such as
+    /// "1 finding".  Empty, or up to `max_panel_badge` bytes.  API 1.4.
+    std::string badge;
     panel_activity activity = panel_activity::idle;
     /// 0 to 1: Studio draws a bar.  None draws none.
     std::optional<double> progress;

@@ -1,1 +1,1 @@
-**A plugin has a tab only while it has something to show:** the panel of a plugin opens when a tool or a recording starts and goes when the last one ends. **Panels** in the status bar opens any other panel, and a panel that you open or close stays that way.
+**A plugin has a tab only while it has something to show:** the panel of a plugin opens when a tool or a recording starts and goes when the last one ends. **Panels** after the last tab opens any other panel, and a panel that you open or close stays that way.

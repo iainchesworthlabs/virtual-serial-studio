@@ -659,6 +659,7 @@ std::vector<decoder_choice> choices_of(const plugin_snapshot& snapshot,
             choice.type_id = addition.type_id;
             choice.type_name = plain_text(addition.type_name);
             choice.description = plain_text(addition.description);
+            choice.summary = plain_text(addition.summary);
             choice.official = plugin.trust == plugin_trust::official;
             // The first setting that names a place is the port to read, and
             // the port is known. Every other one is asked for.
@@ -904,6 +905,39 @@ std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
         out.push_back(std::move(tool));
     }
     return out;
+}
+
+QString tool_purpose(const decoder_choice& tool)
+{
+    return tool.summary.isEmpty() ? tool.description : tool.summary;
+}
+
+QString tool_finding(const plugin_snapshot& snapshot, const analysis_tool& tool)
+{
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        if (plugin.id != tool.choice.plugin_id)
+            continue;
+        qsizetype places = 0;
+        for (const plugin_instance_view& each : plugin.instances)
+        {
+            if (each.decoder)
+                places += each.places.size();
+        }
+        if (places != 1)
+            return {};
+        for (const plugin_panel_decl& panel : plugin.panels)
+        {
+            if (panel.id != tool.panel_id)
+                continue;
+            for (const plugin_panel_note& note : panel.view.notes)
+            {
+                if (note.finding)
+                    return plain_text(note.label);
+            }
+        }
+    }
+    return {};
 }
 
 const std::vector<plugin_theme>& plugin_themes()

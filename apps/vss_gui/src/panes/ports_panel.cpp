@@ -555,6 +555,7 @@ void PortsPanel::refresh()
     table_->horizontalScrollBar()->setValue(scrolled);
 
     Q_EMIT count_changed(static_cast<int>(ports.size()));
+    choose_view();
 
     if (ports.empty())
     {
@@ -594,15 +595,51 @@ void PortsPanel::set_advanced(bool advanced)
     if (advanced_ == advanced)
         return;
     advanced_ = advanced;
-    filter_row_->setVisible(advanced);
-    stack_->setCurrentWidget(advanced ? static_cast<QWidget*>(table_)
-                                      : static_cast<QWidget*>(simple_));
     if (advanced)
     {
         model_->set_filter(filter_->text());
         table_delegate_->set_compact(compact_);
     }
+    simple_delegate_->set_cards(advanced);
+    simple_->doItemsLayout();
+    choose_view();
     select_port(selection_.port());
+}
+
+// In Advanced mode a narrow pane has the list, whose rows say what matters at a
+// glance, and a wide one has the table with its columns. Simple mode always has
+// the list.
+void PortsPanel::choose_view()
+{
+    const bool table = advanced_ && width() >= kTableWidth;
+    QWidget* const wanted =
+        table ? static_cast<QWidget*>(table_) : static_cast<QWidget*>(simple_);
+    if (stack_->currentWidget() != wanted)
+    {
+        const bool had_focus = stack_->currentWidget()->hasFocus();
+        stack_->setCurrentWidget(wanted);
+        if (had_focus)
+            wanted->setFocus(Qt::OtherFocusReason);
+    }
+    // A few ports are found without a filter.
+    filter_row_->setVisible(
+        advanced_ && (table || !filter_->text().isEmpty() ||
+                      static_cast<int>(model_->ports().size()) >= kFilterFrom));
+}
+
+void PortsPanel::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    choose_view();
+}
+
+void PortsPanel::set_decoding(QHash<vss::endpoint_id, QString> decoding,
+                              bool known)
+{
+    const bool lines = known != model_->decoding_known();
+    model_->set_decoding(std::move(decoding), known);
+    if (lines)
+        simple_->doItemsLayout();
 }
 
 void PortsPanel::set_compact(bool compact)
@@ -722,8 +759,9 @@ void PortsPanel::show_port_menu(vss::endpoint_id id, const QPoint& global)
 
 int PortsPanel::current_row() const
 {
-    const QModelIndex current =
-        advanced_ ? table_->currentIndex() : simple_->currentIndex();
+    const QModelIndex current = stack_->currentWidget() == table_
+                                    ? table_->currentIndex()
+                                    : simple_->currentIndex();
     return current.isValid() ? current.row() : -1;
 }
 

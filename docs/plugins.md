@@ -980,7 +980,8 @@ Studio's, and a plugin cannot draw anything else or run code in Studio.
       "title": { "en": "Recorder" },
       "description": { "en": "Record the traffic of ports and links, and play it back." },
       "place_actions": [
-        { "id": "record-place", "label": { "en": "Record this" }, "kinds": "any" }
+        { "id": "record-place", "label": { "en": "Record this port" }, "kinds": "port" },
+        { "id": "record-link", "label": { "en": "Record this link" }, "kinds": "link" }
       ]
     }
   ]
@@ -1708,6 +1709,7 @@ parser), so a misspelling is found. Duplicate keys are errors. Strings have leng
 | `id` | Reverse-domain, lower case, `[a-z0-9.-]`, 3 to 128 characters. Identity for trust and state |
 | `version` | Semantic version. Compared only for display and the "newer than trusted" note. Build metadata may follow a plus sign (`0.1.0+57.g7ffbece`, 1 to 64 letters, digits, hyphens and dots, none of the dot-separated words empty). It is kept and shown, and it takes no part in the order, as Semantic Versioning says: two builds of one version are equal. See 13.3 |
 | `theme` | Optional, API 1.4. What the plugin is for: `decode`, `analyse`, `record`, `simulate` or `remote`. Studio groups the Plugins page by it. The decoders of an `analyse` plugin look at a whole port or link: Studio does not offer them in "Decode as..." and gives each a switch in the plugin's panel, in the Inspector and in the menu of a port. A plugin that says nothing is placed by what it provides |
+| `summary` | Optional, API 1.4, at most 80 characters. What the plugin does, in a few words. Studio shows it on the plugin's card. An extension point can have one too, as text or a map by language. Studio shows that one beside the switch of an `analyse` tool and in the menu of a port |
 | `not_after` | A date. Optional for third party, required for official |
 | `released` | A date. Optional. Used by the licence's version window (`updates_until`, section 8.7) |
 | `contributes.bundle_sections` | Optional. Sections the plugin can add to a support bundle (section 19) |

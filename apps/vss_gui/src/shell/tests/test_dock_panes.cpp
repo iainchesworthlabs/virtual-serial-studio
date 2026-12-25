@@ -981,10 +981,17 @@ TEST_CASE("plugin panel docks: a panel has a tab while something feeds it or "
 
         // The Panels button has it under the kind of its plugin, and what is
         // opened there stays without anything that feeds it.
+        // It stands after the last tab, and the one of the status bar is only
+        // there while the row of tabs has no room for it.
         auto* button =
+            window.findChild<QToolButton*>(QStringLiteral("tabPanelsButton"));
+        auto* spare =
             window.findChild<QPushButton*>(QStringLiteral("panelsButton"));
         REQUIRE(button != nullptr);
+        REQUIRE(spare != nullptr);
+        QApplication::processEvents();
         REQUIRE(button->isVisible());
+        REQUIRE(!spare->isVisible());
         Q_EMIT button->menu()->aboutToShow();
         REQUIRE_EQ(button->menu()->actions().size(), qsizetype{2});
         REQUIRE(button->menu()->actions().front()->isSeparator());
@@ -993,8 +1000,11 @@ TEST_CASE("plugin panel docks: a panel has a tab while something feeds it or "
         QApplication::processEvents();
         REQUIRE(dock->isVisible());
         panes.advanced->trigger();
+        // The button follows the row of tabs in the next round.
+        QApplication::processEvents();
         QApplication::processEvents();
         REQUIRE(!button->isVisible());
+        REQUIRE(!spare->isVisible());
         panes.advanced->trigger();
         QApplication::processEvents();
         window.close();

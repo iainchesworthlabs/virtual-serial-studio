@@ -2997,11 +2997,6 @@ Netzwerke: %5</translation>
             <translation>Pfad</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="191" />
-            <source>COM number</source>
-            <translation>COM-Nummer</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="199" />
             <source>Change...</source>
             <translation>Ändern ...</translation>
@@ -3026,11 +3021,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
             <source>%1 copied.</source>
             <translation>%1 kopiert.</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="265" />
-            <source>Release port...</source>
-            <translation>Port freigeben ...</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="268" />
@@ -3068,11 +3058,6 @@ Netzwerke: %5</translation>
             <translation>Die Engine hat einen Fehler gemeldet.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="417" />
-            <source>RX %1, TX %2</source>
-            <translation>RX %1, TX %2</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="426" />
             <source>No program has opened %1 yet. The program has to open exactly %1; a different port will not receive anything.</source>
             <translation>Noch kein Programm hat %1 geöffnet. Das Programm muss genau %1 öffnen; ein anderer Port empfängt nichts.</translation>
@@ -3095,12 +3080,6 @@ Netzwerke: %5</translation>
             <translation>%1 ein</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="507" />
-            <location filename="../src/panes/inspector_panel.cpp" line="521" />
-            <source>%1 off</source>
-            <translation>%1 aus</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="540" />
             <source>%1, %2</source>
             <translation>%1, %2</translation>
@@ -3119,11 +3098,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="1" />
             <source>These settings are kept. They apply again when the plugin is available.</source>
             <translation>Diese Einstellungen bleiben erhalten. Sie gelten wieder, wenn das Plug-in verfügbar ist.</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="292" />
-            <source>Total traffic</source>
-            <translation>Gesamter Datenverkehr</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="263" />
@@ -3146,32 +3120,6 @@ Netzwerke: %5</translation>
             <translation>%1 im Monitor öffnen</translation>
         </message>
         <message>
-            <source>%1  %2</source>
-            <translation>%1  %2</translation>
-        </message>
-        <message numerus="yes">
-            <source>%1 in %n read(s)</source>
-            <translation>
-                <numerusform>%1, Lesevorgänge: %n</numerusform>
-                <numerusform>%1, Lesevorgänge: %n</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <source>%1 in %n write(s)</source>
-            <translation>
-                <numerusform>%1, Schreibvorgänge: %n</numerusform>
-                <numerusform>%1, Schreibvorgänge: %n</numerusform>
-            </translation>
-        </message>
-        <message>
-            <source>%1, port %2</source>
-            <translation>%1, Port %2</translation>
-        </message>
-        <message>
-            <source>Connected at</source>
-            <translation>Verbunden um</translation>
-        </message>
-        <message>
             <source>Connection</source>
             <translation>Verbindung</translation>
         </message>
@@ -3180,52 +3128,16 @@ Netzwerke: %5</translation>
             <translation>Letzter Fehler</translation>
         </message>
         <message>
-            <source>Local</source>
-            <translation>Lokal</translation>
-        </message>
-        <message>
-            <source>Next try</source>
-            <translation>Nächster Versuch</translation>
-        </message>
-        <message>
             <source>None</source>
             <translation>Keine</translation>
-        </message>
-        <message>
-            <source>None planned</source>
-            <translation>Keiner geplant</translation>
         </message>
         <message>
             <source>None yet</source>
             <translation>Noch keine</translation>
         </message>
         <message>
-            <source>Not connected</source>
-            <translation>Nicht verbunden</translation>
-        </message>
-        <message>
-            <source>Not reported</source>
-            <translation>Nicht gemeldet</translation>
-        </message>
-        <message>
-            <source>Received</source>
-            <translation>Empfangen</translation>
-        </message>
-        <message>
-            <source>Recent events</source>
-            <translation>Letzte Ereignisse</translation>
-        </message>
-        <message>
             <source>Reconnects</source>
             <translation>Wiederverbindungen</translation>
-        </message>
-        <message>
-            <source>Remote</source>
-            <translation>Gegenstelle</translation>
-        </message>
-        <message>
-            <source>Sent</source>
-            <translation>Gesendet</translation>
         </message>
         <message>
             <source>Start</source>
@@ -3287,11 +3199,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
             <source>Decoding</source>
             <translation>Dekodierung</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="809" />
-            <source>This port's traffic is not decoded.</source>
-            <translation>Der Datenverkehr dieses Ports wird nicht dekodiert.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="793" />
@@ -3386,11 +3293,6 @@ Netzwerke: %5</translation>
             <translation>%1 öffnen</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
-            <source>Settings of %1</source>
-            <translation>Einstellungen von %1</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="1162" />
             <source>On</source>
             <translation>Ein</translation>
@@ -3419,14 +3321,208 @@ Netzwerke: %5</translation>
             <translation>Der nächste Versuch ist um %1. Verknüpfungen und Dekodierung bleiben erhalten.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
-            <source>Since %1</source>
-            <translation>Seit %1</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1383" />
+            <source>The connection was lost at %1</source>
+            <translation>Die Verbindung ging um %1 verloren</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
-            <source>Bytes received and sent in total.</source>
-            <translation>Insgesamt empfangene und gesendete Bytes.</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1385" />
+            <source>The port is not connected</source>
+            <translation>Der Port ist nicht verbunden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1397" />
+            <source>The device is not connected</source>
+            <translation>Das Gerät ist nicht angeschlossen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1402" />
+            <source>The port does not work</source>
+            <translation>Der Port funktioniert nicht</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1769" />
+            <source>Has the port open</source>
+            <translation>Hat den Port geöffnet</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1777" />
+            <source>Send bytes to %1</source>
+            <translation>Bytes an %1 senden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1530" />
+            <source>Up %1</source>
+            <translation>Seit %1 verbunden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1534" />
+            <source>1 try</source>
+            <translation>1 Versuch</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1535" />
+            <source>%n tries</source>
+            <translation>
+                <numerusform>%n Versuch</numerusform>
+                <numerusform>%n Versuche</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1542" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1773" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1828" />
+            <source>Not known</source>
+            <translation>Nicht bekannt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1578" />
+            <source>Received %1 and sent %2 since it connected.</source>
+            <translation>%1 empfangen und %2 gesendet, seit die Verbindung besteht.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1694" />
+            <source>RX %1, TX %2 in total</source>
+            <translation>RX %1, TX %2 insgesamt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="642" />
+            <source>Send...</source>
+            <translation>Senden …</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="649" />
+            <source>Change number...</source>
+            <translation>Nummer ändern …</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="659" />
+            <source>Release...</source>
+            <translation>Freigeben …</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="689" />
+            <source>Try now</source>
+            <translation>Jetzt versuchen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="739" />
+            <source>Connected</source>
+            <translation>Verbunden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="740" />
+            <source>Was up for</source>
+            <translation>War verbunden für</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="741" />
+            <source>Tries since</source>
+            <translation>Versuche seitdem</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="751" />
+            <source>Program</source>
+            <translation>Programm</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="754" />
+            <source>Speed it set</source>
+            <translation>Eingestellte Geschwindigkeit</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="768" />
+            <source>Out</source>
+            <translation>Ausgang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="769" />
+            <source>In</source>
+            <translation>Eingang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="770" />
+            <source>Lines</source>
+            <translation>Leitungen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="965" />
+            <source>Show the traffic as messages of a protocol.</source>
+            <translation>Den Datenverkehr als Nachrichten eines Protokolls anzeigen.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1003" />
+            <source>Protocol</source>
+            <translation>Protokoll</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1011" />
+            <source>State</source>
+            <translation>Zustand</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1016" />
+            <source>Messages</source>
+            <translation>Nachrichten</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1018" />
+            <source>Problems</source>
+            <translation>Probleme</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1020" />
+            <source>Show the problems</source>
+            <translation>Die Probleme anzeigen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1032" />
+            <source>Last message</source>
+            <translation>Letzte Nachricht</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>%1, show them</source>
+            <translation>%1, anzeigen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1120" />
+            <source>%1, now</source>
+            <translation>%1, jetzt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1122" />
+            <source>%1, %2 ago</source>
+            <translation>%1, vor %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1131" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1160" />
+            <source>Waiting for data</source>
+            <translation>Wartet auf Daten</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1133" />
+            <source>%1, %n problem(s)</source>
+            <translation>
+                <numerusform>%1, %n Problem</numerusform>
+                <numerusform>%1, %n Probleme</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1184" />
+            <source>%1 waiting</source>
+            <translation>%1 wartet</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1838" />
+            <source>Not known while disconnected</source>
+            <translation>Ohne Verbindung nicht bekannt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1839" />
+            <source>This port has none</source>
+            <translation>Dieser Port hat keine</translation>
         </message>
     </context>
     <context>
@@ -5088,6 +5184,25 @@ Netzwerke: %5</translation>
             <source>There is no traffic in this file.</source>
             <translation>Diese Datei enthält keinen Datenverkehr.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="367" />
+            <location filename="../src/panes/monitor_panel.cpp" line="1244" />
+            <source>Show</source>
+            <translation>Anzeigen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="370" />
+            <source>The directions shown: RX, TX and Dropped.</source>
+            <translation>Die angezeigten Richtungen: RX, TX und Verworfen.</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/monitor_panel.cpp" line="1245" />
+            <source>Show, %n hidden</source>
+            <translation>
+                <numerusform>Anzeigen, %n ausgeblendet</numerusform>
+                <numerusform>Anzeigen, %n ausgeblendet</numerusform>
+            </translation>
+        </message>
     </context>
     <context>
         <name>NetworkEndpoint</name>
@@ -6316,6 +6431,11 @@ Netzwerke: %5</translation>
             <source>Waiting for device</source>
             <translation>Wartet auf Gerät</translation>
         </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="486" />
+            <source>Not decoded</source>
+            <translation>Nicht dekodiert</translation>
+        </message>
     </context>
     <context>
         <name>PortReadyDialog</name>
@@ -7152,6 +7272,26 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="166" />
             <source>Bus</source>
             <translation>Bus</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="232" />
+            <source>%1 min</source>
+            <translation>%1 min</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="235" />
+            <source>%1 h %2 min</source>
+            <translation>%1 Std. %2 Min.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="236" />
+            <source>%1 d %2 h</source>
+            <translation>%1 T. %2 Std.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="250" />
+            <source>%1 today</source>
+            <translation>%1 heute</translation>
         </message>
     </context>
     <context>
@@ -11177,6 +11317,11 @@ Netzwerke: %5</translation>
             <source>%1 started again on %2 with the new settings.</source>
             <translation>%1 wurde auf %2 mit den neuen Einstellungen neu gestartet.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4205" />
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
     </context>
     <context>
         <name>Shortcuts</name>
@@ -15180,11 +15325,6 @@ Netzwerke: %5</translation>
             <translation>Pfad</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="191" />
-            <source>COM number</source>
-            <translation>COM-Nummer</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="199" />
             <source>Change...</source>
             <translation>Ändern ...</translation>
@@ -15209,11 +15349,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
             <source>%1 copied.</source>
             <translation>%1 kopiert.</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="265" />
-            <source>Release port...</source>
-            <translation>Port freigeben ...</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="268" />
@@ -15251,15 +15386,6 @@ Netzwerke: %5</translation>
             <translation>Die Engine hat einen Fehler gemeldet.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="417" />
-            <source>RX %1, TX %2</source>
-            <translation>RX %1, TX %2</translation>
-        </message>
-        <message>
-            <source>Total traffic</source>
-            <translation>Gesamter Datenverkehr</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="426" />
             <source>No program has opened %1 yet. The program has to open exactly %1; a different port will not receive anything.</source>
             <translation>Noch kein Programm hat %1 geöffnet. Das Programm muss genau %1 öffnen; ein anderer Port empfängt nichts.</translation>
@@ -15280,12 +15406,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="520" />
             <source>%1 on</source>
             <translation>%1 ein</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="507" />
-            <location filename="../src/panes/inspector_panel.cpp" line="521" />
-            <source>%1 off</source>
-            <translation>%1 aus</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="540" />
@@ -15320,11 +15440,6 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="518" />
             <source>Decoding</source>
             <translation>Dekodierung</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="809" />
-            <source>This port's traffic is not decoded.</source>
-            <translation>Der Datenverkehr dieses Ports wird nicht dekodiert.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="793" />
@@ -15385,39 +15500,9 @@ Netzwerke: %5</translation>
             <translation>Anhalten</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="433" />
-            <source>Remote</source>
-            <translation>Gegenstelle</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="434" />
-            <source>Local</source>
-            <translation>Lokal</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="435" />
-            <source>Connected at</source>
-            <translation>Verbunden um</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="436" />
             <source>Last error</source>
             <translation>Letzter Fehler</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="437" />
-            <source>Next try</source>
-            <translation>Nächster Versuch</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="438" />
-            <source>Received</source>
-            <translation>Empfangen</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="439" />
-            <source>Sent</source>
-            <translation>Gesendet</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="440" />
@@ -15425,62 +15510,14 @@ Netzwerke: %5</translation>
             <translation>Wiederverbindungen</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="441" />
-            <source>Recent events</source>
-            <translation>Letzte Ereignisse</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="694" />
-            <source>%1, port %2</source>
-            <translation>%1, Port %2</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="700" />
-            <source>Not reported</source>
-            <translation>Nicht gemeldet</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="703" />
-            <location filename="../src/panes/inspector_panel.cpp" line="742" />
-            <location filename="../src/panes/inspector_panel.cpp" line="743" />
-            <source>Not connected</source>
-            <translation>Nicht verbunden</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="705" />
             <source>None</source>
             <translation>Keine</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="712" />
-            <source>None planned</source>
-            <translation>Keiner geplant</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="716" />
-            <source>%1  %2</source>
-            <translation>%1  %2</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="719" />
             <source>None yet</source>
             <translation>Noch keine</translation>
-        </message>
-        <message numerus="yes">
-            <location filename="../src/panes/inspector_panel.cpp" line="728" />
-            <source>%1 in %n read(s)</source>
-            <translation>
-                <numerusform>%1, Lesevorgänge: %n</numerusform>
-                <numerusform>%1, Lesevorgänge: %n</numerusform>
-            </translation>
-        </message>
-        <message numerus="yes">
-            <location filename="../src/panes/inspector_panel.cpp" line="734" />
-            <source>%1 in %n write(s)</source>
-            <translation>
-                <numerusform>%1, Schreibvorgänge: %n</numerusform>
-                <numerusform>%1, Schreibvorgänge: %n</numerusform>
-            </translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="773" />
@@ -15596,11 +15633,6 @@ Netzwerke: %5</translation>
             <translation>%1 öffnen</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
-            <source>Settings of %1</source>
-            <translation>Einstellungen von %1</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="1162" />
             <source>On</source>
             <translation>Ein</translation>
@@ -15629,14 +15661,208 @@ Netzwerke: %5</translation>
             <translation>Der nächste Versuch ist um %1. Verknüpfungen und Dekodierung bleiben erhalten.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
-            <source>Since %1</source>
-            <translation>Seit %1</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1383" />
+            <source>The connection was lost at %1</source>
+            <translation>Die Verbindung ging um %1 verloren</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
-            <source>Bytes received and sent in total.</source>
-            <translation>Insgesamt empfangene und gesendete Bytes.</translation>
+            <location filename="../src/panes/inspector_panel.cpp" line="1385" />
+            <source>The port is not connected</source>
+            <translation>Der Port ist nicht verbunden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1397" />
+            <source>The device is not connected</source>
+            <translation>Das Gerät ist nicht angeschlossen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1402" />
+            <source>The port does not work</source>
+            <translation>Der Port funktioniert nicht</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1769" />
+            <source>Has the port open</source>
+            <translation>Hat den Port geöffnet</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1777" />
+            <source>Send bytes to %1</source>
+            <translation>Bytes an %1 senden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1530" />
+            <source>Up %1</source>
+            <translation>Seit %1 verbunden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1534" />
+            <source>1 try</source>
+            <translation>1 Versuch</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1535" />
+            <source>%n tries</source>
+            <translation>
+                <numerusform>%n Versuch</numerusform>
+                <numerusform>%n Versuche</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1542" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1773" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1828" />
+            <source>Not known</source>
+            <translation>Nicht bekannt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1578" />
+            <source>Received %1 and sent %2 since it connected.</source>
+            <translation>%1 empfangen und %2 gesendet, seit die Verbindung besteht.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1694" />
+            <source>RX %1, TX %2 in total</source>
+            <translation>RX %1, TX %2 insgesamt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="642" />
+            <source>Send...</source>
+            <translation>Senden …</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="649" />
+            <source>Change number...</source>
+            <translation>Nummer ändern …</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="659" />
+            <source>Release...</source>
+            <translation>Freigeben …</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="689" />
+            <source>Try now</source>
+            <translation>Jetzt versuchen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="739" />
+            <source>Connected</source>
+            <translation>Verbunden</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="740" />
+            <source>Was up for</source>
+            <translation>War verbunden für</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="741" />
+            <source>Tries since</source>
+            <translation>Versuche seitdem</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="751" />
+            <source>Program</source>
+            <translation>Programm</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="754" />
+            <source>Speed it set</source>
+            <translation>Eingestellte Geschwindigkeit</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="768" />
+            <source>Out</source>
+            <translation>Ausgang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="769" />
+            <source>In</source>
+            <translation>Eingang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="770" />
+            <source>Lines</source>
+            <translation>Leitungen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="965" />
+            <source>Show the traffic as messages of a protocol.</source>
+            <translation>Den Datenverkehr als Nachrichten eines Protokolls anzeigen.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1003" />
+            <source>Protocol</source>
+            <translation>Protokoll</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1011" />
+            <source>State</source>
+            <translation>Zustand</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1016" />
+            <source>Messages</source>
+            <translation>Nachrichten</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1018" />
+            <source>Problems</source>
+            <translation>Probleme</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1020" />
+            <source>Show the problems</source>
+            <translation>Die Probleme anzeigen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1032" />
+            <source>Last message</source>
+            <translation>Letzte Nachricht</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>%1, show them</source>
+            <translation>%1, anzeigen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1120" />
+            <source>%1, now</source>
+            <translation>%1, jetzt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1122" />
+            <source>%1, %2 ago</source>
+            <translation>%1, vor %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1131" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1160" />
+            <source>Waiting for data</source>
+            <translation>Wartet auf Daten</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1133" />
+            <source>%1, %n problem(s)</source>
+            <translation>
+                <numerusform>%1, %n Problem</numerusform>
+                <numerusform>%1, %n Probleme</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1184" />
+            <source>%1 waiting</source>
+            <translation>%1 wartet</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1838" />
+            <source>Not known while disconnected</source>
+            <translation>Ohne Verbindung nicht bekannt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1839" />
+            <source>This port has none</source>
+            <translation>Dieser Port hat keine</translation>
         </message>
     </context>
     <context>
@@ -16321,6 +16547,25 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/monitor_panel.cpp" line="412" />
             <source>Traffic table columns</source>
             <translation>Spalten der Datenverkehr-Tabelle</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="367" />
+            <location filename="../src/panes/monitor_panel.cpp" line="1244" />
+            <source>Show</source>
+            <translation>Anzeigen</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/monitor_panel.cpp" line="370" />
+            <source>The directions shown: RX, TX and Dropped.</source>
+            <translation>Die angezeigten Richtungen: RX, TX und Verworfen.</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/monitor_panel.cpp" line="1245" />
+            <source>Show, %n hidden</source>
+            <translation>
+                <numerusform>Anzeigen, %n ausgeblendet</numerusform>
+                <numerusform>Anzeigen, %n ausgeblendet</numerusform>
+            </translation>
         </message>
     </context>
     <context>
@@ -17187,6 +17432,11 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/port_model.cpp" line="651" />
             <source>Network server (TCP)</source>
             <translation>Netzwerk-Server (TCP)</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="486" />
+            <source>Not decoded</source>
+            <translation>Nicht dekodiert</translation>
         </message>
     </context>
     <context>
@@ -19870,6 +20120,11 @@ Netzwerke: %5</translation>
             <location filename="../src/shell/shell_window.cpp" line="2989" />
             <source>%1 started again on %2 with the new settings.</source>
             <translation>%1 wurde auf %2 mit den neuen Einstellungen neu gestartet.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/shell_window.cpp" line="4205" />
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
         </message>
     </context>
     <context>
@@ -22605,6 +22860,11 @@ Netzwerke: %5</translation>
             <source>Select all</source>
             <translation>Alle auswählen</translation>
         </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="529" />
+            <source>Decoded: %1</source>
+            <translation>Dekodiert: %1</translation>
+        </message>
     </context>
     <context>
         <name>CanvasController</name>
@@ -23509,6 +23769,11 @@ Netzwerke: %5</translation>
             <location filename="../../../../../../../apps/vss_gui/src/topology/topology_view.cpp" line="3350" />
             <source>Add a monitor to the bus...</source>
             <translation>Beobachter zum Bus hinzufügen...</translation>
+        </message>
+        <message>
+            <location filename="../src/topology/topology_view.cpp" line="529" />
+            <source>Decoded: %1</source>
+            <translation>Dekodiert: %1</translation>
         </message>
     </context>
     <context>
@@ -26517,11 +26782,6 @@ Netzwerke: %5</translation>
         </message>
         <message>
             <location filename="../src/support/plugins_dialog.cpp" line="1" />
-            <source>Nothing can be added from here yet. Everything this plugin adds needs a file or a secret, and Studio cannot ask for those yet.</source>
-            <translation>Von hier aus lässt sich noch nichts hinzufügen. Alles, was dieses Plug-in hinzufügt, braucht eine Datei oder ein Geheimnis, und Studio kann diese noch nicht abfragen.</translation>
-        </message>
-        <message>
-            <location filename="../src/support/plugins_dialog.cpp" line="1" />
             <source>The plugin allows no more of what it adds.</source>
             <translation>Das Plug-in erlaubt nichts mehr von dem, was es hinzufügt.</translation>
         </message>
@@ -26574,6 +26834,19 @@ Netzwerke: %5</translation>
             <location filename="../src/support/plugins_dialog.cpp" line="1842" />
             <source>Switch the plugin on to open its panel.</source>
             <translation>Schalten Sie das Plugin ein, um seinen Bereich zu öffnen.</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/support/plugin_text.cpp" line="239" />
+            <source>%n protocol(s)</source>
+            <translation>
+                <numerusform>%n Protokoll</numerusform>
+                <numerusform>%n Protokolle</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="380" />
+            <source>All plugins</source>
+            <translation>Alle Plug-ins</translation>
         </message>
     </context>
     <context>
@@ -27047,16 +27320,6 @@ Aus dem Plug-in %2
             <translation>In diesem Build nicht verfügbar</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="225" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
-            <translation>Zeigt den Datenverkehr als Nachrichten eines Protokolls. Das Dekodieren liest nur. Es ändert oder verzögert die Daten nie.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="233" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
-            <translation>Zeigt den Datenverkehr als Nachrichten eines Protokolls. Das Dekodieren liest nur. Es ändert oder verzögert die Daten nie. Der Port ist auf %1 eingestellt.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="289" />
             <source>Families of protocols</source>
             <translation>Protokollfamilien</translation>
@@ -27080,11 +27343,6 @@ Aus dem Plug-in %2
             <location filename="../src/flows/decode_dialog.cpp" line="309" />
             <source>No protocol has that name. Try the device or the standard.</source>
             <translation>Kein Protokoll hat diesen Namen. Versuchen Sie es mit dem Gerät oder der Norm.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="316" />
-            <source>Protocol not known? Work it out from the traffic</source>
-            <translation>Protokoll unbekannt? Aus dem Datenverkehr ermitteln</translation>
         </message>
         <message>
             <location filename="../src/flows/decode_dialog.cpp" line="358" />
@@ -27133,6 +27391,36 @@ Aus dem Plug-in %2
             <location filename="../src/flows/decode_dialog.cpp" line="633" />
             <source>You can change these later from the Inspector.</source>
             <translation>Sie können dies später im Inspektor ändern.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="248" />
+            <source>General</source>
+            <translation>Allgemein</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="254" />
+            <source>Shows the traffic as messages. Decoding only reads. It never changes or delays the data.</source>
+            <translation>Zeigt den Datenverkehr als Nachrichten. Die Dekodierung liest nur. Sie ändert oder verzögert die Daten nie.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="264" />
+            <source>Port set to %1</source>
+            <translation>Port eingestellt auf %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="366" />
+            <source>No protocol has that name. Try the device or the standard, or work it out from the traffic.</source>
+            <translation>Kein Protokoll hat diesen Namen. Versuchen Sie es mit dem Gerät oder der Norm, oder ermitteln Sie es aus dem Datenverkehr.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="383" />
+            <source>Protocol not known?</source>
+            <translation>Protokoll nicht bekannt?</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="385" />
+            <source>Work it out from the traffic</source>
+            <translation>Aus dem Datenverkehr ermitteln</translation>
         </message>
     </context>
     <context>
@@ -27340,6 +27628,11 @@ Aus dem Plug-in %2
             <source>Close</source>
             <translation>Schließen</translation>
         </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="765" />
+            <source>%1 pane menu</source>
+            <translation>Bereichsmenü von %1</translation>
+        </message>
     </context>
     <context>
         <name>DockTitleBar</name>
@@ -27447,6 +27740,16 @@ Aus dem Plug-in %2
             <source>The device is not there. The port opens again when the device is back.</source>
             <translation>Das Gerät ist nicht da. Der Port wird wieder geöffnet, wenn das Gerät zurück ist.</translation>
         </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="41" />
+            <source>%1 port %2</source>
+            <translation>%1-Port %2</translation>
+        </message>
+        <message>
+            <location filename="../src/backend/connection_text.cpp" line="47" />
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
     </context>
     <context>
         <name>PortMenu</name>
@@ -27484,6 +27787,11 @@ Aus dem Plug-in %2
             <location filename="../src/widgets/port_menu.cpp" line="97" />
             <source>Open the %1 panel</source>
             <translation>Bereich „%1“ öffnen</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/port_menu.cpp" line="185" />
+            <source>On. %1</source>
+            <translation>Ein. %1</translation>
         </message>
     </context>
     <context>
@@ -28639,16 +28947,6 @@ Programm: %4</translation>
             <translation>In diesem Build nicht verfügbar</translation>
         </message>
         <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="225" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data.</source>
-            <translation>Zeigt den Datenverkehr als Nachrichten eines Protokolls. Das Dekodieren liest nur. Es ändert oder verzögert die Daten nie.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="233" />
-            <source>Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to %1.</source>
-            <translation>Zeigt den Datenverkehr als Nachrichten eines Protokolls. Das Dekodieren liest nur. Es ändert oder verzögert die Daten nie. Der Port ist auf %1 eingestellt.</translation>
-        </message>
-        <message>
             <location filename="../src/flows/decode_dialog.cpp" line="289" />
             <source>Families of protocols</source>
             <translation>Protokollfamilien</translation>
@@ -28672,11 +28970,6 @@ Programm: %4</translation>
             <location filename="../src/flows/decode_dialog.cpp" line="309" />
             <source>No protocol has that name. Try the device or the standard.</source>
             <translation>Kein Protokoll hat diesen Namen. Versuchen Sie es mit dem Gerät oder der Norm.</translation>
-        </message>
-        <message>
-            <location filename="../src/flows/decode_dialog.cpp" line="316" />
-            <source>Protocol not known? Work it out from the traffic</source>
-            <translation>Protokoll unbekannt? Aus dem Datenverkehr ermitteln</translation>
         </message>
         <message>
             <location filename="../src/flows/decode_dialog.cpp" line="358" />
@@ -28725,6 +29018,36 @@ Programm: %4</translation>
             <location filename="../src/flows/decode_dialog.cpp" line="633" />
             <source>You can change these later from the Inspector.</source>
             <translation>Sie können dies später im Inspektor ändern.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="248" />
+            <source>General</source>
+            <translation>Allgemein</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="254" />
+            <source>Shows the traffic as messages. Decoding only reads. It never changes or delays the data.</source>
+            <translation>Zeigt den Datenverkehr als Nachrichten. Die Dekodierung liest nur. Sie ändert oder verzögert die Daten nie.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="264" />
+            <source>Port set to %1</source>
+            <translation>Port eingestellt auf %1</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="366" />
+            <source>No protocol has that name. Try the device or the standard, or work it out from the traffic.</source>
+            <translation>Kein Protokoll hat diesen Namen. Versuchen Sie es mit dem Gerät oder der Norm, oder ermitteln Sie es aus dem Datenverkehr.</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="383" />
+            <source>Protocol not known?</source>
+            <translation>Protokoll nicht bekannt?</translation>
+        </message>
+        <message>
+            <location filename="../src/flows/decode_dialog.cpp" line="385" />
+            <source>Work it out from the traffic</source>
+            <translation>Aus dem Datenverkehr ermitteln</translation>
         </message>
     </context>
     <context>
@@ -28890,6 +29213,11 @@ Programm: %4</translation>
             <location filename="../src/shell/dock_panes.cpp" line="476" />
             <source>Close</source>
             <translation>Schließen</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/dock_panes.cpp" line="765" />
+            <source>%1 pane menu</source>
+            <translation>Bereichsmenü von %1</translation>
         </message>
     </context>
     <context>
@@ -30666,6 +30994,32 @@ Programm: %4</translation>
             <source>Starting.</source>
             <translation>Startet.</translation>
         </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>On</source>
+            <translation>Ein</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>Off</source>
+            <translation>Aus</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="312" />
+            <location filename="../src/support/analysis_strip.cpp" line="316" />
+            <source>More settings</source>
+            <translation>Weitere Einstellungen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="313" />
+            <source>Settings</source>
+            <translation>Einstellungen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="385" />
+            <source> ms</source>
+            <translation> ms</translation>
+        </message>
     </context>
     <context>
         <name>DecoderSettingsDialog</name>
@@ -30760,6 +31114,32 @@ Programm: %4</translation>
             <location filename="../src/support/analysis_strip.cpp" line="207" />
             <source>Starting.</source>
             <translation>Startet.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>On</source>
+            <translation>Ein</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="280" />
+            <source>Off</source>
+            <translation>Aus</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="312" />
+            <location filename="../src/support/analysis_strip.cpp" line="316" />
+            <source>More settings</source>
+            <translation>Weitere Einstellungen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="313" />
+            <source>Settings</source>
+            <translation>Einstellungen</translation>
+        </message>
+        <message>
+            <location filename="../src/support/analysis_strip.cpp" line="385" />
+            <source> ms</source>
+            <translation> ms</translation>
         </message>
     </context>
     <context>
@@ -30900,6 +31280,21 @@ Programm: %4</translation>
                 <numerusform>Letztes Byte vor %n Stunden</numerusform>
             </translation>
         </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="167" />
+            <source>In</source>
+            <translation>Eingang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="169" />
+            <source>Out</source>
+            <translation>Ausgang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="202" />
+            <source>In %1, out %2</source>
+            <translation>Eingang %1, Ausgang %2</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::SectionHeader</name>
@@ -30972,6 +31367,21 @@ Programm: %4</translation>
                 <numerusform>Letztes Byte vor %n Stunde</numerusform>
                 <numerusform>Letztes Byte vor %n Stunden</numerusform>
             </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="167" />
+            <source>In</source>
+            <translation>Eingang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="169" />
+            <source>Out</source>
+            <translation>Ausgang</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="202" />
+            <source>In %1, out %2</source>
+            <translation>Eingang %1, Ausgang %2</translation>
         </message>
     </context>
 </TS>

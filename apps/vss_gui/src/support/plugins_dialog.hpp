@@ -32,6 +32,7 @@ class QListWidget;
 class QListWidgetItem;
 class QPushButton;
 class QScrollArea;
+class QStackedWidget;
 class QTableWidget;
 class QTimer;
 class QKeyEvent;
@@ -46,6 +47,8 @@ class Switch;
 
 namespace vss::gui::support
 {
+
+class PluginCards;
 
 class PluginsDialog final : public QDialog
 {
@@ -68,7 +71,7 @@ public:
     void set_key_picker(path_picker picker) { key_picker_ = std::move(picker); }
     void set_path_opener(path_opener opener) { opener_ = std::move(opener); }
 
-    /// Selects the row of the plugin with this id (and folder, to tell two
+    /// Opens the details of the plugin with this id (and folder, to tell two
     /// copies apart). Returns false when there is none.
     bool select(const QString& plugin_id, const QString& folder = {});
     /// The plugin the detail shows, or null.
@@ -87,7 +90,7 @@ public:
     void copy_details();
 
     // -- for tests
-    QListWidget* list() const noexcept { return list_; }
+    QListWidget* list() const noexcept;
     QLineEdit* filter() const noexcept { return filter_; }
     StatusChip* header_chip() const noexcept { return header_chip_; }
     NoteBanner* top_banner() const noexcept { return top_note_; }
@@ -98,7 +101,11 @@ public:
     QPushButton* remove_button() const noexcept { return remove_; }
     QPushButton* copy_details_button() const noexcept { return copy_; }
     QPushButton* add_button() const noexcept { return add_; }
-    /// The menu button under the list, "More options".
+    /// Whether the page shows the details of one plugin, and not all plugins.
+    bool details_shown() const;
+    /// "All plugins", which goes back from the details.
+    QPushButton* back_button() const noexcept { return back_; }
+    /// The menu button beside it, "More options".
     QPushButton* more_button() const noexcept { return more_; }
     /// The entries of its menu.
     QAction* import_key_action() const noexcept { return import_action_; }
@@ -145,6 +152,7 @@ private:
     void refresh_header(const plugin_snapshot& snapshot);
     void refresh_list(const plugin_snapshot& snapshot);
     void refresh_detail();
+    void show_details(bool shown);
     void apply_filter();
     void refresh_row_sizes();
     void on_current_row_changed();
@@ -194,7 +202,12 @@ private:
     NoteBanner* top_note_ = nullptr;
     NoteBanner* message_note_ = nullptr;
     QLineEdit* filter_ = nullptr;
-    QListWidget* list_ = nullptr;
+    QStackedWidget* pages_ = nullptr;
+    /// The cards of all plugins, and the details of one.
+    QWidget* overview_ = nullptr;
+    QWidget* details_ = nullptr;
+    QPushButton* back_ = nullptr;
+    PluginCards* list_ = nullptr;
     QWidget* empty_ = nullptr;
     QLabel* empty_title_ = nullptr;
     QLabel* empty_text_ = nullptr;

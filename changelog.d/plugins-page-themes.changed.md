@@ -1,1 +1,1 @@
-**Plugins are listed by what they are for:** the Plugins page has headings for decoding, analysis, recording, simulation and other computers.
+**Plugins are listed by what they are for:** the Plugins page shows a card with a switch for each plugin, under decoding, analysis, recording, simulation and other computers. Click a card for its details.

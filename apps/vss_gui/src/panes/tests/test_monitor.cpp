@@ -452,7 +452,7 @@ TEST_CASE("monitor panel: review pictures in both themes and both densities")
                 const int header = table->horizontalHeader()->height();
                 const int row = table->rowHeight(0);
                 // The two panes of the design: the screenshot's row area
-                // (308 px) and the default dock (196 px less its 44 px pane
+                // (308 px) and the smaller dock (196 px less its 44 px pane
                 // header).
                 std::printf("[monitor %s %s] header %d px, row %d px, rows in "
                             "308 px: %d, rows in 152 px: %d\n",

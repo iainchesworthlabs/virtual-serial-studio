@@ -10,6 +10,7 @@
 #include "theme/theme.hpp"
 
 #include <QAccessible>
+#include <QFont>
 #include <QLabel>
 #include <QStyle>
 #include <QWidget>
@@ -22,6 +23,13 @@ inline void repaint_on_theme_change(QWidget* widget)
 {
     QObject::connect(&Theme::instance(), &Theme::theme_changed, widget,
                      [widget] { widget->update(); });
+}
+
+/// The font with the weight of a heading.
+inline QFont semibold(QFont font)
+{
+    font.setWeight(QFont::DemiBold);
+    return font;
 }
 
 inline void polish(QWidget* widget)

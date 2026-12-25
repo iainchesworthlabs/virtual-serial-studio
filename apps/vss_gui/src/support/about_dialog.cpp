@@ -44,12 +44,6 @@ namespace vss::gui::support
 namespace
 {
 
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
-
 QLabel* body_label(const QString& text, QWidget* parent)
 {
     auto* label = new QLabel(text, parent);

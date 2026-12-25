@@ -2139,11 +2139,7 @@ TEST_CASE("plugins page: the list, the detail and the footer are reached by "
     settle();
     REQUIRE(dialog.list()->hasFocus());
 
-    // Tab goes from the list to the detail before it reaches the footer.
-    QWidget* scroll =
-        dialog.findChild<QWidget*>(QStringLiteral("pluginsDetailScroll"));
-    REQUIRE(scroll != nullptr);
-    bool reached_detail = false;
+    // Tab goes from the cards to the footer.
     bool reached_footer = false;
     for (int step = 0; step < 80 && !reached_footer; ++step)
     {
@@ -2151,14 +2147,11 @@ TEST_CASE("plugins page: the list, the detail and the footer are reached by "
         QWidget* walker = QApplication::focusWidget();
         if (walker == nullptr)
             break;
-        if (walker == scroll || dialog.detail()->isAncestorOf(walker))
-            reached_detail = true;
         if (walker == dialog.remove_button() ||
             walker == dialog.copy_details_button() ||
             walker == dialog.close_button())
             reached_footer = true;
     }
-    REQUIRE(reached_detail);
     REQUIRE(reached_footer);
 
     // Space on a switch toggles it.

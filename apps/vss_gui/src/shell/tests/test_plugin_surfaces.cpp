@@ -513,7 +513,10 @@ TEST_CASE("analysis tools: the panel's switch starts the tool on the port that "
     REQUIRE_EQ(asked.values.value(QStringLiteral("protocol")),
                QStringLiteral("aqualink"));
     REQUIRE(strip->tool_switch()->isChecked());
-    REQUIRE(strip->tool_switch()->text().endsWith(QStringLiteral(" on")));
+    auto* word =
+        strip->findChild<QLabel*>(QStringLiteral("analysisSwitchWord"));
+    REQUIRE(word != nullptr);
+    REQUIRE_EQ(word->text(), QStringLiteral("On"));
     REQUIRE(strip->settings_button()->isEnabled());
     // A tool is not what the port is decoded as.
     REQUIRE_EQ(decoders_reading(*host.snapshot(), QStringLiteral("bus")).size(),

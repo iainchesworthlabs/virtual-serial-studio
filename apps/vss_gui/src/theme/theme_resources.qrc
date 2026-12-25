@@ -19,6 +19,7 @@
     <file alias="icons/bus.svg">resources/icons/bus.svg</file>
     <file alias="icons/switch.svg">resources/icons/switch.svg</file>
     <file alias="icons/redirect.svg">resources/icons/redirect.svg</file>
+    <file alias="icons/back.svg">resources/icons/back.svg</file>
     <file alias="icons/bench.svg">resources/icons/bench.svg</file>
     <file alias="icons/add.svg">resources/icons/add.svg</file>
     <file alias="icons/chevron-down.svg">resources/icons/chevron-down.svg</file>
@@ -51,6 +52,8 @@
     <file alias="icons/watch.svg">resources/icons/watch.svg</file>
     <file alias="indicators/check-light.svg">resources/indicators/check-light.svg</file>
     <file alias="indicators/check-dark.svg">resources/indicators/check-dark.svg</file>
+    <file alias="indicators/tick-light.svg">resources/indicators/tick-light.svg</file>
+    <file alias="indicators/tick-dark.svg">resources/indicators/tick-dark.svg</file>
     <file alias="indicators/chevron-down-light.svg">resources/indicators/chevron-down-light.svg</file>
     <file alias="indicators/chevron-down-dark.svg">resources/indicators/chevron-down-dark.svg</file>
     <file alias="indicators/chevron-up-light.svg">resources/indicators/chevron-up-light.svg</file>

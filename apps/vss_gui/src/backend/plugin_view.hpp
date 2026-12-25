@@ -271,6 +271,8 @@ struct plugin_addition
     QString type_id;
     /// The type's own description, for a toolbox tile.
     QString description;
+    /// The plugin's own few words on what the type does, or empty.
+    QString summary{};
     /// How many instances of it the plugin allows.
     int max_instances = 1;
     /// Settings with no default that Studio asks for in a small dialog.
@@ -355,6 +357,10 @@ struct plugin_found
     std::vector<plugin_found_row> rows;
     /// How many rows the store holds in all, when more than `rows`.
     quint64 held = 0;
+    /// How many messages and how many problems it found since it started,
+    /// also those that the store no longer holds.
+    quint64 messages = 0;
+    quint64 problems = 0;
     quint64 dropped = 0;
     quint64 refused = 0;
     quint64 over_budget = 0;
@@ -478,6 +484,8 @@ struct plugin_panel_column
 {
     QString id;
     QString label;
+    /// The cells are numbers, so they line up at their end.
+    bool number = false;
 
     bool operator==(const plugin_panel_column&) const = default;
 };
@@ -487,6 +495,8 @@ struct plugin_panel_row
     QString id;
     /// One text for each column.
     QStringList cells;
+    /// The row to look at first.
+    bool attention = false;
 
     bool operator==(const plugin_panel_row&) const = default;
 };
@@ -514,6 +524,8 @@ struct plugin_panel_note
     QString text;
     /// Drawn in the fixed-width font.
     bool mono = false;
+    /// What the panel concludes, drawn as a card beside the lists.
+    bool finding = false;
 
     bool operator==(const plugin_panel_note&) const = default;
 };
@@ -564,6 +576,8 @@ struct plugin_panel_view
 {
     /// One line under the controls.
     QString status;
+    /// A few words for the tab, such as "1 finding".
+    QString badge;
     std::vector<plugin_panel_control> controls;
     std::vector<plugin_panel_list> lists;
     std::vector<plugin_panel_note> notes;
@@ -626,6 +640,8 @@ struct plugin_view
     QString version;
     QString author;
     QString description;
+    /// The plugin's own few words on what it does, or empty.
+    QString summary;
     QString folder;
 
     // -- what the host found

@@ -16,6 +16,8 @@
 #include <QStringList>
 #include <QTranslator>
 
+#include <memory>
+
 namespace
 {
 
@@ -197,4 +199,20 @@ TEST_CASE("language: a catalogue answers for a qualified context")
     REQUIRE(vss::gui::make_catalogue_translator(
                 QStringLiteral(VSS_I18N_SCRATCH_DIR "/missing.qm"), &owner) ==
             nullptr);
+}
+
+TEST_CASE("language: English has the singular and the plural of a number")
+{
+    const std::unique_ptr<QTranslator> english(
+        vss::gui::make_english_translator(nullptr));
+    const auto text = [&english](const char* source, int number)
+    { return english->translate("Any", source, nullptr, number); };
+    REQUIRE_EQ(text("%n port(s)", 1), QStringLiteral("%n port"));
+    REQUIRE_EQ(text("%n port(s)", 0), QStringLiteral("%n ports"));
+    REQUIRE_EQ(text("%n port(s)", 5), QStringLiteral("%n ports"));
+    REQUIRE_EQ(text("%n port(s) are open.", 1),
+               QStringLiteral("%n port is open."));
+    // Every other text stays as the source has it.
+    REQUIRE(text("Port(s)", -1).isNull());
+    REQUIRE(text("%n tries", 2).isNull());
 }

@@ -7,6 +7,7 @@
 #include "backend/connection_text.hpp"
 
 #include <QCoreApplication>
+#include <QUrl>
 
 namespace vss::gui::connection_text
 {
@@ -29,6 +30,23 @@ QString state(connect_phase phase)
         return QCoreApplication::translate("Connection", "Paused");
     }
     return {};
+}
+
+QString address(const connection_view& connection, bool with_kind)
+{
+    const QUrl target(connection.target);
+    if (target.host().isEmpty() || target.port() <= 0)
+        return {};
+    QString text = QCoreApplication::translate("Connection", "%1 port %2")
+                       .arg(target.host())
+                       .arg(target.port());
+    if (!with_kind)
+        return text;
+    const QString scheme = target.scheme();
+    return QCoreApplication::translate("Connection", "%1, %2")
+        .arg(scheme == QLatin1String("rfc2217") ? QStringLiteral("RFC 2217")
+                                                : scheme.toUpper(),
+             text);
 }
 
 QString sentence(const connection_view& connection)

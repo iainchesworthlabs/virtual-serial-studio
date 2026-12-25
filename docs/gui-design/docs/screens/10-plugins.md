@@ -44,8 +44,10 @@ Top NoteBanner, only one, in this order of priority:
 - Per-user plugins off by policy (info): "Your administrator installs the plugins on this computer. Plugins in your own plugin folder are not used."
 - No licence and at least one official plugin installed (info): "Official plugins need a Pro licence." Action "Licence".
 
-### The list (left, 320 wide)
-A list with the accessible name "Installed plugins". Filter field above it, placeholder "Filter plugins". One row for each plugin, under the heading of its theme. In a theme, the rows that need attention come first, then the order is by name. The first row that needs attention is chosen when the page opens, else the first plugin.
+### The overview
+The page has two views. It opens with the overview, on `sunken` ground: the title, the filter field "Filter plugins" and the header chip in one line, then the themes, each a band with a line under it. The name of the theme and its line stand at the left (204 wide), the plugins as cards beside them, up to three in a row. In a window with no room for two cards beside the names, the names stand above the cards.
+
+The cards are one list with the accessible name "Installed plugins". In a theme, the plugins that need attention come first, then the order is by name. The arrow keys move over the cards, Space switches the plugin of the card, and Enter, a click or F6 opens its detail. Opening the page for one plugin, such as with "Show in Plugins", opens the detail at once.
 
 Themes, in this order. A theme with no plugin (or none that matches the filter) has no heading. A heading is the name (group style) with the line under it (muted); it is read by a screen reader, but it cannot be chosen and the arrow keys pass it.
 
@@ -58,7 +60,7 @@ Themes, in this order. A theme with no plugin (or none that matches the filter) 
 | `remote` | "Other computers" | "Reach a second Studio" |
 | none of them | "Other" | none |
 
-Row: the plugin's name (600), second line "<trust line>, version <version>" (12, `ink3`), and on the right a Switch with the word "On" or "Off" beside it. The Switch says On or Off, so a row has the state chip only for the other states, and then the chip is above the Switch. A plugin that is simply on or off has no chip, so a row with a chip is a row to read. A copy that is not used (see "Installed for" below) is its own row, directly under the copy that is used, indented, with no Switch and always with its chip.
+Card: the plugin's name (600), a second line (12, `ink3`) and a Switch at the right. The second line is the `summary` of the manifest, else "%n protocol(s)" for a plugin with decoders, else its description, cut to two lines. A plugin that is not official has its trust line there too. A plugin in any state but On and Off has its state chip under the line, so a card with a chip is a card to read. A copy that is not used (see "Installed for" below) is its own card, directly after the copy that is used, with no Switch and always with its chip.
 
 Trust line, one of:
 - "Official"
@@ -84,8 +86,8 @@ Studio never asks for administrator rights. A muted line under the buttons, with
 
 When the administrator has turned per-user plugins off, "Add a plugin..." and the menu entry "Open the plugin folder" are disabled with the tooltip "Your administrator installs the plugins on this computer."
 
-### The detail (right)
-For the selected plugin. Heading: the plugin's name in title type, then the state chip. There is no "Plugin" mark here, because everything in this dialog is a plugin.
+### The detail
+It takes the place of the overview. "All plugins" at the top (and Escape) goes back to the card. Heading: the plugin's name in title type, then the state chip. There is no "Plugin" mark here, because everything in this dialog is a plugin.
 
 Order, top to bottom: the heading; why and what to do; the licence report, when there is one; who made it and what it adds (the definition list, first group); "What it may do"; "What it runs"; "Used in this setup"; "Technical details" (the definition list, second group); "Recent messages". What a plugin can do to this computer comes before where its files are, because that is what a person decides on. Nothing is hidden or collapsed: all of it is one scroll away.
 
@@ -468,7 +470,7 @@ Context `PluginPanel`, in a dock. Design: `docs/plugins.md` section 7.10; messag
 
 **The tab.** Titled with the panel's title (plain text). There can be one only while its plugin is available (Available state). It shows while something feeds it: a part of the plugin is in the setup or was started by a panel (a plugin that adds no parts always feeds its panels). It opens behind the front tab, and goes with the last part, unless it is the tab in front. What the user does wins: a tab that was closed stays closed, and one that was opened while nothing feeds it stays open, both also in the next run (`ui/panelsClosed`, `ui/panelsOpened`). It is an Advanced pane like the Log: a View, Panes entry with the panel's title (checkable, and found by Search actions), hidden in Simple mode and shown again, as checked, in Advanced. Choosing the entry opens the tab and sends `panel.open`; closing it sends `panel.close`. The tab is tabbed with the Monitor, can be moved like any pane, and is saved with the layout under the name `pluginPanelDock_<plugin id>_<panel id>`; a layout that names a panel whose plugin is not there is applied without it, and the panel is open again when the plugin is seen. Reset layout puts the tabs back in the bottom group and shows only those that something feeds. When the plugin stops, its tab and its View entry go.
 
-**The button "Panels".** In the status bar, before "Setup ready", in Advanced mode while there is at least one panel. A quiet button with a menu: every panel with a check mark for those that have a tab, under the names of the themes. Accessible name "Panels of plugins".
+**The button "Panels".** After the last tab of the bottom group, with a plus sign, in Advanced mode while there is at least one panel. While the bottom group has no tabs it is in the status bar, before "Setup ready". A menu: every panel with a check mark for those that have a tab, under the names of the themes. Accessible name "Panels of plugins".
 
 **The page.** A heading row: the panel's title and, beside it in muted text, "From <plugin name>". The panel's description under it, muted. A note banner (warn) "<plugin name> is not running, so this panel is off. Open Plugins to start it." while the plugin is not available, and (info) "Waiting for <plugin name> to show this panel." before the first view. The content scrolls. At the bottom, outside the scroll: a progress bar (when the view has `progress`) and the status line (`status`).
 
@@ -502,8 +504,9 @@ Every text from the plugin (labels, help, cells, notes, status, the title) is pl
 
 **Tools of a whole line.** A plugin with the theme `analyse` is switched, not decoded with. Two places switch it, and both show the same state.
 
-- *The strip of the panel*, under the header line of each of the plugin's panels: the combo "Port or link" (a place where the tool is on ends ", on"), a Switch with the tool's name ("Bus health on"), "Settings..." (quiet; disabled while off, with the tooltip "Switch it on to change its settings.") and the state in words, muted: "Off. Switch it on to look at the traffic on <place>.", "Starting.", "The plugin refused to start it." or the reason why the plugin cannot be used. The combo starts at a place where the tool is on, then at one that is decoded, then at the first. Changing the combo sends the panel's `place` event.
-- *The submenu "Analyse"* in the menu of a port, after "Decode as...": one checkable entry for each tool, disabled with its reason as the tooltip when the plugin cannot be used, then a separator and "Open the <tool> panel" for each tool that is on.
+- *The strip of the panel*, the first row of each of the plugin's panels: the combo "Port or link" (a place where the tool is on ends ", on"), a Switch under the tool's name with "On" or "Off" beside it, the first three settings of the tool that are a choice or a time, each with its label above, a button "More settings" for the others, and the actions of the panel at the right. A changed setting starts the tool again with it. With no such setting the button reads "Settings...". Both are disabled while the tool is off, with the tooltip "Switch it on to change its settings." Under the row, muted and only when there is something to say: "Off. Switch it on to look at the traffic on <place>.", "Starting.", "The plugin refused to start it." or the reason why the plugin cannot be used. The combo starts at a place where the tool is on, then at one that is decoded, then at the first. Changing the combo sends the panel's `place` event.
+- *The finding.* A note of the kind `finding` is a card (268 wide, `sunken`) at the left of the lists, with its label as the heading and the status line of the view at its foot. In a narrow tab it stands above the lists. The tab ends with the `badge` of the view, such as "Bus health, 1 finding".
+- *The submenu "Analyse"* in the menu of a port, after "Decode as...": one checkable entry for each tool, with a second line that says what it found while it is on ("On. Device 33 is the one to look at") and else what it is for, disabled with its reason as the tooltip when the plugin cannot be used, then a separator and "Open the <tool> panel" for each tool that is on.
 
 A tool with a setting for the protocol starts with the protocol that the place is decoded as. Switching a tool on opens its panel, and the status bar says "<tool> is on for <place>."
 

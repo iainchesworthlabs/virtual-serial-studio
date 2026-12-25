@@ -6,9 +6,18 @@
 
 #include "widgets/port_menu.hpp"
 
+#include "theme/icon_provider.hpp"
+#include "theme/theme.hpp"
+
 #include <QAction>
 #include <QCoreApplication>
+#include <QFontMetrics>
 #include <QMenu>
+#include <QPainter>
+#include <QStyle>
+#include <QWidgetAction>
+
+#include <algorithm>
 
 namespace vss::gui
 {
@@ -65,6 +74,89 @@ QString echo_label()
     return text("Echo received bytes");
 }
 
+/// An entry of two lines: the name of a tool, and under it what it is for or
+/// what it found. The menu keeps the mouse and the keyboard, so the row only
+/// draws.
+class ToolRow : public QWidget
+{
+public:
+    ToolRow(QMenu* menu, QAction* action, QString line)
+        : QWidget(menu), menu_(menu), action_(action), line_(std::move(line))
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setFocusPolicy(Qt::NoFocus);
+        const Theme& theme = Theme::instance();
+        name_font_ = theme.font(text_style::body);
+        line_font_ = theme.font(text_style::caption);
+    }
+
+    QSize sizeHint() const override
+    {
+        const QFontMetrics name(name_font_);
+        const QFontMetrics line(line_font_);
+        const int words =
+            std::max(name.horizontalAdvance(action_->text()),
+                     std::min(line.horizontalAdvance(line_), kMostWidth));
+        return QSize(kIndent + words + kEnd,
+                     name.height() + (line_.isEmpty() ? 0 : line.height()) +
+                         12);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        const Theme& theme = Theme::instance();
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool enabled = action_->isEnabled();
+        if (menu_->activeAction() == action_)
+        {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(theme.colour(colour_role::fill));
+            painter.drawRoundedRect(rect(), 6, 6);
+        }
+        if (action_->isChecked())
+        {
+            const QRect mark(8, (height() - 16) / 2, 16, 16);
+            IconProvider::instance()
+                .icon(QStringLiteral("done"), colour_role::accentText, 16)
+                .paint(&painter,
+                       QStyle::visualRect(layoutDirection(), rect(), mark));
+        }
+        const QFontMetrics name(name_font_);
+        const QFontMetrics line(line_font_);
+        const auto draw = [&](int top, int tall, const QFont& font,
+                              const QFontMetrics& metrics, colour_role role,
+                              const QString& words)
+        {
+            const QRect box(kIndent, top, width() - kIndent - kEnd, tall);
+            painter.setFont(font);
+            painter.setPen(
+                theme.colour(enabled ? role : colour_role::disabledText));
+            painter.drawText(
+                QStyle::visualRect(layoutDirection(), rect(), box),
+                Qt::AlignLeading | Qt::AlignVCenter,
+                metrics.elidedText(words, Qt::ElideRight, box.width()));
+        };
+        draw(6, name.height(), name_font_, name, colour_role::ink,
+             action_->text());
+        if (!line_.isEmpty())
+            draw(6 + name.height(), line.height(), line_font_, line,
+                 colour_role::ink2, line_);
+    }
+
+private:
+    static constexpr int kIndent = 32;
+    static constexpr int kEnd = 16;
+    static constexpr int kMostWidth = 320;
+
+    QMenu* menu_;
+    QAction* action_;
+    QString line_;
+    QFont name_font_;
+    QFont line_font_;
+};
+
 /// "Analyse": each tool with a check mark while it is on, and a way to the
 /// panel of each that is.
 void add_tools(QMenu* menu, QObject* context, const port_menu_state& state)
@@ -74,17 +166,26 @@ void add_tools(QMenu* menu, QObject* context, const port_menu_state& state)
     const auto chosen = state.tool_chosen;
     for (const port_menu_tool& tool : state.tools)
     {
-        QAction* action = analyse->addAction(tool.name, context,
-                                             [chosen, tool]
-                                             {
-                                                 if (chosen)
-                                                     chosen(tool, false);
-                                             });
+        auto* action = new QWidgetAction(analyse);
+        action->setText(tool.name);
+        QObject::connect(action, &QAction::triggered, context,
+                         [chosen, tool]
+                         {
+                             if (chosen)
+                                 chosen(tool, false);
+                         });
         action->setCheckable(true);
         action->setChecked(tool.on);
         action->setEnabled(tool.reason.isEmpty());
         if (!tool.reason.isEmpty())
             action->setToolTip(tool.reason);
+        action->setDefaultWidget(
+            new ToolRow(analyse, action,
+                        tool.on && !tool.line.isEmpty()
+                            ? QCoreApplication::translate("PortMenu", "On. %1")
+                                  .arg(tool.line)
+                            : tool.line));
+        analyse->addAction(action);
     }
     bool separated = false;
     for (const port_menu_tool& tool : state.tools)
@@ -165,6 +266,7 @@ void add_port_menu_actions(QMenu* menu, QObject* context,
     if (state.advanced)
         add(repeat_label(state.repeating), port_menu_action::toggle_repeat);
     add(monitor_label(), port_menu_action::open_monitor);
+    menu->addSeparator();
     if (state.advanced && state.decode_shown)
     {
         QAction* decode = add(decode_label(), port_menu_action::decode_as);
@@ -209,6 +311,8 @@ void add_port_menu_actions(QMenu* menu, QObject* context,
         if (!state.script_available)
             script->setToolTip(text("Not available in this build"));
     }
+    // What the caller adds, such as Copy name, is another group.
+    menu->addSeparator();
     if (!state.fixture)
         return;
 

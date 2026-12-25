@@ -15,6 +15,7 @@
 
 #include <vector>
 
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -93,6 +94,8 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
+    /// The name of the family of the protocols of a plugin.
+    QString family_name(const QString& plugin_name) const;
     void build_columns();
     void fill_families();
     void fill_protocols();
@@ -107,6 +110,8 @@ private:
 
     decode_question question_;
     QLineEdit* search_ = nullptr;
+    QFrame* family_side_ = nullptr;
+    bool many_families_ = false;
     QListWidget* families_ = nullptr;
     QListWidget* protocols_ = nullptr;
     QLabel* none_ = nullptr;
@@ -115,7 +120,6 @@ private:
     QWidget* details_ = nullptr;
     QLabel* name_ = nullptr;
     QLabel* description_ = nullptr;
-    QLabel* from_ = nullptr;
     NoteBanner* note_ = nullptr;
     QLabel* settings_title_ = nullptr;
     QLabel* hint_ = nullptr;

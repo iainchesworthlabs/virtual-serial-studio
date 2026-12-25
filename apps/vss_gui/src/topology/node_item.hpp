@@ -30,6 +30,8 @@ struct node_data
     QString name;
     /// The mono path, or a short role sentence such as "Real device, COM3".
     QString detail;
+    /// What decodes the port, or empty: one more line on the card.
+    QString decoding;
     bool detail_mono = true;
     /// A real device uses the sunken fill.
     bool device = false;

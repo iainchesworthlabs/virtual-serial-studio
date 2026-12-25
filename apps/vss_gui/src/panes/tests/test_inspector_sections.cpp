@@ -109,20 +109,20 @@ TEST_CASE("inspector: a section opens and closes from the keyboard, says so, "
         QApplication::processEvents();
         Section* links = section(panel, "inspectorLinks");
         REQUIRE(links != nullptr);
-        REQUIRE(links->is_expanded());
-        REQUIRE(links->body()->isVisible());
+        REQUIRE(!links->is_expanded());
+        REQUIRE(!links->body()->isVisible());
         REQUIRE_EQ(links->summary(), QStringLiteral("None"));
         REQUIRE(links->header()->accessibleName().startsWith(
             QStringLiteral("Links")));
         links->header()->setFocus();
         links->header()->click();
-        REQUIRE(!links->is_expanded());
-        REQUIRE(!links->body()->isVisible());
+        REQUIRE(links->is_expanded());
+        REQUIRE(links->body()->isVisible());
     }
     InspectorPanel again(backend);
     again.set_advanced(true);
     again.set_selected_port(*port);
-    REQUIRE(!section(again, "inspectorLinks")->is_expanded());
+    REQUIRE(section(again, "inspectorLinks")->is_expanded());
     QSettings().clear();
 }
 

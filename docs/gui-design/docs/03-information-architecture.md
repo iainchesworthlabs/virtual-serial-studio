@@ -4,8 +4,8 @@
 One 48 high header row (the menus, then the action search and the Simple and Advanced switch on the right), the body, and a 32 high status line. Body (8px gutter, 8px gaps on the window ground): a top row of three rounded panes, then the Monitor pane below. Each pane has its own header in place of a dock title bar; see `10-design-language.md`.
 - Ports pane left: 300 wide, minimum 240.
 - Topology pane centre: flexible. Its tool row (Attach real device, Connect ports, the Advanced tools, Remove port, Remove setup) heads the pane. Add port is in the Ports pane header. New, Open and Save are in File.
-- Right column 320 wide, minimum 260: the Inspector with the full height, and Send as a tab behind it. At the 960 by 640 minimum window the right column is 260 wide, the tool row becomes icon only with a More overflow, and the Monitor is 156 high.
-- Monitor pane bottom: 196 high, minimum 160.
+- Right column 340 wide, minimum 260: the Inspector with the full height, and Send as a tab behind it. At the 960 by 640 minimum window the right column is 260 wide, the tool row becomes icon only with a More overflow, and the Monitor is 156 high.
+- Monitor pane bottom: 240 high, minimum 160.
 - Default window 1280 by 800, minimum 960 by 640. Dock sizes persist through `saveState`.
 - Every pane except the topology canvas (Ports, Inspector, Send, Monitor, Links list, Plot, Log, Topology JSON, and Debug access while it is on) is movable. The default is the grid above, with the last three tabbed together at the bottom (Debug access joins them while debug access is on, and is not in View, Panes); they can be split side by side or stacked, docked at a window edge or floated, and closed and opened again from View, Panes. Once a pane has been moved the small-window rule that tabs Inspector and Send no longer applies. The arrangement and which panes are open persist (`ui/windowState` with a layout version, `ui/panesOpen`); a saved state that does not restore leaves the default layout. View, Reset layout restores the default.
 

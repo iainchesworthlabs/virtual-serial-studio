@@ -13,6 +13,7 @@
 
 #include "backend/fake_plugin_backend.hpp"
 #include "support/plugin_panel.hpp"
+#include "theme/theme.hpp"
 #include "widgets/notes.hpp"
 
 #include <QApplication>
@@ -633,4 +634,72 @@ TEST_CASE("plugin panel: a table is as high as its rows need, its headings "
     many = rig.panel->list_table(QStringLiteral("long"));
     REQUIRE(rows_seen(many) > 20);
     REQUIRE(many->mapTo(rig.panel, QPoint(0, 0)).y() < 200);
+}
+
+TEST_CASE("plugin panel: a finding is a card beside the lists, and the row to "
+          "look at is marked")
+{
+    plugin_panel_view view;
+    view.status = QStringLiteral("Measured for 5 min");
+    plugin_panel_note finding;
+    finding.id = QStringLiteral("finding");
+    finding.label = QStringLiteral("Device 33 is the one to look at");
+    finding.text = QStringLiteral("It missed 83 requests.\nThe others answer.");
+    finding.finding = true;
+    view.notes.push_back(finding);
+    plugin_panel_list devices;
+    devices.id = QStringLiteral("devices");
+    devices.label = QStringLiteral("Devices");
+    devices.columns = {
+        {QStringLiteral("device"), QStringLiteral("Device")},
+        {QStringLiteral("missed"), QStringLiteral("Missed"), true}};
+    devices.rows = {
+        {QStringLiteral("33"),
+         {QStringLiteral("33"), QStringLiteral("83")},
+         true},
+        {QStringLiteral("8"), {QStringLiteral("8"), QStringLiteral("0")}}};
+    view.lists.push_back(devices);
+    Rig rig(view);
+    rig.panel->resize(900, 400);
+    QApplication::processEvents();
+
+    auto* card = rig.panel->findChild<QWidget*>(QStringLiteral("panelFinding"));
+    REQUIRE(card != nullptr);
+    REQUIRE(card->isVisible());
+    QStringList words;
+    for (const QLabel* each : card->findChildren<QLabel*>())
+        words << each->text();
+    REQUIRE(words.contains(finding.label));
+    REQUIRE(words.contains(QStringLiteral("It missed 83 requests.")));
+    REQUIRE(words.contains(QStringLiteral("The others answer.")));
+    REQUIRE(words.contains(view.status));
+
+    QTableWidget* table = rig.panel->list_table(QStringLiteral("devices"));
+    REQUIRE(table != nullptr);
+    REQUIRE(table->mapTo(rig.panel, QPoint()).x() >
+            card->mapTo(rig.panel, QPoint(card->width(), 0)).x());
+    // The ground of the row follows the theme.
+    const auto ground_of = [table](int row)
+    {
+        const QImage image = table->viewport()->grab().toImage();
+        const QRect cell = table->visualItemRect(table->item(row, 0));
+        return image.pixelColor((QPointF(cell.left() + 3, cell.center().y()) *
+                                 image.devicePixelRatio())
+                                    .toPoint());
+    };
+    Theme& theme = Theme::instance();
+    const theme_mode before = theme.mode();
+    for (const theme_mode mode : {theme_mode::light, theme_mode::dark})
+    {
+        theme.set_mode(mode);
+        QApplication::processEvents();
+        REQUIRE_EQ(ground_of(0).name(),
+                   theme.colour(colour_role::amberSoft).name());
+        REQUIRE(ground_of(1).name() !=
+                theme.colour(colour_role::amberSoft).name());
+    }
+    theme.set_mode(before);
+    // Numbers line up at their end.
+    REQUIRE((table->item(0, 1)->textAlignment() &
+             int(Qt::AlignTrailing | Qt::AlignRight)) != 0);
 }

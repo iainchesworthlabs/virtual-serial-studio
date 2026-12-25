@@ -1,0 +1,1 @@
+**The Advanced window shows more at a glance:** the Ports list and the diagram say what decodes and analyses each port, and addresses are in words. The Bus health panel begins with its conclusion beside a table that marks the device to look at, and its settings are in the panel. The Monitor's direction filters are under **Show**.

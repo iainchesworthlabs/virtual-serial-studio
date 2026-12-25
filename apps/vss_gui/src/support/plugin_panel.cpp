@@ -29,6 +29,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -38,6 +39,7 @@
 #include <QSet>
 #include <QSignalBlocker>
 #include <QSpacerItem>
+#include <QStyledItemDelegate>
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -57,6 +59,9 @@ constexpr int kControlHeight = 28;
 /// The least width of a group that stands beside another, as a column. A
 /// group with a list wants two.
 constexpr int kColumnWidth = 280;
+/// The card of a finding, and the rows of a table of numbers.
+constexpr int kCardWidth = 268;
+constexpr int kNumberRowHeight = 35;
 /// The share of a column's spare height that a list gets, where the space at
 /// the column's end gets one.
 constexpr int kListStretch = 100;
@@ -108,6 +113,28 @@ QStringList checked_names(const QListWidget* list)
     return out;
 }
 
+/// Whether the row of a cell is one to look at first.
+constexpr int kAttentionRole = Qt::UserRole + 1;
+
+/// Draws the ground of a row that is marked, which the style sheet of a table
+/// leaves out.
+class MarkedDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override
+    {
+        // The colour is asked for here, so that it follows the theme.
+        if (index.data(kAttentionRole).toBool() &&
+            (option.state & QStyle::State_Selected) == 0)
+            painter->fillRect(option.rect,
+                              Theme::instance().colour(colour_role::amberSoft));
+        QStyledItemDelegate::paint(painter, option, index);
+    }
+};
+
 /// The table of a list. It is as high as its rows need: a short list leaves no
 /// empty rows, a long one asks for `kUsualRows` and takes more when the panel
 /// has room.
@@ -116,13 +143,16 @@ class PanelTable final : public QTableWidget
 public:
     PanelTable(int columns, QWidget* parent) : QTableWidget(0, columns, parent)
     {
+        setShowGrid(false);
+        setItemDelegate(new MarkedDelegate(this));
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         connect(horizontalScrollBar(), &QScrollBar::rangeChanged, this,
                 [this] { fit(); });
         connect(horizontalHeader(), &QHeaderView::sectionResized, this,
                 [this](int column, int, int)
                 {
-                    if (!sizing_columns_)
+                    // The last column follows the width of the table.
+                    if (!sizing_columns_ && column + 1 < columnCount())
                         chosen_widths_.insert(column);
                 });
         fit();
@@ -146,10 +176,17 @@ public:
                 std::min(std::max(sizeHintForColumn(column),
                                   horizontalHeader()->sectionSizeHint(column)),
                          widest);
-            if (again || wanted > columnWidth(column))
-                setColumnWidth(column, wanted);
+            wanted_.resize(static_cast<std::size_t>(columnCount()), 0);
+            int& least = wanted_[static_cast<std::size_t>(column)];
+            least = again ? wanted : std::max(least, wanted);
+            setColumnWidth(column, least);
         }
+        spread();
     }
+
+    /// A table of numbers takes the whole width: what is left over goes to
+    /// every column, so that a number is not far from the next one.
+    void set_spread(bool spread) { spread_ = spread; }
 
     QSize sizeHint() const override
     {
@@ -164,7 +201,32 @@ public:
         updateGeometry();
     }
 
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QTableWidget::resizeEvent(event);
+        const QScopedValueRollback sizing(sizing_columns_, true);
+        spread();
+    }
+
 private:
+    void spread()
+    {
+        if (!spread_ || !chosen_widths_.isEmpty() || wanted_.empty() ||
+            wanted_.size() != static_cast<std::size_t>(columnCount()))
+            return;
+        const int last = columnCount() - 1;
+        int used = std::max(sizeHintForColumn(last),
+                            horizontalHeader()->sectionSizeHint(last));
+        for (int column = 0; column < last; ++column)
+            used += wanted_[static_cast<std::size_t>(column)];
+        const int more =
+            std::max(0, viewport()->width() - used) / columnCount();
+        for (int column = 0; column < last; ++column)
+            setColumnWidth(column,
+                           wanted_[static_cast<std::size_t>(column)] + more);
+    }
+
     static constexpr int kLeastRows = 4;
     static constexpr int kUsualRows = 12;
 
@@ -182,6 +244,8 @@ private:
     }
 
     bool sizing_columns_ = false;
+    bool spread_ = false;
+    std::vector<int> wanted_; ///< the least width of each column
     QSet<int> chosen_widths_; ///< the columns that a person has dragged
 };
 
@@ -249,8 +313,8 @@ void PluginPanel::build_frame()
     outer->setContentsMargins(8, 6, 8, 6);
     outer->setSpacing(6);
 
-    auto* head = new QHBoxLayout();
-    head->setSpacing(8);
+    head_ = new QHBoxLayout();
+    head_->setSpacing(8);
     // The title stays for the tests and the screen reader's name of the page,
     // but is not drawn: the tab already shows it.
     heading_ = make_plain_label({}, this, text_style::subtitle, true);
@@ -258,11 +322,11 @@ void PluginPanel::build_frame()
     heading_->hide();
     from_ = make_muted_label({}, this, text_style::caption, true);
     from_->setObjectName(QStringLiteral("panelPlugin"));
-    head->addWidget(from_, 0, Qt::AlignVCenter);
+    head_->addWidget(from_, 0, Qt::AlignVCenter);
     about_ = make_muted_label({}, this, text_style::caption, true);
     about_->setObjectName(QStringLiteral("panelAbout"));
     about_->hide();
-    head->addWidget(about_, 1, Qt::AlignVCenter);
+    head_->addWidget(about_, 1, Qt::AlignVCenter);
     configure_ = new QPushButton(
         QCoreApplication::translate("PluginPanel", "Configure"), this);
     configure_->setObjectName(QStringLiteral("panelConfigure"));
@@ -271,8 +335,8 @@ void PluginPanel::build_frame()
     set_role(configure_, "quiet");
     connect(configure_, &QPushButton::clicked, this,
             [this] { Q_EMIT plugins_requested(plugin_id_); });
-    head->addWidget(configure_, 0, Qt::AlignVCenter);
-    outer->addLayout(head);
+    head_->addWidget(configure_, 0, Qt::AlignVCenter);
+    outer->addLayout(head_);
 
     notice_ = make_plain_note(this);
     notice_->setObjectName(QStringLiteral("panelNotice"));
@@ -304,7 +368,25 @@ void PluginPanel::build_frame()
     status_ = make_plain_label({}, this, text_style::body, true);
     status_->setObjectName(QStringLiteral("panelStatus"));
     status_->hide();
-    outer->addWidget(status_);
+    foot_ = new QHBoxLayout();
+    foot_->setSpacing(8);
+    foot_->addWidget(status_, 1);
+    outer->addLayout(foot_);
+}
+
+void PluginPanel::set_tool_layout(bool tool)
+{
+    if (tool_layout_ == tool)
+        return;
+    tool_layout_ = tool;
+    // The row with the port and the switch says what the panel is for. Whose
+    // words the rest are stands at the bottom then.
+    if (tool)
+        foot_->addWidget(from_, 0, Qt::AlignBottom);
+    else
+        head_->insertWidget(0, from_, 0, Qt::AlignVCenter);
+    about_->setVisible(!tool && !description_.isEmpty());
+    configure_->setVisible(!tool);
 }
 
 // -- reading the view ---------------------------------------------------------
@@ -363,7 +445,7 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
             .arg(plugin_name_));
     configure_->setEnabled(present_);
     about_->setText(wrappable_text(description_));
-    about_->setVisible(!description_.isEmpty());
+    about_->setVisible(!tool_layout_ && !description_.isEmpty());
     setAccessibleName(
         QCoreApplication::translate("PluginPanel", "%1, panel of the plugin %2")
             .arg(title_text_, plugin_name_));
@@ -406,6 +488,7 @@ void PluginPanel::update_strip(const plugin_snapshot& snapshot,
 {
     const bool tool = usable_ && plugin != nullptr && panel != nullptr &&
                       plugin->theme == plugin_theme::analyse;
+    set_tool_layout(tool);
     if (!tool)
     {
         if (strip_ != nullptr)
@@ -440,6 +523,9 @@ void PluginPanel::update_strip(const plugin_snapshot& snapshot,
                 });
     }
     strip_->update_from(snapshot, names_for(plugin_place_kind::any));
+    // A tool with the name of its plugin has said whose words these are.
+    if (strip_->tool_name() == plugin_name_)
+        from_->hide();
 }
 
 bool PluginPanel::show_tool_place(const QString& place)
@@ -485,7 +571,14 @@ void PluginPanel::update_availability()
     notice_->setVisible(!text.isEmpty());
     content_->setEnabled(usable_);
     status_->setText(wrappable_text(view_.status));
-    status_->setVisible(has_view_ && !view_.status.isEmpty());
+    // Beside a finding, the status is the last line of its card.
+    status_->setVisible(has_view_ && !view_.status.isEmpty() &&
+                        card_status_ == nullptr);
+    if (card_status_ != nullptr)
+    {
+        card_status_->setText(wrappable_text(view_.status));
+        card_status_->setVisible(!view_.status.isEmpty());
+    }
     progress_->setVisible(has_view_ && view_.has_progress);
     if (view_.has_progress)
     {
@@ -512,7 +605,9 @@ QStringList PluginPanel::shape_of(const plugin_panel_view& view) const
     }
     for (const plugin_panel_note& each : view.notes)
         out << shape_token(QStringLiteral("n"), each.id, each.group,
-                           each.mono ? QStringLiteral("m") : QString());
+                           QStringLiteral("%1%2").arg(
+                               each.mono ? QStringLiteral("m") : QString(),
+                               each.finding ? QStringLiteral("f") : QString()));
     for (const plugin_panel_action& each : view.actions)
         out << shape_token(
             QStringLiteral("a"), each.id, each.group,
@@ -540,8 +635,15 @@ void PluginPanel::draw()
     headings_.clear();
     groups_.clear();
     content_end_ = nullptr;
+    card_ = nullptr;
+    card_status_ = nullptr;
+    lead_ = nullptr;
     content_ = new QWidget(scroll_);
-    content_layout_ = new QBoxLayout(QBoxLayout::TopToBottom, content_);
+    auto* page = new QVBoxLayout(content_);
+    page->setContentsMargins(0, 0, 0, 0);
+    page->setSpacing(12);
+    content_layout_ = new QBoxLayout(QBoxLayout::TopToBottom);
+    page->addLayout(content_layout_, 1);
     content_layout_->setContentsMargins(0, 0, 0, 0);
     content_layout_->setSpacing(8);
 
@@ -579,6 +681,7 @@ void PluginPanel::draw()
     for (const plugin_panel_action& each : view_.actions)
         section_of(each.group).actions.push_back(&each);
 
+    bool has_strip_actions = false;
     for (const section& each : sections)
     {
         if (each.controls.empty() && each.lists.empty() && each.notes.empty() &&
@@ -630,8 +733,23 @@ void PluginPanel::draw()
             layout->addWidget(box, kListStretch);
             items_.insert(key(item::kind::list, list->id), made);
         }
+        // The conclusion of a tool stands beside its lists, not under them.
+        const bool leads = each.group.isEmpty() &&
+                           std::any_of(each.notes.begin(), each.notes.end(),
+                                       [](const plugin_panel_note* note)
+                                       { return note->finding; });
         for (const plugin_panel_note* note : each.notes)
         {
+            if (leads && note->finding && card_ == nullptr)
+            {
+                item made;
+                made.what = item::kind::note;
+                made.id = note->id;
+                card_ = make_finding(*note, made);
+                made.box = card_;
+                items_.insert(key(item::kind::note, note->id), made);
+                continue;
+            }
             item made;
             made.what = item::kind::note;
             made.id = note->id;
@@ -640,11 +758,26 @@ void PluginPanel::draw()
             layout->addWidget(box);
             items_.insert(key(item::kind::note, note->id), made);
         }
+        // The actions of a tool are in the row with its switch.
+        const bool in_strip = each.group.isEmpty() && strip_ != nullptr;
+        if (in_strip)
+            has_strip_actions = true;
         if (!each.actions.empty())
         {
-            auto* row = new QWidget(holder);
-            auto* flow = new FlowLayout(nullptr, 8, 6);
-            row->setLayout(flow);
+            auto* row =
+                new QWidget(in_strip ? static_cast<QWidget*>(strip_) : holder);
+            QLayout* flow = nullptr;
+            if (in_strip)
+            {
+                flow = new QHBoxLayout(row);
+                flow->setContentsMargins(0, 0, 0, 0);
+                flow->setSpacing(8);
+            }
+            else
+            {
+                flow = new FlowLayout(nullptr, 8, 6);
+                row->setLayout(flow);
+            }
             for (const plugin_panel_action* action : each.actions)
             {
                 item made;
@@ -656,7 +789,27 @@ void PluginPanel::draw()
                 flow->addWidget(button);
                 items_.insert(key(item::kind::action, action->id), made);
             }
-            layout->addWidget(row);
+            if (in_strip)
+            {
+                strip_->set_actions(row);
+                row->show();
+            }
+            else
+                layout->addWidget(row);
+        }
+        else if (in_strip)
+            strip_->set_actions(nullptr);
+        if (leads)
+        {
+            auto* lead = new QWidget(content_);
+            lead_ = new QBoxLayout(QBoxLayout::LeftToRight, lead);
+            lead_->setContentsMargins(0, 0, 0, 0);
+            lead_->setSpacing(20);
+            lead_->addWidget(card_);
+            lead_->addWidget(holder, 1);
+            layout->addStretch(1);
+            page->insertWidget(0, lead);
+            continue;
         }
         // The space at the end grows only when the groups are columns, so
         // that the items of a short column stay at its top. The lists come
@@ -668,6 +821,8 @@ void PluginPanel::draw()
         content_layout_->addWidget(holder);
         groups_.push_back({holder, end, each.lists.empty() ? 1 : 2});
     }
+    if (strip_ != nullptr && !has_strip_actions)
+        strip_->set_actions(nullptr);
     content_end_ =
         new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding);
     content_layout_->addItem(content_end_);
@@ -707,6 +862,16 @@ void PluginPanel::arrange_groups(bool force)
     const QMargins margins =
         layout() != nullptr ? layout()->contentsMargins() : QMargins();
     const int room = width() - margins.left() - margins.right();
+    if (lead_ != nullptr)
+    {
+        // The card is a column beside the lists, or above them when the panel
+        // is narrow.
+        const bool beside = room >= kCardWidth + 2 * kColumnWidth;
+        lead_->setDirection(beside ? QBoxLayout::LeftToRight
+                                   : QBoxLayout::TopToBottom);
+        card_->setMinimumWidth(beside ? kCardWidth : 0);
+        card_->setMaximumWidth(beside ? kCardWidth : QWIDGETSIZE_MAX);
+    }
     const bool columns = groups_.size() > 1 && room >= wanted;
     if (!force && columns == in_columns_)
         return;
@@ -985,6 +1150,38 @@ QWidget* PluginPanel::make_note(const plugin_panel_note& note, item& made)
     return box;
 }
 
+QFrame* PluginPanel::make_finding(const plugin_panel_note& note, item& made)
+{
+    auto* card = new QFrame(content_);
+    card->setObjectName(QStringLiteral("panelFinding"));
+    card->setProperty("surface", "sunken");
+    polish(card);
+    auto* layout = new QVBoxLayout(card);
+    layout->setContentsMargins(16, 14, 16, 14);
+    layout->setSpacing(6);
+    made.label = make_plain_label({}, card, text_style::heading, true);
+    layout->addWidget(made.label);
+    const auto add_text = [&](bool muted)
+    {
+        auto* text = new QLabel(card);
+        text->setTextFormat(Qt::PlainText);
+        text->setWordWrap(true);
+        text->setTextInteractionFlags(Qt::TextSelectableByMouse |
+                                      Qt::TextSelectableByKeyboard);
+        text->setProperty("itemKey", key(item::kind::note, note.id));
+        text->setProperty("muted", muted);
+        layout->addWidget(text);
+        return text;
+    };
+    made.editor = add_text(false);
+    made.help = add_text(true);
+    layout->addStretch(1);
+    card_status_ = make_muted_label({}, card, text_style::caption, true);
+    card_status_->setObjectName(QStringLiteral("panelFindingStatus"));
+    layout->addWidget(card_status_);
+    return card;
+}
+
 QWidget* PluginPanel::make_action(const plugin_panel_action& action, item& made)
 {
     auto* button = new QPushButton(content_);
@@ -1210,7 +1407,9 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
     const QString name = plain_text(list.label);
     each.label->setText(wrappable_text(list.label));
     // A list named like its group would say the same words twice in a row.
-    each.label->setVisible(!name.isEmpty() && name != plain_text(list.group));
+    // Nor does one that stands beside a finding, whose first column says it.
+    each.label->setVisible(!name.isEmpty() && name != plain_text(list.group) &&
+                           (card_ == nullptr || !list.group.isEmpty()));
     table->setAccessibleName(name);
     const QString before = selected_row(list.id);
 
@@ -1224,6 +1423,24 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
             headers << plain_text(column.label);
         table->setColumnCount(static_cast<int>(list.columns.size()));
         table->setHorizontalHeaderLabels(headers);
+        // Numbers line up at their end, under a heading that does too.
+        const bool numbers = std::any_of(
+            list.columns.begin(), list.columns.end(),
+            [](const plugin_panel_column& column) { return column.number; });
+        table->set_spread(numbers);
+        const auto alignment_of = [&list](int column) -> Qt::Alignment
+        {
+            const auto at = static_cast<std::size_t>(column);
+            return (at < list.columns.size() && list.columns[at].number
+                        ? Qt::AlignTrailing
+                        : Qt::AlignLeading) |
+                   Qt::AlignVCenter;
+        };
+        for (int column = 0; column < table->columnCount(); ++column)
+        {
+            if (QTableWidgetItem* head = table->horizontalHeaderItem(column))
+                head->setTextAlignment(alignment_of(column));
+        }
         table->setRowCount(static_cast<int>(list.rows.size()));
         int row = 0;
         for (const plugin_panel_row& entry : list.rows)
@@ -1235,6 +1452,10 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
                                          : QString();
                 auto* made = new QTableWidgetItem(cell);
                 made->setToolTip(cell);
+                made->setTextAlignment(alignment_of(column));
+                if (numbers && column == 0)
+                    made->setFont(semibold(table->font()));
+                made->setData(kAttentionRole, entry.attention);
                 if (column == 0)
                     made->setData(Qt::UserRole, entry.id);
                 table->setItem(row, column, made);
@@ -1243,6 +1464,11 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
             for (int column = 1; column < table->columnCount(); ++column)
                 table->item(row, column)->setData(Qt::UserRole, entry.id);
             ++row;
+        }
+        if (numbers)
+        {
+            for (int each_row = 0; each_row < table->rowCount(); ++each_row)
+                table->setRowHeight(each_row, kNumberRowHeight);
         }
         // A list of a new shape, or one that was empty, gets new widths.
         table->fit_columns(each.columns_shown != list.columns ||
@@ -1288,14 +1514,28 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
 void PluginPanel::update_note(item& each, const plugin_panel_note& note)
 {
     auto* text = qobject_cast<QLabel*>(each.editor);
-    text->setText(note_text(note.text));
+    QString words = note.text;
+    if (each.help != nullptr)
+    {
+        // The first line of a finding is what was seen. The rest, which is
+        // muted, is what else is known.
+        const qsizetype end = words.indexOf(QLatin1Char('\n'));
+        const QString rest = end < 0 ? QString() : words.mid(end + 1);
+        words = words.left(end < 0 ? words.size() : end);
+        each.help->setText(note_text(rest));
+        each.help->setVisible(!rest.trimmed().isEmpty());
+        each.help->setAccessibleName(plain_text(note.label));
+        each.help->setAccessibleDescription(plain_text(rest));
+        text->setVisible(!words.trimmed().isEmpty());
+    }
+    text->setText(note_text(words));
     text->setFont(Theme::instance().font(note.mono ? text_style::data
                                                    : text_style::body));
     text->setAccessibleName(
         note.label.trimmed().isEmpty()
             ? QCoreApplication::translate("PluginPanel", "Note")
             : plain_text(note.label));
-    text->setAccessibleDescription(plain_text(note.text));
+    text->setAccessibleDescription(plain_text(words));
     each.label->setText(wrappable_text(note.label));
     each.label->setVisible(!note.label.isEmpty());
 }
