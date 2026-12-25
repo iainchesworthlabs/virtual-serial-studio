@@ -1,0 +1,1 @@
+**A decoder starts when its port is there.** If Studio made a decoder a moment before its port, the decoder showed that it runs but decoded nothing. This could occur when Studio opened a setup. The decoder now starts when the port appears.

@@ -322,6 +322,10 @@ public:
     {
         if (!context_.instances)
             return;
+        // A place that was not there may be there now: a setup is opening, or
+        // the port was only just added.
+        for (const std::uint64_t instance : std::exchange(no_place_, {}))
+            failed_.erase(instance);
         std::set<std::uint64_t> wanted;
         for (const instance_view& view : context_.instances->views())
         {
@@ -455,6 +459,8 @@ private:
             const bool twice = std::ranges::any_of(
                 create.places, [&](const decoder_place& known)
                 { return known.place == name; });
+            if (!found)
+                no_place_.insert(instance);
             if (!found || twice || name.empty() || name.size() > max_api_name)
             {
                 fail(instance, "one of the places does not exist, or is "
@@ -995,6 +1001,8 @@ private:
     std::map<std::uint64_t, run> runs_;
     /// Instances that cannot start, and why.
     std::map<std::uint64_t, std::string> failed_;
+    /// Those of them that wait for a place, and are tried again.
+    std::set<std::uint64_t> no_place_;
     /// What the plugin sent for an instance that does not run.
     std::map<std::uint64_t, std::uint64_t> stray_;
     std::uint64_t stray_unknown_ = 0;
