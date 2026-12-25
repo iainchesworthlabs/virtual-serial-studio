@@ -33,7 +33,9 @@ add_library(vss_gui_panes STATIC
   send_payload.cpp
   send_payload.hpp
   send_panel.cpp
-  send_panel.hpp)
+  send_panel.hpp
+  traffic_strip.cpp
+  traffic_strip.hpp)
 
 target_include_directories(vss_gui_panes PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(vss_gui_panes PUBLIC

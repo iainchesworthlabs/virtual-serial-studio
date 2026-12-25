@@ -20,6 +20,7 @@
 #include "backend/plugin_view.hpp"
 
 #include "backend/view_types.hpp"
+#include "widgets/port_menu.hpp"
 
 #include <vss/config/document.hpp>
 
@@ -182,6 +183,35 @@ std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
 /// be used for `place`.
 std::optional<analysis_tool>
 unknown_protocol_tool(const plugin_snapshot& snapshot, const QString& place);
+
+/// The themes in the order that they are listed in, `other` last.
+const std::vector<plugin_theme>& plugin_themes();
+/// "Decode", "Analyse", "Record and replay" and so on.
+QString theme_name(plugin_theme theme);
+/// What the plugins of a theme are for, in a few words.
+QString theme_summary(plugin_theme theme);
+
+/// Something feeds the panels of the plugin: one of its parts is in the setup
+/// or was started by a panel. The panels of a plugin that adds no parts are
+/// always fed.
+bool panel_in_use(const plugin_view& plugin);
+
+/// An entry that the panel of a plugin has for a port or a link, with what the
+/// plugin is for.
+struct place_panel_entry
+{
+    panel_menu_entry entry;
+    plugin_theme theme = plugin_theme::other;
+};
+
+/// The entries of the panels of the plugins that can be used, in the order of
+/// the plugins, that fit a port or a link. The panels of an `analyse` plugin
+/// have none for a port, where its tools are switched (`analysis_tools_for`).
+/// The panels of a decoder have entries only where the plugin decodes `place`;
+/// with an empty place they are all here.
+std::vector<place_panel_entry>
+panel_entries_for(const plugin_snapshot& snapshot, bool for_link,
+                  const QString& place);
 
 /// A decoder or a tool that runs, with what can be set for it.
 struct decoder_to_change

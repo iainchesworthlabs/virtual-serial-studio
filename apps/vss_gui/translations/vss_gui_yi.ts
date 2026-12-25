@@ -2986,11 +2986,6 @@ Networks: %5</source>
             <translation>קלײַבט אויס אַ פּאָרט כדי אים צו אינספּעקטירן.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="172" />
-            <source>State</source>
-            <translation>צושטאַנד</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="176" />
             <source>Path</source>
             <translation>וועג</translation>
@@ -3017,11 +3012,6 @@ Networks: %5</source>
             <translation>ענדערן די COM־נומער</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="215" />
-            <source>Traffic</source>
-            <translation>טראַפֿיק</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="224" />
             <source>Serial</source>
             <translation>סעריעל</translation>
@@ -3031,12 +3021,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="439" />
             <source>&lt;a href="troubleshoot"&gt;Why is nothing arriving?&lt;/a&gt;</source>
             <translation>&lt;a href="troubleshoot"&gt;פֿאַרוואָס קומט גאָרנישט אָן?&lt;/a&gt;</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="246" />
-            <location filename="../src/panes/inspector_panel.cpp" line="437" />
-            <source>Copy name</source>
-            <translation>קאָפּירן נאָמען</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
@@ -3094,11 +3078,6 @@ Networks: %5</source>
             <translation>קיין פּראָגראַם האָט נאָך נישט געעפנט %1. די פּראָגראַם מוז עפענען גענוי %1; אן אנדער פּאָרט וועט גאָרנישט באַקומען.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="436" />
-            <source>Copy name, %1</source>
-            <translation>קאָפּירן נאָמען, %1</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="451" />
             <location filename="../src/panes/inspector_panel.cpp" line="457" />
             <source>Not available in this build</source>
@@ -3145,11 +3124,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="292" />
             <source>Total traffic</source>
             <translation>גאַנצער טראַפֿיק</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="553" />
-            <source>Bytes received and sent in total. The status bar shows the current rate.</source>
-            <translation>גאַנצע ביטעס באקומען און געשיקט. די סטאַטוס־שטאַנג ווײַזט די איצטיקע גיכקייט.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="263" />
@@ -3348,6 +3322,111 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="800" />
             <source>Decoder settings</source>
             <translation>דעקאָדער־פּאַראַמעטערס</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="572" />
+            <source>More</source>
+            <translation>מער</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="573" />
+            <source>Opens the menu of the port.</source>
+            <translation>עפֿנט דעם מעניו פֿונעם פּאָרט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="590" />
+            <source>Find the cause</source>
+            <translation>געפֿינען די סיבה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="624" />
+            <source>Analyse</source>
+            <translation>אַנאַליזירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="665" />
+            <source>Port settings</source>
+            <translation>פּאַראַמעטערס פֿונעם פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="703" />
+            <source>Links</source>
+            <translation>פֿאַרבינדונגען</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="763" />
+            <source>Simulate</source>
+            <translation>סימולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="766" />
+            <source>Record and replay</source>
+            <translation>רעקאָרדירן און ווידער שפּילן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="911" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="921" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1045" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>Off</source>
+            <translation>אויסגעשטעלט</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open</source>
+            <translation>אָפֿן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open %1</source>
+            <translation>עפֿענען %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
+            <source>Settings of %1</source>
+            <translation>פּאַראַמעטערס פֿון %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>On</source>
+            <translation>אָנגעשטעלט</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1222" />
+            <source>%n port(s)</source>
+            <translation>
+                <numerusform>%n פּאָרט</numerusform>
+                <numerusform>%n פּאָרטן</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1229" />
+            <source>Not linked to another port.</source>
+            <translation>נישט פֿאַרבונדן מיט אַן אַנדערן פּאָרט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1238" />
+            <source>Inspect %1</source>
+            <translation>באַטראַכטן %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1264" />
+            <source>The next try is at %1. Links and decoding are kept.</source>
+            <translation>דער קומעדיקער פּרוּוו איז %1. די פֿאַרבינדונגען און דאָס דעקאָדירן בלײַבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
+            <source>Since %1</source>
+            <translation>זינט %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
+            <source>Bytes received and sent in total.</source>
+            <translation>אַלע באַקומענע און געשיקטע בײַטן צוזאַמען.</translation>
         </message>
     </context>
     <context>
@@ -7043,6 +7122,36 @@ Networks: %5</source>
             <location filename="../src/backend/driver_error.cpp" line="162" />
             <source>The driver on this PC is older than this program, so the ports it makes cannot be used. Nothing was changed. Update the driver to install the newer one that comes with this program.</source>
             <translation>דער דרייווער אויף דעם דאָזיקן קאָמפּיוטער איז עלטער ווי די דאָזיקע פּראָגראַם, דעריבער קענען די פּאָרטן וואָס ער שאַפֿט נישט גענוצט ווערן. גאָרנישט איז געענדערט געוואָרן. דערהײַנטיקט דעם דרייווער כּדי אײַנצושטעלן דעם נײַערן וואָס קומט מיט דער דאָזיקער פּראָגראַם.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="156" />
+            <source>Two-way</source>
+            <translation>צוויי־וועגיק</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="158" />
+            <source>Split</source>
+            <translation>צעטיילן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="160" />
+            <source>Join</source>
+            <translation>פֿאַראייניקן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="162" />
+            <source>One-way</source>
+            <translation>אין איין ריכטונג</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="164" />
+            <source>Monitor</source>
+            <translation>מאָניטאָר</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="166" />
+            <source>Bus</source>
+            <translation>באַס</translation>
         </message>
     </context>
     <context>
@@ -11316,6 +11425,21 @@ Networks: %5</source>
             <source>Press to see which programs are using it.</source>
             <translation>דריקט כדי צו זען װעלכע פּראָגראַמען נוצן עס.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="169" />
+            <source>Panels</source>
+            <translation>פּאַנעלן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="171" />
+            <source>Panels of plugins</source>
+            <translation>פּאַנעלן פֿון פּלאַגינס</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="172" />
+            <source>Open or close the panels of plugins.</source>
+            <translation>עפֿענען אָדער פֿאַרמאַכן די פּאַנעלן פֿון די פּלאַגינס.</translation>
+        </message>
     </context>
     <context>
         <name>TemplatesDialog</name>
@@ -15045,11 +15169,6 @@ Networks: %5</source>
             <translation>קלײַבט אויס אַ פּאָרט כדי אים צו אינספּעקטירן.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="172" />
-            <source>State</source>
-            <translation>צושטאַנד</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="176" />
             <source>Path</source>
             <translation>וועג</translation>
@@ -15076,11 +15195,6 @@ Networks: %5</source>
             <translation>ענדערן די COM־נומער</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="215" />
-            <source>Traffic</source>
-            <translation>טראַפֿיק</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="224" />
             <source>Serial</source>
             <translation>סעריעל</translation>
@@ -15090,12 +15204,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="439" />
             <source>&lt;a href="troubleshoot"&gt;Why is nothing arriving?&lt;/a&gt;</source>
             <translation>&lt;a href="troubleshoot"&gt;פֿאַרוואָס קומט גאָרנישט אָן?&lt;/a&gt;</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="246" />
-            <location filename="../src/panes/inspector_panel.cpp" line="437" />
-            <source>Copy name</source>
-            <translation>קאָפּירן נאָמען</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
@@ -15152,18 +15260,9 @@ Networks: %5</source>
             <translation>גאַנצער טראַפֿיק</translation>
         </message>
         <message>
-            <source>Bytes received and sent in total. The status bar shows the current rate.</source>
-            <translation>גאַנצע ביטעס באקומען און געשיקט. די סטאַטוס־שטאַנג ווײַזט די איצטיקע גיכקייט.</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="426" />
             <source>No program has opened %1 yet. The program has to open exactly %1; a different port will not receive anything.</source>
             <translation>קיין פּראָגראַם האָט נאָך נישט געעפנט %1. די פּראָגראַם מוז עפענען גענוי %1; אן אנדער פּאָרט וועט גאָרנישט באַקומען.</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="436" />
-            <source>Copy name, %1</source>
-            <translation>קאָפּירן נאָמען, %1</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="451" />
@@ -15433,6 +15532,111 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="800" />
             <source>Decoder settings</source>
             <translation>דעקאָדער־פּאַראַמעטערס</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="572" />
+            <source>More</source>
+            <translation>מער</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="573" />
+            <source>Opens the menu of the port.</source>
+            <translation>עפֿנט דעם מעניו פֿונעם פּאָרט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="590" />
+            <source>Find the cause</source>
+            <translation>געפֿינען די סיבה</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="624" />
+            <source>Analyse</source>
+            <translation>אַנאַליזירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="665" />
+            <source>Port settings</source>
+            <translation>פּאַראַמעטערס פֿונעם פּאָרט</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="703" />
+            <source>Links</source>
+            <translation>פֿאַרבינדונגען</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="763" />
+            <source>Simulate</source>
+            <translation>סימולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="766" />
+            <source>Record and replay</source>
+            <translation>רעקאָרדירן און ווידער שפּילן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="911" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="921" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1045" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>Off</source>
+            <translation>אויסגעשטעלט</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open</source>
+            <translation>אָפֿן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open %1</source>
+            <translation>עפֿענען %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
+            <source>Settings of %1</source>
+            <translation>פּאַראַמעטערס פֿון %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>On</source>
+            <translation>אָנגעשטעלט</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1222" />
+            <source>%n port(s)</source>
+            <translation>
+                <numerusform>%n פּאָרט</numerusform>
+                <numerusform>%n פּאָרטן</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1229" />
+            <source>Not linked to another port.</source>
+            <translation>נישט פֿאַרבונדן מיט אַן אַנדערן פּאָרט.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1238" />
+            <source>Inspect %1</source>
+            <translation>באַטראַכטן %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1264" />
+            <source>The next try is at %1. Links and decoding are kept.</source>
+            <translation>דער קומעדיקער פּרוּוו איז %1. די פֿאַרבינדונגען און דאָס דעקאָדירן בלײַבן.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
+            <source>Since %1</source>
+            <translation>זינט %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
+            <source>Bytes received and sent in total.</source>
+            <translation>אַלע באַקומענע און געשיקטע בײַטן צוזאַמען.</translation>
         </message>
     </context>
     <context>
@@ -19764,6 +19968,21 @@ Networks: %5</source>
         <message>
             <source>Press to see which programs are using it.</source>
             <translation>דריקט כדי צו זען װעלכע פּראָגראַמען נוצן עס.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="169" />
+            <source>Panels</source>
+            <translation>פּאַנעלן</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="171" />
+            <source>Panels of plugins</source>
+            <translation>פּאַנעלן פֿון פּלאַגינס</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="172" />
+            <source>Open or close the panels of plugins.</source>
+            <translation>עפֿענען אָדער פֿאַרמאַכן די פּאַנעלן פֿון די פּלאַגינס.</translation>
         </message>
     </context>
     <context>
@@ -30549,6 +30768,210 @@ Program: %4</source>
             <location filename="../src/support/bundle_settings_form.cpp" line="403" />
             <source> ms</source>
             <translation> ms</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginTheme</name>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="922" />
+            <source>Decode</source>
+            <translation>דעקאָדירן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="924" />
+            <source>Analyse</source>
+            <translation>אַנאַליזירן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="926" />
+            <source>Record and replay</source>
+            <translation>רעקאָרדירן און ווידער שפּילן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="928" />
+            <source>Simulate</source>
+            <translation>סימולירן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="930" />
+            <source>Other computers</source>
+            <translation>אַנדערע קאָמפּיוטערס</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="934" />
+            <source>Other</source>
+            <translation>אנדערע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="942" />
+            <source>Read the traffic as messages</source>
+            <translation>לייענען דעם טראַפֿיק ווי מעלדונגען</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="945" />
+            <source>Look at a whole line</source>
+            <translation>באַטראַכטן אַ גאַנצע ליניע</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="948" />
+            <source>Keep the traffic and play it again</source>
+            <translation>האַלטן דעם טראַפֿיק און אים ווידער שפּילן</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="951" />
+            <source>Stand in for a device</source>
+            <translation>פֿאַרבײַטן אַן אַפּאַראַט</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="954" />
+            <source>Reach a second Studio</source>
+            <translation>דערגרייכן אַ צווייטן Studio</translation>
+        </message>
+    </context>
+    <context>
+        <name>SectionHeader</name>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="65" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="66" />
+            <source>Open. Press to close.</source>
+            <translation>אָפֿן. דריקט צו פֿאַרמאַכן.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="67" />
+            <source>Closed. Press to open.</source>
+            <translation>פֿאַרמאַכט. דריקט צו עפֿענען.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TrafficGraph</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="82" />
+            <source>Traffic over the last minute</source>
+            <translation>דער טראַפֿיק פֿון דער לעצטער מינוט</translation>
+        </message>
+    </context>
+    <context>
+        <name>TrafficStrip</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="189" />
+            <source>RX %1</source>
+            <translation>RX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="190" />
+            <source>TX %1</source>
+            <translation>TX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="197" />
+            <source>No bytes yet</source>
+            <translation>נאָך נישטאָ קיין בײַטן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="203" />
+            <source>Last byte now</source>
+            <translation>דער לעצטער בײַט איצט</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="206" />
+            <source>Last byte %n second(s) ago</source>
+            <translation>
+                <numerusform>דער לעצטער בײַט פֿאַר %n סעקונדע</numerusform>
+                <numerusform>דער לעצטער בײַט פֿאַר %n סעקונדעס</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="208" />
+            <source>Last byte %n minute(s) ago</source>
+            <translation>
+                <numerusform>דער לעצטער בײַט פֿאַר %n מינוט</numerusform>
+                <numerusform>דער לעצטער בײַט פֿאַר %n מינוט</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="211" />
+            <source>Last byte %n hour(s) ago</source>
+            <translation>
+                <numerusform>דער לעצטער בײַט פֿאַר %n שעה</numerusform>
+                <numerusform>דער לעצטער בײַט פֿאַר %n שעה</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::SectionHeader</name>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="65" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="66" />
+            <source>Open. Press to close.</source>
+            <translation>אָפֿן. דריקט צו פֿאַרמאַכן.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="67" />
+            <source>Closed. Press to open.</source>
+            <translation>פֿאַרמאַכט. דריקט צו עפֿענען.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::TrafficGraph</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="82" />
+            <source>Traffic over the last minute</source>
+            <translation>דער טראַפֿיק פֿון דער לעצטער מינוט</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::TrafficStrip</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="189" />
+            <source>RX %1</source>
+            <translation>RX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="190" />
+            <source>TX %1</source>
+            <translation>TX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="197" />
+            <source>No bytes yet</source>
+            <translation>נאָך נישטאָ קיין בײַטן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="203" />
+            <source>Last byte now</source>
+            <translation>דער לעצטער בײַט איצט</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="206" />
+            <source>Last byte %n second(s) ago</source>
+            <translation>
+                <numerusform>דער לעצטער בײַט פֿאַר %n סעקונדע</numerusform>
+                <numerusform>דער לעצטער בײַט פֿאַר %n סעקונדעס</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="208" />
+            <source>Last byte %n minute(s) ago</source>
+            <translation>
+                <numerusform>דער לעצטער בײַט פֿאַר %n מינוט</numerusform>
+                <numerusform>דער לעצטער בײַט פֿאַר %n מינוט</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="211" />
+            <source>Last byte %n hour(s) ago</source>
+            <translation>
+                <numerusform>דער לעצטער בײַט פֿאַר %n שעה</numerusform>
+                <numerusform>דער לעצטער בײַט פֿאַר %n שעה</numerusform>
+            </translation>
         </message>
     </context>
 </TS>

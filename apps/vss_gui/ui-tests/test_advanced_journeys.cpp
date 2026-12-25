@@ -332,9 +332,10 @@ TEST_CASE("advanced: send once and repeat from the Send dock")
     const auto a = make(s, "Loopback", "a");
     const auto b = make(s, "Fixture", "b");
     ad::wire(s, a, b);
-    QWidget* dock = s.dock("sendDock");
+    QDockWidget* dock = s.dock("sendDock");
     s.step(QStringLiteral("select a, type hello and click Send"));
     ad::click_node(s, a);
+    click_tab_of(s, dock);
     auto* input = qobject_cast<QLineEdit*>(
         accessible(dock, QStringLiteral("Bytes to send")));
     REQUIRE(input != nullptr);
@@ -376,9 +377,10 @@ TEST_CASE("advanced: the Monitor shows traffic and can pause and clear")
     Session s("advanced: the Monitor shows traffic and can pause and clear",
               Session::mode::advanced);
     const auto a = make(s, "Loopback", "a");
-    QWidget* send = s.dock("sendDock");
+    QDockWidget* send = s.dock("sendDock");
     QWidget* monitor = s.dock("monitorDock");
     ad::click_node(s, a);
+    click_tab_of(s, send);
     auto* input = qobject_cast<QLineEdit*>(
         accessible(send, QStringLiteral("Bytes to send")));
     type_into(input, QStringLiteral("ping"));
@@ -760,12 +762,13 @@ TEST_CASE("advanced: undo and redo a delete and a link")
     s.finish();
 }
 
-TEST_CASE("advanced: a plugin's panel opens when its plugin loads, takes the "
-          "changes of a person and shows the chip while it records")
+TEST_CASE(
+    "advanced: a plugin's panel opens from the menu, takes the changes of "
+    "a person and shows the chip while it records")
 {
     capabilities caps = full_capabilities();
     caps.plugins = true;
-    Session s("advanced: a plugin's panel opens when its plugin loads",
+    Session s("advanced: a plugin's panel opens from the menu",
               Session::mode::advanced, caps);
     const QString plugin_id = QStringLiteral("com.virtualserialstudio.recorder");
     const QString panel_id = QStringLiteral("recorder");
@@ -779,13 +782,12 @@ TEST_CASE("advanced: a plugin's panel opens when its plugin loads, takes the "
     host.flush();
     s.settle();
 
-    s.step(QStringLiteral("the tab is open, behind the Monitor"));
+    s.step(QStringLiteral("nothing uses the plugin yet, so it takes no tab"));
     QDockWidget* dock = s.window().plugin_panel_dock(plugin_id, panel_id);
     REQUIRE(dock != nullptr);
-    REQUIRE(dock->isVisible());
-    REQUIRE(dock->visibleRegion().isEmpty());
-    REQUIRE(host.panel_open(plugin_id, panel_id));
-    s.step(QStringLiteral("bring Recorder to the front from View, Panes"));
+    REQUIRE(!dock->isVisible());
+    REQUIRE(!host.panel_open(plugin_id, panel_id));
+    s.step(QStringLiteral("open Recorder from View, Panes"));
     Probe::instance().allow_bulk(12);
     choose_menu_path(s, {QStringLiteral("View"), QStringLiteral("Panes"),
                          QStringLiteral("Recorder")});

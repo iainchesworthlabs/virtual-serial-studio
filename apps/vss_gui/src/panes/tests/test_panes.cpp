@@ -2830,12 +2830,9 @@ TEST_CASE("inspector: breaks are counted beside the bytes once there is one")
     QApplication::processEvents();
     const auto traffic = [&panel]
     {
-        for (QLabel* label : panel.findChildren<QLabel*>())
-        {
-            if (label->text().startsWith(QStringLiteral("RX ")))
-                return label->text();
-        }
-        return QStringLiteral("<missing>");
+        const auto* label =
+            panel.findChild<QLabel*>(QStringLiteral("inspectorTotals"));
+        return label != nullptr ? label->text() : QStringLiteral("<missing>");
     };
     REQUIRE(!traffic().contains(QStringLiteral("breaks")));
     REQUIRE(backend.send_break(*loop, 100).has_value());

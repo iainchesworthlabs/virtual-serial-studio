@@ -73,6 +73,9 @@ public:
         menu_state_ = std::move(provider);
     }
 
+    /// Opens the menu of a port, as a right-click on its row does.
+    void show_port_menu(vss::endpoint_id id, const QPoint& global);
+
 Q_SIGNALS:
     void count_changed(int count);
     void inspect_requested(vss::endpoint_id id);
@@ -101,6 +104,7 @@ private:
     void on_current_changed(const QModelIndex& current);
     void sync_views(vss::endpoint_id id);
     void copy_selected_path();
+    void copy_path(const QString& path);
     void open_menu(QAbstractItemView* view, const QPoint& position);
     int current_row() const;
 

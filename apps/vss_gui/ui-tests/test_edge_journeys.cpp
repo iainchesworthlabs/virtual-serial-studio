@@ -463,8 +463,9 @@ TEST_CASE("edge: removing everything while a repeat is running")
     Session s("edge: removing everything while a repeat is running",
               Session::mode::advanced);
     const auto a = make(s, "Loopback", "a");
-    QWidget* dock = s.dock("sendDock");
+    QDockWidget* dock = s.dock("sendDock");
     ad::click_node(s, a);
+    click_tab_of(s, dock);
     type_into(qobject_cast<QLineEdit*>(
                   accessible(dock, QStringLiteral("Bytes to send"))),
               QStringLiteral("x"));
@@ -486,7 +487,8 @@ TEST_CASE("edge: a status message does not draw over the counters")
     s.step(QStringLiteral(
         "send a few bytes, which says Queued in the status bar"));
     ad::click_node(s, a);
-    QWidget* dock = s.dock("sendDock");
+    QDockWidget* dock = s.dock("sendDock");
+    click_tab_of(s, dock);
     type_into(qobject_cast<QLineEdit*>(
                   accessible(dock, QStringLiteral("Bytes to send"))),
               QStringLiteral("hi"));

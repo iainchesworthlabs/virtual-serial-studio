@@ -22,6 +22,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPushButton>
 #include <QSettings>
 #include <QTabBar>
 #include <QToolButton>
@@ -593,8 +594,9 @@ TEST_CASE("dock panes: Ports, Inspector and Send move, close and reset too")
         QApplication::processEvents();
         REQUIRE(ports->isVisible());
 
-        // Send goes to the left of the Monitor; the compact window no longer
-        // tabs it with the Inspector.
+        // Send is a tab behind the Inspector until it is moved. It goes to
+        // the left of the Monitor, and no window size puts it back.
+        REQUIRE(window.tabifiedDockWidgets(inspector).contains(send));
         docks->split_beside(send, panes.monitor, drop_zone::left);
         QApplication::processEvents();
         REQUIRE(!window.tabifiedDockWidgets(inspector).contains(send));
@@ -635,7 +637,9 @@ TEST_CASE("dock panes: Ports, Inspector and Send move, close and reset too")
         REQUIRE(ports->isVisible());
         REQUIRE(inspector->isVisible());
         REQUIRE(send->isVisible());
-        REQUIRE(rect_in(window, send).top() > rect_in(window, inspector).top());
+        // The Inspector has the full height, with Send as a tab behind it.
+        REQUIRE(window.tabifiedDockWidgets(inspector).contains(send));
+        REQUIRE(!inspector->visibleRegion().isEmpty());
         window.close();
     }
 }
@@ -796,15 +800,14 @@ TEST_CASE("dock panes: no pane is squeezed below what its controls need")
             REQUIRE(dock->height() >= dock->minimumSizeHint().height());
             REQUIRE(dock->width() >= dock->minimumSizeHint().width());
         }
-        // The docks in the right column do not overlap each other or the
-        // Monitor.
-        const QRect inspector =
-            rect_in(window, window.findChild<QDockWidget*>(
-                                QStringLiteral("inspectorDock")));
-        const QRect send = rect_in(window, window.findChild<QDockWidget*>(
-                                               QStringLiteral("sendDock")));
-        REQUIRE(!inspector.intersects(send));
-        REQUIRE(!send.intersects(rect_in(window, panes.monitor)));
+        // The right column has the Inspector with Send as a tab, and does not
+        // overlap the Monitor.
+        auto* inspector =
+            window.findChild<QDockWidget*>(QStringLiteral("inspectorDock"));
+        auto* send = window.findChild<QDockWidget*>(QStringLiteral("sendDock"));
+        REQUIRE(window.tabifiedDockWidgets(inspector).contains(send));
+        REQUIRE(!rect_in(window, inspector)
+                     .intersects(rect_in(window, panes.monitor)));
     }
 }
 
@@ -825,6 +828,17 @@ void allow_plugins(vss::gui::FakeStudioBackend& backend)
     backend.set_capabilities(caps);
 }
 
+/// The plugin of the recorder panel while it records: something feeds it.
+vss::gui::plugin_view recording_plugin()
+{
+    vss::gui::plugin_view plugin = vss::gui::fake_recorder_plugin();
+    vss::gui::plugin_instance_view running;
+    running.number = 1;
+    running.point_id = plugin.adds.front().type_id;
+    plugin.instances.push_back(running);
+    return plugin;
+}
+
 QMenu* panes_menu(vss::gui::ShellWindow& window)
 {
     return window.findChild<QMenu*>(QStringLiteral("panesMenu"));
@@ -841,7 +855,7 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
     auto& host = backend.fake_plugins();
     vss::gui::plugin_view plain = vss::gui::fake_plugin_samples().front();
     plain.state = vss::gui::plugin_state::available;
-    host.set_plugins({plain, vss::gui::fake_recorder_plugin()});
+    host.set_plugins({plain, recording_plugin()});
     host.flush();
     vss::gui::ShellWindow window(backend);
     const Panes panes = find_panes(window);
@@ -849,8 +863,8 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
 
     QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
     REQUIRE(dock != nullptr);
-    // In the bottom area with the Monitor, moved like any pane, and open as
-    // soon as its plugin is loaded: nobody has to find it in Plugins first.
+    // In the bottom area with the Monitor, moved like any pane, and open
+    // while something feeds it: nobody has to find it in Plugins first.
     REQUIRE_EQ(window.dockWidgetArea(dock),
                window.dockWidgetArea(panes.monitor));
     REQUIRE(window.dock_panes()->docks().contains(dock));
@@ -908,13 +922,112 @@ TEST_CASE("plugin panel docks: only an available plugin that declares a panel "
     window.close();
 }
 
+TEST_CASE("plugin panel docks: a panel has a tab while something feeds it or "
+          "the user keeps it open, and the Panels button lists every panel")
+{
+    clear_settings();
+    const auto feed = [](vss::gui::FakePluginBackend& host, bool on)
+    {
+        host.change(kRecorder,
+                    [on](vss::gui::plugin_view& plugin)
+                    {
+                        plugin.instances.clear();
+                        if (on)
+                            plugin.instances = recording_plugin().instances;
+                    });
+        host.flush();
+        QApplication::processEvents();
+    };
+    {
+        vss::gui::FakeStudioBackend backend;
+        allow_plugins(backend);
+        auto& host = backend.fake_plugins();
+        host.set_plugins({vss::gui::fake_recorder_plugin()});
+        host.flush();
+        vss::gui::ShellWindow window(backend);
+        const Panes panes = find_panes(window);
+        show_advanced(window, panes);
+        QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+        QAction* action = window.plugin_panel_action(kRecorder, kRecorderPanel);
+        REQUIRE(dock != nullptr);
+        REQUIRE(action != nullptr);
+
+        // Nothing feeds it: no tab, and the plugin is not asked for a view.
+        REQUIRE(!action->isChecked());
+        REQUIRE(!dock->isVisible());
+        REQUIRE(!host.panel_open(kRecorder, kRecorderPanel));
+
+        // It comes with the first part, behind the front tab, and goes with
+        // the last one.
+        feed(host, true);
+        REQUIRE(action->isChecked());
+        REQUIRE(dock->isVisible());
+        REQUIRE(!panes.monitor->visibleRegion().isEmpty());
+        REQUIRE(host.panel_open(kRecorder, kRecorderPanel));
+        feed(host, false);
+        REQUIRE(!action->isChecked());
+        REQUIRE(!dock->isVisible());
+        REQUIRE(!host.panel_open(kRecorder, kRecorderPanel));
+
+        // While it is looked at, it does not go.
+        feed(host, true);
+        dock->raise();
+        QApplication::processEvents();
+        feed(host, false);
+        REQUIRE(dock->isVisible());
+        action->trigger();
+        QApplication::processEvents();
+        REQUIRE(!dock->isVisible());
+
+        // The Panels button has it under the kind of its plugin, and what is
+        // opened there stays without anything that feeds it.
+        auto* button =
+            window.findChild<QPushButton*>(QStringLiteral("panelsButton"));
+        REQUIRE(button != nullptr);
+        REQUIRE(button->isVisible());
+        Q_EMIT button->menu()->aboutToShow();
+        REQUIRE_EQ(button->menu()->actions().size(), qsizetype{2});
+        REQUIRE(button->menu()->actions().front()->isSeparator());
+        REQUIRE(button->menu()->actions().back() == action);
+        action->trigger();
+        QApplication::processEvents();
+        REQUIRE(dock->isVisible());
+        panes.advanced->trigger();
+        QApplication::processEvents();
+        REQUIRE(!button->isVisible());
+        panes.advanced->trigger();
+        QApplication::processEvents();
+        window.close();
+    }
+    {
+        // The next run has it open again, and Reset layout closes it.
+        vss::gui::FakeStudioBackend backend;
+        allow_plugins(backend);
+        auto& host = backend.fake_plugins();
+        host.set_plugins({vss::gui::fake_recorder_plugin()});
+        host.flush();
+        vss::gui::ShellWindow window(backend);
+        const Panes panes = find_panes(window);
+        show_advanced(window, panes);
+        QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
+        REQUIRE(dock != nullptr);
+        REQUIRE(dock->isVisible());
+        window.findChild<QAction*>(QStringLiteral("view.resetLayout"))
+            ->trigger();
+        QApplication::processEvents();
+        REQUIRE(!dock->isVisible());
+        REQUIRE(!host.panel_open(kRecorder, kRecorderPanel));
+        window.close();
+    }
+}
+
 TEST_CASE("plugin panel docks: opening a panel from Simple mode goes to "
           "Advanced and the tab is hidden again in Simple")
 {
     clear_settings();
     vss::gui::FakeStudioBackend backend;
     allow_plugins(backend);
-    backend.fake_plugins().set_plugins({vss::gui::fake_recorder_plugin()});
+    backend.fake_plugins().set_plugins({recording_plugin()});
     backend.fake_plugins().flush();
     vss::gui::ShellWindow window(backend);
     const Panes panes = find_panes(window);
@@ -958,7 +1071,7 @@ TEST_CASE("plugin panel docks: the closed panels are saved with the layout and "
     {
         vss::gui::FakeStudioBackend backend;
         allow_plugins(backend);
-        backend.fake_plugins().set_plugins({vss::gui::fake_recorder_plugin()});
+        backend.fake_plugins().set_plugins({recording_plugin()});
         backend.fake_plugins().flush();
         vss::gui::ShellWindow window(backend);
         const Panes panes = find_panes(window);
@@ -988,7 +1101,7 @@ TEST_CASE("plugin panel docks: the closed panels are saved with the layout and "
         const Panes panes = find_panes(window);
         show_advanced(window, panes);
         REQUIRE(window.plugin_panel_dock(kRecorder, kRecorderPanel) == nullptr);
-        backend.fake_plugins().set_plugins({vss::gui::fake_recorder_plugin()});
+        backend.fake_plugins().set_plugins({recording_plugin()});
         backend.fake_plugins().flush();
         QApplication::processEvents();
         QDockWidget* dock = window.plugin_panel_dock(kRecorder, kRecorderPanel);
