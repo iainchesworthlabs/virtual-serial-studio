@@ -44,7 +44,7 @@ was cancelled or was skipped.
 | `publish-site.yml` | A push to `develop` that changes a site file, on request | Shows which site files would change on the branch `site`, then publishes them without a release (see [Publishing the site between releases](#publishing-the-site-between-releases)) |
 | `cache-hygiene.yml` | After a CI run on `develop`, a closed pull request, on request | Deletes Actions caches that nothing can restore any more, to keep the repository within its cache quota |
 | `dependabot-auto-merge.yml` | Dependabot pull requests | Turns on auto-merge for minor and patch updates of actions |
-| `strip-footer.yml` | A pull request or an issue is opened or edited | Removes the tool footer that a cloud session adds to the end of the body (`tools/ci/strip_footer.py`). The policy checks read the body that the event carried, so a run that started before the edit still fails; marking the draft ready starts a new one |
+| `strip-footers.yml` | A pull request, an issue, a comment or a review is saved | Removes the tool footer that a cloud session adds to the text, with the shared workflow of `icl-common-infra`. The policy checks read the body that the event carried, so a run that started before the edit still fails; marking the draft ready starts a new one |
 
 ## Documentation site
 
