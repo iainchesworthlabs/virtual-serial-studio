@@ -234,8 +234,11 @@ private:
     void build_menus();
     void build_toolbar();
     void build_docks();
+    /// Makes the page of a pane as a child of the widget it is given.
+    using page_maker = std::function<QWidget*(QWidget* pane)>;
     QDockWidget* make_pane_dock(const QString& object_name,
-                                const QString& title, QWidget* page,
+                                const QString& title,
+                                const page_maker& make_page,
                                 PaneHeader** header);
     /// Makes and takes away the docks of plugin panels as the plugins that
     /// declare them become available or stop.
