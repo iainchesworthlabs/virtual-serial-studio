@@ -909,14 +909,19 @@ std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
 std::optional<analysis_tool>
 unknown_protocol_tool(const plugin_snapshot& snapshot, const QString& place)
 {
-    for (analysis_tool& each : analysis_tools_for(snapshot, place))
-    {
-        if (each.choice.plugin_id ==
-                QLatin1String("com.virtualserialstudio.detective") &&
-            each.choice.usable)
-            return std::move(each);
-    }
-    return std::nullopt;
+    const std::vector<analysis_tool> tools =
+        analysis_tools_for(snapshot, place);
+    const auto found = std::find_if(
+        tools.begin(), tools.end(),
+        [](const analysis_tool& each)
+        {
+            return each.choice.usable &&
+                   each.choice.plugin_id ==
+                       QLatin1String("com.virtualserialstudio.detective");
+        });
+    if (found == tools.end())
+        return std::nullopt;
+    return *found;
 }
 
 std::optional<decoder_to_change> find_decoder(const plugin_snapshot& snapshot,

@@ -1437,8 +1437,8 @@ TEST_CASE("service mapping: a duration is a setting in milliseconds, and an "
 TEST_CASE("service mapping: the theme is what the manifest says, or follows "
           "from what the plugin adds")
 {
-    const auto theme_with =
-        [](plug::plugin_theme said, std::vector<plug::extension_kind> kinds)
+    const auto theme_with = [](plug::plugin_theme said,
+                               const std::vector<plug::extension_kind>& kinds)
     {
         host::service_plugin plugin = make_entry("org.example.theme");
         plug::manifest declared;
