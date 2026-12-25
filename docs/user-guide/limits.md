@@ -63,7 +63,9 @@ of these as things that a licence adds.
     - **Tools → Remote computer...** cannot record on the other computer.
     - Some Windows drivers for serial adapters cannot report a break. The log of
       such a port says "this port's driver does not report breaks". The LIN and
-      DMX512 decoders find no frames on it.
+      DMX512 decoders find no frames on it. The driver of a CH343 adapter
+      (2.1.2025.7) also reports no breaks, but the log does not say so. A
+      Prolific PL2303 adapter reports them.
     - There are no official plugin files for macOS.
 - **Nine more official plugins.** They are planned for Pro 1.0.0, and no published
   release has them yet. See [Nine more plugins](../pro/more-plugins.md).
