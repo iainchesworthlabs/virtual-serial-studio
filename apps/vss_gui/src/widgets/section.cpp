@@ -25,7 +25,6 @@ namespace
 
 /// The room for the chevron. The text and the content start after it.
 constexpr int kChevronRoom = 20;
-constexpr int kSide = Section::kSide;
 constexpr int kHeaderHeight = 32;
 constexpr int kSummaryGap = 12;
 
