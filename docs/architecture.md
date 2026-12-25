@@ -616,7 +616,7 @@ under the same rule of one port, over a link that has `emulate_modem_lines` on.
 * A tool ends that reset with DTR high and then RTS low. Over RFC 2217, 50 to 100 ms can pass between the two, and the
   board then starts its own program. So a device in reset gets DTR when RTS moves, when bytes are written to it, or
   after 250 ms.
-* A tool that connects can turn DTR off first and RTS off after it. That would reset the board in between. So the first
+* A tool that connects can turn DTR off first and RTS off after it. In between, the board is in reset. So the first
   move of a new program waits in the same way.
 * The ports linked to the device see its DTR and RTS as high (`endpoint::lines_for_peers`). So the program does not read
   its own lines back as DSR and CTS.
