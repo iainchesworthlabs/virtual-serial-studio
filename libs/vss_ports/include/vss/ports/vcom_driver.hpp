@@ -138,8 +138,8 @@ enum class driver_line_error
 ///
 /// The error keeps its place among the bytes: it takes effect after every byte
 /// this transport has already handed to the driver, and before any written
-/// after the call.  The call does not wait for that; it returns once the driver
-/// has the request.  An error is dropped when no program has the port open,
+/// after the call.  The call does not wait for that, nor for an earlier write
+/// that the driver has not finished yet.  An error is dropped when no program has the port open,
 /// and when the port is renumbered or closed while the error still waits behind
 /// bytes the program has not read.
 ///

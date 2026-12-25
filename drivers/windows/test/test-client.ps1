@@ -124,6 +124,16 @@ try {
     $status = if ($code -eq 0 -and $ran) { 'pass' } else { 'fail' }
     $tests += New-TestRecord 'C8' 'DTR, RTS and the speed of a program reach a device that follows it' $status "$detail ($($watch.Elapsed.TotalSeconds.ToString('0.0')) s)"
 
+    # C9: line errors and breaks keep their place among the bytes, over many rounds.
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $run = Invoke-Case 'line errors and breaks keep their place'
+    $output = $run.Output
+    $code = $run.Code
+    $detail = ($output -split "\r?\n" | Select-Object -Last 6) -join '; '
+    $ran = $output -match '1 tests?, 1 passed, 0 failed, 0 skipped'
+    $status = if ($code -eq 0 -and $ran) { 'pass' } else { 'fail' }
+    $tests += New-TestRecord 'C9' 'line errors and breaks from the studio client keep their place among the bytes' $status "$detail ($($watch.Elapsed.TotalSeconds.ToString('0.0')) s)"
+
     # C2: COM numbers and the program on the port, through the helper service. Without
     # the helper service it is skipped.
     $helperRunning = [bool]([IO.Directory]::GetFiles('\\.\pipe\') -contains "\\.\pipe\$HelperPipeName")
