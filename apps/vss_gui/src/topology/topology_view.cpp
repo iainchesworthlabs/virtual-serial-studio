@@ -523,6 +523,10 @@ void TopologyView::rebuild_items()
         node.owner = owners.contains(port.id);
         node.dropped = port.stats.dropped > 0;
         node.tooltip = topology_text::node_tooltip(port, node.unlinked);
+        node.decoding = decoding_.value(port.id);
+        if (!node.decoding.isEmpty())
+            node.tooltip +=
+                QLatin1Char('\n') + tr("Decoded: %1").arg(node.decoding);
         node.stopped = port.stopped;
         node.paused = port.paused;
         if (port.waiting_for_device)
@@ -2646,6 +2650,15 @@ bool TopologyView::node_spins(vss::endpoint_id id) const
 bool TopologyView::node_spin_timer_running() const
 {
     return spin_timer_ != nullptr && spin_timer_->isActive();
+}
+
+void TopologyView::set_decoding(
+    const QHash<vss::endpoint_id, QString>& decoding)
+{
+    if (decoding == decoding_)
+        return;
+    decoding_ = decoding;
+    rebuild_items();
 }
 
 void TopologyView::set_plugin_parts(

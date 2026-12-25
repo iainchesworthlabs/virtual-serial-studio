@@ -3306,3 +3306,29 @@ TEST_CASE("plugin manifest: the theme is one of five and may be left out")
     expect_invalid(bare_text(point + R"j(, "theme": "")j"), "theme");
     expect_invalid(bare_text(point + R"j(, "theme": 1)j"), "theme");
 }
+
+TEST_CASE("plugin manifest: the summary is short, and may be left out")
+{
+    const auto text = [](const std::string& of_point, const std::string& of_all)
+    {
+        return bare_text(R"j(, "extension_points": [
+        { "kind": "adapter", "id": "a", "name": "A" )j" +
+                         of_point + " } ]" + of_all);
+    };
+    const manifest none = parse_ok(text("", ""));
+    REQUIRE(none.summary.empty());
+    REQUIRE(none.extension_points.front().summary.empty());
+
+    const manifest both =
+        parse_ok(text(R"j(, "summary": { "en": "One", "de": "Eins" })j",
+                      R"j(, "summary": "The whole")j"));
+    REQUIRE_EQ(both.summary, std::string("The whole"));
+    REQUIRE(both.extension_points.front().summary.best("de") == "Eins");
+
+    const std::string most(max_summary_length, 'x');
+    REQUIRE_EQ(parse_ok(text("", ", \"summary\": \"" + most + "\"")).summary,
+               most);
+    expect_invalid(text("", ", \"summary\": \"" + most + "x\""), "summary");
+    expect_invalid(text(", \"summary\": \"" + most + "x\"", ""), "summary");
+    expect_invalid(text("", R"j(, "summary": 1)j"), "summary");
+}

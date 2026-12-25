@@ -11,7 +11,7 @@ Not built yet, and kept here so the next change has them: Add to the split and A
 - The flows stay in Advanced too. A toolbox bundle is the quick way; a flow is the guided way, for example Share, which has to find the real device first.
 
 ## Layout
-The topology dock gains a toolbox rail on its left edge, 76 px wide, with the `sunken` fill and a 1 px `line` edge on its right. It is a vertical list of tiles in two groups, each under a small group label (12 px, `ink3`): **Ports** and **Bundles**. A tile is 64 by 56: an icon from `IconProvider` (20 px) over a one-word label (12 px, `ink2`). The rail scrolls when the dock is short. View, Show toolbox (Ctrl+Shift+B) hides and shows it; the choice is kept in `QSettings`.
+The topology dock gains a toolbox rail on its left edge, 84 px wide and the width of a scroll bar more, with the `sunken` fill and a 1 px `line` edge on its right. It is a vertical list of tiles in two groups, each under a small group label (12 px, `ink3`): **Ports** and **Bundles**. A tile is 72 by 56: an icon from `IconProvider` (20 px) over a one-word label (12 px, `ink2`). The rail scrolls when the dock is short. View, Show toolbox (Ctrl+Shift+B) hides and shows it; the choice is kept in `QSettings`.
 
 Below 500 px of dock width (the compact canvas) the rail shows icons only, 40 px wide, and each tile's label becomes its tooltip and accessible name.
 

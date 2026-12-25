@@ -32,6 +32,7 @@
 class QCheckBox;
 class QComboBox;
 class QFrame;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -198,6 +199,12 @@ private:
     void leave_field(const QString& id);
     QWidget* make_list(const plugin_panel_list& list, item& made);
     QWidget* make_note(const plugin_panel_note& note, item& made);
+    /// The card of a finding, beside the lists: the conclusion, the reasons
+    /// and, at its end, the status of the panel.
+    QFrame* make_finding(const plugin_panel_note& note, item& made);
+    /// The page of a tool begins with its switch, without the line that says
+    /// what the panel is for.
+    void set_tool_layout(bool tool);
     QWidget* make_action(const plugin_panel_action& action, item& made);
     void update_control(item& each, const plugin_panel_control& control);
     void update_list(item& each, const plugin_panel_list& list);
@@ -252,6 +259,14 @@ private:
     QScrollArea* scroll_ = nullptr;
     QWidget* content_ = nullptr;
     QBoxLayout* content_layout_ = nullptr;
+    /// The card of a finding, the line in it for the status, and the layout
+    /// of the card and the lists beside it. Null without a finding.
+    QFrame* card_ = nullptr;
+    QLabel* card_status_ = nullptr;
+    QBoxLayout* lead_ = nullptr;
+    QHBoxLayout* head_ = nullptr;
+    QHBoxLayout* foot_ = nullptr;
+    bool tool_layout_ = false;
     /// What `arrange_groups` changes: each group with its weight and the
     /// space at its end, and the space after the last group.
     struct group_slot

@@ -10,6 +10,7 @@
 #include "theme/icon_provider.hpp"
 #include "theme/theme.hpp"
 #include "widgets/chips.hpp"
+#include "widgets/common.hpp"
 
 #include <vss/core/profile.hpp>
 
@@ -28,12 +29,6 @@ namespace vss::gui
 {
 namespace
 {
-
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
 
 StatusChip::kind chip_kind_of(port_state_kind kind)
 {
@@ -91,6 +86,20 @@ QRect PortDelegate::copy_rect_for(const QStyleOptionViewItem& option,
 {
     if (index.column() != 0)
         return {};
+    if (cards_)
+    {
+        const QFontMetrics words(Theme::instance().font(text_style::caption));
+        const int left = option.rect.left() + 16;
+        const int most = std::max(0, option.rect.width() - 32 - 28);
+        const int width =
+            std::min(words.horizontalAdvance(
+                         index.data(PortModel::place_role).toString()),
+                     most);
+        const int at = option.direction == Qt::RightToLeft
+                           ? option.rect.right() - 16 - width - 28
+                           : left + width + 4;
+        return QRect(at, option.rect.top() + 26, 24, 24);
+    }
     const QString path = index.data(PortModel::path_role).toString();
     const QFont mono = Theme::instance().font(text_style::data);
     const QFontMetrics metrics(mono);
@@ -185,8 +194,8 @@ void PortDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
     const int left = option.rect.left() + (table_ ? 12 : 16);
     const int right = option.rect.right() - (table_ ? 12 : 16);
     const int top = option.rect.top() + (compact_ ? 6 : 8);
-    const QFont name_font = semibold(
-        theme.font(compact_ ? text_style::body : text_style::bodyLarge));
+    const QFont name_font = semibold(theme.font(
+        compact_ || cards_ ? text_style::body : text_style::bodyLarge));
     painter->setFont(name_font);
     painter->setPen(theme.colour(colour_role::ink));
     const int name_width =
@@ -208,6 +217,13 @@ void PortDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                                   : right - chip_width(state);
         paint_chip(painter, QRect(chip_left, top - 1, chip_width(state), 20),
                    state, kind);
+    }
+
+    if (cards_)
+    {
+        paint_card_lines(painter, option, index);
+        painter->restore();
+        return;
     }
 
     if (!compact_ && !table_)
@@ -263,6 +279,45 @@ void PortDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->restore();
 }
 
+// Under the name: where the port is, and what decodes it. A warning about the
+// speed takes the place of the last line, since it is what needs acting on.
+void PortDelegate::paint_card_lines(QPainter* painter,
+                                    const QStyleOptionViewItem& option,
+                                    const QModelIndex& index) const
+{
+    const Theme& theme = Theme::instance();
+    const QFont font = theme.font(text_style::caption);
+    const QFontMetrics metrics(font);
+    const int left = option.rect.left() + 16;
+    const int width = option.rect.width() - 32;
+    const int top = option.rect.top() + (compact_ ? 6 : 8);
+    painter->setFont(font);
+    painter->setPen(theme.colour(colour_role::ink2));
+    const auto line = [&](int at, const QString& text)
+    {
+        painter->drawText(QRect(left, at, width, 18),
+                          Qt::AlignLeading | Qt::AlignVCenter,
+                          metrics.elidedText(text, Qt::ElideRight, width));
+    };
+    const QString path = index.data(PortModel::path_role).toString();
+    line(top + 20, index.data(PortModel::place_role).toString());
+    const bool warn = index.data(PortModel::format_warning_role).toBool();
+    if (warn)
+        painter->setPen(theme.colour(colour_role::noteWarnText));
+    line(top + 37,
+         index.data(warn ? PortModel::status_role : PortModel::decoding_role)
+             .toString());
+
+    // The button that copies the path shows on the row under the pointer.
+    copy_rect_ = copy_rect_for(option, index);
+    if (!path.isEmpty() && (option.state & QStyle::State_MouseOver) != 0)
+    {
+        IconProvider::instance()
+            .icon(QStringLiteral("copy"), colour_role::ink3, 14)
+            .paint(painter, copy_rect_.adjusted(5, 5, -5, -5));
+    }
+}
+
 QSize PortDelegate::sizeHint(const QStyleOptionViewItem& option,
                              const QModelIndex& index) const
 {
@@ -299,6 +354,11 @@ QSize PortDelegate::sizeHint(const QStyleOptionViewItem& option,
                          44);
         }
     }
+    if (cards_)
+        return QSize(200,
+                     index.data(PortModel::decoding_role).toString().isEmpty()
+                         ? 56
+                         : 74);
     return QSize(240, compact_ ? 58 : 78);
 }
 

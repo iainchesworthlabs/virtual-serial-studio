@@ -88,6 +88,8 @@ public:
     QPushButton* panels_button() const noexcept { return panels_; }
     /// There are panels, so the button shows at the Advanced level.
     void set_has_panels(bool has);
+    /// The same button shows beside the tabs, so this one does not.
+    void set_panels_elsewhere(bool elsewhere);
     void refresh();
     /// Forgets the last readiness answer, so the next `refresh` asks again.
     void invalidate_setup() { setup_cache_.invalidate(); }
@@ -127,6 +129,7 @@ Q_SIGNALS:
     void update_requested();
 
 private:
+    void show_panels_button();
     void update_readiness();
     void update_profiling();
     void update_debug_access();
@@ -167,6 +170,7 @@ private:
     std::uint64_t previous_tx_ = 0;
     bool advanced_ = false;
     bool has_panels_ = false;
+    bool panels_elsewhere_ = false;
 };
 
 } // namespace vss::gui

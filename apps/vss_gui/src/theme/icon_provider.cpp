@@ -204,7 +204,8 @@ bool IconProvider::mirrors_in_right_to_left(const QString& name)
     static const QStringList names{
         QStringLiteral("redirect"), QStringLiteral("split"),
         QStringLiteral("join"),     QStringLiteral("share"),
-        QStringLiteral("loopback"), QStringLiteral("run")};
+        QStringLiteral("loopback"), QStringLiteral("run"),
+        QStringLiteral("back")};
     return names.contains(name);
 }
 

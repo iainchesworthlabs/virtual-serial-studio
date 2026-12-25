@@ -14,6 +14,7 @@
 
 #include <QApplication>
 #include <QFontMetrics>
+#include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -88,7 +89,7 @@ public:
 
         if (is_heading(index))
         {
-            const QFont font = theme.font(text_style::group);
+            const QFont font = semibold(theme.font(text_style::caption));
             painter->setFont(font);
             painter->setPen(theme.colour(colour_role::ink2));
             inside.setTop(inside.top() + 6);
@@ -100,6 +101,8 @@ public:
             return;
         }
 
+        const QString count = index.data(kCountRole).toString();
+        const QString detail = index.data(kDetailRole).toString();
         if (selected || hovered)
         {
             const qreal radius = theme.radius(QStringLiteral("inner"));
@@ -108,6 +111,13 @@ public:
             painter->setBrush(theme.colour(selected ? colour_role::accentSoft
                                                     : colour_role::hover));
             painter->drawRoundedRect(tile, radius, radius);
+            // The chosen protocol has an outline as well as a ground.
+            if (selected && !detail.isEmpty())
+            {
+                painter->setBrush(Qt::NoBrush);
+                painter->setPen(theme.colour(colour_role::accent));
+                painter->drawRoundedRect(tile, radius, radius);
+            }
             if (selected && (option.state & QStyle::State_HasFocus) != 0)
             {
                 painter->setBrush(Qt::NoBrush);
@@ -116,9 +126,9 @@ public:
             }
         }
 
-        const QString count = index.data(kCountRole).toString();
-        const QString detail = index.data(kDetailRole).toString();
-        const QFont name_font = theme.font(text_style::label);
+        // A family is in plain type until it is the chosen one.
+        const QFont name_font = theme.font(
+            count.isEmpty() || selected ? text_style::label : text_style::body);
         const QFont small = theme.font(text_style::caption);
         QRect name_rect = inside;
         if (!count.isEmpty())
@@ -149,9 +159,10 @@ public:
                                   detail, Qt::ElideRight, detail_rect.width()));
         }
         painter->setFont(name_font);
-        painter->setPen(theme.colour(!enabled   ? colour_role::disabledText
-                                     : selected ? colour_role::accentText
-                                                : colour_role::ink));
+        painter->setPen(theme.colour(!enabled ? colour_role::disabledText
+                                     : selected && detail.isEmpty()
+                                         ? colour_role::accentText
+                                         : colour_role::ink));
         painter->drawText(name_rect, start,
                           QFontMetrics(name_font).elidedText(
                               index.data(Qt::DisplayRole).toString(),
@@ -205,13 +216,22 @@ plugin_bundle_section_view section_of(std::vector<plugin_setting_view> settings)
     return section;
 }
 
+/// The official plugin whose protocols belong to no one field, such as Modbus.
+bool is_general(const support::decoder_choice& choice)
+{
+    return choice.official &&
+           choice.plugin_id ==
+               QLatin1String("com.virtualserialstudio.protocol");
+}
+
 /// Whether every word that was typed is in the name, the description or the
 /// family of a protocol.
 bool fits(const support::decoder_choice& choice, const QString& typed)
 {
-    const QString all = choice.type_name + QLatin1Char(' ') +
-                        choice.description + QLatin1Char(' ') +
-                        choice.plugin_name + QLatin1Char(' ') + choice.type_id;
+    const QString all = choice.type_name + QLatin1Char(' ') + choice.summary +
+                        QLatin1Char(' ') + choice.description +
+                        QLatin1Char(' ') + choice.plugin_name +
+                        QLatin1Char(' ') + choice.type_id;
     const QStringList words = typed.split(QLatin1Char(' '), Qt::SkipEmptyParts);
     return std::all_of(words.begin(), words.end(), [&all](const QString& word)
                        { return all.contains(word, Qt::CaseInsensitive); });
@@ -219,27 +239,34 @@ bool fits(const support::decoder_choice& choice, const QString& typed)
 
 } // namespace
 
+QString DecodeDialog::family_name(const QString& plugin_name) const
+{
+    const bool general = std::any_of(
+        question_.choices.begin(), question_.choices.end(),
+        [&plugin_name](const support::decoder_choice& each)
+        { return each.plugin_name == plugin_name && is_general(each); });
+    return general ? tr("General") : plugin_name;
+}
+
 DecodeDialog::DecodeDialog(decode_question question, QWidget* parent)
-    : FlowDialog(
-          tr("Decode %1").arg(question.place),
-          tr("Shows the traffic as messages of a protocol. Decoding only "
-             "reads. It never changes or delays the data."),
-          parent),
+    : FlowDialog(tr("Decode %1").arg(question.place),
+                 tr("Shows the traffic as messages. Decoding only "
+                    "reads. It never changes or delays the data."),
+                 parent),
       question_(std::move(question))
 {
     setObjectName(QStringLiteral("decodeDialog"));
-    if (!question_.line.isEmpty())
-        set_subtitle_text(
-            tr("Shows the traffic as messages of a protocol. Decoding only "
-               "reads. It never changes or delays the data. The port is set "
-               "to %1.")
-                .arg(question_.line));
+    std::stable_partition(question_.choices.begin(), question_.choices.end(),
+                          is_general);
+    use_columns(question_.line.isEmpty()
+                    ? QString()
+                    : tr("Port set to %1").arg(question_.line));
     if (!question_.current.isEmpty())
         drafts_.insert(question_.current, question_.current_values);
 
     build_columns();
 
-    auto* cancel = add_footer_button(tr("Cancel"));
+    auto* cancel = add_footer_button(tr("Cancel"), QStringLiteral("outline"));
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     auto* start =
         add_footer_button(tr("Start decoding"), QStringLiteral("primary"));
@@ -263,7 +290,7 @@ DecodeDialog::DecodeDialog(decode_question question, QWidget* parent)
         width = std::min(
             width, std::max(480, screen->availableGeometry().width() - 80));
     resize(width, height());
-    families_->setVisible(width >= kThreeColumns);
+    family_side_->setVisible(width >= kThreeColumns && many_families_);
     focus_first(search_);
 }
 
@@ -274,7 +301,7 @@ void DecodeDialog::resizeEvent(QResizeEvent* event)
     const bool wide = event->size().width() >= kThreeColumns;
     if (!wide && families_->currentRow() > 0)
         families_->setCurrentRow(0);
-    families_->setVisible(wide);
+    family_side_->setVisible(wide && many_families_);
 }
 
 // The families on the left, the protocols in the middle and what is chosen on
@@ -283,37 +310,78 @@ void DecodeDialog::build_columns()
 {
     auto* columns = new QHBoxLayout();
     columns->setContentsMargins(0, 0, 0, 0);
-    columns->setSpacing(16);
+    columns->setSpacing(0);
+    const auto add_line = [](QBoxLayout* layout, QWidget* parent, bool upright)
+    {
+        auto* line = new QFrame(parent);
+        line->setProperty("divider", true);
+        if (upright)
+            line->setFixedWidth(1);
+        else
+            line->setFixedHeight(1);
+        layout->addWidget(line);
+    };
 
+    // The families stand on a shaded side of the window.
+    family_side_ = new QFrame(body());
+    family_side_->setObjectName(QStringLiteral("decodeFamilySide"));
+    family_side_->setProperty("side", true);
+    family_side_->setFixedWidth(204);
+    auto* side = new QHBoxLayout(family_side_);
+    side->setSpacing(8);
     families_ = make_list(QStringLiteral("decodeFamilies"),
-                          tr("Families of protocols"), body());
-    families_->setMinimumWidth(180);
-    columns->addWidget(families_, 2);
+                          tr("Families of protocols"), family_side_);
+    auto* inner = new QVBoxLayout();
+    inner->setContentsMargins(0, 12, 0, 8);
+    inner->addWidget(families_);
+    side->addLayout(inner, 1);
+    add_line(side, family_side_, true);
+    side->setContentsMargins(8, 0, 0, 0);
+    columns->addWidget(family_side_);
 
     auto* middle = new QVBoxLayout();
+    middle->setContentsMargins(0, 12, 0, 0);
     middle->setSpacing(8);
+    auto* finder = new QHBoxLayout();
+    finder->setContentsMargins(12, 0, 12, 0);
     search_ = new QLineEdit(body());
     search_->setObjectName(QStringLiteral("decodeSearch"));
     search_->setPlaceholderText(tr("Find a protocol, device or standard"));
     search_->setAccessibleName(tr("Find a protocol"));
     search_->setClearButtonEnabled(true);
     search_->installEventFilter(this);
-    middle->addWidget(search_);
+    finder->addWidget(search_);
+    middle->addLayout(finder);
+    auto* rows = new QVBoxLayout();
+    rows->setContentsMargins(8, 0, 4, 0);
     protocols_ =
         make_list(QStringLiteral("decodeProtocols"), tr("Protocols"), body());
     protocols_->setMinimumWidth(240);
-    middle->addWidget(protocols_, 1);
+    rows->addWidget(protocols_, 1);
     none_ =
         make_text(QStringLiteral("decodeNone"), text_style::body, true, body());
     none_->setText(
-        tr("No protocol has that name. Try the device or the standard."));
+        question_.can_work_out
+            ? tr("No protocol has that name. Try the device or the standard, "
+                 "or work it out from the traffic.")
+            : tr("No protocol has that name. Try the device or the "
+                 "standard."));
     none_->setAlignment(Qt::AlignTop | Qt::AlignLeading);
+    none_->setContentsMargins(10, 8, 10, 0);
     none_->hide();
-    middle->addWidget(none_, 1);
+    rows->addWidget(none_, 1);
+    middle->addLayout(rows, 1);
     if (question_.can_work_out)
     {
-        work_out_ = new QPushButton(
-            tr("Protocol not known? Work it out from the traffic"), body());
+        add_line(middle, body(), false);
+        auto* unknown = new QHBoxLayout();
+        unknown->setContentsMargins(12, 2, 4, 10);
+        unknown->setSpacing(8);
+        auto* ask = make_text(QStringLiteral("decodeUnknown"), text_style::body,
+                              true, body());
+        ask->setText(tr("Protocol not known?"));
+        unknown->addWidget(ask, 1);
+        work_out_ = new QPushButton(tr("Work it out from the traffic"), body());
         work_out_->setObjectName(QStringLiteral("decodeWorkOut"));
         set_role(work_out_, "quiet");
         work_out_->setAutoDefault(false);
@@ -324,9 +392,11 @@ void DecodeDialog::build_columns()
                     wants_work_out_ = true;
                     reject();
                 });
-        middle->addWidget(work_out_, 0, Qt::AlignLeading);
+        unknown->addWidget(work_out_);
+        middle->addLayout(unknown);
     }
-    columns->addLayout(middle, 4);
+    columns->addLayout(middle, 10);
+    add_line(columns, body(), true);
 
     auto* scroll = new QScrollArea(body());
     scroll->setObjectName(QStringLiteral("decodeDetails"));
@@ -337,7 +407,7 @@ void DecodeDialog::build_columns()
     scroll->setMinimumWidth(240);
     details_ = new QWidget(scroll);
     auto* right = new QVBoxLayout(details_);
-    right->setContentsMargins(0, 4, 14, 0);
+    right->setContentsMargins(20, 16, 20, 16);
     right->setSpacing(8);
     name_ = make_text(QStringLiteral("decodeName"), text_style::subtitle, false,
                       details_);
@@ -345,9 +415,6 @@ void DecodeDialog::build_columns()
     description_ = make_text(QStringLiteral("decodeDescription"),
                              text_style::body, true, details_);
     right->addWidget(description_);
-    from_ = make_text(QStringLiteral("decodeFrom"), text_style::caption, true,
-                      details_);
-    right->addWidget(from_);
     note_ = new NoteBanner(details_);
     note_->setObjectName(QStringLiteral("decodeNote"));
     note_->set_kind(NoteBanner::kind::warn);
@@ -362,7 +429,7 @@ void DecodeDialog::build_columns()
     right->addWidget(hint_);
     right->addStretch(1);
     scroll->setWidget(details_);
-    columns->addWidget(scroll, 5);
+    columns->addWidget(scroll, 9);
     body_layout()->addLayout(columns, 1);
 
     connect(families_, &QListWidget::currentItemChanged, this,
@@ -390,6 +457,16 @@ void DecodeDialog::fill_families()
             order << each.plugin_name;
         ++counts[each.plugin_name];
     }
+    // The protocols of no one field come first.
+    if (const auto general =
+            std::find_if(question_.choices.begin(), question_.choices.end(),
+                         [](const support::decoder_choice& each)
+                         { return is_general(each); });
+        general != question_.choices.end())
+    {
+        order.removeAll(general->plugin_name);
+        order.prepend(general->plugin_name);
+    }
     const auto add =
         [this](const QString& text, const QString& family, int count)
     {
@@ -403,10 +480,11 @@ void DecodeDialog::fill_families()
     add(tr("All protocols"), QString(),
         static_cast<int>(question_.choices.size()));
     for (const QString& each : order)
-        add(each, each, counts.value(each));
+        add(family_name(each), each, counts.value(each));
     families_->setCurrentRow(0);
     // One family is no choice.
-    families_->setVisible(order.size() > 1);
+    many_families_ = order.size() > 1;
+    family_side_->setVisible(many_families_);
 }
 
 void DecodeDialog::add_heading(const QString& text)
@@ -421,11 +499,13 @@ void DecodeDialog::add_protocol(std::size_t index)
     const support::decoder_choice& choice = question_.choices[index];
     auto* item = new QListWidgetItem(choice.type_name, protocols_);
     // A disabled row says why where its description would be.
-    const QString detail = choice.usable ? choice.description : choice.reason;
+    const QString line =
+        choice.summary.isEmpty() ? choice.description : choice.summary;
+    const QString detail = choice.usable ? line : choice.reason;
     item->setData(kChoiceRole, static_cast<int>(index));
     item->setData(kDetailRole, detail);
     item->setData(Qt::AccessibleDescriptionRole, detail);
-    item->setToolTip(detail);
+    item->setToolTip(choice.usable ? choice.description : choice.reason);
     if (!choice.usable)
         item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
 }
@@ -473,7 +553,7 @@ void DecodeDialog::fill_protocols()
             if (family.isEmpty() && each.plugin_name != under)
             {
                 under = each.plugin_name;
-                add_heading(under);
+                add_heading(family_name(under));
             }
             add_protocol(at);
         }
@@ -570,7 +650,8 @@ void DecodeDialog::show_details()
     name_->setVisible(choice != nullptr);
     description_->setVisible(choice != nullptr &&
                              !choice->description.isEmpty());
-    from_->setVisible(choice != nullptr);
+    if (choice == nullptr)
+        set_footer_text({});
     settings_title_->setVisible(choice != nullptr);
     hint_->setVisible(choice != nullptr);
     // Nothing can be started: say why for the first, which is why the rest
@@ -587,7 +668,7 @@ void DecodeDialog::show_details()
     {
         name_->setText(choice->type_name);
         description_->setText(choice->description);
-        from_->setText(
+        set_footer_text(
             choice->official
                 ? tr("From the official plugin %1.").arg(choice->plugin_name)
                 : tr("From the plugin %1.").arg(choice->plugin_name));

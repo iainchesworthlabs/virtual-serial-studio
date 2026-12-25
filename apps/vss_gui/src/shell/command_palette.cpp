@@ -9,6 +9,7 @@
 #include "theme/icon_provider.hpp"
 #include "theme/theme.hpp"
 #include "widgets/chips.hpp"
+#include "widgets/common.hpp"
 #include "widgets/notes.hpp"
 
 #include <vss/core/profile.hpp>
@@ -25,17 +26,6 @@
 
 namespace vss::gui
 {
-namespace
-{
-
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
-
-} // namespace
-
 CommandPalette::CommandPalette(ActionRegistry& registry, LevelService& level,
                                QWidget* parent)
     : QDialog(parent), registry_(registry), level_(level)

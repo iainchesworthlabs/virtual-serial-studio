@@ -31,6 +31,8 @@ add_library(vss_gui_shell STATIC
   setup_group.cpp
   setup_group.hpp
   shell_window.cpp
+  tab_row_button.cpp
+  tab_row_button.hpp
   shell_window.hpp
   single_instance.cpp
   single_instance.hpp

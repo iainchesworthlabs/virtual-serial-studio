@@ -447,6 +447,7 @@ panel_list read_list(reading& state, const json::value& value,
             column.id = token_member(one, state, "id", true);
             column.label =
                 some_text(one, state, "label", max_panel_label, true);
+            column.number = bool_member(one, state, "number", false);
             one.finish();
             if (state.failed())
                 break;
@@ -501,6 +502,7 @@ panel_list read_list(reading& state, const json::value& value,
                     }
                 }
             }
+            row.attention = bool_member(one, state, "attention", false);
             one.finish();
             if (state.failed())
                 break;
@@ -570,6 +572,7 @@ panel_note read_note(reading& state, const json::value& value,
     read_item_head(in, state, out);
     out.text = note_text(in, state);
     out.mono = bool_member(in, state, "mono", false);
+    out.finding = bool_member(in, state, "finding", false);
     in.finish();
     return out;
 }
@@ -651,6 +654,7 @@ panel_view read_view(reading& state, const json::value& root)
     panel_view out;
     members in(state, root, {});
     out.status = text_member(in, state, "status", max_panel_status);
+    out.badge = text_member(in, state, "badge", max_panel_badge);
     out.activity = choice_member(in, state, "activity", activity_names,
                                  "idle, recording or playing", false)
                        .value_or(panel_activity::idle);
@@ -801,6 +805,8 @@ json::value list_json(const panel_list& list)
         json::object one;
         one.emplace("id", as_text(column.id));
         one.emplace("label", as_text(column.label));
+        if (column.number)
+            one.emplace("number", true);
         columns.emplace_back(std::move(one));
     }
     out.emplace("columns", std::move(columns));
@@ -813,6 +819,8 @@ json::value list_json(const panel_list& list)
         for (const std::string& cell : row.cells)
             cells.emplace_back(as_text(cell));
         one.emplace("cells", std::move(cells));
+        if (row.attention)
+            one.emplace("attention", true);
         rows.emplace_back(std::move(one));
     }
     out.emplace("rows", std::move(rows));
@@ -830,6 +838,8 @@ json::value note_json(const panel_note& note)
     out.emplace("text", as_text(note.text));
     if (note.mono)
         out.emplace("mono", true);
+    if (note.finding)
+        out.emplace("finding", true);
     return out;
 }
 
@@ -950,6 +960,8 @@ std::string to_json(const panel_view& view)
     json::object out;
     if (!view.status.empty())
         out.emplace("status", as_text(view.status));
+    if (!view.badge.empty())
+        out.emplace("badge", as_text(view.badge));
     if (view.activity != panel_activity::idle)
         out.emplace("activity", as_text(to_string(view.activity)));
     if (view.progress)

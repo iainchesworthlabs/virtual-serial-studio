@@ -48,6 +48,9 @@ class Section final : public QWidget
     Q_OBJECT
 
 public:
+    /// The space between the sides of the section and what is in it.
+    static constexpr int kSide = 14;
+
     /// `id` is what the section is remembered by, never shown.
     Section(const QString& id, const QString& title, QWidget* parent = nullptr);
 

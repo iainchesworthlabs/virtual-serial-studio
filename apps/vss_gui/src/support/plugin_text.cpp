@@ -224,6 +224,24 @@ QString row_accessible_name(const plugin_view& plugin)
              state_text(plugin.state));
 }
 
+QString card_line(const plugin_view& plugin)
+{
+    if (plugin.trust == plugin_trust::official)
+    {
+        const QString summary = plain_text(plugin.summary);
+        if (!summary.isEmpty())
+            return summary;
+        const auto protocols = std::count_if(
+            plugin.adds.begin(), plugin.adds.end(),
+            [](const plugin_addition& each) { return each.decoder; });
+        if (plugin.theme == plugin_theme::decode && protocols > 0)
+            return QCoreApplication::translate("PluginsDialog",
+                                               "%n protocol(s)", nullptr,
+                                               static_cast<int>(protocols));
+    }
+    return row_second_line(plugin);
+}
+
 QString row_second_line(const plugin_view& plugin)
 {
     return QCoreApplication::translate("PluginsDialog", "%1, version %2")

@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+class QAction;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -203,9 +204,10 @@ private:
     QWidget* advanced_bar_ = nullptr;
     QComboBox* port_filter_ = nullptr;
     QLineEdit* search_ = nullptr;
-    QCheckBox* rx_ = nullptr;
-    QCheckBox* tx_ = nullptr;
-    QCheckBox* drop_ = nullptr;
+    QPushButton* directions_ = nullptr;
+    QAction* rx_ = nullptr;
+    QAction* tx_ = nullptr;
+    QAction* drop_ = nullptr;
     QCheckBox* hex_ = nullptr;
     /// Follow in the Simple bar, and in the Advanced bar.
     QCheckBox* follow_ = nullptr;

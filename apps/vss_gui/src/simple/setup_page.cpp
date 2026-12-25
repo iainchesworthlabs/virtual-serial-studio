@@ -33,12 +33,6 @@ namespace
 
 constexpr int kMaxLines = 500;
 
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
-
 QLabel* group_label(const QString& text, QWidget* parent)
 {
     auto* label = new QLabel(text.toUpper(), parent);

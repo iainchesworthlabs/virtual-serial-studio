@@ -12,6 +12,7 @@
 
 #include <QFontMetrics>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QPainter>
 #include <QVBoxLayout>
 
@@ -24,6 +25,7 @@ namespace
 
 /// The room for the chevron. The text and the content start after it.
 constexpr int kChevronRoom = 20;
+constexpr int kSide = Section::kSide;
 constexpr int kHeaderHeight = 32;
 constexpr int kSummaryGap = 12;
 
@@ -185,15 +187,20 @@ Section::Section(const QString& id, const QString& title, QWidget* parent)
     colour_line();
     connect(&Theme::instance(), &Theme::theme_changed, line, colour_line);
     layout->addWidget(line);
-    layout->addSpacing(2);
+    layout->addSpacing(4);
 
+    // The line has the whole width; the header and the content keep the
+    // distance of the panel from its sides.
+    auto* sides = new QHBoxLayout();
+    sides->setContentsMargins(kSide, 0, kSide, 0);
     header_ = new SectionHeader(title, this);
-    layout->addWidget(header_);
+    sides->addWidget(header_);
+    layout->addLayout(sides);
 
     body_ = new QWidget(this);
     body_layout_ = new QVBoxLayout(body_);
-    body_layout_->setContentsMargins(kChevronRoom, 2, 0, 10);
-    body_layout_->setSpacing(6);
+    body_layout_->setContentsMargins(kSide + kChevronRoom, 2, kSide, 12);
+    body_layout_->setSpacing(8);
     layout->addWidget(body_);
 
     connect(header_, &QAbstractButton::toggled, body_, &QWidget::setVisible);

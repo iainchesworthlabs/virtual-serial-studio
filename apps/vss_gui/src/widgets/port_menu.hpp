@@ -56,6 +56,9 @@ struct port_menu_tool
     QString name;
     /// Why it cannot be switched on now, or empty.
     QString reason;
+    /// The second line of the entry: what it found while it is on, and else
+    /// what it is for.
+    QString line;
     bool on = false;
 };
 

@@ -53,6 +53,7 @@
 #include "shell/setup_group.hpp"
 #include "shell/status_bar.hpp"
 #include "shell/studio_tray.hpp"
+#include "shell/tab_row_button.hpp"
 #include "shell/undo_steps.hpp"
 #include "shell/update_notice.hpp"
 #include "simple/job_grid.hpp"
@@ -1320,6 +1321,9 @@ void ShellWindow::build_docks()
     addDockWidget(Qt::RightDockWidgetArea, inspector_dock_);
     addDockWidget(Qt::RightDockWidgetArea, send_dock_);
     // The Inspector has the full height, and Send is the tab beside it.
+    // The Inspector has the most to show, so its side goes down to the bottom
+    // of the window.
+    setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
     tabifyDockWidget(inspector_dock_, send_dock_);
     inspector_dock_->raise();
     addDockWidget(Qt::BottomDockWidgetArea, monitor_dock_);
@@ -1376,6 +1380,17 @@ void ShellWindow::build_docks()
     connect(inspector_panel_, &InspectorPanel::run_requested, this,
             [this](vss::endpoint_id id, bool run)
             { set_port_running(id, run); });
+    connect(inspector_panel_, &InspectorPanel::send_requested, this,
+            [this](vss::endpoint_id id)
+            { run_port_action(id, port_menu_action::send_bytes); });
+    connect(inspector_panel_, &InspectorPanel::retry_requested, this,
+            [this](vss::endpoint_id id) { connect_again(id); });
+    connect(inspector_panel_, &InspectorPanel::problems_requested, this,
+            [this](vss::endpoint_id id)
+            {
+                open_in_monitor(id);
+                monitor_panel_->show_decoded_view();
+            });
     connect(inspector_panel_, &InspectorPanel::pause_requested, this,
             [this](vss::endpoint_id id, bool pause)
             { set_port_paused(id, pause); });
@@ -1660,6 +1675,16 @@ void ShellWindow::build_status()
     connect(panels_menu, &QMenu::aboutToShow, this,
             [this, panels_menu] { fill_panels_menu(panels_menu); });
     status_->panels_button()->setMenu(panels_menu);
+    // The same menu at the end of the row of tabs, where a new tab appears.
+    // The status bar has it only while the row has no room for it.
+    tab_panels_ = new TabRowButton(this, monitor_dock_);
+    tab_panels_->setText(status_->panels_button()->text());
+    tab_panels_->setObjectName(QStringLiteral("tabPanelsButton"));
+    tab_panels_->setAccessibleName(status_->panels_button()->accessibleName());
+    tab_panels_->setToolTip(status_->panels_button()->toolTip());
+    tab_panels_->setMenu(panels_menu);
+    connect(tab_panels_, &TabRowButton::shown_changed, status_,
+            [this](bool shown) { status_->set_panels_elsewhere(shown); });
     setStatusBar(status_);
     connect(status_, &StatusBar::level_requested, this,
             [this](bool advanced) { level_.set_advanced(advanced); });
@@ -1831,6 +1856,28 @@ void ShellWindow::update_plugin_surfaces()
         topology_->set_plugin_parts(parts);
     if (inspector_panel_ != nullptr)
         inspector_panel_->set_plugin_parts(parts);
+    // What decodes each port: its line in the list and on the canvas.
+    const bool can_decode = support::decode_availability_of(*snapshot).shown;
+    QHash<vss::endpoint_id, QString> decoding;
+    for (const port_view& port : backend_.ports())
+    {
+        QStringList names;
+        for (const support::decoder_in_use& each :
+             support::decoders_reading(*snapshot, port.name))
+            names << each.type_name;
+        for (const support::analysis_tool& each :
+             support::analysis_tools_for(*snapshot, port.name))
+        {
+            if (each.on)
+                names << each.choice.type_name;
+        }
+        if (!names.isEmpty())
+            decoding.insert(port.id, names.join(QStringLiteral(", ")));
+    }
+    if (topology_ != nullptr)
+        topology_->set_decoding(decoding);
+    if (ports_panel_ != nullptr)
+        ports_panel_->set_decoding(std::move(decoding), can_decode);
     // The plugins this setup uses, for the notice about one that stopped.
     QStringList used;
     for (const auto& part : parts)
@@ -2286,13 +2333,6 @@ void ShellWindow::update_dock_titles()
     const auto ports = backend_.ports();
     ports_dock_->setWindowTitle(
         tr("Ports %1").arg(static_cast<qulonglong>(ports.size())));
-    QString inspector = tr("Inspector");
-    if (selection_.port() != 0)
-    {
-        if (const auto port = backend_.port(selection_.port()))
-            inspector = tr("Inspector %1").arg(port->name);
-    }
-    inspector_dock_->setWindowTitle(inspector);
 }
 
 QString ShellWindow::document_signature() const
@@ -2427,6 +2467,9 @@ void ShellWindow::apply_compact()
     compact_ = compact;
     VSS_PROFILE_ZONE("gui.shell.apply_compact");
 
+    // In a small window the controls of the Monitor need the whole width.
+    setCorner(Qt::BottomRightCorner,
+              compact ? Qt::BottomDockWidgetArea : Qt::RightDockWidgetArea);
     update_toolbar_style();
     // Two short panes do not fit above each other in a small window. A pane
     // the user has moved is not put back by a window size change.
@@ -2825,6 +2868,10 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
                     tool.name = each.choice.type_name;
                     tool.reason = each.choice.reason;
                     tool.on = each.on;
+                    if (each.on)
+                        tool.line = support::tool_finding(*snapshot, each);
+                    if (tool.line.isEmpty())
+                        tool.line = support::tool_purpose(each.choice);
                     state.tools.push_back(std::move(tool));
                 }
             }
@@ -3799,6 +3846,15 @@ void ShellWindow::set_port_running(vss::endpoint_id id, bool run)
                          3000);
 }
 
+void ShellWindow::connect_again(vss::endpoint_id id)
+{
+    // A port that starts tries at once. Its links stay while it is stopped.
+    if (id == 0 || !backend_.caps().port_stop ||
+        !backend_.set_port_running(id, false))
+        return;
+    set_port_running(id, true);
+}
+
 void ShellWindow::set_port_paused(vss::endpoint_id id, bool pause)
 {
     if (id == 0 || !backend_.caps().port_pause)
@@ -4144,6 +4200,11 @@ void ShellWindow::sync_plugin_docks()
             {
                 if (QAction* action = plugin_panel_actions_.value(key))
                     action->setText(title);
+                // The tab says in a few words what the panel found.
+                const QString badge = support::plain_text(panel.view.badge);
+                have->dock->setProperty("paneName", title);
+                have->dock->setWindowTitle(
+                    badge.isEmpty() ? title : tr("%1, %2").arg(title, badge));
                 continue;
             }
             changed = true;
@@ -4275,6 +4336,7 @@ void ShellWindow::sync_plugin_docks()
         }
     }
     status_->set_has_panels(!plugin_panels_.empty());
+    tab_panels_->set_wanted(!plugin_panels_.empty());
     if (changed)
     {
         registry_.refresh();

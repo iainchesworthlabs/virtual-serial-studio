@@ -748,6 +748,11 @@ QVariant MonitorModel::headerData(int section, Qt::Orientation orientation,
     if (orientation == Qt::Horizontal && section == gap_column &&
         item_role == Qt::ToolTipRole)
         return tr("The time since the row above.");
+    if (orientation == Qt::Horizontal && item_role == Qt::TextAlignmentRole)
+        return QVariant::fromValue((section == 3 || section == gap_column
+                                        ? Qt::AlignRight
+                                        : Qt::AlignLeft) |
+                                   Qt::AlignVCenter);
     if (orientation != Qt::Horizontal || item_role != Qt::DisplayRole)
         return QAbstractTableModel::headerData(section, orientation, item_role);
     switch (section)

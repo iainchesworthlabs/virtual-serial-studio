@@ -49,6 +49,10 @@ StatusChip::kind chip_kind(plugin_state state);
 
 /// "<name>, <trust line>, <state>".
 QString row_accessible_name(const plugin_view& plugin);
+/// The line under the name on the card of a plugin: what it is for in a few
+/// words, or how many protocols it reads. A plugin that is not official says
+/// who made it there, because that is what a person has to know first.
+QString card_line(const plugin_view& plugin);
 /// "<trust line>, version <version>".
 QString row_second_line(const plugin_view& plugin);
 

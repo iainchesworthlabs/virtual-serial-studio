@@ -88,7 +88,9 @@ public:
 
 private:
     TrafficGraph* graph_ = nullptr;
+    QLabel* received_name_ = nullptr;
     QLabel* received_ = nullptr;
+    QLabel* sent_name_ = nullptr;
     QLabel* sent_ = nullptr;
     QLabel* last_ = nullptr;
 };

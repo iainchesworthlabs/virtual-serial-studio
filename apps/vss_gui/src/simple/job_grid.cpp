@@ -29,12 +29,6 @@ namespace vss::gui::simple
 namespace
 {
 
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
-
 QString icon_of(job kind)
 {
     switch (kind)

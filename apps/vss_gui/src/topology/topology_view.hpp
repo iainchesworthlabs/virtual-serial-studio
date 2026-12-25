@@ -191,6 +191,8 @@ public:
     /// A network client that is connecting turns its icon.
     bool node_spins(vss::endpoint_id id) const;
     bool node_spin_timer_running() const;
+    /// What decodes each port, as one line on its card.
+    void set_decoding(const QHash<vss::endpoint_id, QString>& decoding);
     /// What a port that a plugin provides says about its plugin: the badge
     /// and the accessible name. Setting it redraws the nodes that changed.
     void set_plugin_parts(
@@ -453,6 +455,7 @@ private:
     bool places_set_ = false;
     QHash<vss::endpoint_id, QSizeF> node_sizes_;
     QHash<vss::endpoint_id, vss::gui::part_description> plugin_parts_;
+    QHash<vss::endpoint_id, QString> decoding_;
 
     std::function<port_menu_state(vss::endpoint_id)> menu_state_;
     std::function<std::vector<panel_menu_entry>(vss::link_id)>

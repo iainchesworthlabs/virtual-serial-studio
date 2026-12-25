@@ -4,6 +4,7 @@
   "name": "Recorder",
   "version": "1.0.0",
   "theme": "record",
+  "summary": "Recorder, replay",
   "requires": { "api": { "min": "1.4", "max": "1.x" } },
   "run": { "executable": "bin/recorder", "platforms": ["windows-x64"] },
   "permissions": [
@@ -11,6 +12,7 @@
   ],
   "extension_points": [
     { "kind": "adapter", "id": "recorder", "name": "Recorder",
+      "summary": { "en": "Record and play" },
       "panel": "recorder", "max_instances": 1,
       "parameters": [
         { "id": "ring", "type": "bool", "default": false, "label": "Ring" }

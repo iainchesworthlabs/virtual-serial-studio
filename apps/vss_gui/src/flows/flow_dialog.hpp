@@ -16,6 +16,7 @@
 
 #include <functional>
 
+class QFrame;
 class QHBoxLayout;
 class QLabel;
 class QProgressBar;
@@ -51,6 +52,12 @@ public:
     void set_title_text(const QString& text);
     void focus_first(QWidget* widget);
     void finish_layout(int preferred_height = 720);
+    /// Makes the body run from edge to edge under a line, for a window of
+    /// columns that have their own margins. `note` stands at the end of the
+    /// line with the title. Call it before `finish_layout`.
+    void use_columns(const QString& note = {});
+    /// A muted text at the start of the footer.
+    void set_footer_text(const QString& text);
 
     /// True while `run_in_background` has work on a worker thread.  The dialog
     /// cannot be closed meanwhile: the worker reports to it.
@@ -78,7 +85,11 @@ protected:
 private:
     void end_busy();
     void apply_theme();
+    void style_footer();
 
+    QFrame* footer_ = nullptr;
+    QLabel* footer_text_ = nullptr;
+    bool columns_ = false;
     QLabel* title_ = nullptr;
     QLabel* subtitle_ = nullptr;
     QScrollArea* scroll_ = nullptr;

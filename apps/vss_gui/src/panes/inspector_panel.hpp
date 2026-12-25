@@ -10,6 +10,7 @@
 #include "backend/plugin_part_view.hpp"
 #include "backend/studio_backend.hpp"
 #include "panes/traffic_strip.hpp"
+#include "support/plugin_parts.hpp"
 #include "widgets/port_menu.hpp"
 
 #include <QElapsedTimer>
@@ -17,7 +18,9 @@
 
 #include <array>
 #include <optional>
+#include <vector>
 
+class QBoxLayout;
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -105,6 +108,12 @@ Q_SIGNALS:
     void pause_requested(vss::endpoint_id id, bool pause);
     /// "Open <port> in the Monitor", for a port that is a monitor.
     void monitor_requested(vss::endpoint_id id);
+    /// "Send...": the pane that sends bytes, for this port.
+    void send_requested(vss::endpoint_id id);
+    /// "Try now": connect again without waiting for the next try.
+    void retry_requested(vss::endpoint_id id);
+    /// The number of problems: where the decoders found them.
+    void problems_requested(vss::endpoint_id id);
     /// "Decode as..." or "Change..." in the "Decoding" block: choose a
     /// decoder for this port. For "Change...", `instance` is the number of
     /// the decoder it has now, of the plugin `plugin_id`, which the answer
@@ -138,7 +147,33 @@ protected:
     void hideEvent(QHideEvent* event) override;
 
 private:
+    /// One line of a section: what it is at the left, its value at the right.
+    struct fact
+    {
+        QWidget* row = nullptr;
+        QLabel* caption = nullptr;
+        QLabel* value = nullptr;
+    };
+    /// What one decoder found, and the count it had last.
+    struct found_row
+    {
+        QString plugin_id;
+        quint64 instance = 0;
+        QString name;
+        fact messages;
+        fact problems;
+        fact last;
+        QPushButton* show = nullptr;
+        quint64 seen = 0;
+        QElapsedTimer since;
+    };
+
     void build();
+    static fact add_fact(QBoxLayout* rows, const QString& name,
+                         const char* object_name);
+    void add_decoder_rows(const support::decoder_in_use& decoder, bool several);
+    void update_found();
+    void set_lost(bool lost);
     void build_header(QVBoxLayout* layout);
     void build_sections(QVBoxLayout* layout);
     Section* add_section(const char* id, const QString& title, bool open);
@@ -178,8 +213,12 @@ private:
     QPushButton* run_button_ = nullptr;
     QPushButton* pause_button_ = nullptr;
     QPushButton* more_ = nullptr;
+    QPushButton* send_button_ = nullptr;
+    QPushButton* try_now_ = nullptr;
+    QWidget* traffic_line_ = nullptr;
     QWidget* path_row_ = nullptr;
     NoteBanner* problem_ = nullptr;
+    QWidget* traffic_box_ = nullptr;
     TrafficStrip* traffic_strip_ = nullptr;
     TrafficHistory history_;
     QTimer* sample_timer_ = nullptr;
@@ -197,34 +236,28 @@ private:
     QString analyse_signature_;
     QString record_signature_;
     QString links_signature_;
-    /// The rows of a network client's connection, in the order shown. Each is
-    /// a caption and its value.
-    struct connection_row
-    {
-        QLabel* caption = nullptr;
-        QLabel* value = nullptr;
-    };
-    connection_row remote_row_;
-    connection_row local_row_;
-    connection_row connected_row_;
-    connection_row error_row_;
-    connection_row next_try_row_;
-    connection_row history_row_;
-    connection_row received_row_;
-    connection_row sent_row_;
-    connection_row reconnects_row_;
-    QWidget* com_row_ = nullptr;
-    QLabel* com_value_ = nullptr;
+    std::vector<found_row> found_rows_;
+    /// The rows of a network client's connection: some while it is up, the
+    /// others while it is not.
+    fact connected_row_;
+    fact up_for_row_;
+    fact tries_row_;
+    fact reconnects_row_;
+    fact error_row_;
+    std::array<fact, 3> event_rows_;
+    /// A network client that is not connected now.
+    bool lost_ = false;
     QPushButton* com_change_ = nullptr;
     QPushButton* release_ = nullptr;
-    QLabel* serial_label_ = nullptr;
-    QWidget* serial_row_ = nullptr;
+    fact serial_row_;
+    Section* program_section_ = nullptr;
+    fact program_speed_;
     QLabel* help_text_ = nullptr;
     QLabel* help_link_ = nullptr;
-    QWidget* simple_lines_ = nullptr;
+    fact lines_out_;
+    fact lines_in_;
+    fact lines_none_;
     QWidget* advanced_lines_ = nullptr;
-    std::array<StatusChip*, 6> line_chips_{};
-    std::array<StatusChip*, 4> input_chips_{};
     Switch* dtr_ = nullptr;
     Switch* rts_ = nullptr;
     QPushButton* break_ = nullptr;

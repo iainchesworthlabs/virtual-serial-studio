@@ -214,12 +214,6 @@ QString bold_name(const QString& text)
     return QStringLiteral("<b>%1</b>").arg(html_escape(isolate_name(text)));
 }
 
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
-
 void prepare_dialog(QDialog* dialog, const QString& accessible_title, int width,
                     int height)
 {

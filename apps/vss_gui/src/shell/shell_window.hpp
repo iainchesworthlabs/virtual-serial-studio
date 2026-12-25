@@ -71,6 +71,7 @@ class PaneHeader;
 class PortsPanel;
 class SendPanel;
 class StatusBar;
+class TabRowButton;
 class StudioTray;
 class TopologyJsonEditor;
 class UpdateNotice;
@@ -336,6 +337,8 @@ private:
     void show_script(vss::endpoint_id id);
     /// Stops or starts a port that was made from an address.
     void set_port_running(vss::endpoint_id id, bool run);
+    /// Tries the connection of a network client now, not at its next try.
+    void connect_again(vss::endpoint_id id);
     void set_port_paused(vss::endpoint_id id, bool pause);
     void show_com_number(vss::endpoint_id id);
     void show_release_port(vss::endpoint_id id);
@@ -505,6 +508,7 @@ private:
     PaneHeader* monitor_header_ = nullptr;
     QLineEdit* search_ = nullptr;
     StatusBar* status_ = nullptr;
+    TabRowButton* tab_panels_ = nullptr;
     PortsPanel* ports_panel_ = nullptr;
     InspectorPanel* inspector_panel_ = nullptr;
     SendPanel* send_panel_ = nullptr;

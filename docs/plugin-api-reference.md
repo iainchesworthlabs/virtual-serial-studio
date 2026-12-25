@@ -399,6 +399,7 @@ drops the whole view.
 | Member | Type and limit |
 |---|---|
 | `status` | Optional text of at most 200 bytes. One line that Studio shows under the controls. |
+| `badge` | Optional text of at most 40 bytes, API 1.4. A few words that Studio puts after the title of the panel's tab, such as `1 finding`. |
 | `activity` | Optional. `idle` (default), `recording` or `playing`. Studio shows `recording` in the status bar and keeps it there until the next view. |
 | `progress` | Optional number from 0 to 1. Studio draws a bar. |
 | `controls` | List of at most 64 controls. |
@@ -431,8 +432,8 @@ These rules apply to every view:
 | Item | Members |
 |---|---|
 | Control | `type`: `bool`, `int`, `number`, `text`, `choice`, `place`, `places` or `path`. `value`: a boolean for `bool`. A number for `int` and `number`. Text for `text`, `choice`, `place` and `path`. A list of at most 128 names for `places`. `enabled` (optional, default true). `help` (optional text of at most 500 bytes). `min`, `max`, `step` and `unit` for `int` and `number`. `max_length` for `text`. `options` for `choice`: a list of at most 64 objects, each with `value` and `label`. `kinds` for `place` and `places`: `port`, `link` or `any` (default). `kind` and `access` for `path`: `file` or `directory`, and `read` or `write`. |
-| List | `columns`: a list of 1 to 12 objects, each with `id` and `label`. `rows`: a list of at most 500 objects, each with `id` and `cells` (a list of text, one for each column). `selected` (optional, the `id` of a row). `empty` (optional text that Studio shows when there is no row). |
-| Note | `text` (text of at most 4096 bytes, with line breaks). `mono` (optional, true to draw it in a fixed-width font). |
+| List | `columns`: a list of 1 to 12 objects, each with `id` and `label`, and optionally `number` (API 1.4, `true` when the cells are numbers). `rows`: a list of at most 500 objects, each with `id` and `cells` (a list of text, one for each column). `attention` of a row (optional, API 1.4) is `true` for a row to look at first. `selected` (optional, the `id` of a row). `empty` (optional text that Studio shows when there is no row). |
+| Note | `text` (text of at most 4096 bytes, with line breaks). `mono` (optional, true to draw it in a fixed-width font). `finding` (optional, API 1.4: true for what the panel concludes. The `label` says it in one line, and `text` gives the reasons. Studio draws it as a card beside the lists that have no group). |
 | Action | `role` (optional: `primary`, `quiet` or `danger`). `enabled` (optional, default true). `row` (optional, the `id` of a list: the action works on the selected row and is off when no row is selected). `confirm` (optional text: Studio asks the user to confirm with this text before it sends the event). `ask` (optional object: Studio asks one question before it sends the event, and the answer is the `value` of the event). The members of `ask` are `type` (`text` or `path`), `label`, `value` (optional, the start of the answer), and for `path` the members `kind` and `access`. |
 
 The event of an action that works on a row has the `id` of the action in `item`. It has the `id` of the row in `row`.

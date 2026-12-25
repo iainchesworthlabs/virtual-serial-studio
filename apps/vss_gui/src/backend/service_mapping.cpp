@@ -504,9 +504,11 @@ plugin_panel_list panel_list_of(const plug::panel_list& each)
     made.selected = from_std(each.selected);
     made.empty_text = from_std(each.empty);
     for (const plug::panel_column& column : each.columns)
-        made.columns.push_back({from_std(column.id), from_std(column.label)});
+        made.columns.push_back(
+            {from_std(column.id), from_std(column.label), column.number});
     for (const plug::panel_row& row : each.rows)
-        made.rows.push_back({from_std(row.id), list_of(row.cells)});
+        made.rows.push_back(
+            {from_std(row.id), list_of(row.cells), row.attention});
     return made;
 }
 
@@ -518,6 +520,7 @@ plugin_panel_note note_of(const plug::panel_note& each)
     made.group = from_std(each.group);
     made.text = from_std(each.text);
     made.mono = each.mono;
+    made.finding = each.finding;
     return made;
 }
 
@@ -568,6 +571,7 @@ plugin_panel_view panel_view_of(const plug::panel_view& view)
 {
     plugin_panel_view out;
     out.status = from_std(view.status);
+    out.badge = from_std(view.badge);
     out.activity = activity_of(view.activity);
     if (view.progress.has_value())
     {
@@ -642,6 +646,7 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         view.panels.push_back(std::move(panel));
     }
     view.description = from_std(declared.description);
+    view.summary = from_std(declared.summary);
     if (declared.not_after.has_value())
         view.expires = date_of(*declared.not_after);
     bool in_line = false;
@@ -730,6 +735,7 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         }
         addition.description =
             from_std(std::string(point.description.best("")));
+        addition.summary = from_std(std::string(point.summary.best("")));
         view.adds.push_back(addition);
         if (point.timing.type == plug::timing_class::in_line)
         {
@@ -1371,6 +1377,9 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
     auto out = std::make_shared<plugin_found>();
     if (!window.frames || !window.triggers)
         return out;
+    // Both numbers start at 1 and count each thing that was found.
+    out->messages = window.frames->next_sequence - 1;
+    out->problems = window.triggers->next_sequence - 1;
     constexpr std::size_t kRows = 300;
     // The windows are in arrival order and hold thousands of items: only the
     // newest of each can be among the newest rows, so only those are made.

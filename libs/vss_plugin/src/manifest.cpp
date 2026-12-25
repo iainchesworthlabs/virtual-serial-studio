@@ -1539,6 +1539,9 @@ extension_point read_extension_point(context& ctx, const json::value& value,
         out.description =
             read_localized(ctx, *description, reader.at("description"),
                            max_description_length);
+    if (const json::value* const summary = reader.take("summary"))
+        out.summary = read_localized(ctx, *summary, reader.at("summary"),
+                                     max_summary_length);
     const json::value* const timing = reader.take("timing");
     if (timing != nullptr)
         out.timing = read_timing(ctx, *timing, reader.at("timing"));
@@ -1900,6 +1903,8 @@ manifest read_manifest(context& ctx, const json::value& root)
     if (const json::value* const description = reader.take("description"))
         out.description =
             read_text(ctx, *description, "description", max_description_length);
+    if (const json::value* const summary = reader.take("summary"))
+        out.summary = read_text(ctx, *summary, "summary", max_summary_length);
     if (const json::value* const license = reader.take("license"))
         out.license = read_text(ctx, *license, "license", max_name_length);
     if (const json::value* const theme = reader.take("theme"))

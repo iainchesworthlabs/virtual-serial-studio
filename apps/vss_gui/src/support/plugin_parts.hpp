@@ -73,8 +73,10 @@ struct decoder_choice
     QString plugin_name;
     QString type_id;
     QString type_name;
-    /// The plugin's own words on what the decoder reads.
+    /// The plugin's own words on what the decoder reads, and a few of them for
+    /// a menu. Either may be empty.
     QString description;
+    QString summary;
     /// What can be set for it, the settings that must be given first. The
     /// setting that names the place to read is not one of them.
     std::vector<plugin_setting_view> settings;
@@ -183,6 +185,14 @@ std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
 /// be used for `place`.
 std::optional<analysis_tool>
 unknown_protocol_tool(const plugin_snapshot& snapshot, const QString& place);
+
+/// What a tool is for, in a few words.
+QString tool_purpose(const decoder_choice& tool);
+/// What the panel of a tool concludes about the one place it is on for, or
+/// empty. A tool that is on for more places says it in its panel only, because
+/// the panel shows one of them.
+QString tool_finding(const plugin_snapshot& snapshot,
+                     const analysis_tool& tool);
 
 /// The themes in the order that they are listed in, `other` last.
 const std::vector<plugin_theme>& plugin_themes();
