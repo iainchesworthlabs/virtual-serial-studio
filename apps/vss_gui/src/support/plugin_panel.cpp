@@ -53,6 +53,9 @@ constexpr int kControlHeight = 28;
 /// The least width of a group that stands beside another, as a column. A
 /// group with a list wants two.
 constexpr int kColumnWidth = 280;
+/// The share of a column's spare height that a list gets, where the space at
+/// the column's end gets one.
+constexpr int kListStretch = 100;
 /// A bound a number does not state.
 constexpr double kUnbounded = 1.0e12;
 
@@ -100,6 +103,51 @@ QStringList checked_names(const QListWidget* list)
     }
     return out;
 }
+
+/// The table of a list. It is as high as its rows need: a short list leaves no
+/// empty rows, a long one asks for `kUsualRows` and takes more when the panel
+/// has room.
+class PanelTable final : public QTableWidget
+{
+public:
+    PanelTable(int columns, QWidget* parent) : QTableWidget(0, columns, parent)
+    {
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        connect(horizontalScrollBar(), &QScrollBar::rangeChanged, this,
+                [this] { fit(); });
+        fit();
+    }
+
+    QSize sizeHint() const override
+    {
+        return {QTableWidget::sizeHint().width(), height_of(kUsualRows)};
+    }
+
+    /// Settles the least and the greatest height, after the rows changed.
+    void fit()
+    {
+        setMinimumHeight(height_of(kLeastRows));
+        setMaximumHeight(height_of(rowCount()));
+        updateGeometry();
+    }
+
+private:
+    static constexpr int kLeastRows = 4;
+    static constexpr int kUsualRows = 12;
+
+    /// The height that shows the first `rows` rows, or all when there are
+    /// fewer, with the headings and a scroll bar that is needed.
+    int height_of(int rows) const
+    {
+        int height = 2 * frameWidth() + horizontalHeader()->sizeHint().height();
+        for (int row = 0; row < std::min(rows, rowCount()); ++row)
+            height += rowHeight(row);
+        const QScrollBar* bar = horizontalScrollBar();
+        if (bar->maximum() > bar->minimum())
+            height += bar->sizeHint().height();
+        return height;
+    }
+};
 
 } // namespace
 
@@ -493,7 +541,7 @@ void PluginPanel::draw()
             made.id = list->id;
             QWidget* box = make_list(*list, made);
             made.box = box;
-            layout->addWidget(box);
+            layout->addWidget(box, kListStretch);
             items_.insert(key(item::kind::list, list->id), made);
         }
         for (const plugin_panel_note* note : each.notes)
@@ -525,10 +573,12 @@ void PluginPanel::draw()
             layout->addWidget(row);
         }
         // The space at the end grows only when the groups are columns, so
-        // that the items of a short column stay at its top.
+        // that the items of a short column stay at its top. The lists come
+        // before it, until they show all their rows.
         auto* end =
             new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
         layout->addItem(end);
+        layout->setStretch(layout->count() - 1, 1);
         content_layout_->addWidget(holder);
         groups_.push_back({holder, end, each.lists.empty() ? 1 : 2});
     }
@@ -791,14 +841,17 @@ QWidget* PluginPanel::make_list(const plugin_panel_list& list, item& made)
     layout->addWidget(made.label);
 
     auto* table =
-        new QTableWidget(0, static_cast<int>(list.columns.size()), box);
+        new PanelTable(static_cast<int>(list.columns.size()), box);
     table->setObjectName(QStringLiteral("panelTable"));
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->verticalHeader()->setVisible(false);
     table->horizontalHeader()->setStretchLastSection(true);
-    table->setMinimumHeight(kControlHeight * 5);
+    // The headings stand over their cells, which start at the left. A centred
+    // heading of the wide last column is far from what it names.
+    table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeading |
+                                                   Qt::AlignVCenter);
     table->setProperty("itemKey", key(item::kind::list, list.id));
     const QString id = list.id;
     connect(table, &QTableWidget::itemSelectionChanged, this,
@@ -813,10 +866,15 @@ QWidget* PluginPanel::make_list(const plugin_panel_list& list, item& made)
                          QJsonValue(QJsonValue::Undefined), row);
             });
     made.editor = table;
-    layout->addWidget(table);
+    layout->addWidget(table, 1);
     made.empty = make_muted_label({}, box, text_style::body, true);
     made.empty->setObjectName(QStringLiteral("panelEmpty"));
     layout->addWidget(made.empty);
+    // The box is never taller than its table, so that a tall panel gives its
+    // room to the tables that have more rows to show.
+    for (QLabel* text : {made.label, made.empty})
+        text->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    layout->setSizeConstraint(QLayout::SetMinAndMaxSize);
     return box;
 }
 
@@ -1060,9 +1118,11 @@ void PluginPanel::update_control(item& each, const plugin_panel_control& c)
 
 void PluginPanel::update_list(item& each, const plugin_panel_list& list)
 {
-    auto* table = qobject_cast<QTableWidget*>(each.editor);
+    auto* table = static_cast<PanelTable*>(each.editor);
     const QString name = plain_text(list.label);
     each.label->setText(wrappable_text(list.label));
+    // A list named like its group would say the same words twice in a row.
+    each.label->setVisible(!name.isEmpty() && name != plain_text(list.group));
     table->setAccessibleName(name);
     const QString before = selected_row(list.id);
 
@@ -1109,6 +1169,7 @@ void PluginPanel::update_list(item& each, const plugin_panel_list& list)
                     table->setColumnWidth(column, widest);
             }
         }
+        table->fit();
         table->setUpdatesEnabled(true);
         table->verticalScrollBar()->setValue(scroll_at);
         each.rows_shown = list.rows;

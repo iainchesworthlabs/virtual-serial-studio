@@ -20,6 +20,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QJsonArray>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -540,4 +541,71 @@ TEST_CASE("plugin panel: the groups stand side by side in a wide, short tab "
     panel.resize(520, 700);
     QApplication::processEvents();
     REQUIRE(!panel.in_columns());
+}
+
+TEST_CASE("plugin panel: a table is as high as its rows need, its headings "
+          "stand at the left and a list named like its group is not named "
+          "twice")
+{
+    // A table that changes its height moves what is around it a pass later.
+    const auto settle = []
+    {
+        for (int pass = 0; pass < 5; ++pass)
+            QApplication::processEvents();
+    };
+    plugin_panel_view view;
+    const auto list_of = [](const QString& id, const QString& label, int rows)
+    {
+        plugin_panel_list list;
+        list.id = id;
+        list.label = label;
+        list.group = QStringLiteral("Devices");
+        list.columns = {{QStringLiteral("a"), QStringLiteral("Device")},
+                        {QStringLiteral("b"), QStringLiteral("Requests")}};
+        for (int row = 0; row < rows; ++row)
+            list.rows.push_back(
+                {QString::number(row),
+                 {QString::number(row), QStringLiteral("24")}});
+        return list;
+    };
+    view.lists = {
+        list_of(QStringLiteral("short"), QStringLiteral("Devices"), 2),
+        list_of(QStringLiteral("long"), QStringLiteral("Messages"), 40)};
+    Rig rig(view);
+    rig.panel->resize(520, 1000);
+    settle();
+    const auto rows_seen = [](const QTableWidget* table)
+    { return table->viewport()->height() / table->rowHeight(0); };
+    QTableWidget* few = rig.panel->list_table(QStringLiteral("short"));
+    QTableWidget* many = rig.panel->list_table(QStringLiteral("long"));
+    REQUIRE(few != nullptr);
+    REQUIRE(many != nullptr);
+    REQUIRE_EQ(rows_seen(few), 2);
+    REQUIRE(rows_seen(many) >= 12);
+    REQUIRE(rows_seen(many) < 40);
+    REQUIRE((few->horizontalHeader()->defaultAlignment() & Qt::AlignLeft) != 0);
+
+    const auto label_of = [](const QTableWidget* table)
+    { return table->parentWidget()->findChild<QLabel*>(); };
+    REQUIRE(!label_of(few)->isVisible());
+    REQUIRE(label_of(many)->isVisible());
+
+    // Rows that come later get their room too.
+    view.lists[0] =
+        list_of(QStringLiteral("short"), QStringLiteral("Devices"), 5);
+    rig.next(view);
+    settle();
+    few = rig.panel->list_table(QStringLiteral("short"));
+    REQUIRE_EQ(rows_seen(few), 5);
+
+    // A tall panel with a column for each group gives its height to the list
+    // that has more to show, and keeps the list at the top.
+    view.lists[1].group = QStringLiteral("Traffic");
+    rig.next(view);
+    rig.panel->resize(1400, 900);
+    settle();
+    REQUIRE(rig.panel->in_columns());
+    many = rig.panel->list_table(QStringLiteral("long"));
+    REQUIRE(rows_seen(many) > 20);
+    REQUIRE(many->mapTo(rig.panel, QPoint(0, 0)).y() < 200);
 }
