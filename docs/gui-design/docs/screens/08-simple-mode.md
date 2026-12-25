@@ -18,9 +18,9 @@ The body (between the menu bar, toolbar and status bar, which are unchanged) is 
 - **Your setups** (left, 300 wide, minimum 240). Pane header "Your setups" with a count and a ghost button "New" (icon
   `add`, accessible name "Set up something new"). One row per setup: title (body 600), then the ends it holds, one per
   line in the mono font, each with a dot: filled `ok` when a program has the port open, hollow `amber` when none has,
-  none for a device. A setup made in Advanced mode that no job describes carries a neutral chip "Advanced". Selecting a
-  row opens its page. Delete on a selected row asks to remove that setup. Empty: "Nothing set up yet. Choose what you
-  want to do on the right." Footer row: "Save…", "Open…", and on the right "Remove all" (danger).
+  none for a device. A device that was unplugged reads "COM3, waiting for device" until it is back. A setup made in
+  Advanced mode that no job describes carries a neutral chip "Advanced". Selecting a row opens its page. Delete on a
+  selected row asks to remove that setup. Empty: "Nothing set up yet. Choose what you want to do on the right." Footer row: "Save…", "Open…", and on the right "Remove all" (danger).
 - **The page** (right, flexible). One of: the job grid, a job form, a setup page.
 
 A **setup** is what was built together: the ports joined by links, directly or through other ports, or one port with no
@@ -154,7 +154,8 @@ Sections, each with a group label:
      troubleshooter). When the program's baud rate is known and differs from the device's: warn "PuTTY opened COM5 at
      9600 baud, but the device runs at 115200. Text will look garbled. Set 115200 in PuTTY."
    - Device: "Device. Studio has it open, so your programs use their own ports instead.", the name, chip "Open at 115200
-     baud".
+     baud". While Studio waits for it to come back: "The device is not there. The port opens again when the device is
+     back." and the waiting chip "Waiting for device".
    - Network listener: "Other computers connect to this PC on network port", the number, and a chip with the count of
      connected computers.
    - Take turns: each program row has "Let this one send" or the chip "Sending now".

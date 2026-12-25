@@ -21368,6 +21368,11 @@ Netzwerke: %5</translation>
             <translation>%1 öffnet</translation>
         </message>
         <message>
+            <location filename="../src/simple/setup_page.cpp" line="591" />
+            <source>Waiting for device</source>
+            <translation>Wartet auf Gerät</translation>
+        </message>
+        <message>
             <location filename="../src/simple/setup_page.cpp" line="412" />
             <location filename="../src/simple/setup_page.cpp" line="557" />
             <source>Not open</source>
@@ -21524,6 +21529,11 @@ Netzwerke: %5</translation>
             <location filename="../src/simple/simple_page.cpp" line="71" />
             <source>%1, no program yet</source>
             <translation>%1, noch kein Programm</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="93" />
+            <source>%1, waiting for device</source>
+            <translation>%1, wartet auf Gerät</translation>
         </message>
         <message>
             <location filename="../src/simple/simple_page.cpp" line="77" />

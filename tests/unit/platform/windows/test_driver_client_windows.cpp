@@ -28,6 +28,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
@@ -204,6 +205,18 @@ void transport_write(transport& port, const char* text)
     const answer got = future.get();
     REQUIRE(!got.first);
     REQUIRE_EQ(got.second, std::strlen(text));
+}
+
+/// Shows a break to the program and waits until the transport is done with it.
+void transport_break(transport& port)
+{
+    auto promise = std::make_shared<std::promise<boost::system::error_code>>();
+    auto future = promise->get_future();
+    port.async_write_break(line_break{},
+                           [promise](boost::system::error_code ec, std::size_t)
+                           { promise->set_value(ec); });
+    REQUIRE(future.wait_for(10s) == std::future_status::ready);
+    REQUIRE(!future.get());
 }
 
 HANDLE open_com(const std::string& name)
@@ -400,6 +413,9 @@ TEST_CASE("driver client: against the real driver, a line error reaches the prog
         // With no program on the port the error is dropped, and the call still
         // succeeds.
         REQUIRE(raise_driver_line_error(hub, driver_line_error::overrun));
+        // An empty write takes its turn, so the driver has dropped the error
+        // before the program opens the port.
+        transport_write(hub, "");
 
         const auto app = open_com(name);
         REQUIRE(app != INVALID_HANDLE_VALUE);
@@ -478,6 +494,81 @@ TEST_CASE("driver client: against the real driver, a line error reaches the prog
         throw;
     }
     stop();
+}
+
+// The user-mode driver can take requests that are under way together in any
+// order. Many rounds, because one round seldom shows it. test-client.ps1 runs it
+// as C9.
+TEST_CASE("driver client: against the real driver, line errors and breaks keep their place")
+{
+    char enabled[8]{};
+    const DWORD length = ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled,
+                                                   sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP("needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    boost::asio::io_context io;
+    auto guard = boost::asio::make_work_guard(io);
+    std::thread runner([&io] { io.run(); });
+    auto stop = [&]
+    {
+        guard.reset();
+        io.stop();
+        runner.join();
+    };
+
+    constexpr int rounds = 2000;
+    int wrong_bytes = 0;
+    int late_breaks = 0;
+    try
+    {
+        auto made = create_driver_port(io.get_executor(), "guest order test");
+        REQUIRE(made.has_value());
+        transport& hub = *made->port;
+        const auto app = open_com(made->path);
+        REQUIRE(app != INVALID_HANDLE_VALUE);
+        COMMTIMEOUTS timeouts{};
+        timeouts.ReadTotalTimeoutConstant = 5000;
+        REQUIRE(::SetCommTimeouts(app, &timeouts) != FALSE);
+
+        for (int round = 0; round < rounds; ++round)
+        {
+            transport_write(hub, "ab");
+            REQUIRE(raise_driver_line_error(hub, driver_line_error::parity,
+                                            std::uint8_t{'x'}));
+            REQUIRE(raise_driver_line_error(hub, driver_line_error::parity,
+                                            std::uint8_t{'y'}));
+            transport_write(hub, "cd");
+            char text[16]{};
+            DWORD done = 0;
+            REQUIRE(::ReadFile(app, text, 6, &done, nullptr) != FALSE);
+            if (std::string(text, done) != "abxycd")
+                ++wrong_bytes;
+
+            // A break is done when the program can see it: what follows it may
+            // go out then.
+            DWORD errors = 0;
+            REQUIRE(::ClearCommError(app, &errors, nullptr) != FALSE);
+            transport_break(hub);
+            REQUIRE(::ClearCommError(app, &errors, nullptr) != FALSE);
+            if (errors != DWORD{CE_BREAK})
+                ++late_breaks;
+            // The next round starts with the break out of the way.
+            transport_write(hub, "");
+            REQUIRE(::ClearCommError(app, &errors, nullptr) != FALSE);
+        }
+        ::CloseHandle(app);
+    }
+    catch (...)
+    {
+        stop();
+        throw;
+    }
+    stop();
+    std::printf("wrong order in %d and late breaks in %d of %d rounds\n",
+                wrong_bytes, late_breaks, rounds);
+    REQUIRE_EQ(wrong_bytes, 0);
+    REQUIRE_EQ(late_breaks, 0);
 }
 
 // The studio's hang-up and disconnect on a driver port, as a program on the

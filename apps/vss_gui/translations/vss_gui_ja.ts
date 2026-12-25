@@ -21348,6 +21348,11 @@ Networks: %5</source>
             <translation>%1 が開くポート</translation>
         </message>
         <message>
+            <location filename="../src/simple/setup_page.cpp" line="591" />
+            <source>Waiting for device</source>
+            <translation>デバイスを待機中</translation>
+        </message>
+        <message>
             <location filename="../src/simple/setup_page.cpp" line="412" />
             <location filename="../src/simple/setup_page.cpp" line="557" />
             <source>Not open</source>
@@ -21503,6 +21508,11 @@ Networks: %5</source>
             <location filename="../src/simple/simple_page.cpp" line="71" />
             <source>%1, no program yet</source>
             <translation>%1、まだプログラムなし</translation>
+        </message>
+        <message>
+            <location filename="../src/simple/simple_page.cpp" line="93" />
+            <source>%1, waiting for device</source>
+            <translation>%1、デバイスを待機中</translation>
         </message>
         <message>
             <location filename="../src/simple/simple_page.cpp" line="77" />

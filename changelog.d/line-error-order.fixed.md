@@ -1,0 +1,1 @@
+**Line errors and breaks on a Windows port keep their place among the bytes.** With the driver that the installer sets up, a parity error, another line error or a break could now and then reach the program after bytes that were sent later, or before bytes that were sent earlier.

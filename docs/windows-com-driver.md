@@ -320,6 +320,12 @@ are out; reads that an abort on error ends are completed just after it. From the
 the calls on the transport: an error follows the bytes the transport has already
 handed to the driver.
 
+The queue keeps the order in which requests reach it. In the user-mode driver
+several threads bring requests to it, so two that are under way at the same time
+can swap places. The studio therefore gives the driver one write or line error at
+a time and sends the next when that one completes. Another program that uses the
+hub end must do the same.
+
 **What enters the stream.** The byte, when the hub gave one, is read by the
 program in its place, unless the program's settings replace it:
 
