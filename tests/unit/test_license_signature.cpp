@@ -444,13 +444,13 @@ TEST_CASE("signed file: a product trusts no test key")
     REQUIRE_EQ(kept[0].key_id, std::string("lic-2026-a"));
 }
 
-TEST_CASE("signed file: the release trusts the owner's two licence keys")
+TEST_CASE("signed file: the release trusts the owner's keys and the shop's")
 {
     // The two ids, each for licences and for revocation lists, with the
     // public halves the owner supplied (written here in their base64url
     // form, so a slip in the byte table shows).
     const auto keys = sf::product_trust_list();
-    REQUIRE_EQ(keys.size(), std::size_t{4});
+    REQUIRE_EQ(keys.size(), std::size_t{6});
     const auto find = [&](std::string_view id, std::string_view purpose)
     {
         return std::ranges::find_if(
@@ -475,6 +475,25 @@ TEST_CASE("signed file: the release trusts the owner's two licence keys")
             REQUIRE(!key.revoked_from);
         }
     }
+    // The shop's key and its standby sign licences and nothing else, so the
+    // shop cannot withdraw a licence.
+    for (const auto& [id, text] :
+         {std::pair<std::string_view, std::string_view>{
+              "vss-shop-2026-a", "xDAdlbnl4VlSqSpWsmq_djf0FUFWOe_6NpHMK_dAqOc"},
+          std::pair<std::string_view, std::string_view>{
+              "vss-shop-2026-b",
+              "VEtbOsie_v3jGVSaKyZG1kxpmC7fAN8ysAbJ0dWlTR8"}})
+    {
+        const auto shop = find(id, "licence");
+        REQUIRE(shop != keys.end());
+        REQUIRE_EQ(sf::base64url_encode(shop->key), std::string(text));
+        REQUIRE(find(id, "revocations") == keys.end());
+        REQUIRE(shop->not_before == sf::time_point::min());
+        REQUIRE(shop->not_after == sf::time_point::max());
+        REQUIRE(!shop->revoked_from);
+    }
+    REQUIRE(find("vss-shop-2026-a", "licence")->key !=
+            find("vss-shop-2026-b", "licence")->key);
     // The two keys differ, and neither is the published test key.
     REQUIRE(find("lic-2026-a", "licence")->key !=
             find("lic-2026-b", "licence")->key);
@@ -497,7 +516,8 @@ TEST_CASE("signed file: the test key signs nothing a release accepts")
     REQUIRE(unknown.error() == errc::unknown_key);
 
     // Under the id of a real key its signature does not verify.
-    for (const std::string_view id : {"lic-2026-a", "lic-2026-b"})
+    for (const std::string_view id :
+         {"lic-2026-a", "lic-2026-b", "vss-shop-2026-a", "vss-shop-2026-b"})
     {
         const sf::envelope forged =
             signing::sign("licence", id, bytes, test_keys::private_key());

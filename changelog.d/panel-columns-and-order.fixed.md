@@ -1,0 +1,1 @@
+**Plugin panels and decoded frames read correctly.** A column of a plugin panel grows when a longer value comes, so names and check values are not cut. Decoded frames that came in the same read are now listed in the order they came in.

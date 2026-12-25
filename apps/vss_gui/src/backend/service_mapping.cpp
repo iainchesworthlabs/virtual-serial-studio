@@ -1391,6 +1391,9 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
         }
         out->rows.push_back(std::move(row));
     }
+    // Frames that came in one read can have the same time.  The later one is
+    // the newer one, and what was found in a frame comes after it.
+    std::reverse(out->rows.begin(), out->rows.end());
     std::stable_sort(out->rows.begin(), out->rows.end(),
                      [](const plugin_found_row& a, const plugin_found_row& b)
                      { return a.time_ns > b.time_ns; });

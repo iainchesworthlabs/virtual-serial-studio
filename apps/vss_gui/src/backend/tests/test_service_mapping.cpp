@@ -1019,6 +1019,30 @@ TEST_CASE("service mapping: what a decoder found, newest first, with counts")
     REQUIRE(map_decode_snapshot(*store.snapshot())->revision != before);
 }
 
+TEST_CASE("service mapping: frames with the same time stay in the order they "
+          "came in")
+{
+    host::decode_store store;
+    std::vector<host::decoded_frame> frames(3);
+    for (std::size_t i = 0; i < frames.size(); ++i)
+    {
+        frames[i].place = "Alpha";
+        frames[i].t_start_ns = 1'000'000'000;
+        frames[i].t_end_ns = 1'000'000'000;
+        frames[i].length = 1;
+        frames[i].message = "frame " + std::to_string(i);
+        frames[i].summary = frames[i].message;
+    }
+    REQUIRE_EQ(store.add_records(frames, 2'000'000'000).accepted,
+               std::size_t{3});
+    const plugin_found_ptr found = map_decode_snapshot(*store.snapshot());
+    REQUIRE_EQ(found->rows.size(), std::size_t{3});
+    // Newest first.
+    REQUIRE_EQ(found->rows[0].kind, QStringLiteral("frame 2"));
+    REQUIRE_EQ(found->rows[1].kind, QStringLiteral("frame 1"));
+    REQUIRE_EQ(found->rows[2].kind, QStringLiteral("frame 0"));
+}
+
 TEST_CASE("service mapping: the frames for the Monitor are the message and its "
           "values, oldest first, and only what is new")
 {

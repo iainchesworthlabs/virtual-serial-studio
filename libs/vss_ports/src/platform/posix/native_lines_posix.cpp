@@ -67,6 +67,11 @@ result<void> platform_set_break(std::intptr_t handle, bool active)
     return {};
 }
 
+void platform_store_lines(void* /*settings*/, bool /*dtr*/, bool /*rts*/)
+{
+    // `termios` has no DTR and RTS.
+}
+
 result<break_mark_format> platform_mark_breaks(std::intptr_t handle)
 {
     if (const auto done = set_parity_marks(handle, true); !done)

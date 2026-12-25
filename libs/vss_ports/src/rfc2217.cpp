@@ -476,6 +476,16 @@ void session::command(unsigned char code, const std::string& value,
     }
 }
 
+std::optional<control_lines> session::commanded_lines() const noexcept
+{
+    if (commanded_ == control_lines{})
+        return std::nullopt;
+    control_lines out;
+    for (const control_line line : {control_line::dtr, control_line::rts})
+        out.set(line, !commanded_.test(line) || outputs_.test(line));
+    return out;
+}
+
 std::string session::modem_state(control_lines inputs, bool force)
 {
     VSS_PROFILE_ZONE("ports.rfc2217.modem_state");
