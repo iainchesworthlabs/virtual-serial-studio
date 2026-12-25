@@ -354,6 +354,9 @@ TEST_CASE("wire timing: a long write arrives over the time a wire takes")
         hub->redirect(from.endpoint->id(), to.endpoint->id(), paced(1000));
     REQUIRE(link);
 
+    // Measured from before the first byte goes in: on a busy machine that byte
+    // arrives late, and the last one does not.
+    const auto start = clock_type::now();
     // Five bytes at 10 ms each, and a sixth written at once after them.
     from.bytes("ABCDE");
     from.bytes("F");
@@ -361,8 +364,9 @@ TEST_CASE("wire timing: a long write arrives over the time a wire takes")
         [&] { return seen.text_by(to.endpoint->id()) == "ABCDEF"; }, 5000ms));
     const auto arrivals = seen.written_by(to.endpoint->id());
     REQUIRE(arrivals.size() >= 2);
-    // The sixth left the wire no sooner than 50 ms after the first began.
-    REQUIRE(arrivals.back().when - arrivals.front().when >= 35ms);
+    // The sixth begins when the five have left the wire, 50 ms from the start.
+    // A timer can fire a little early.
+    REQUIRE(arrivals.back().when - start >= 45ms);
 
     const auto info = hub->find_link(*link);
     REQUIRE(info);
@@ -378,6 +382,8 @@ TEST_CASE("wire timing: a break holds the bytes after it for its length")
     const auto to = add_mock(*hub, "to");
     REQUIRE(hub->redirect(from.endpoint->id(), to.endpoint->id(), paced(1000)));
 
+    // Measured from before the first byte goes in, as above.
+    const auto start = clock_type::now();
     from.bytes("A");
     from.make_break(60ms);
     from.bytes("B");
@@ -385,10 +391,8 @@ TEST_CASE("wire timing: a break holds the bytes after it for its length")
         [&] { return seen.text_by(to.endpoint->id()) == "A[break]B"; },
         5000ms));
     const auto arrivals = seen.written_by(to.endpoint->id());
-    // The byte took 10 ms, the break 60: B is no sooner than 70 ms after A.
-    const auto a = arrivals.front().when;
-    const auto b = arrivals.back().when;
-    REQUIRE(b - a >= 50ms);
+    // The byte takes 10 ms and the break 60, and a timer can fire a little early.
+    REQUIRE(arrivals.back().when - start >= 65ms);
 }
 
 TEST_CASE("wire timing: the format the sender sets is used before the option")
