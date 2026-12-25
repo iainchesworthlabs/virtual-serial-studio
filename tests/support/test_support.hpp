@@ -17,6 +17,7 @@
 
 #include <boost/asio/post.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <exception>
 #include <future>
@@ -153,6 +154,38 @@ private:
     bool open_ = true;
 };
 
+/// The read of a transport that never has any bytes.  It waits until the
+/// transport is cancelled or closed, as a real one does: a read that ends with
+/// `operation_aborted` on a transport that is still open is a device that went
+/// away.
+class idle_read
+{
+public:
+    void park(vss::transport::io_handler handler)
+    {
+        std::lock_guard lock(mutex_);
+        handler_ = std::move(handler);
+    }
+
+    /// The handler can hold the endpoint, so it is let go of here.
+    void end(const vss::transport::executor_type& executor)
+    {
+        vss::transport::io_handler ended;
+        {
+            std::lock_guard lock(mutex_);
+            ended.swap(handler_);
+        }
+        if (ended)
+            boost::asio::post(
+                executor, [ended = std::move(ended)]
+                { ended(boost::asio::error::operation_aborted, 0); });
+    }
+
+private:
+    std::mutex mutex_;
+    vss::transport::io_handler handler_;
+};
+
 /// A transport that accepts writes and never completes them.
 // NOLINTBEGIN(misc-multiple-inheritance): enable_shared_from_this is a mixin, not a second
 // interface.
@@ -171,9 +204,7 @@ public:
 
     void async_read_some(boost::asio::mutable_buffer, io_handler handler) override
     {
-        boost::asio::post(executor_, [handler] {
-            handler(boost::asio::error::operation_aborted, 0);
-        });
+        idle_.park(std::move(handler));
     }
 
     void async_write_some(boost::asio::const_buffer, io_handler) override
@@ -181,12 +212,17 @@ public:
         // Deliberately never completes.
     }
 
-    void close() override { open_ = false; }
-    void cancel() override {}
+    void close() override
+    {
+        open_ = false;
+        idle_.end(executor_);
+    }
+    void cancel() override { idle_.end(executor_); }
 
 private:
     executor_type executor_;
-    bool open_ = true;
+    idle_read idle_;
+    std::atomic<bool> open_{true};
 };
 
 /// RAII subscription: unsubscribes before the captured locals are destroyed.
@@ -241,9 +277,7 @@ public:
 
     void async_read_some(boost::asio::mutable_buffer, io_handler handler) override
     {
-        boost::asio::post(executor_, [handler] {
-            handler(boost::asio::error::operation_aborted, 0);
-        });
+        idle_.park(std::move(handler));
     }
 
     void async_write_some(boost::asio::const_buffer buffer,
@@ -254,12 +288,17 @@ public:
         boost::asio::post(executor_, [handler, half] { handler({}, half); });
     }
 
-    void close() override { open_ = false; }
-    void cancel() override {}
+    void close() override
+    {
+        open_ = false;
+        idle_.end(executor_);
+    }
+    void cancel() override { idle_.end(executor_); }
 
 private:
     executor_type executor_;
-    bool open_ = true;
+    idle_read idle_;
+    std::atomic<bool> open_{true};
 };
 
 /// Thread safe recorder for hub events.
