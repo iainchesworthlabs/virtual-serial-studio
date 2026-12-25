@@ -68,8 +68,28 @@ why rule 1 posts into the strand first.
 A transport must tolerate `close()` from another thread while an operation waits to complete. A transport must also
 complete every handler that waits exactly once, with `operation_aborted` (`transport.hpp`).
 
-The hub's own event dispatcher runs on a single dedicated strand. Therefore sinks never run inline with the operation
-that published the event. They also never run on a transport thread.
+The hub's own event dispatcher runs on one thread of its own. Therefore sinks never run inline with the operation
+that published the event, and get one event after another. They also never run on a thread that moves bytes, so a slow
+sink delays the events after it and no bytes.
+
+### Thread priority
+
+On Windows the hub's worker threads run above normal priority (`hub_options::prompt_io`, on by default). If a
+compiler or a virtual machine keeps every processor busy, the bytes of a link do not wait for a turn. A serial protocol
+often allows only some tens of milliseconds for a reply.
+
+The dispatcher thread has normal priority. If 1024 events
+wait for it, it gets the priority of the worker threads until none wait. So a flood of data on a busy computer does not
+fill the memory with events.
+
+The hub also asks Windows not to slow the process down when its window is hidden
+(`timer_period_windows.cpp`). On Linux and macOS the hub asks for nothing.
+
+`traffic_log` holds shared records, so a snapshot copies only pointers while it holds the lock that `publish` needs.
+Hold the locks on the path of the bytes only for a short time. The worker threads wait for a thread of normal priority
+that holds one.
+
+`tests/bench/relay_bench.cpp` (`vss_relay_bench`) measures the delay of a relayed frame, with and without load.
 
 ### Subscriber lifetime
 
@@ -86,7 +106,7 @@ strand and counts the completions. The last completion stops the `io_context`. T
 * A `close()` cannot race a completion handler.
 * A transport that never completes its final operation cannot hang shutdown.
 
-`hub::join()` only joins the worker threads. It is safe to call `stop()` and `join()` twice. A stopped hub can start
+`hub::join()` only joins the worker threads and the dispatcher thread. It is safe to call `stop()` and `join()` twice. A stopped hub can start
 again (`io_context::restart`).
 
 ## Routing
@@ -749,7 +769,7 @@ What still depends on the wall clock is when a chunk is delivered. The hub never
 wire is over. How late the delivery is after that depends on how busy the machine is.
 
 **Reporting.** A chunk that was not a clean transmission publishes one `event_kind::bus_fault` for its sender, with
-`fault`, the `link` and a sentence in `message`. The event goes through the dispatcher strand like every other event.
+`fault`, the `link` and a sentence in `message`. The event goes through the dispatcher thread like every other event.
 The hub posts it after it releases the hub lock. `link_stats` gains `collisions` and `garbled`.
 
 **Removal.** A member that is removed stops holding the line at once. What it still had on the wire is discarded with

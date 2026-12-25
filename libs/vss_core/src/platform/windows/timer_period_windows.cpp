@@ -10,6 +10,8 @@
 
 #include <timeapi.h>
 
+#include <initializer_list>
+
 namespace vss::platform
 {
 
@@ -30,18 +32,21 @@ struct power_throttling_state
 };
 constexpr int process_power_throttling = 4;    // ProcessPowerThrottling
 constexpr ULONG power_throttling_version = 1;  // ..._CURRENT_VERSION
+constexpr ULONG execution_speed = 0x1;         // ..._EXECUTION_SPEED
 constexpr ULONG ignore_timer_resolution = 0x4; // ..._IGNORE_TIMER_RESOLUTION
 
 using set_process_information_function = BOOL(WINAPI*)(HANDLE, int, LPVOID,
                                                        DWORD);
 
-/// Since Windows 11 the system can stop honouring the timer period of a
-/// process whose window is minimised or hidden, or that has no visible
-/// window, as a console test run in a VM guest often has. The timers of a
-/// port then fall back to the 15.6 ms tick while Studio sits in the tray.
-/// This asks the system to keep honouring the period. A Windows that does not
-/// know the request refuses it and stays as it was.
-void keep_timer_period_when_hidden() noexcept
+/// Since Windows 11 the system can slow down a process whose window is
+/// minimised or hidden, or that has no visible window, as a console test run
+/// in a VM guest often has. It then runs the process on the slow cores at a low
+/// clock, and stops honouring its timer period, so the timers of a port fall
+/// back to the 15.6 ms tick. Both would delay the bytes while Studio sits in
+/// the tray. This asks the system to do neither. A Windows that does not know
+/// one of the two refuses the request, so the older one is then asked for
+/// alone; a Windows that knows neither stays as it was.
+void keep_speed_when_hidden() noexcept
 {
     const HMODULE kernel = ::GetModuleHandleW(L"kernel32.dll");
     if (kernel == nullptr)
@@ -51,20 +56,25 @@ void keep_timer_period_when_hidden() noexcept
             ::GetProcAddress(kernel, "SetProcessInformation"));
     if (set_process_information == nullptr)
         return;
-    power_throttling_state state{};
-    state.version = power_throttling_version;
-    state.control_mask = ignore_timer_resolution;
-    state.state_mask = 0; // the flag cleared: always honour the period
-    static_cast<void>(set_process_information(::GetCurrentProcess(),
-                                              process_power_throttling, &state,
-                                              sizeof(state)));
+    for (const ULONG flags :
+         {execution_speed | ignore_timer_resolution, execution_speed})
+    {
+        power_throttling_state state{};
+        state.version = power_throttling_version;
+        state.control_mask = flags;
+        state.state_mask = 0; // the flags cleared: never throttle
+        if (set_process_information(::GetCurrentProcess(),
+                                    process_power_throttling, &state,
+                                    sizeof(state)) != FALSE)
+            return;
+    }
 }
 
 } // namespace
 
 bool begin_timer_period() noexcept
 {
-    keep_timer_period_when_hidden();
+    keep_speed_when_hidden();
     return ::timeBeginPeriod(period_ms) == TIMERR_NOERROR;
 }
 

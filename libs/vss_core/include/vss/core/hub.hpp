@@ -62,6 +62,12 @@ struct hub_options
     /// request is made by start() and given back by join().  It costs some
     /// power, so a host that only watches traffic may turn it off.
     bool fine_timers = true;
+    /// Run the worker threads above normal priority, so that bytes do not wait
+    /// for a turn while a compiler or a virtual machine keeps every processor
+    /// busy.  The subscribers run on a thread of normal priority, unless that
+    /// thread falls far behind.  Windows only; elsewhere the system does not
+    /// let an ordinary program ask, and nothing is asked.
+    bool prompt_io = true;
 };
 
 /// The topology engine.
@@ -399,7 +405,8 @@ public:
 
     /// Registers a sink.
     ///
-    /// Sinks run on the hub's event strand, never inline with the publish.
+    /// Sinks run on the hub's dispatcher thread, one event after another and
+    /// never inline with the publish.
     /// `unsubscribe` stops future deliveries but cannot recall one that is
     /// already running, so a sink must capture state that outlives the hub
     /// (a `shared_ptr`, or locals declared before the hub is destroyed) --
@@ -549,6 +556,11 @@ private:
     void erase_routes(link_id link);
     link_info describe(const link_record& record) const;
     void dispatch(const endpoint_event& event);
+    /// Gives the dispatcher the priority of the worker threads when `waiting`
+    /// events are too many, and takes it back when none are left.  Otherwise a
+    /// flood of data on a busy computer adds events, which hold the bytes,
+    /// faster than the dispatcher gets a turn to deliver them.
+    void set_dispatcher_pace(std::size_t waiting);
     void endpoint_closed();
 
     hub_options options_;
@@ -556,6 +568,16 @@ private:
     std::unique_ptr<boost::asio::executor_work_guard<boost::asio::io_context::executor_type>>
         work_;
     std::vector<std::thread> threads_;
+    /// The event dispatcher: one thread of its own, so what a subscriber does
+    /// takes no time from the threads that move the bytes.
+    boost::asio::io_context events_{1};
+    std::unique_ptr<boost::asio::executor_work_guard<
+        boost::asio::io_context::executor_type>>
+        events_work_;
+    std::thread dispatcher_;
+    /// Whether the dispatcher runs at the priority of the worker threads
+    /// (#set_dispatcher_pace).  Only the dispatcher uses it.
+    bool dispatcher_raised_ = false;
     /// The request for fine timers (`hub_options::fine_timers`), held from
     /// start() to join().  Its type is the platform layer's.
     std::shared_ptr<void> timer_period_;
@@ -565,7 +587,7 @@ private:
     // Shutdowns in flight, from remove_endpoint() and stop(). The io_context is
     // stopped only once stop() has been called and this reaches zero.
     std::atomic<std::size_t> closing_{0};
-    /// Events posted to the dispatcher strand and not yet delivered; feeds the
+    /// Events posted to the dispatcher and not yet delivered; feeds the
     /// `hub.dispatch_queue` plot and costs nothing without instrumentation.
     profiling::depth_counter pending_events_;
     std::atomic<std::size_t> dispatch_depth_{0};
@@ -585,7 +607,6 @@ private:
     subscriber_id next_subscriber_id_ = 1;
     std::vector<subscription> subscribers_;
 
-    boost::asio::strand<boost::asio::any_io_executor> event_strand_;
     traffic_log traffic_;
 };
 

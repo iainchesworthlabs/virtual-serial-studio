@@ -48,7 +48,7 @@ Qt is found through `VSS_QT_ROOT`, `ICL_QT_ROOT`, `QT_ROOT_DIR` or `QTDIR`. The 
 - Names follow `.clang-tidy`: `snake_case` for namespaces, types, functions and variables, and a trailing `_` on data
   members. The Qt widgets in `apps/vss_gui` are the exception, as `apps/vss_gui/.clang-tidy` says. Layout follows
   `.clang-format` (Allman braces, 80 columns).
-- Threading: each endpoint runs on its own strand and events are dispatched on the hub's dispatcher strand. The GUI
+- Threading: each endpoint runs on its own strand and events are dispatched on the hub's dispatcher thread. The GUI
   thread must never be called from, or block on, those threads. Marshal events to the GUI thread with queued
   connections and coalesce them. `unsubscribe` cannot recall a delivery that is already running, so a sink must
   capture state that outlives the hub (a `shared_ptr`), never a stack local.

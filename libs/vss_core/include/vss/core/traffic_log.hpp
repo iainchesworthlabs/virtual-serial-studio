@@ -51,7 +51,9 @@ public:
 
 private:
     mutable std::mutex mutex_;
-    std::deque<traffic_record> records_;
+    /// Shared, so that a snapshot copies pointers and not records while it
+    /// holds the lock: the threads that move the bytes wait for that lock.
+    std::deque<std::shared_ptr<const traffic_record>> records_;
     std::size_t capacity_;
 };
 

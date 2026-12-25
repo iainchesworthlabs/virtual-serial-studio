@@ -139,6 +139,10 @@ vss_perf --output=perf-results.json
 python tools/perf_report.py perf-results.json --floors perf/floors.json
 ```
 
+`vss_relay_bench` measures how long Studio holds a frame that it relays between a network serial server and a network
+program. CTest does not run it. `--load=N` keeps the processors busy with N threads. `--viewer` reads the traffic log at
+the same time. `--flood` shows how far the event dispatcher falls behind.
+
 The release presets build `vss_perf` (`VSS_BUILD_PERF`). `--quick` skips the slower benchmarks. `vss_perf` runs the four
 throughput benchmarks below. It also runs a micro-benchmark for each component and measures the cost of a Tracy zone.
 See [Profiling](profiling.md#tests-and-benchmarks).
