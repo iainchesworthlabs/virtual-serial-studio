@@ -1679,15 +1679,22 @@ class ReadFeedKeysTests(ToolTestCase):
             ('make("lic-2026-a", licence_purpose, lic_2026_a),\n'
              '        make("lic-2026-a", revocations_purpose, lic_2026_a),\n'
              '        make("lic-2026-b", licence_purpose, lic_2026_b),\n'
-             '        make("lic-2026-b", revocations_purpose, lic_2026_b)};',
+             '        make("lic-2026-b", revocations_purpose, lic_2026_b),\n'
+             '        make("vss-shop-2026-a", licence_purpose, shop_a),\n'
+             '        make("vss-shop-2026-b", licence_purpose, shop_b)};',
              'make("lic-2026-a", feed_purpose, lic_2026_a),\n'
-             '        make("lic-2026-b", feed_purpose, lic_2026_b)};'),
-            ("std::array<trusted_key, 4>", "std::array<trusted_key, 2>"),
+             '        make("lic-2026-b", feed_purpose, lic_2026_b),\n'
+             '        make("vss-shop-2026-a", feed_purpose, shop_a),\n'
+             '        make("vss-shop-2026-b", feed_purpose, shop_b)};'),
+            ("std::array<trusted_key, 6>", "std::array<trusted_key, 4>"),
         ):
             self.assertIn(old, text)
             text = text.replace(old, new)
         keys = self.read(text)
-        self.assertEqual([k.key_id for k in keys], ["lic-2026-a", "lic-2026-b"])
+        self.assertEqual(
+            [k.key_id for k in keys],
+            ["lic-2026-a", "lic-2026-b", "vss-shop-2026-a", "vss-shop-2026-b"],
+        )
         self.assertEqual(keys[0].public_key[:4], bytes([0xEF, 0x26, 0x8C, 0xD4]))
         self.assertEqual(len(keys[1].public_key), 32)
 
