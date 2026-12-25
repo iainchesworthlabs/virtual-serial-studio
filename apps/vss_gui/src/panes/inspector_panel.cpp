@@ -1261,7 +1261,7 @@ void InspectorPanel::update_record(const plugin_snapshot* snapshot)
 {
     std::vector<panel_menu_entry> entries;
     bool on = false;
-    if (snapshot != nullptr && advanced_)
+    if (snapshot != nullptr && advanced_ && port_)
     {
         for (support::place_panel_entry& each :
              support::panel_entries_for(*snapshot, false, port_->name))
@@ -1291,7 +1291,7 @@ void InspectorPanel::update_record(const plugin_snapshot* snapshot)
                      each.action_id + each.label;
     if (signature == record_signature_)
         return;
-    record_signature_ = signature;
+    record_signature_ = std::move(signature);
     QWidget* const body = record_section_->body();
     const QStringList focused = focused_control(body);
     clear_rows(record_section_->body_layout());
