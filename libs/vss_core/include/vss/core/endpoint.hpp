@@ -16,6 +16,7 @@
 #include <vss/core/types.hpp>
 
 #include <boost/asio/any_io_executor.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/asio/strand.hpp>
 
 #include <atomic>
@@ -320,6 +321,8 @@ private:
     void forward_program_lines();
     /// What #follow_lines does, on the strand.
     void apply_program_lines(const std::optional<control_lines>& program);
+    /// Moves DTR and RTS of the device to #followed_lines_, on the strand.
+    void move_program_lines();
     control_lines for_peers(control_lines lines) const;
     /// A break read from the transport, or made by #receive_break, on the
     /// strand.  \p generation is that of the transport that reported it.
@@ -394,6 +397,10 @@ private:
     /// followed (both on the strand only).
     std::optional<control_lines> forwarded_lines_;
     std::optional<control_lines> followed_lines_;
+    /// Runs while DTR waits for RTS (see #apply_program_lines), on the strand
+    /// only.
+    boost::asio::steady_timer lines_wait_;
+    bool lines_waiting_ = false;
     std::atomic<bool> unfollowed_logged_{false};
     time_point line_error_logged_{};
     std::uint64_t line_errors_unlogged_ = 0;
