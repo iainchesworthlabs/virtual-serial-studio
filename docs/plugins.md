@@ -1661,10 +1661,11 @@ parser), so a misspelling is found. Duplicate keys are errors. Strings have leng
   "author": { "name": "Example Ltd", "url": "https://example.com" },
   "description": "Simulates a Modbus RTU slave.",
   "license": "Apache-2.0",
+  "theme": "simulate",
   "not_after": "2027-12-31",
 
   "requires": {
-    "api": { "min": "1.0", "max": "1.x" },
+    "api": { "min": "1.4", "max": "1.x" },
     "capabilities": ["engine_rules"],
     "edition": "pro",
     "runtime": []
@@ -1706,6 +1707,7 @@ parser), so a misspelling is found. Duplicate keys are errors. Strings have leng
 | `manifest_version` | Integer. This design is 1. A higher number is `manifest_invalid: unsupported_version`, as the reader cannot know what it means. A change that only adds an optional key keeps the number; any other change raises it |
 | `id` | Reverse-domain, lower case, `[a-z0-9.-]`, 3 to 128 characters. Identity for trust and state |
 | `version` | Semantic version. Compared only for display and the "newer than trusted" note. Build metadata may follow a plus sign (`0.1.0+57.g7ffbece`, 1 to 64 letters, digits, hyphens and dots, none of the dot-separated words empty). It is kept and shown, and it takes no part in the order, as Semantic Versioning says: two builds of one version are equal. See 13.3 |
+| `theme` | Optional, API 1.4. What the plugin is for: `decode`, `analyse`, `record`, `simulate` or `remote`. Studio groups the Plugins page by it. The decoders of an `analyse` plugin look at a whole port or link: Studio does not offer them in "Decode as..." and gives each a switch in the plugin's panel, in the Inspector and in the menu of a port. A plugin that says nothing is placed by what it provides |
 | `not_after` | A date. Optional for third party, required for official |
 | `released` | A date. Optional. Used by the licence's version window (`updates_until`, section 8.7) |
 | `contributes.bundle_sections` | Optional. Sections the plugin can add to a support bundle (section 19) |

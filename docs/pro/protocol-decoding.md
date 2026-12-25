@@ -22,10 +22,10 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 <ol>
 <li>Switch the plugin on in <strong>Tools, Plugins...</strong> The question lists what it asks to do.</li>
 <li>In the Advanced view, open the menu of a port or a link. Choose <strong>Decode as...</strong></li>
-<li>Pick the <strong>Protocol</strong>. Choose <strong>Start decoding</strong>.</li>
+<li>Pick the protocol, and change its settings if you need to. Choose <strong>Decode as</strong> and the name of the protocol.</li>
 <li>Read the <strong>Decoded</strong> view of the Monitor.</li>
 </ol>
-<p><strong>Tools, Decoded traffic...</strong> lists the frames and the problems, newest first. <strong>Triggers only</strong> hides the frames. The Inspector of a port has a <strong>Decoding</strong> section. It says which decoder reads the port, with <strong>Change...</strong> and <strong>Stop decoding</strong>.</p>
+<p><strong>Tools, Decoded traffic...</strong> lists the frames and the problems, newest first. <strong>Triggers only</strong> hides the frames. The Inspector of a port has a <strong>Decoding</strong> section. It says which decoder reads the port, with <strong>Settings...</strong>, <strong>Change...</strong> and <strong>Stop decoding</strong>.</p>
 </div>
 <figure class="vss-shot"><picture><source srcset="../../images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>The decoder Protocol from a description, reading Modbus RTU frames. The last row is a reply with a wrong CRC.</figcaption></figure>
 </div>

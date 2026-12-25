@@ -46,9 +46,13 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   baud rate, data bits, parity, stop bits, flow control and timeouts. It shows
   only the settings that the kind of port has. The port actions are **Send
   bytes**, **Start repeat** and **Open in monitor**. **Decode as...** is also
-  there when a plugin that decodes is on. In Advanced, **Answer with a
-  script...** makes the port act as a device. A fixture also has **Start
-  generator** and **Echo received bytes**. **Share over the network...**,
+  there when a plugin that decodes is on. It has a check mark and the name of the
+  protocol while the port is decoded. **Analyse** is there when a plugin such as
+  Bus health is on. It switches each tool on or off for the port (see [Tools that
+  look at a whole line](plugins.md#tools-that-look-at-a-whole-line)). In Advanced,
+  **Answer with a script...** makes the port act as a device. For a fixture it is
+  under **Simulate**, with **Start generator** and **Echo received bytes**.
+  **Share over the network...**,
   **Connect to a server...** and **Make a bus with...** are also in the menu. A
   port that is on no bus also has **Add to a bus**, which lists the buses it can
   join. A network port has no such item; it joins a bus from the bus's own menu.

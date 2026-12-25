@@ -46,20 +46,24 @@ Context `MonitorRows`. A combo in the Monitor's toolbar, after Follow, with the 
 
 Acceptance: each entry is reachable by keyboard and its field takes focus when the entry is chosen; changing the entry rebuilds the visible rows from the ring without losing the scroll position's time; 10 000 rows with "Every n bytes" at 1 stay responsive (no per-row widgets); the muted line is the field's accessible description.
 
-## Decode a port or a link (width 640)
-Context `DecodeDialog`. Opens from "Decode as..." in the menu of a port, a link or a bus (canvas, Ports list and Topology), and from the Inspector's Decoding card. Advanced mode. Title "Decode <place name>". Sub "Shows the data on <place name> as messages of a protocol, and reports what does not fit. Decoding only reads. It never changes or delays the data."
+## Decode a port (width 960)
+Context `DecodeDialog`. Opens from "Decode as..." in the menu of a port (canvas, Ports list and Topology), and from the Inspector's Decoding section. Advanced mode. Title "Decode <place name>". Sub "Shows the traffic as messages of a protocol. Decoding only reads. It never changes or delays the data. The port is set to <9600 8N1>."
 
-- **Protocol** (combo, accessible name "Protocol"): one entry for each decoder type of each available plugin, by name, then a separator and "A protocol description file...". Under the combo, the muted line "From the plugin <plugin name> (<trust line>)." A type whose plugin is on and cannot be used now is listed disabled with the reason from the Toolbox table of `10-plugins.md`.
-- **Description file**, only for "A protocol description file...": a path field with "Browse..." (file chooser titled "Choose a protocol description", filter "Protocol descriptions (*.json)"). When a file is chosen, a definition list under it from the file: "Name", "Version", "Messages" (a count). A file that cannot be used marks the field `invalid` with one of: "This file is not a protocol description." "This description was made for a newer version of Studio." "The description has a mistake: <reason>" (the reader's own sentence, plain text).
-- **Settings**: the decoder's own parameters, built by the Settings form of `10-plugins.md`.
-- **Test cases**, only when a folder named `corpus` lies beside the description: a quiet button "Run its test cases" and the result as one line, "<n> of <m> test cases pass." (`%n`) or "Test case <name> differs at line <n>." with a quiet "Copy details".
-- An info NoteBanner at the bottom: "<plugin name> will read the data that passes through <place name>." A decoder that already reads the place is listed disabled with "<place name> is already decoded as <protocol name>.", because a second one would find the same frames. Another decoder can read the place beside it (Bus health and Golden run are used beside a protocol decoder). "Change..." replaces the decoder it was opened from.
+Only the decoders of plugins that read messages are here. A plugin with the theme `analyse` (`docs/plugins.md`, 7.10) looks at the whole line and is switched on in its panel or in the port's menu, see "Tools of a whole line" in `10-plugins.md`.
 
-Footer: Cancel, "Start decoding" (primary; disabled until the protocol and, where needed, the file are valid). When the plugin has not been given the permission to read data on that place, the button is "Review and start", which opens the decision dialog of `10-plugins.md` on its permissions step first.
+Three columns, which use the whole height:
+
+- **Families** (list, accessible name "Families of protocols"): "All protocols", then one row for each plugin with a decoder, by name, each with the number of its protocols. Hidden when the dialog is narrower than 800; the headings of the next list carry the families then.
+- **Protocols**: a search field "Find a protocol, device or standard" that has the focus, then a list with the name of each protocol and one muted line about it. The headings are "Used before" (the last four, in "All protocols" only) and the families. Every typed word must be in the name, the line or the family. The arrow keys move the choice from the search field. Nothing found: "No protocol has that name. Try the device or the standard." A type that cannot be used now is listed disabled, with the reason: "<place name> is already decoded as <protocol name>." or the reason from the Toolbox table of `10-plugins.md`. Under the list, while a plugin that works out unknown protocols is on, a quiet button "Protocol not known? Work it out from the traffic". It closes the dialog and switches that tool on for the port.
+- **The choice**: the name, the plugin's line about it, "From the plugin <plugin name>." or "From the official plugin <plugin name>.", and "Settings", built by the Settings form of `10-plugins.md`. A time setting is a number with " ms". What was typed for a protocol is kept while another one is looked at.
+
+Footer: Cancel, "Decode as <protocol name>" (primary; disabled until a protocol is chosen and every setting without a default has a value). "Change..." opens the same dialog with the current decoder and its settings chosen, and replaces it.
+
+"Settings..." of a decoder or a tool that runs opens a dialog of the usual width with the same form, its values filled in, and the buttons Cancel and "Save". Only the values that differ from the plugin's defaults are kept in the setup.
 
 Afterwards: toast "Decoding <place name> as <protocol name>." The status bar's "Reading data" chip of `10-plugins.md` shows for as long as the decoding runs.
 
-Acceptance: the dialog is operable by keyboard alone; a description of 256 KiB is read without blocking the GUI thread (the check runs on a worker, and the button shows a busy state); no string from the file is interpreted as markup; Cancel changes nothing.
+Acceptance: the dialog is operable by keyboard alone; no string from a plugin or a file is interpreted as markup; Cancel changes nothing.
 
 ## Decoding in the Inspector and on the canvas
 Context `DecodingCard`. A card "Decoding" in the Inspector of a port, link or bus that is decoded, under the link or line controls.
@@ -77,7 +81,7 @@ Buttons: "Change..." (opens the dialog above), "Stop decoding" (quiet), "When a 
 
 "Not decoding" and "Stopped" add a NoteBanner with the plugin's reason and action, as the table "When the plugin is not available" in `10-plugins.md` does, ending "The data on <place name> is not affected."
 
-On the canvas the place carries the plugin mark of `10-plugins.md`. Its accessible name gains ", decoded as <protocol name>". Its menu has "Decode as...", "Stop decoding" and "Show triggers".
+On the canvas the place carries the plugin mark of `10-plugins.md`. Its accessible name gains ", decoded as <protocol name>". Its menu has "Decode as..." with a check mark and the protocol's name while it is decoded.
 
 ## Frames in the Monitor
 Context `MonitorFrames`. When at least one place in the Monitor's port filter is decoded, a SegmentedControl appears in the toolbar before Rows: **Frames** and **Bytes**, accessible name "Show frames or bytes". Frames is chosen when a decoding starts. Bytes is the Monitor exactly as `02-workspace.md` has it.
