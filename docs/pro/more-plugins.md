@@ -59,7 +59,7 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 <h3 id="stage-and-lighting">Stage and lighting</h3>
 <p>It reads DMX512 with RDM, the messages of an ENTTEC DMX USB Pro, and MIDI. MIDI includes show control, time code and machine control.</p>
 <p>The panel <strong>DMX512 channels</strong> shows the level of every channel. It lists the RDM devices that answered, and the devices whose channels overlap.</p>
-<p>DMX512 needs a port that reports breaks. An ENTTEC DMX USB Pro does not need this, because it sends messages of its own.</p>
+<p>DMX512 needs a port that reports breaks. On Windows, a Prolific PL2303 adapter does, and a CH343 adapter does not. An ENTTEC DMX USB Pro does not need this, because it sends messages of its own.</p>
 <h3 id="navigation-and-drones">Navigation and drones</h3>
 <p>For receivers, it reads NMEA 0183, u-blox UBX and RTCM 3, also when they are mixed on one line. For ships, it reads AIS. For drones and remote controls, it reads MAVLink 1 and 2, CRSF and SBUS.</p>
 <p>The panel shows the position, the satellites, the battery, the link quality and the lost packets, as far as the line has them. A MAVLink definition file adds messages.</p>
@@ -75,7 +75,7 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 <h3 id="vehicle-buses">Vehicle buses</h3>
 <p>It reads LIN, a K-line, and the adapters that use SLCAN or ELM327 commands. A DBC file gives names and units to CAN signals, and an LDF file does this for LIN.</p>
 <p>It names on-board diagnostics, UDS, KWP2000 and SAE J1939 data. One panel shows the values. A second panel lists the IDs on the bus and the bytes that change.</p>
-<p>LIN needs a port that reports breaks. The plugin does not read CANopen, NMEA 2000 or KW1281.</p>
+<p>On a port that reports no breaks, LIN frames are found by the zero byte, the sync byte and the ID. The plugin does not read CANopen, NMEA 2000 or KW1281.</p>
 <h3 id="access-and-payment">Access and payment</h3>
 <p>It reads OSDP door readers, ccTalk and SSP cash devices, and the PN532 NFC module. A panel lists the OSDP readers and says what an installer must correct, such as cards that a reader sends without encryption.</p>
 <p>The plugin hides card numbers unless you choose to show them. It always hides PINs and keys. The bytes stay in the traffic and in a recording.</p>
