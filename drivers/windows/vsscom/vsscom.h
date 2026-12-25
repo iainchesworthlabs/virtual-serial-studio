@@ -50,10 +50,10 @@ typedef struct _VSSCOM_OPENER
 // Which end a file object is.
 #define VSSCOM_FILE_APP 1
 #define VSSCOM_FILE_HUB 2
-// What VssComRequestKind reports for the application end after a revoke: every
-// request on it fails. A constant and not a macro, because the preprocessor policy
+// What VssComRequestKind reports for the application end after a revoke or a close:
+// every request on it fails. A constant and not a macro, because the preprocessor policy
 // counts the directives of a header.
-static const ULONG VssComFileRevoked = 3;
+static const ULONG VssComFileGone = 3;
 
 typedef struct _VSSCOM_FILE_CONTEXT
 {
@@ -64,10 +64,13 @@ typedef struct _VSSCOM_FILE_CONTEXT
     // fail, and closing it changes nothing: the port may belong to another program
     // by then. Written under the device lock, read without it.
     volatile BOOLEAN Revoked;
-    // The hub handle is closing. The framework cancels the requests it left in the
-    // queues only after the cleanup callback, and that callback runs the pump, so
-    // the pump must not serve them: a write or a line error of a hub that has gone
-    // would reach the application. Written under the device lock, read without it.
+    // The handle, of either end, is closing. The framework cancels the requests it
+    // left in the queues only after the cleanup callback, and that callback runs the
+    // pump, so the pump must not serve them: a write or a line error of a hub that has
+    // gone would reach the application. The framework does not cancel a request that
+    // the driver holds at that moment either, and one put back into its queue later
+    // would wait on and take the bytes of the next program. Written under the device
+    // lock, read without it.
     volatile BOOLEAN Closed;
 } VSSCOM_FILE_CONTEXT, *PVSSCOM_FILE_CONTEXT;
 
@@ -148,8 +151,6 @@ typedef struct _VSSCOM_DEVICE_CONTEXT
     vsscom_u8 TxStorage[VSSCOM_TX_SIZE];
     vsscom_ring Tx;
     BOOLEAN AppOpen;
-    // One more for each revoke.
-    ULONG RevokeCount;
     // The file object and the process of the application that has the port open,
     // for the hub state and for revoke. Valid while AppOpen.
     WDFFILEOBJECT AppFile;
@@ -241,9 +242,10 @@ VOID VssComPump(_In_ PVSSCOM_DEVICE_CONTEXT Context);
 VOID VssComRaise(_In_ PVSSCOM_DEVICE_CONTEXT Context, _In_ ULONG Events);
 // Ends the waiting WaitCommEvent request, if there is one, with `Status`.
 VOID VssComFinishWaitWith(_In_ PVSSCOM_DEVICE_CONTEXT Context, _In_ NTSTATUS Status);
-// True when the request is from an application handle that IOCTL_VSSCOM_HUB_REVOKE took
-// back; a request that was waiting then ends with STATUS_DEVICE_REMOVED.
-BOOLEAN VssComRequestRevoked(_In_ WDFREQUEST Request);
+// How a request on an application handle that has gone ends: STATUS_DEVICE_REMOVED when
+// IOCTL_VSSCOM_HUB_REVOKE took the handle back, STATUS_CANCELLED when it closed. It is
+// STATUS_SUCCESS while the handle is good, and for the hub end.
+NTSTATUS VssComFileGoneStatus(_In_opt_ WDFFILEOBJECT File);
 // Runs the DTR and RTS rules of the flow control settings. `Set` is TRUE when the
 // application has just given the settings (enable and disable then move the lines);
 // otherwise only the lines that follow the receive buffer or the sending change.

@@ -266,6 +266,35 @@ public static class VssComm
     static extern IntPtr CreateEventW(IntPtr attributes, bool manual, bool initial, string name);
 }
 
+/// Starts a request that waits and closes the handle at once, over and over.
+public static class VssClose
+{
+    /// Null when each request ended with its handle, or which round left one behind.
+    public static string Run(string port, string kind, int rounds)
+    {
+        var random = new Random(1);
+        for (int i = 0; i < rounds; i++)
+        {
+            int error;
+            IntPtr h = VssComm.Open(port, out error);
+            if (h == new IntPtr(-1)) return kind + " round " + i + ": the port did not open, error " + error;
+            VssComm.SetTimeouts(h, 0, 0, 0, 0, 0); // wait forever
+            if (kind == "wait") VssComm.SetMask(h, 1);
+            PendingIo io = kind == "read" ? PendingIo.BeginRead(h, 4)
+                : kind == "write" ? PendingIo.BeginWrite(h, new byte[4])
+                : PendingIo.BeginWait(h);
+            // From none to 100 microseconds.
+            long until = System.Diagnostics.Stopwatch.GetTimestamp() + random.Next(100) * System.Diagnostics.Stopwatch.Frequency / 1000000;
+            while (System.Diagnostics.Stopwatch.GetTimestamp() < until) { }
+            VssComm.Close(h);
+            // Not disposed when it is still pending: the driver may yet write to its memory.
+            if (!io.Completed(3000)) return "round " + i + ": the " + kind + " did not finish when the handle closed";
+            io.Dispose();
+        }
+        return null;
+    }
+}
+
 /// The hub end of a port: the second handle, opened by the interface path.
 public sealed class HubIo : IDisposable
 {
@@ -3272,6 +3301,36 @@ Add-Test 'D48' 'each write mark has the parity that was in force at its call' {
         }
         'five writes with mark, space, space, mark and no parity are marked so'
     } finally { [VssComm]::Close($app); $hub.Dispose() }
+}
+
+# The close races the driver, which may hold the request at that moment: at most a few rounds in a hundred
+# hit it, so there are many. One that outlives its handle takes the next program's bytes or its events.
+Add-Test 'D49' 'a read, a write or a wait that has just started ends when the handle closes' {
+    $rounds = 5000
+    $problems = @([VssClose]::Run($port, 'read', $rounds)) + @([VssClose]::Run($port, 'wait', $rounds))
+
+    # A write waits only when the hub does not read and the queue to it is full.
+    $hub = Open-Hub $hubPath
+    try {
+        $app = Open-Port $port
+        try {
+            Assert ([VssComm]::SetTimeouts($app, 0, 0, 0, 0, 200)) 'SetCommTimeouts failed'
+            Assert ([VssComm]::Write($app, (New-Pattern 100000)) -eq 65536) 'the queue to the hub is not full'
+        } finally { [VssComm]::Close($app) }
+        $problems += [VssClose]::Run($port, 'write', $rounds)
+    } finally { $hub.Dispose() }
+    $problems = @($problems | Where-Object { $_ })
+    Assert ($problems.Count -eq 0) ($problems -join '; ')
+
+    # The next program gets every byte.
+    $app = Open-Port $port
+    try {
+        Assert ([VssComm]::Write($app, [Text.Encoding]::ASCII.GetBytes('0123456789')) -eq 10) 'the write was short'
+        Assert ([VssComm]::SetTimeouts($app, [uint32]::MaxValue, 0, 0, 0, 0)) 'SetCommTimeouts failed'
+        $r = Read-Now $app 10
+        Assert ($r.Count -eq 10) "the next program read $($r.Count) of 10 bytes"
+    } finally { [VssComm]::Close($app) }
+    "$rounds reads, waits and writes"
 }
 
 Write-Result -Path $ResultPath -Phase 'test' -Tests $tests
