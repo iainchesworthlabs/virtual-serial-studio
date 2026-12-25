@@ -591,7 +591,8 @@ TEST_CASE("plugin panel: a table is as high as its rows need, its headings "
     REQUIRE(label_of(many)->isVisible());
 
     // Rows that come later get their room too.
-    view.lists[0] = list_of(QStringLiteral("short"), QStringLiteral("Devices"), 5);
+    view.lists[0] =
+        list_of(QStringLiteral("short"), QStringLiteral("Devices"), 5);
     rig.next(view);
     settle();
     few = rig.panel->list_table(QStringLiteral("short"));
