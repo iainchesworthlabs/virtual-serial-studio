@@ -1,0 +1,1 @@
+**A Windows port gives the next program every byte.** With the driver that the installer sets up, a program that closed a port just after it started to read could leave that read behind. The read then took the first bytes meant for the next program that opened the port.
