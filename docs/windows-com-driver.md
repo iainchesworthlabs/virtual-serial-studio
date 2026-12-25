@@ -605,9 +605,10 @@ The programs people start are signed in CI by the same mechanism as the driver
 package: the shared `sign-windows` action of `icl-common-infra`, behind the
 `SIGN_WINDOWS` repository variable. Today that action signs with a leaf
 certificate from the owner's personal certificate authority (`test`), which is
-installed on the owner's machines and guests; that is enough while the studio is
-only run there. Its `production` mode, for a certificate that Windows trusts
-everywhere, is reserved for later. The repository wraps it in
+installed on the owner's machines and guests. Releases ship that way, 1.0.0
+included, and the [user guide](user-guide/windows.md#the-signature-on-the-windows-files)
+says what it means on any other machine. Its `production` mode, for a
+certificate that Windows trusts everywhere, is reserved for later. The repository wraps it in
 `.github/actions/sign-windows-binaries`, which signs, then runs
 `tools/ci/verify-windows-signatures.ps1` and fails the leg when a file is
 unsigned, altered after signing or has no timestamp.

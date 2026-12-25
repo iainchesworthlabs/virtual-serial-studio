@@ -403,9 +403,10 @@ that your licence does not include shows **Needs a licence**. The plugin does no
 start until the licence covers it. Studio does not trust a plugin because of its
 installer. It checks the signature in the plugin folder when it loads the plugin.
 
-The Windows installers do not carry a signature that Windows trusts. Windows can
-show that the publisher is unknown. An installer that a signing service signs is
-planned and not built.
+The Windows installers of the plugins are test-signed, as Studio is. Windows can
+warn about them and show that the publisher is unknown. See [The signature on the
+Windows files](windows.md#the-signature-on-the-windows-files). The plugins do not
+need the driver. An installer with a signature that Windows trusts is planned.
 
 On Linux and macOS, Studio does not keep an official plugin apart from your files.
 The Plugins page says so.

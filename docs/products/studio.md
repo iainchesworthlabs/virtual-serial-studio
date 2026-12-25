@@ -91,7 +91,7 @@ description: "Studio makes virtual serial ports, shares one real device between 
 <div>
 <h2>What your system needs</h2>
 <ul class="vss-ticks">
-<li><strong>Windows:</strong> a virtual port is a <code>COM</code> port made by the Studio driver, which the installer offers to install. The driver is test-signed, so Windows accepts it only on a computer where you installed the certificate authority of Iain Chesworth Labs. The guide says how. <span class="vss-chip vss-chip--plan">Microsoft-signed driver: Planned</span></li>
+<li><strong>Windows:</strong> a virtual port is a <code>COM</code> port made by the Studio driver, which the installer offers to install. The Windows build is test-signed. Windows warns you before it opens the installer, and it accepts the driver only on a computer that trusts the test certificate. <a href="../../guide/windows/#the-signature-on-the-windows-files">What the test signature means</a>. <span class="vss-chip vss-chip--plan">Microsoft-signed driver: Planned</span></li>
 <li><strong>Linux:</strong> a virtual port is a pseudo terminal, so Studio needs no driver.</li>
 <li><strong>macOS:</strong> a virtual port is a pseudo terminal, so Studio needs no driver. The release is not signed, so macOS asks you to confirm before it opens Studio.</li>
 </ul>

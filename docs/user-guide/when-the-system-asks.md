@@ -40,7 +40,8 @@ running without administrator rights.
 
 Nothing is downloaded. The files come from this copy of Studio. Studio checks the
 signatures first. If Windows does not trust the signatures, Studio installs
-nothing and says so.
+nothing and says so. This occurs on most PCs, because the driver is
+[test-signed](windows.md#the-signature-on-the-windows-files).
 
 The helper restarts. This closes the ports that are open, and Studio offers to
 make them again. An update can also ask for a Windows restart before the new

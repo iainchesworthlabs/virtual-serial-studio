@@ -21684,8 +21684,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="285" />
-            <source>Windows does not trust the signature on the driver files, so nothing was installed. Released builds are signed and install without this step. For a build you made yourself, trust its test certificate or turn on test signing first (the Windows driver notes say how), then try again.</source>
-            <translation>Windows לא סומך על החתימה של קובצי מנהל ההתקן, ולכן דבר לא הותקן. גרסאות שפורסמו חתומות ומתקינות בלי השלב הזה. בגרסה שבניתם בעצמכם, סמכו תחילה על אישור הבדיקה שלה או הפעילו חתימת בדיקה (הערות מנהל ההתקן של Windows מסבירות איך), ונסו שוב.</translation>
+            <source>Windows does not trust the signature on the driver files, so nothing was installed. This driver is test-signed or unsigned: Windows accepts a test-signed driver only on a PC that trusts its test certificate, and turning on Windows test signing is not enough. The Windows page of the user guide says what to do.</source>
+            <translation>Windows לא סומך על החתימה של קובצי מנהל ההתקן, ולכן דבר לא הותקן. מנהל ההתקן הזה חתום בחתימת בדיקה או אינו חתום: Windows מקבל מנהל התקן בחתימת בדיקה רק במחשב שסומך על אישור הבדיקה שלו, והפעלת חתימת בדיקה ב־Windows אינה מספיקה. דף Windows במדריך למשתמש מסביר מה לעשות.</translation>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="294" />

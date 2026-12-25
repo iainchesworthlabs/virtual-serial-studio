@@ -69,11 +69,11 @@ of these as things that a licence adds.
     - There are no official plugin files for macOS.
 - **Nine more official plugins.** They are planned for Pro 1.0.0, and no published
   release has them yet. See [Nine more plugins](../pro/more-plugins.md).
-- **A driver signed by Microsoft.** The Windows driver is not production-signed.
-  Windows loads it when test signing is on. Windows also loads it after
-  `drivers/windows/trust/install-trust.ps1` makes the computer trust the
-  certificate that signs the driver. The installer says so when Windows does not
-  trust the certificate. The installer carries the
+- **A signature that Windows trusts.** The Windows installer, programs and driver
+  are test-signed. Windows warns about the installer. It accepts the driver only on
+  a PC that trusts the test certificate. The installer says so when it leaves the
+  driver out. See [The signature on the Windows
+  files](windows.md#the-signature-on-the-windows-files). The installer carries the
   user-mode driver only, not the kernel-mode one.
 - **Encrypted remote use.** A `tcp-listen://`, `udp-listen://` or
   `rfc2217-listen://` port carries its data as it is and has no password. See

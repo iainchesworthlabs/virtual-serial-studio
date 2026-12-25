@@ -21684,8 +21684,8 @@ Réseaux : %5</translation>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="285" />
-            <source>Windows does not trust the signature on the driver files, so nothing was installed. Released builds are signed and install without this step. For a build you made yourself, trust its test certificate or turn on test signing first (the Windows driver notes say how), then try again.</source>
-            <translation>Windows ne fait pas confiance à la signature des fichiers du pilote : rien n’a été installé. Les versions publiées sont signées et s’installent sans cette étape. Pour une version que vous avez compilée vous-même, faites d’abord confiance à son certificat de test ou activez la signature de test (les notes sur le pilote Windows expliquent comment), puis réessayez.</translation>
+            <source>Windows does not trust the signature on the driver files, so nothing was installed. This driver is test-signed or unsigned: Windows accepts a test-signed driver only on a PC that trusts its test certificate, and turning on Windows test signing is not enough. The Windows page of the user guide says what to do.</source>
+            <translation>Windows ne fait pas confiance à la signature des fichiers du pilote : rien n’a été installé. Ce pilote porte une signature de test ou n’est pas signé : Windows n’accepte un pilote signé pour test que sur un PC qui fait confiance à son certificat de test, et activer la signature de test de Windows ne suffit pas. La page Windows du guide de l’utilisateur explique quoi faire.</translation>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="294" />

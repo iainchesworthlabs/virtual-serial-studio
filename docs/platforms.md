@@ -173,7 +173,7 @@ cannot be asked answers `unknown`, and the Setup check shows "Not checked yet".
   validates its arguments: one port, one protocol, and the local subnet unless the caller
   said otherwise, never every network. It refuses a program that is not `vss_gui.exe`,
   `vss_cli.exe` or `vss_agent.exe` in its own folder. It replaces only a rule with its own name.
-  The prompt shows the name and the publisher of the helper. A release that is signed in `test` mode
+  The prompt shows the name and the publisher of the helper. A release that is signed in `test` mode, as 1.0.0 is,
   reads "Unknown publisher" on some machines. These machines do not trust the CA of the owner (see
   [the Windows driver notes](windows-com-driver.md#signing-the-studios-windows-programs)).
 - **Reading the rules.** An inbound rule decides a listener when it meets four

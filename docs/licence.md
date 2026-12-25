@@ -50,7 +50,7 @@ The engine under Studio's ports is Boost.VirtualSerial, a library from [its own 
 
 ## The Windows driver
 
-The driver's source is on GitHub, under `GPL-3.0-or-later` like the rest. The driver in a release is signed with a certificate from the certificate authority of Iain Chesworth Labs. Windows accepts it only on a computer where that authority is installed. Anyone can build their own driver from the source. A driver signed by Microsoft is <span class="vss-chip vss-chip--plan">Planned</span>, and its licence terms are not decided.
+The driver's source is on GitHub, under `GPL-3.0-or-later` like the rest. The driver in a release is [test-signed](user-guide/windows.md#the-signature-on-the-windows-files). Windows accepts it only on a computer that trusts the test certificate of Iain Chesworth Labs. Anyone can build their own driver from the source. A driver signed by Microsoft is <span class="vss-chip vss-chip--plan">Planned</span>, and its licence terms are not decided.
 
 ## Pro and Enterprise terms
 
