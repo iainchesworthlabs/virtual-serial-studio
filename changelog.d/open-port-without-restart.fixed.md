@@ -1,0 +1,1 @@
+**Studio no longer restarts an ESP32 board when it opens the board's port on Windows.** Studio now turns DTR on before RTS. Before, a driver could turn RTS on first, and that restarts the board. A device that follows a program now also keeps its DTR and RTS when the program changes the speed.

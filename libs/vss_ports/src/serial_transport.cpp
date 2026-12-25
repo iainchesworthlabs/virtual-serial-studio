@@ -5,6 +5,7 @@
 //
 
 #include "platform/dead_peer_platform.hpp"
+#include "platform/native_lines_platform.hpp"
 
 #include <vss/core/profile.hpp>
 #include <vss/ports/listen_transport.hpp>
@@ -19,11 +20,63 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
+#include <type_traits>
 #include <utility>
 
 namespace vss {
 namespace vs = boost::virtual_serial;
 namespace {
+
+/// A serial option of Asio that also says what DTR and RTS are, so that
+/// applying it does not move them (#detail::platform_store_lines).
+template <class Option> struct with_lines
+{
+    Option option;
+    bool dtr = true;
+    bool rts = true;
+
+    template <class Storage>
+    void store(Storage& storage, boost::system::error_code& ec) const
+    {
+        option.store(storage, ec);
+        if (!ec)
+            detail::platform_store_lines(&storage, dtr, rts);
+    }
+};
+
+/// Opens a real port with DTR first and RTS after it.  Asio raises both with
+/// one call, and a driver may then raise RTS first.  RTS without DTR is the
+/// reset of an ESP32 board.
+vs::any_serial_port open_device(const boost::asio::any_io_executor& executor,
+                                const vs::serial_config& configuration,
+                                boost::system::error_code& ec)
+{
+    using boost::asio::serial_port_base;
+
+    auto device = std::make_shared<vs::physical_port>(executor);
+    device->native_port().open(configuration.target, ec);
+    if (!ec)
+    {
+        // Asio opened the port with both lines low.  This raises DTR alone,
+        // and the settings that follow keep it.  A device that refuses says so
+        // again when it gets its settings.
+        boost::system::error_code ignored;
+        device->native_port().set_option(
+            with_lines<serial_port_base::baud_rate>{
+                serial_port_base::baud_rate(configuration.baud_rate), true,
+                false},
+            ignored);
+        device->apply_options(configuration, ec);
+    }
+    if (ec)
+    {
+        boost::system::error_code ignored;
+        device->close(ignored);
+        return vs::any_serial_port(executor);
+    }
+    return vs::any_serial_port(executor, std::move(device));
+}
 
 /// Opens a device through the serial library and records the call.  The
 /// library makes several operating system calls inside `make_serial_port`
@@ -37,7 +90,9 @@ auto traced_open(const Executor& executor, const Configuration& configuration,
     std::string args = configuration.target;
     args += " baud=" + std::to_string(configuration.baud_rate);
     trace::call_scope scope("serial.open", 0, args);
-    auto port = vs::make_serial_port(executor, configuration, ec);
+    auto port = configuration.backend == vs::backend_kind::physical
+                    ? open_device(executor, configuration, ec)
+                    : vs::make_serial_port(executor, configuration, ec);
     scope.finish(ec);
     return port;
 }
@@ -666,29 +721,32 @@ void serial_transport::apply_peer_format(const line_format& format)
 boost::system::error_code
 serial_transport::set_device_format(const line_format& format)
 {
-    namespace asio = boost::asio;
+    using base = boost::asio::serial_port_base;
     boost::system::error_code ec;
-    port_->set_option(asio::serial_port_base::baud_rate(format.baud_rate), ec);
-    if (!ec)
-        port_->set_option(
-            asio::serial_port_base::character_size(format.data_bits), ec);
-    if (!ec)
-        port_->set_option(asio::serial_port_base::parity(
-                              format.parity == parity_mode::odd
-                                  ? asio::serial_port_base::parity::odd
-                              : format.parity == parity_mode::even
-                                  ? asio::serial_port_base::parity::even
-                                  : asio::serial_port_base::parity::none),
-                          ec);
-    if (!ec)
-        port_->set_option(
-            asio::serial_port_base::stop_bits(
-                format.stop_bits == stop_bits_mode::two
-                    ? asio::serial_port_base::stop_bits::two
-                : format.stop_bits == stop_bits_mode::one_point_five
-                    ? asio::serial_port_base::stop_bits::onepointfive
-                    : asio::serial_port_base::stop_bits::one),
-            ec);
+    auto* device = vs::backend_cast<vs::physical_port>(*port_);
+    if (device == nullptr)
+        return make_error_code(errc::unsupported);
+    // The lines stay as the program or the user set them.
+    const auto apply = [&](const auto& option)
+    {
+        if (!ec)
+            device->native_port().set_option(
+                with_lines<std::decay_t<decltype(option)>>{
+                    option, lines_.test(control_line::dtr),
+                    lines_.test(control_line::rts)},
+                ec);
+    };
+    apply(base::baud_rate(format.baud_rate));
+    apply(base::character_size(format.data_bits));
+    apply(base::parity(format.parity == parity_mode::odd ? base::parity::odd
+                       : format.parity == parity_mode::even
+                           ? base::parity::even
+                           : base::parity::none));
+    apply(base::stop_bits(format.stop_bits == stop_bits_mode::two
+                              ? base::stop_bits::two
+                          : format.stop_bits == stop_bits_mode::one_point_five
+                              ? base::stop_bits::onepointfive
+                              : base::stop_bits::one));
     return ec;
 }
 

@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
+#include "platform/native_lines_platform.hpp"
+
 #include <vss/ports/com0com.hpp>
 #include <vss/ports/loopback_transport.hpp>
 #include <vss/ports/native_lines.hpp>
@@ -32,6 +34,24 @@ TEST_CASE("native lines: peer driven inputs are unsupported on Windows")
             native::write_line(static_cast<std::intptr_t>(1234), line, true);
         REQUIRE_EQ(result, make_error_code(errc::unsupported));
     }
+}
+
+TEST_CASE("native lines: the settings of a port keep DTR and RTS as they are")
+{
+    DCB settings{};
+    settings.fDtrControl = DTR_CONTROL_ENABLE;
+    settings.fRtsControl = RTS_CONTROL_ENABLE;
+    detail::platform_store_lines(&settings, true, false);
+    REQUIRE_EQ(static_cast<int>(settings.fDtrControl), DTR_CONTROL_ENABLE);
+    REQUIRE_EQ(static_cast<int>(settings.fRtsControl), RTS_CONTROL_DISABLE);
+    detail::platform_store_lines(&settings, false, true);
+    REQUIRE_EQ(static_cast<int>(settings.fDtrControl), DTR_CONTROL_DISABLE);
+    REQUIRE_EQ(static_cast<int>(settings.fRtsControl), RTS_CONTROL_ENABLE);
+
+    // RTS belongs to the driver while it does the handshake.
+    settings.fRtsControl = RTS_CONTROL_HANDSHAKE;
+    detail::platform_store_lines(&settings, true, false);
+    REQUIRE_EQ(static_cast<int>(settings.fRtsControl), RTS_CONTROL_HANDSHAKE);
 }
 
 TEST_CASE("com0com: pair management validates its arguments")

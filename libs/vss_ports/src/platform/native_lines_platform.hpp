@@ -22,6 +22,13 @@ result<native::modem_status> platform_read_modem_status(std::intptr_t handle);
 result<void> platform_write_line(std::intptr_t handle, control_line line,
                                  bool state);
 
+/// Writes DTR and RTS into the device settings that Asio is about to apply (a
+/// `DCB` on Windows, a `termios` on POSIX).
+/// Windows sets both lines with the speed and the framing, so settings that do
+/// not carry them move them.  POSIX keeps them apart and does nothing.  RTS
+/// stays with the driver when it does the handshake.
+void platform_store_lines(void* settings, bool dtr, bool rts);
+
 /// Starts or ends a break condition. `handle` is not zero.
 result<void> platform_set_break(std::intptr_t handle, bool active);
 
