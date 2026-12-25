@@ -1,0 +1,1 @@
+**The tables of a plugin panel are easier to read.** Each heading stands over its cells. A table is as high as its rows need, and a long one takes the free height of the panel. A list with the same name as its group no longer shows that name twice.

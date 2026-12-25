@@ -282,8 +282,12 @@ struct link_departure
 {
     /// The link as it was, with every port on it.
     link_recipe before;
-    /// The ports that leave: members of a bus, or targets of a two-way link.
+    /// The ports that leave: members of a bus, sources of a join, or targets of
+    /// a two-way link.
     QStringList leaving;
+    /// The id the link had.  Undo may have made the link again since, so it
+    /// only decides between links with the same ends.
+    vss::link_id id = 0;
 };
 
 /// Everything needed to make removed ports and links again.
@@ -300,8 +304,9 @@ struct removal
 
 /// Describes what removing these ports and links takes away: the ports, the
 /// links given and every link that cannot go on without a removed port.  A bus
-/// goes on while two members stay, and a two-way link with several targets (a
-/// share) goes on while its source and one target stay.
+/// goes on while two members stay, a join goes on while its target and one
+/// source stay, and a two-way link with several targets (a share) goes on while
+/// its source and one target stay.
 removal describe_removal(const StudioBackend& backend,
                          const QVector<vss::endpoint_id>& ports,
                          const QVector<vss::link_id>& links);

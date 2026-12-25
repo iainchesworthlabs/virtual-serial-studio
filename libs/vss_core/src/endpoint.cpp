@@ -656,10 +656,18 @@ void endpoint::handle_read_failure(std::uint64_t generation,
                                    const boost::system::error_code& ec,
                                    std::string_view what)
 {
-    if (ec == boost::asio::error::operation_aborted)
+    // A read that this endpoint cancels ends with `operation_aborted` too, but
+    // the endpoint stops running, moves to a new generation or closes the
+    // transport when it cancels one, and the state changes there.  With none
+    // of the three it was the system that ended the read: a Windows driver
+    // does so when its device goes away.  Taking that for a cancel of ours
+    // would leave a dead port open, with nothing to read it or reopen it.
+    const bool aborted = ec == boost::asio::error::operation_aborted;
+    if (aborted)
     {
-        // A cancel from stop()/close(); the state transition is handled there.
-        return;
+        const auto current = active_transport();
+        if (!current || !current->is_open())
+            return;
     }
 
     VSS_PROFILE_ZONE("endpoint.read_failure");
@@ -702,7 +710,13 @@ void endpoint::handle_read_failure(std::uint64_t generation,
     else
     {
         transition(endpoint_state::failed);
-        emit(ec, std::string(what) + " failed");
+        // The system's own text for an abort speaks of a request by the
+        // program, which nobody made.
+        if (aborted)
+            emit(make_error_code(errc::io_error),
+                 std::string(what) + " failed: the device ended it");
+        else
+            emit(ec, std::string(what) + " failed");
     }
 }
 

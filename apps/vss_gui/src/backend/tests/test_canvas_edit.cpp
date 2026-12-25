@@ -308,6 +308,43 @@ void delete_a_share_program(StudioBackend& backend)
         vss_test::require_value(named(backend, QStringLiteral("one"))).id);
 }
 
+/// Deletes the source of a join that has the line, and brings it back, with a
+/// monitor beside the join that ends up with the same two ports.
+void delete_a_join_source(StudioBackend& backend)
+{
+    const auto ids = fixtures(backend, {"one", "two", "device"});
+    const auto watch = backend.monitor(ids[1], ids[2]);
+    REQUIRE(watch.has_value());
+    vss::link_options options;
+    options.policy = vss::merge_policy::owner;
+    options.emulate_modem_lines = false;
+    const auto join = backend.join({ids[0], ids[1]}, ids[2], options);
+    REQUIRE(join.has_value());
+    REQUIRE(backend.set_owner(*join, ids[0]).has_value());
+    backend.refresh();
+
+    const removal what = describe_removal(backend, {ids[0]}, {});
+    REQUIRE(what.links.isEmpty());
+    REQUIRE(apply_removal(backend, what).has_value());
+    REQUIRE_EQ(backend.links().size(), std::size_t{2});
+    REQUIRE((vss_test::require_value(backend.link(*join)).sources ==
+             QVector<vss::endpoint_id>{ids[1]}));
+
+    REQUIRE(restore_removal(backend, what).has_value());
+    const link_view back = vss_test::require_value(backend.link(*join));
+    REQUIRE(back.shape == link_shape::join);
+    REQUIRE_EQ(back.sources.size(), 2);
+    REQUIRE_EQ(
+        back.owner,
+        vss_test::require_value(named(backend, QStringLiteral("one"))).id);
+    REQUIRE_EQ(vss_test::require_value(backend.link(*watch)).sources.size(), 1);
+
+    // Without its target the join goes.
+    const removal target = describe_removal(backend, {ids[2]}, {});
+    REQUIRE(target.departures.isEmpty());
+    REQUIRE_EQ(target.links.size(), 2);
+}
+
 } // namespace
 
 TEST_CASE("canvas edit: deleting a bus member keeps the bus")
@@ -329,6 +366,16 @@ TEST_CASE("canvas edit: deleting a program of a share keeps the share")
     vss::studio studio;
     EngineStudioBackend engine(studio);
     delete_a_share_program(engine);
+}
+
+TEST_CASE("canvas edit: deleting a source of a join keeps the join")
+{
+    FakeStudioBackend fake;
+    delete_a_join_source(fake);
+
+    vss::studio studio;
+    EngineStudioBackend engine(studio);
+    delete_a_join_source(engine);
 }
 
 TEST_CASE("canvas edit: a link goes when too few ports are left on it")

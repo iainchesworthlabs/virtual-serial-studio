@@ -1,0 +1,1 @@
+**An unplugged device is noticed whichever way Windows reports it.** Some drivers end the read of a device that goes away as if Studio had cancelled it. The port then stayed **Open** with no data, and did not come back with the device. It now shows **Waiting for device** and opens again when the device is back.

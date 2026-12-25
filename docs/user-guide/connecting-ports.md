@@ -147,7 +147,8 @@ the whole setup.
 
 If you remove the port of one program from a share, the other programs keep
 sharing. If you remove a port on a shared bus, the port leaves the bus. The bus
-goes when fewer than two ports remain.
+goes when fewer than two ports remain. If you remove one publisher of a join,
+the other publishers keep sending to the target.
 
 To take a port off a bus and keep the port, right-click the bus in the diagram
 and choose **Take <port> off the bus**. The same item is in the menu of a port

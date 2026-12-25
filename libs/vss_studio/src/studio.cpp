@@ -1433,6 +1433,15 @@ result<void> studio::remove_port(endpoint_id id)
     // running is stopped by `hand_over`.
     if (reconnector_)
         reconnector_->disallow(id);
+    // The hub removes a one-way link with any of its ends.  A join goes on with
+    // the sources it has left, so the port is taken off it first.  The hub
+    // refuses to take off the only source, and such a link goes with the port.
+    for (const link_info& link : hub_->links())
+    {
+        if (link.mode == link_mode::one_way && link.sources.size() > 1 &&
+            std::ranges::find(link.sources, id) != link.sources.end())
+            static_cast<void>(hub_->remove_source(link.id, id));
+    }
     const auto removed = hub_->remove_endpoint(id);
     if (!removed)
         return removed.error();
