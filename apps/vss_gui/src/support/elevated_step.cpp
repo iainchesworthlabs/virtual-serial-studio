@@ -289,14 +289,15 @@ driver_setup_report report_for_driver_setup(const perm::step_result& result)
             "changed.");
         break;
     case driver_setup_result::untrusted:
-        // Released builds are signed; only self-built ones reach this.
+        // Released builds are test-signed (docs/releasing.md, "Signing"), so
+        // most PCs reach this, and so does a build that is not signed.
         report.message = QCoreApplication::translate(
             "DriverSetup",
             "Windows does not trust the signature on the driver files, so "
-            "nothing was installed. Released builds are signed and install "
-            "without this step. For a build you made yourself, trust its test "
-            "certificate or turn on test signing first (the Windows driver "
-            "notes say how), then try again.");
+            "nothing was installed. This driver is test-signed or unsigned: "
+            "Windows accepts a test-signed driver only on a PC that trusts "
+            "its test certificate, and turning on Windows test signing is not "
+            "enough. The Windows page of the user guide says what to do.");
         break;
     case driver_setup_result::driver_failed:
         report.message = QCoreApplication::translate(

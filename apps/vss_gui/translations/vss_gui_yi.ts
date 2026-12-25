@@ -21684,8 +21684,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="285" />
-            <source>Windows does not trust the signature on the driver files, so nothing was installed. Released builds are signed and install without this step. For a build you made yourself, trust its test certificate or turn on test signing first (the Windows driver notes say how), then try again.</source>
-            <translation>Windows פֿאַרזיכערט נישט די אונטערשריפֿט אויף די דרייווער־טעקעס, דעריבער איז גאָרנישט אינסטאַלירט געוואָרן. פֿאַרעפֿנטלעכטע ווערסיעס זענען אונטערגעשריבן און לאָזן זיך אינסטאַלירן אָן דעם דאָזיקן שריט. בײַ אַ בילד וואָס איר האָט אַליין געמאַכט, פֿאַרזיכערט פֿריִער זײַן פּרובירונג־באַווײַז אָדער שאַלט אײַן פּרובירונג־אונטערשריפֿט (די Windows דרייווער־באַמערקונגען דערקלערן ווי אַזוי), און פּרובירט דעמאָלט נאָך אַ מאָל.</translation>
+            <source>Windows does not trust the signature on the driver files, so nothing was installed. This driver is test-signed or unsigned: Windows accepts a test-signed driver only on a PC that trusts its test certificate, and turning on Windows test signing is not enough. The Windows page of the user guide says what to do.</source>
+            <translation>Windows פֿאַרזיכערט נישט די אונטערשריפֿט אויף די דרייווער־טעקעס, דעריבער איז גאָרנישט אינסטאַלירט געוואָרן. דער דאָזיקער דרייווער האָט אַ פּרובירונג־אונטערשריפֿט אָדער איז נישט אונטערגעשריבן: Windows נעמט אָן אַ דרייווער מיט אַ פּרובירונג־אונטערשריפֿט נאָר אויף אַ קאָמפּיוטער וואָס פֿאַרזיכערט זײַן פּרובירונג־באַווײַז, און אײַנשאַלטן Windows פּרובירונג־אונטערשריפֿט איז נישט גענוג. דער Windows־בלאַט פֿון דעם באַניצער־וועגווײַזער דערקלערט וואָס צו טאָן.</translation>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="294" />

@@ -21662,8 +21662,8 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="285" />
-            <source>Windows does not trust the signature on the driver files, so nothing was installed. Released builds are signed and install without this step. For a build you made yourself, trust its test certificate or turn on test signing first (the Windows driver notes say how), then try again.</source>
-            <translation>Windows がドライバーのファイルの署名を信頼していないため、何もインストールしていません。公開されたビルドは署名されており、この手順なしでインストールできます。自分でビルドした場合は、先にテスト証明書を信頼するかテスト署名を有効にしてから(方法は Windows ドライバーのメモにあります)、もう一度お試しください。</translation>
+            <source>Windows does not trust the signature on the driver files, so nothing was installed. This driver is test-signed or unsigned: Windows accepts a test-signed driver only on a PC that trusts its test certificate, and turning on Windows test signing is not enough. The Windows page of the user guide says what to do.</source>
+            <translation>Windows がドライバーのファイルの署名を信頼していないため、何もインストールしていません。このドライバーはテスト署名されているか、署名されていません。Windows がテスト署名されたドライバーを受け入れるのは、そのテスト証明書を信頼している PC だけです。Windows のテスト署名を有効にするだけでは不十分です。対処方法はユーザーガイドの Windows のページにあります。</translation>
         </message>
         <message>
             <location filename="../src/support/elevated_step.cpp" line="294" />

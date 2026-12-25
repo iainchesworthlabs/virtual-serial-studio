@@ -49,7 +49,7 @@ description: "How to report a vulnerability in Virtual Serial Studio privately, 
 <div>
 <h2>What is and is not signed</h2>
 <ul class="vss-ticks">
-<li>The Windows driver is signed with a certificate from the certificate authority of Iain Chesworth Labs. Windows loads it only on a computer where that authority is installed. The installer never adds a certificate and never turns on test signing. A driver signed by Microsoft is <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>The Windows installer, programs and driver are test-signed, with a certificate from a test certificate authority of Iain Chesworth Labs. Windows shows an unknown publisher, and accepts the driver only on a computer that trusts the test certificate. <a href="../guide/windows/#the-signature-on-the-windows-files">What the test signature means</a>. The installer never adds a certificate and never turns on test signing. A driver signed by Microsoft is <span class="vss-chip vss-chip--plan">Planned</span></li>
 <li>The macOS app is not signed or notarised, so macOS asks you to confirm before it opens it. Check the download against the signature and the checksums first.</li>
 <li>A Linux package is protected by the signature on the file and nothing more.</li>
 </ul>
