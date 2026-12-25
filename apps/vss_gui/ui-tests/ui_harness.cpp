@@ -28,6 +28,7 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTemporaryDir>
 #include <QToolButton>
 
@@ -1323,6 +1324,23 @@ QMenu* open_submenu(QMenu* menu, const QString& text)
     throw vss_test::failure(
         "the menu has no submenu \"" + text.toStdString() + "\"; it has: " +
         menu_labels(menu).join(QStringLiteral(" | ")).toStdString());
+}
+
+void click_tab_of(Session& session, const QDockWidget* dock)
+{
+    for (auto* tabs : session.window().findChildren<QTabBar*>())
+    {
+        for (int i = 0; tabs->isVisible() && i < tabs->count(); ++i)
+        {
+            if (plain(tabs->tabText(i)) != plain(dock->windowTitle()))
+                continue;
+            click_at(tabs, tabs->tabRect(i).center());
+            session.settle();
+            return;
+        }
+    }
+    throw vss_test::failure("no tab for the pane " +
+                            dock->windowTitle().toStdString());
 }
 
 void choose_menu_path(Session& session, const QStringList& path)

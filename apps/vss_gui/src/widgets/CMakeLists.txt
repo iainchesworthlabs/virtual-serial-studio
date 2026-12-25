@@ -26,6 +26,8 @@ add_library(vss_gui_widgets STATIC
   wire_timing_fields.hpp
   pick_row.cpp
   pick_row.hpp
+  section.cpp
+  section.hpp
   surfaces.cpp
   surfaces.hpp)
 

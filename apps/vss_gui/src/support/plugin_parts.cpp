@@ -906,6 +906,109 @@ std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
     return out;
 }
 
+const std::vector<plugin_theme>& plugin_themes()
+{
+    static const std::vector<plugin_theme> themes = {
+        plugin_theme::decode,   plugin_theme::analyse, plugin_theme::record,
+        plugin_theme::simulate, plugin_theme::remote,  plugin_theme::other};
+    return themes;
+}
+
+QString theme_name(plugin_theme theme)
+{
+    switch (theme)
+    {
+    case plugin_theme::decode:
+        return QCoreApplication::translate("PluginTheme", "Decode");
+    case plugin_theme::analyse:
+        return QCoreApplication::translate("PluginTheme", "Analyse");
+    case plugin_theme::record:
+        return QCoreApplication::translate("PluginTheme", "Record and replay");
+    case plugin_theme::simulate:
+        return QCoreApplication::translate("PluginTheme", "Simulate");
+    case plugin_theme::remote:
+        return QCoreApplication::translate("PluginTheme", "Other computers");
+    case plugin_theme::other:
+        break;
+    }
+    return QCoreApplication::translate("PluginTheme", "Other");
+}
+
+QString theme_summary(plugin_theme theme)
+{
+    switch (theme)
+    {
+    case plugin_theme::decode:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Read the traffic as messages");
+    case plugin_theme::analyse:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Look at a whole line");
+    case plugin_theme::record:
+        return QCoreApplication::translate(
+            "PluginTheme", "Keep the traffic and play it again");
+    case plugin_theme::simulate:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Stand in for a device");
+    case plugin_theme::remote:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Reach a second Studio");
+    case plugin_theme::other:
+        break;
+    }
+    return {};
+}
+
+bool panel_in_use(const plugin_view& plugin)
+{
+    return plugin.adds.empty() || !plugin.instances.empty();
+}
+
+std::vector<place_panel_entry>
+panel_entries_for(const plugin_snapshot& snapshot, bool for_link,
+                  const QString& place)
+{
+    std::vector<place_panel_entry> out;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        if (plugin.state != plugin_state::available)
+            continue;
+        // The tools of a port have their own menu, "Analyse", which leads to
+        // their panels.
+        if (!for_link && plugin.theme == plugin_theme::analyse)
+            continue;
+        // The panel of a decoder has nothing to show about a place that the
+        // plugin does not decode.
+        if (plugin.theme == plugin_theme::decode && !place.isEmpty() &&
+            std::none_of(plugin.instances.begin(), plugin.instances.end(),
+                         [&place](const plugin_instance_view& each) {
+                             return each.decoder && each.places.contains(place);
+                         }))
+            continue;
+        for (const plugin_panel_decl& panel : plugin.panels)
+        {
+            for (const plugin_place_action& each : panel.place_actions)
+            {
+                const bool fits =
+                    each.kinds == plugin_place_kind::any ||
+                    each.kinds == (for_link ? plugin_place_kind::link
+                                            : plugin_place_kind::port);
+                if (!fits)
+                    continue;
+                place_panel_entry made;
+                made.entry.plugin_id = plugin.id;
+                made.entry.panel_id = panel.id;
+                made.entry.action_id = each.id;
+                made.entry.label = plain_text(each.label);
+                made.entry.plugin_name = plain_text(plugin.name);
+                made.theme = plugin.theme;
+                out.push_back(std::move(made));
+            }
+        }
+    }
+    return out;
+}
+
 std::optional<analysis_tool>
 unknown_protocol_tool(const plugin_snapshot& snapshot, const QString& place)
 {

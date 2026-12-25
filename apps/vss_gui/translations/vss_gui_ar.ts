@@ -2986,11 +2986,6 @@ Networks: %5</source>
             <translation>اختر منفذاً لفحصه.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="172" />
-            <source>State</source>
-            <translation>الحالة</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="176" />
             <source>Path</source>
             <translation>المسار</translation>
@@ -3017,11 +3012,6 @@ Networks: %5</source>
             <translation>تغيير رقم COM</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="215" />
-            <source>Traffic</source>
-            <translation>حركة البيانات</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="224" />
             <source>Serial</source>
             <translation>تسلسلي</translation>
@@ -3031,12 +3021,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="439" />
             <source>&lt;a href="troubleshoot"&gt;Why is nothing arriving?&lt;/a&gt;</source>
             <translation>&lt;a href="troubleshoot"&gt;لماذا لا يصل شيء؟&lt;/a&gt;</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="246" />
-            <location filename="../src/panes/inspector_panel.cpp" line="437" />
-            <source>Copy name</source>
-            <translation>نسخ الاسم</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
@@ -3094,11 +3078,6 @@ Networks: %5</source>
             <translation>لم يفتح أي برنامج %1 بعد. يجب أن يفتح البرنامج %1 تحديدًا؛ لن يستقبل منفذ آخر أي شيء.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="436" />
-            <source>Copy name, %1</source>
-            <translation>نسخ الاسم، %1</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="451" />
             <location filename="../src/panes/inspector_panel.cpp" line="457" />
             <source>Not available in this build</source>
@@ -3145,11 +3124,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="292" />
             <source>Total traffic</source>
             <translation>إجمالي حركة البيانات</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="553" />
-            <source>Bytes received and sent in total. The status bar shows the current rate.</source>
-            <translation>إجمالي البايتات المستلمة والمرسلة. يعرض شريط الحالة المعدل الحالي.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="263" />
@@ -3350,6 +3324,115 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="800" />
             <source>Decoder settings</source>
             <translation>إعدادات المفكك</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="572" />
+            <source>More</source>
+            <translation>المزيد</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="573" />
+            <source>Opens the menu of the port.</source>
+            <translation>يفتح قائمة المنفذ.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="590" />
+            <source>Find the cause</source>
+            <translation>البحث عن السبب</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="624" />
+            <source>Analyse</source>
+            <translation>تحليل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="665" />
+            <source>Port settings</source>
+            <translation>إعدادات المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="703" />
+            <source>Links</source>
+            <translation>الارتباطات</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="763" />
+            <source>Simulate</source>
+            <translation>محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="766" />
+            <source>Record and replay</source>
+            <translation>التسجيل وإعادة التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="911" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="921" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1045" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>Off</source>
+            <translation>متوقفة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open</source>
+            <translation>مفتوح</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open %1</source>
+            <translation>فتح %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
+            <source>Settings of %1</source>
+            <translation>إعدادات %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>On</source>
+            <translation>قيد التشغيل</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1222" />
+            <source>%n port(s)</source>
+            <translation>
+                <numerusform>لا منافذ</numerusform>
+                <numerusform>منفذ واحد</numerusform>
+                <numerusform>منفذان</numerusform>
+                <numerusform>%n منافذ</numerusform>
+                <numerusform>%n منفذًا</numerusform>
+                <numerusform>%n منفذ</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1229" />
+            <source>Not linked to another port.</source>
+            <translation>غير مرتبط بمنفذ آخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1238" />
+            <source>Inspect %1</source>
+            <translation>فحص %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1264" />
+            <source>The next try is at %1. Links and decoding are kept.</source>
+            <translation>المحاولة التالية في %1. يتم الاحتفاظ بالارتباطات وفك الترميز.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
+            <source>Since %1</source>
+            <translation>منذ %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
+            <source>Bytes received and sent in total.</source>
+            <translation>إجمالي البايتات المستلمة والمرسلة.</translation>
         </message>
     </context>
     <context>
@@ -7053,6 +7136,36 @@ Networks: %5</source>
             <location filename="../src/backend/driver_error.cpp" line="162" />
             <source>The driver on this PC is older than this program, so the ports it makes cannot be used. Nothing was changed. Update the driver to install the newer one that comes with this program.</source>
             <translation>برنامج التشغيل على هذا الكمبيوتر أقدم من هذا البرنامج، لذلك لا يمكن استخدام المنافذ التي ينشئها. لم يتغير شيء. حدّث برنامج التشغيل لتثبيت الإصدار الأحدث المرفق مع هذا البرنامج.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="156" />
+            <source>Two-way</source>
+            <translation>ثنائي الاتجاه</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="158" />
+            <source>Split</source>
+            <translation>تقسيم</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="160" />
+            <source>Join</source>
+            <translation>دمج</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="162" />
+            <source>One-way</source>
+            <translation>باتجاه واحد</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="164" />
+            <source>Monitor</source>
+            <translation>مراقبة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="166" />
+            <source>Bus</source>
+            <translation>ناقل</translation>
         </message>
     </context>
     <context>
@@ -11346,6 +11459,21 @@ Networks: %5</source>
             <source>Press to see which programs are using it.</source>
             <translation>اضغط لمعرفة البرامج التي تستخدمه.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="169" />
+            <source>Panels</source>
+            <translation>اللوحات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="171" />
+            <source>Panels of plugins</source>
+            <translation>لوحات الإضافات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="172" />
+            <source>Open or close the panels of plugins.</source>
+            <translation>فتح لوحات الإضافات أو إغلاقها.</translation>
+        </message>
     </context>
     <context>
         <name>TemplatesDialog</name>
@@ -15075,11 +15203,6 @@ Networks: %5</source>
             <translation>اختر منفذاً لفحصه.</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="172" />
-            <source>State</source>
-            <translation>الحالة</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="176" />
             <source>Path</source>
             <translation>المسار</translation>
@@ -15106,11 +15229,6 @@ Networks: %5</source>
             <translation>تغيير رقم COM</translation>
         </message>
         <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="215" />
-            <source>Traffic</source>
-            <translation>حركة البيانات</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="224" />
             <source>Serial</source>
             <translation>تسلسلي</translation>
@@ -15120,12 +15238,6 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="439" />
             <source>&lt;a href="troubleshoot"&gt;Why is nothing arriving?&lt;/a&gt;</source>
             <translation>&lt;a href="troubleshoot"&gt;لماذا لا يصل شيء؟&lt;/a&gt;</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="246" />
-            <location filename="../src/panes/inspector_panel.cpp" line="437" />
-            <source>Copy name</source>
-            <translation>نسخ الاسم</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="258" />
@@ -15182,18 +15294,9 @@ Networks: %5</source>
             <translation>إجمالي حركة البيانات</translation>
         </message>
         <message>
-            <source>Bytes received and sent in total. The status bar shows the current rate.</source>
-            <translation>إجمالي البايتات المستلمة والمرسلة. يعرض شريط الحالة المعدل الحالي.</translation>
-        </message>
-        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="426" />
             <source>No program has opened %1 yet. The program has to open exactly %1; a different port will not receive anything.</source>
             <translation>لم يفتح أي برنامج %1 بعد. يجب أن يفتح البرنامج %1 تحديدًا؛ لن يستقبل منفذ آخر أي شيء.</translation>
-        </message>
-        <message>
-            <location filename="../src/panes/inspector_panel.cpp" line="436" />
-            <source>Copy name, %1</source>
-            <translation>نسخ الاسم، %1</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="451" />
@@ -15471,6 +15574,115 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="800" />
             <source>Decoder settings</source>
             <translation>إعدادات المفكك</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="572" />
+            <source>More</source>
+            <translation>المزيد</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="573" />
+            <source>Opens the menu of the port.</source>
+            <translation>يفتح قائمة المنفذ.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="590" />
+            <source>Find the cause</source>
+            <translation>البحث عن السبب</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="624" />
+            <source>Analyse</source>
+            <translation>تحليل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="665" />
+            <source>Port settings</source>
+            <translation>إعدادات المنفذ</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="703" />
+            <source>Links</source>
+            <translation>الارتباطات</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="763" />
+            <source>Simulate</source>
+            <translation>محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="766" />
+            <source>Record and replay</source>
+            <translation>التسجيل وإعادة التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="911" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="921" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1045" />
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>Off</source>
+            <translation>متوقفة</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open</source>
+            <translation>مفتوح</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1098" />
+            <source>Open %1</source>
+            <translation>فتح %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1114" />
+            <source>Settings of %1</source>
+            <translation>إعدادات %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1162" />
+            <source>On</source>
+            <translation>قيد التشغيل</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/inspector_panel.cpp" line="1222" />
+            <source>%n port(s)</source>
+            <translation>
+                <numerusform>لا منافذ</numerusform>
+                <numerusform>منفذ واحد</numerusform>
+                <numerusform>منفذان</numerusform>
+                <numerusform>%n منافذ</numerusform>
+                <numerusform>%n منفذًا</numerusform>
+                <numerusform>%n منفذ</numerusform>
+            </translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1229" />
+            <source>Not linked to another port.</source>
+            <translation>غير مرتبط بمنفذ آخر.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1238" />
+            <source>Inspect %1</source>
+            <translation>فحص %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1264" />
+            <source>The next try is at %1. Links and decoding are kept.</source>
+            <translation>المحاولة التالية في %1. يتم الاحتفاظ بالارتباطات وفك الترميز.</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1372" />
+            <source>Since %1</source>
+            <translation>منذ %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1550" />
+            <source>Bytes received and sent in total.</source>
+            <translation>إجمالي البايتات المستلمة والمرسلة.</translation>
         </message>
     </context>
     <context>
@@ -19818,6 +20030,21 @@ Networks: %5</source>
         <message>
             <source>Press to see which programs are using it.</source>
             <translation>اضغط لمعرفة البرامج التي تستخدمه.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="169" />
+            <source>Panels</source>
+            <translation>اللوحات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="171" />
+            <source>Panels of plugins</source>
+            <translation>لوحات الإضافات</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/status_bar.cpp" line="172" />
+            <source>Open or close the panels of plugins.</source>
+            <translation>فتح لوحات الإضافات أو إغلاقها.</translation>
         </message>
     </context>
     <context>
@@ -30763,6 +30990,234 @@ Program: %4</source>
             <location filename="../src/support/bundle_settings_form.cpp" line="403" />
             <source> ms</source>
             <translation> ms</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginTheme</name>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="922" />
+            <source>Decode</source>
+            <translation>فك الترميز</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="924" />
+            <source>Analyse</source>
+            <translation>تحليل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="926" />
+            <source>Record and replay</source>
+            <translation>التسجيل وإعادة التشغيل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="928" />
+            <source>Simulate</source>
+            <translation>محاكاة</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="930" />
+            <source>Other computers</source>
+            <translation>أجهزة كمبيوتر أخرى</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="934" />
+            <source>Other</source>
+            <translation>أخرى</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="942" />
+            <source>Read the traffic as messages</source>
+            <translation>قراءة حركة البيانات كرسائل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="945" />
+            <source>Look at a whole line</source>
+            <translation>النظر إلى خط كامل</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="948" />
+            <source>Keep the traffic and play it again</source>
+            <translation>حفظ حركة البيانات وإعادة تشغيلها</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="951" />
+            <source>Stand in for a device</source>
+            <translation>القيام مقام جهاز</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="954" />
+            <source>Reach a second Studio</source>
+            <translation>الوصول إلى Studio ثانٍ</translation>
+        </message>
+    </context>
+    <context>
+        <name>SectionHeader</name>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="65" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="66" />
+            <source>Open. Press to close.</source>
+            <translation>مفتوح. اضغط للإغلاق.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="67" />
+            <source>Closed. Press to open.</source>
+            <translation>مغلق. اضغط للفتح.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TrafficGraph</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="82" />
+            <source>Traffic over the last minute</source>
+            <translation>حركة البيانات خلال الدقيقة الأخيرة</translation>
+        </message>
+    </context>
+    <context>
+        <name>TrafficStrip</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="189" />
+            <source>RX %1</source>
+            <translation>RX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="190" />
+            <source>TX %1</source>
+            <translation>TX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="197" />
+            <source>No bytes yet</source>
+            <translation>لا بايتات بعد</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="203" />
+            <source>Last byte now</source>
+            <translation>آخر بايت الآن</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="206" />
+            <source>Last byte %n second(s) ago</source>
+            <translation>
+                <numerusform>آخر بايت الآن</numerusform>
+                <numerusform>آخر بايت قبل ثانية واحدة</numerusform>
+                <numerusform>آخر بايت قبل ثانيتين</numerusform>
+                <numerusform>آخر بايت قبل %n ثوانٍ</numerusform>
+                <numerusform>آخر بايت قبل %n ثانية</numerusform>
+                <numerusform>آخر بايت قبل %n ثانية</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="208" />
+            <source>Last byte %n minute(s) ago</source>
+            <translation>
+                <numerusform>آخر بايت الآن</numerusform>
+                <numerusform>آخر بايت قبل دقيقة واحدة</numerusform>
+                <numerusform>آخر بايت قبل دقيقتين</numerusform>
+                <numerusform>آخر بايت قبل %n دقائق</numerusform>
+                <numerusform>آخر بايت قبل %n دقيقة</numerusform>
+                <numerusform>آخر بايت قبل %n دقيقة</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="211" />
+            <source>Last byte %n hour(s) ago</source>
+            <translation>
+                <numerusform>آخر بايت الآن</numerusform>
+                <numerusform>آخر بايت قبل ساعة واحدة</numerusform>
+                <numerusform>آخر بايت قبل ساعتين</numerusform>
+                <numerusform>آخر بايت قبل %n ساعات</numerusform>
+                <numerusform>آخر بايت قبل %n ساعة</numerusform>
+                <numerusform>آخر بايت قبل %n ساعة</numerusform>
+            </translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::SectionHeader</name>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="65" />
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="66" />
+            <source>Open. Press to close.</source>
+            <translation>مفتوح. اضغط للإغلاق.</translation>
+        </message>
+        <message>
+            <location filename="../src/widgets/section.cpp" line="67" />
+            <source>Closed. Press to open.</source>
+            <translation>مغلق. اضغط للفتح.</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::TrafficGraph</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="82" />
+            <source>Traffic over the last minute</source>
+            <translation>حركة البيانات خلال الدقيقة الأخيرة</translation>
+        </message>
+    </context>
+    <context>
+        <name>vss::gui::TrafficStrip</name>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="189" />
+            <source>RX %1</source>
+            <translation>RX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="190" />
+            <source>TX %1</source>
+            <translation>TX %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="197" />
+            <source>No bytes yet</source>
+            <translation>لا بايتات بعد</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/traffic_strip.cpp" line="203" />
+            <source>Last byte now</source>
+            <translation>آخر بايت الآن</translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="206" />
+            <source>Last byte %n second(s) ago</source>
+            <translation>
+                <numerusform>آخر بايت الآن</numerusform>
+                <numerusform>آخر بايت قبل ثانية واحدة</numerusform>
+                <numerusform>آخر بايت قبل ثانيتين</numerusform>
+                <numerusform>آخر بايت قبل %n ثوانٍ</numerusform>
+                <numerusform>آخر بايت قبل %n ثانية</numerusform>
+                <numerusform>آخر بايت قبل %n ثانية</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="208" />
+            <source>Last byte %n minute(s) ago</source>
+            <translation>
+                <numerusform>آخر بايت الآن</numerusform>
+                <numerusform>آخر بايت قبل دقيقة واحدة</numerusform>
+                <numerusform>آخر بايت قبل دقيقتين</numerusform>
+                <numerusform>آخر بايت قبل %n دقائق</numerusform>
+                <numerusform>آخر بايت قبل %n دقيقة</numerusform>
+                <numerusform>آخر بايت قبل %n دقيقة</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <location filename="../src/panes/traffic_strip.cpp" line="211" />
+            <source>Last byte %n hour(s) ago</source>
+            <translation>
+                <numerusform>آخر بايت الآن</numerusform>
+                <numerusform>آخر بايت قبل ساعة واحدة</numerusform>
+                <numerusform>آخر بايت قبل ساعتين</numerusform>
+                <numerusform>آخر بايت قبل %n ساعات</numerusform>
+                <numerusform>آخر بايت قبل %n ساعة</numerusform>
+                <numerusform>آخر بايت قبل %n ساعة</numerusform>
+            </translation>
         </message>
     </context>
 </TS>

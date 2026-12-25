@@ -8,6 +8,7 @@
 
 #include "support/licence_text.hpp"
 #include "support/plugin_dialogs.hpp"
+#include "support/plugin_parts.hpp"
 #include "support/plugin_widgets.hpp"
 #include "theme/icon_provider.hpp"
 #include "theme/theme.hpp"
@@ -565,10 +566,33 @@ void PluginsDialog::refresh_header(const plugin_snapshot& snapshot)
 namespace
 {
 
+/// A row of the list, or the heading of a theme, which has no plugin.
 struct ordered_row
 {
     const plugin_view* plugin = nullptr;
     bool copy = false;
+    plugin_theme theme = plugin_theme::other;
+};
+
+/// The name of a theme and what its plugins are for, above their rows.
+class ThemeHeading final : public QWidget
+{
+public:
+    ThemeHeading(plugin_theme theme, bool first, QWidget* parent)
+        : QWidget(parent)
+    {
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(8, first ? 6 : 16, 8, 4);
+        layout->setSpacing(0);
+        auto* name =
+            make_plain_label(theme_name(theme), this, text_style::group);
+        name->setObjectName(QStringLiteral("pluginThemeName"));
+        layout->addWidget(name);
+        const QString summary = theme_summary(theme);
+        if (!summary.isEmpty())
+            layout->addWidget(make_muted_label(summary, this));
+        setFocusPolicy(Qt::NoFocus);
+    }
 };
 
 std::vector<ordered_row> order_rows(const plugin_snapshot& snapshot)
@@ -607,12 +631,21 @@ std::vector<ordered_row> order_rows(const plugin_snapshot& snapshot)
                          return left->id < right->id;
                      });
     std::vector<ordered_row> rows;
-    for (const plugin_view* each : main)
+    for (const plugin_theme theme : plugin_themes())
     {
-        rows.push_back({each, false});
-        const auto range = copies.equal_range(each->id);
-        for (auto copy = range.first; copy != range.second; ++copy)
-            rows.push_back({copy->second, true});
+        bool named = false;
+        for (const plugin_view* each : main)
+        {
+            if (each->theme != theme)
+                continue;
+            if (!named)
+                rows.push_back({nullptr, false, theme});
+            named = true;
+            rows.push_back({each, false, theme});
+            const auto range = copies.equal_range(each->id);
+            for (auto copy = range.first; copy != range.second; ++copy)
+                rows.push_back({copy->second, true, theme});
+        }
     }
     return rows;
 }
@@ -622,6 +655,8 @@ std::vector<ordered_row> order_rows(const plugin_snapshot& snapshot)
 void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
 {
     const std::vector<ordered_row> rows = order_rows(snapshot);
+    const auto row_key = [this](const ordered_row& row)
+    { return row.plugin != nullptr ? key_of(*row.plugin) : QString(); };
 
     // The same rows in the same order: change them in place, so a switch that
     // has the focus keeps it.
@@ -629,9 +664,10 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     for (std::size_t index = 0; same && index < rows.size(); ++index)
     {
         const QListWidgetItem* item = list_->item(static_cast<int>(index));
-        same = item->data(Qt::UserRole).toString() ==
-                   key_of(*rows[index].plugin) &&
-               item->data(Qt::UserRole + 1).toBool() == rows[index].copy;
+        same = item->data(Qt::UserRole).toString() == row_key(rows[index]) &&
+               item->data(Qt::UserRole + 1).toBool() == rows[index].copy &&
+               item->data(Qt::UserRole + 2).toInt() ==
+                   static_cast<int>(rows[index].theme);
     }
 
     const QSignalBlocker blocker(list_);
@@ -643,8 +679,22 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
         for (const ordered_row& row : rows)
         {
             auto* item = new QListWidgetItem(list_);
-            item->setData(Qt::UserRole, key_of(*row.plugin));
+            item->setData(Qt::UserRole, row_key(row));
             item->setData(Qt::UserRole + 1, row.copy);
+            item->setData(Qt::UserRole + 2, static_cast<int>(row.theme));
+            if (row.plugin == nullptr)
+            {
+                // A heading is read, but cannot be chosen.
+                item->setFlags(Qt::NoItemFlags);
+                item->setData(Qt::AccessibleTextRole, theme_name(row.theme));
+                item->setData(Qt::AccessibleDescriptionRole,
+                              theme_summary(row.theme));
+                auto* heading =
+                    new ThemeHeading(row.theme, list_->count() == 1, list_);
+                item->setSizeHint(heading->sizeHint());
+                list_->setItemWidget(item, heading);
+                continue;
+            }
             auto* widget = new Row(row.copy, list_);
             item->setSizeHint(widget->sizeHint());
             list_->setItemWidget(item, widget);
@@ -664,6 +714,8 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     }
     for (std::size_t index = 0; index < rows.size(); ++index)
     {
+        if (rows[index].plugin == nullptr)
+            continue;
         QListWidgetItem* item = list_->item(static_cast<int>(index));
         auto* widget = static_cast<Row*>(list_->itemWidget(item));
         if (item == nullptr || widget == nullptr)
@@ -683,7 +735,8 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     int target = -1;
     for (int index = 0; index < list_->count(); ++index)
     {
-        if (list_->item(index)->data(Qt::UserRole).toString() == selected_key_)
+        if (!selected_key_.isEmpty() &&
+            list_->item(index)->data(Qt::UserRole).toString() == selected_key_)
             target = index;
     }
     if (waiting_for_add_)
@@ -692,8 +745,9 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
         {
             const QString key =
                 list_->item(index)->data(Qt::UserRole).toString();
-            if (std::find(before_add_.begin(), before_add_.end(), key) ==
-                before_add_.end())
+            if (!key.isEmpty() &&
+                std::find(before_add_.begin(), before_add_.end(), key) ==
+                    before_add_.end())
             {
                 target = index;
                 waiting_for_add_ = false;
@@ -701,8 +755,20 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
             }
         }
     }
-    if (target < 0 && list_->count() > 0)
-        target = 0;
+    // The first one that needs attention, else the first plugin. The first
+    // item is the heading of its theme.
+    if (target < 0 && list_->count() > 1)
+    {
+        const auto attention =
+            std::find_if(rows.begin(), rows.end(),
+                         [](const ordered_row& row) {
+                             return row.plugin != nullptr &&
+                                    needs_attention(row.plugin->state);
+                         });
+        target = attention == rows.end()
+                     ? 1
+                     : static_cast<int>(attention - rows.begin());
+    }
     if (target >= 0)
     {
         list_->setCurrentRow(target);
@@ -744,10 +810,18 @@ void PluginsDialog::apply_filter()
 {
     const QString needle = plain_text(filter_->text()).trimmed();
     int visible = 0;
+    QListWidgetItem* heading = nullptr;
     for (int index = 0; index < list_->count(); ++index)
     {
         QListWidgetItem* item = list_->item(index);
         const QString key = item->data(Qt::UserRole).toString();
+        if (key.isEmpty())
+        {
+            // Shown again by the first row under it that matches.
+            heading = item;
+            heading->setHidden(true);
+            continue;
+        }
         bool matches = needle.isEmpty();
         if (!matches && snapshot_)
         {
@@ -760,7 +834,11 @@ void PluginsDialog::apply_filter()
         }
         item->setHidden(!matches);
         if (matches)
+        {
             ++visible;
+            if (heading != nullptr)
+                heading->setHidden(false);
+        }
     }
     const bool looking = snapshot_ && snapshot_->looking;
     const bool none_installed = list_->count() == 0 && !looking;
@@ -842,7 +920,11 @@ QStringList PluginsDialog::row_keys() const
 {
     QStringList keys;
     for (int index = 0; index < list_->count(); ++index)
-        keys << list_->item(index)->data(Qt::UserRole).toString();
+    {
+        const QString key = list_->item(index)->data(Qt::UserRole).toString();
+        if (!key.isEmpty())
+            keys << key;
+    }
     return keys;
 }
 
@@ -2133,9 +2215,8 @@ void PluginsDialog::add_plugin()
         return;
     clear_message();
     before_add_.clear();
-    for (int index = 0; index < list_->count(); ++index)
-        before_add_.push_back(
-            list_->item(index)->data(Qt::UserRole).toString());
+    for (const QString& key : row_keys())
+        before_add_.push_back(key);
     // The host looks first, and the person sees what it found before
     // anything is copied.
     pending_inspection_ = backend_.inspect_plugin(folder);

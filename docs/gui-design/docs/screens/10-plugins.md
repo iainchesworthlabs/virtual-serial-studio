@@ -45,7 +45,18 @@ Top NoteBanner, only one, in this order of priority:
 - No licence and at least one official plugin installed (info): "Official plugins need a Pro licence." Action "Licence".
 
 ### The list (left, 320 wide)
-A list with the accessible name "Installed plugins". Filter field above it, placeholder "Filter plugins". One row for each plugin, sorted with the rows that need attention first, then by name.
+A list with the accessible name "Installed plugins". Filter field above it, placeholder "Filter plugins". One row for each plugin, under the heading of its theme. In a theme, the rows that need attention come first, then the order is by name. The first row that needs attention is chosen when the page opens, else the first plugin.
+
+Themes, in this order. A theme with no plugin (or none that matches the filter) has no heading. A heading is the name (group style) with the line under it (muted); it is read by a screen reader, but it cannot be chosen and the arrow keys pass it.
+
+| Theme (`theme` in the manifest) | Heading | Line |
+|---|---|---|
+| `decode` | "Decode" | "Read the traffic as messages" |
+| `analyse` | "Analyse" | "Look at a whole line" |
+| `record` | "Record and replay" | "Keep the traffic and play it again" |
+| `simulate` | "Simulate" | "Stand in for a device" |
+| `remote` | "Other computers" | "Reach a second Studio" |
+| none of them | "Other" | none |
 
 Row: the plugin's name (600), second line "<trust line>, version <version>" (12, `ink3`), and on the right a Switch with the word "On" or "Off" beside it. The Switch says On or Off, so a row has the state chip only for the other states, and then the chip is above the Switch. A plugin that is simply on or off has no chip, so a row with a chip is a row to read. A copy that is not used (see "Installed for" below) is its own row, directly under the copy that is used, indented, with no Switch and always with its chip.
 
@@ -455,7 +466,9 @@ Status bar, after an action: "<plugin name> is on.", "<plugin name> is off.", "<
 ## Panels
 Context `PluginPanel`, in a dock. Design: `docs/plugins.md` section 7.10; messages: `docs/plugin-api-reference.md`, "Panels". A plugin that declares `contributes.panels` has a tab for each panel in the bottom group, beside the Monitor. The plugin sends its whole view as data. Studio draws it with its own widgets and sends what the person does back. Studio never changes a value itself: the plugin owns the state and sends a new view.
 
-**The tab.** Titled with the panel's title (plain text). There is one only while its plugin is available (Available state). It is an Advanced pane like the Log: a View, Panes entry with the panel's title (checkable, not checked at the start, and found by Search actions), hidden in Simple mode and shown again, as checked, in Advanced. Choosing the entry opens the tab and sends `panel.open`; closing it sends `panel.close`. The tab is tabbed with the Monitor, can be moved like any pane, and is saved with the layout under the name `pluginPanelDock_<plugin id>_<panel id>`; a layout that names a panel whose plugin is not there is applied without it, and the panel is open again when the plugin is seen. Reset layout puts the tabs back in the bottom group and closes them. When the plugin stops, its tab and its View entry go.
+**The tab.** Titled with the panel's title (plain text). There can be one only while its plugin is available (Available state). It shows while something feeds it: a part of the plugin is in the setup or was started by a panel (a plugin that adds no parts always feeds its panels). It opens behind the front tab, and goes with the last part, unless it is the tab in front. What the user does wins: a tab that was closed stays closed, and one that was opened while nothing feeds it stays open, both also in the next run (`ui/panelsClosed`, `ui/panelsOpened`). It is an Advanced pane like the Log: a View, Panes entry with the panel's title (checkable, and found by Search actions), hidden in Simple mode and shown again, as checked, in Advanced. Choosing the entry opens the tab and sends `panel.open`; closing it sends `panel.close`. The tab is tabbed with the Monitor, can be moved like any pane, and is saved with the layout under the name `pluginPanelDock_<plugin id>_<panel id>`; a layout that names a panel whose plugin is not there is applied without it, and the panel is open again when the plugin is seen. Reset layout puts the tabs back in the bottom group and shows only those that something feeds. When the plugin stops, its tab and its View entry go.
+
+**The button "Panels".** In the status bar, before "Setup ready", in Advanced mode while there is at least one panel. A quiet button with a menu: every panel with a check mark for those that have a tab, under the names of the themes. Accessible name "Panels of plugins".
 
 **The page.** A heading row: the panel's title and, beside it in muted text, "From <plugin name>". The panel's description under it, muted. A note banner (warn) "<plugin name> is not running, so this panel is off. Open Plugins to start it." while the plugin is not available, and (info) "Waiting for <plugin name> to show this panel." before the first view. The content scrolls. At the bottom, outside the scroll: a progress bar (when the view has `progress`) and the status line (`status`).
 

@@ -66,7 +66,7 @@ Afterwards: toast "Decoding <place name> as <protocol name>." The status bar's "
 Acceptance: the dialog is operable by keyboard alone; no string from a plugin or a file is interpreted as markup; Cancel changes nothing.
 
 ## Decoding in the Inspector and on the canvas
-Context `DecodingCard`. A card "Decoding" in the Inspector of a port, link or bus that is decoded, under the link or line controls.
+Context `DecodingCard`. The section "Decoding" in the Inspector (see `02-workspace.md`), before the other sections. Its header has the name of the protocol, or "Off".
 
 | Row | Value |
 |---|---|

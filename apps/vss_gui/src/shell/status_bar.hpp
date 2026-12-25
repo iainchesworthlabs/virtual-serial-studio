@@ -17,6 +17,7 @@
 #include <QAbstractButton>
 #include <QElapsedTimer>
 #include <QLabel>
+#include <QPushButton>
 #include <QStatusBar>
 
 #include <cstdint>
@@ -81,6 +82,12 @@ public:
     /// `parent`, so the window can show it in its header row.  The bar keeps
     /// driving it.
     SegmentedControl* release_level_switch(QWidget* parent);
+
+    /// The button with the list of the panels of plugins. The window fills
+    /// its menu.
+    QPushButton* panels_button() const noexcept { return panels_; }
+    /// There are panels, so the button shows at the Advanced level.
+    void set_has_panels(bool has);
     void refresh();
     /// Forgets the last readiness answer, so the next `refresh` asks again.
     void invalidate_setup() { setup_cache_.invalidate(); }
@@ -140,6 +147,7 @@ private:
     QLabel* rates_ = nullptr;
     QLabel* hub_ = nullptr;
     StatusChip* readiness_ = nullptr;
+    QPushButton* panels_ = nullptr;
     StatusChip* dropped_ = nullptr;
     StatusChip* profiling_ = nullptr;
     EditionChip* edition_ = nullptr;
@@ -158,6 +166,7 @@ private:
     std::uint64_t previous_rx_ = 0;
     std::uint64_t previous_tx_ = 0;
     bool advanced_ = false;
+    bool has_panels_ = false;
 };
 
 } // namespace vss::gui

@@ -13,12 +13,15 @@
 #include "panes/fixture_panel.hpp"
 #include "panes/format.hpp"
 #include "panes/port_model.hpp"
+#include "panes/traffic_strip.hpp"
 #include "support/plugin_parts.hpp"
+#include "support/plugin_widgets.hpp"
 #include "theme/theme.hpp"
 #include "widgets/chips.hpp"
 #include "widgets/controls.hpp"
 #include "widgets/monitor_direction.hpp"
 #include "widgets/notes.hpp"
+#include "widgets/section.hpp"
 
 #include <vss/core/serial_settings.hpp>
 
@@ -27,10 +30,13 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QHideEvent>
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSettings>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QTimer>
 #include <QUrl>
@@ -141,6 +147,100 @@ QString flow_text(vss::flow_control_mode mode)
     return {};
 }
 
+/// Which kind of link it is, in one or two words.
+QString link_text(link_shape shape)
+{
+    switch (shape)
+    {
+    case link_shape::two_way:
+        return QObject::tr("Two-way");
+    case link_shape::split:
+        return QObject::tr("Split");
+    case link_shape::join:
+        return QObject::tr("Join");
+    case link_shape::one_way:
+        return QObject::tr("One-way");
+    case link_shape::monitor:
+        return QObject::tr("Monitor");
+    case link_shape::bus:
+        return QObject::tr("Bus");
+    }
+    return {};
+}
+
+/// Takes everything out of a layout. A widget is hidden and given no parent at
+/// once, so it does not show for the frame that waits for its deletion.
+void clear_rows(QLayout* rows)
+{
+    while (QLayoutItem* item = rows->takeAt(0))
+    {
+        if (QWidget* gone = item->widget())
+        {
+            gone->hide();
+            gone->setParent(nullptr);
+            gone->deleteLater();
+        }
+        delete item;
+    }
+}
+
+/// The name and the owner of the widget with the focus under `parent`, so
+/// that the focus can go to the same control when its row is made again.
+QStringList focused_control(const QWidget* parent)
+{
+    const QWidget* focus = parent->window()->focusWidget();
+    if (focus == nullptr || !parent->isAncestorOf(focus))
+        return {};
+    return {focus->objectName(), focus->property("rowKey").toString()};
+}
+
+void focus_again(QWidget* parent, const QStringList& control)
+{
+    if (control.isEmpty())
+        return;
+    for (QWidget* each : parent->findChildren<QWidget*>(control.at(0)))
+    {
+        if (each->property("rowKey").toString() == control.at(1))
+        {
+            each->setFocus(Qt::OtherFocusReason);
+            return;
+        }
+    }
+}
+
+/// A small quiet button with the name that a screen reader says.
+QPushButton* row_button(const QString& text, const QString& accessible_name,
+                        const char* object_name, const QString& key,
+                        QWidget* parent)
+{
+    auto* button = new QPushButton(text, parent);
+    button->setObjectName(QString::fromLatin1(object_name));
+    button->setAccessibleName(accessible_name);
+    button->setProperty("rowKey", key);
+    set_role(button, "quiet");
+    button->setProperty("inline", true);
+    button->setCursor(Qt::PointingHandCursor);
+    polish(button);
+    return button;
+}
+
+/// A wrapped plain-text label, in the muted style for a note.
+QLabel* row_text(const QString& text, bool muted, const char* object_name,
+                 QWidget* parent)
+{
+    auto* label = new QLabel(text, parent);
+    label->setObjectName(QString::fromLatin1(object_name));
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    label->setFont(
+        Theme::instance().font(muted ? text_style::caption : text_style::body));
+    if (muted)
+        label->setProperty("muted", true);
+    return label;
+}
+
+constexpr const char* kSectionOpen = "ui/inspector/";
+
 } // namespace
 
 InspectorPanel::InspectorPanel(StudioBackend& backend, QWidget* parent)
@@ -153,6 +253,12 @@ InspectorPanel::InspectorPanel(StudioBackend& backend, QWidget* parent)
             [this] { refresh(); });
     connect(&backend_, &StudioBackend::stats_changed, this,
             [this] { refresh(); });
+    connect(&backend_, &StudioBackend::links_changed, this,
+            [this] { update_links(); });
+    // The rates are read once a second, while the pane can be seen.
+    sample_timer_ = new QTimer(this);
+    sample_timer_->setInterval(1000);
+    connect(sample_timer_, &QTimer::timeout, this, [this] { sample(); });
     connect(&backend_, &StudioBackend::lines_changed, this,
             [this](vss::endpoint_id id)
             {
@@ -188,17 +294,14 @@ void InspectorPanel::build()
     scroll_->setWidget(content_);
     root->addWidget(scroll_, 1);
 
-    // Everything below goes into the scrolled content, top to bottom: name,
-    // details form, help text, release button, then the control lines.
+    // Everything below goes into the scrolled content, top to bottom: what the
+    // port is and its state, what is wrong with it, its traffic, and then one
+    // section for each thing that can be done with it.
     auto* layout = new QVBoxLayout(content_);
     content_layout_ = layout;
     layout->setContentsMargins(12, 10, 12, 10);
     layout->setSpacing(8);
-
-    name_ = new QLabel(content_);
-    name_->setFont(semibold(Theme::instance().font(text_style::bodyLarge)));
-    name_->setWordWrap(true);
-    layout->addWidget(name_);
+    build_header(layout);
 
     // "Provided by", for a port that a plugin provides, with the note that
     // says what the port does while its plugin is not available.
@@ -328,273 +431,34 @@ void InspectorPanel::build()
     monitor_block_->hide();
     layout->addWidget(monitor_block_);
 
-    // Details form: captions in column 0, values in column 1, which stretches.
-    auto* form = new QGridLayout();
-    form->setHorizontalSpacing(8);
-    form->setVerticalSpacing(6);
-    form->setColumnStretch(1, 1);
-
-    int row = 0;
-    form->addWidget(caption(tr("State"), content_), row, 0, Qt::AlignVCenter);
-    state_ = new StatusChip(content_);
-    // The same size as the chip in the Ports table.
-    state_->set_small(true);
-    state_->setObjectName(QStringLiteral("inspectorStateChip"));
-    form->addWidget(state_, row++, 1, Qt::AlignLeft | Qt::AlignVCenter);
-
-    // Stop or Start, for a port made from an address: its links stay, and
-    // while it is stopped nothing tries to open it.
-    run_caption_ = caption(tr("Connection"), content_);
-    run_row_ = new QWidget(content_);
-    auto* run_layout = new QHBoxLayout(run_row_);
-    run_layout->setContentsMargins(0, 0, 0, 0);
-    run_layout->setSpacing(8);
-    pause_button_ = new QPushButton(tr("Pause"), run_row_);
-    pause_button_->setObjectName(QStringLiteral("inspectorPauseButton"));
-    pause_button_->setProperty("size", QStringLiteral("small"));
-    polish(pause_button_);
-    connect(pause_button_, &QPushButton::clicked, this,
-            [this]
-            {
-                if (selected_ != 0 && port_)
-                    Q_EMIT pause_requested(selected_, !port_->paused);
-            });
-    run_layout->addWidget(pause_button_);
-    run_button_ = new QPushButton(tr("Stop"), run_row_);
-    run_button_->setObjectName(QStringLiteral("inspectorRunButton"));
-    run_button_->setProperty("size", QStringLiteral("small"));
-    polish(run_button_);
-    connect(run_button_, &QPushButton::clicked, this,
-            [this]
-            {
-                if (selected_ != 0 && port_)
-                    Q_EMIT run_requested(selected_, port_->stopped);
-            });
-    run_layout->addWidget(run_button_);
-    run_layout->addStretch(1);
-    form->addWidget(run_caption_, row, 0, Qt::AlignVCenter);
-    form->addWidget(run_row_, row++, 1, Qt::AlignLeft | Qt::AlignVCenter);
-    run_caption_->hide();
-    run_row_->hide();
-    run_button_->hide();
-
-    form->addWidget(caption(tr("Path"), content_), row, 0, Qt::AlignVCenter);
-    // The path can be selected with the mouse or copied with its own button.
-    auto* path_row = new QWidget(content_);
-    auto* path_layout = new QHBoxLayout(path_row);
-    path_layout->setContentsMargins(0, 0, 0, 0);
-    path_layout->setSpacing(6);
-    path_ = new QLabel(path_row);
-    path_->setFont(Theme::instance().font(text_style::data));
-    keep_left_to_right(path_);
-    path_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    path_->setWordWrap(true);
-    copy_ = new CopyButton(path_row);
-    copy_->set_copy_text({}, tr("path"));
-    connect(copy_, &CopyButton::copied, this,
-            [this]
-            {
-                if (port_)
-                    ToastManager::instance().show(
-                        this, tr("%1 copied.").arg(port_->path));
-            });
-    path_layout->addWidget(path_, 1);
-    path_layout->addWidget(copy_, 0, Qt::AlignVCenter);
-    form->addWidget(path_row, row++, 1);
-
-    // The COM number row exists for every port but is only shown for driver
-    // ports that have one (see update_content).
-    com_caption_ = caption(tr("COM number"), content_);
-    form->addWidget(com_caption_, row, 0, Qt::AlignVCenter);
-    com_row_ = new QWidget(content_);
-    auto* com_layout = new QHBoxLayout(com_row_);
-    com_layout->setContentsMargins(0, 0, 0, 0);
-    com_layout->setSpacing(6);
-    com_value_ = new QLabel(com_row_);
-    keep_left_to_right(com_value_);
-    com_value_->setFont(Theme::instance().font(text_style::data));
-    com_change_ = new QPushButton(tr("Change..."), com_row_);
-    com_change_->setObjectName(QStringLiteral("inspectorComChange"));
-    com_change_->setProperty("size", QStringLiteral("small"));
-    com_change_->setAccessibleName(tr("Change COM number"));
-    polish(com_change_);
-    connect(com_change_, &QPushButton::clicked, this,
-            [this]
-            {
-                if (selected_ != 0)
-                    Q_EMIT com_number_requested(selected_);
-            });
-    com_layout->addWidget(com_value_);
-    com_layout->addWidget(com_change_);
-    com_layout->addStretch(1);
-    form->addWidget(com_row_, row++, 1);
-
-    form->addWidget(caption(tr("Total traffic"), content_), row, 0,
-                    Qt::AlignVCenter);
+    traffic_strip_ = new TrafficStrip(content_);
+    layout->addWidget(traffic_strip_);
+    auto* totals = new QHBoxLayout();
+    totals->setSpacing(8);
+    totals->addWidget(caption(tr("Total traffic"), content_), 0, Qt::AlignTop);
     traffic_ = new QLabel(content_);
+    traffic_->setObjectName(QStringLiteral("inspectorTotals"));
     keep_left_to_right(traffic_);
-    traffic_->setFont(Theme::instance().font(text_style::data));
-    form->addWidget(traffic_, row++, 1);
+    traffic_->setFont(Theme::instance().font(text_style::caption));
+    traffic_->setWordWrap(true);
+    totals->addWidget(traffic_, 1);
+    layout->addLayout(totals);
 
-    // A network client's connection: where it goes, since when, and what has
-    // gone through since it came up.  Shown only for a client.
-    const auto add_connection_row = [&](connection_row& entry,
-                                        const QString& name)
-    {
-        entry.caption = caption(name, content_);
-        entry.value = new QLabel(content_);
-        entry.value->setObjectName(QStringLiteral("inspectorConnectionValue"));
-        entry.value->setAccessibleName(name);
-        entry.value->setFont(Theme::instance().font(text_style::data));
-        entry.value->setWordWrap(true);
-        entry.value->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        keep_left_to_right(entry.value);
-        form->addWidget(entry.caption, row, 0, Qt::AlignTop);
-        form->addWidget(entry.value, row++, 1);
-        entry.caption->hide();
-        entry.value->hide();
-    };
-    add_connection_row(remote_row_, tr("Remote"));
-    add_connection_row(local_row_, tr("Local"));
-    add_connection_row(connected_row_, tr("Connected at"));
-    add_connection_row(error_row_, tr("Last error"));
-    add_connection_row(next_try_row_, tr("Next try"));
-    add_connection_row(received_row_, tr("Received"));
-    add_connection_row(sent_row_, tr("Sent"));
-    add_connection_row(reconnects_row_, tr("Reconnects"));
-    add_connection_row(history_row_, tr("Recent events"));
-
-    // The serial number spans both columns and is advanced-only (see
-    // set_advanced), and only for physical ports.
-    serial_row_ = new QWidget(content_);
-    auto* serial_layout = new QHBoxLayout(serial_row_);
-    serial_layout->setContentsMargins(0, 0, 0, 0);
-    serial_layout->setSpacing(8);
-    serial_layout->addWidget(caption(tr("Serial"), content_));
-    serial_label_ = new QLabel(content_);
-    keep_left_to_right(serial_label_);
-    serial_label_->setFont(Theme::instance().font(text_style::data));
-    serial_label_->setWordWrap(true);
-    serial_layout->addWidget(serial_label_, 1);
-    form->addWidget(serial_row_, row++, 0, 1, 2);
-
-    // Every row is as tall as the small button, so the in-row action of the
-    // COM number row does not stretch it. The height is set on the widgets,
-    // not the grid rows, so a hidden row takes no space.
-    for (int index = 0; index < form->count(); ++index)
-    {
-        if (QWidget* item = form->itemAt(index)->widget();
-            item != nullptr && item != serial_row_)
-            item->setMinimumHeight(28);
-    }
-    layout->addLayout(form);
-
-    // Help block: a note about the port's state and a link to troubleshooting.
-    // The path is copied with the button beside it in the form above.
-    auto* help = new QWidget(content_);
-    auto* help_layout = new QVBoxLayout(help);
-    help_layout->setContentsMargins(0, 0, 0, 0);
-    help_layout->setSpacing(6);
-    help_text_ = new QLabel(help);
+    // A note about the port and the way to the troubleshooter.
+    help_text_ = new QLabel(content_);
+    help_text_->setObjectName(QStringLiteral("inspectorNote"));
     help_text_->setFont(Theme::instance().font(text_style::body));
     help_text_->setWordWrap(true);
+    layout->addWidget(help_text_);
     help_link_ = new QLabel(
-        tr("<a href=\"troubleshoot\">Why is nothing arriving?</a>"), help);
+        tr("<a href=\"troubleshoot\">Why is nothing arriving?</a>"), content_);
     help_link_->setTextFormat(Qt::RichText);
     help_link_->setFont(Theme::instance().font(text_style::body));
     connect(help_link_, &QLabel::linkActivated, this,
             [this](const QString&) { Q_EMIT troubleshoot_requested(); });
-    help_layout->addWidget(help_text_);
-    help_layout->addWidget(help_link_);
-    layout->addWidget(help);
+    layout->addWidget(help_link_);
 
-    // "Decoding": which decoder of which plugin reads this port, how to change
-    // it and how to stop it. The rows are made in update_decoding.
-    decoding_block_ = new QWidget(content_);
-    decoding_block_->setObjectName(QStringLiteral("inspectorDecoding"));
-    auto* decoding_layout = new QVBoxLayout(decoding_block_);
-    decoding_layout->setContentsMargins(0, 0, 0, 0);
-    decoding_layout->setSpacing(6);
-    decoding_layout->addWidget(caption(tr("Decoding"), decoding_block_));
-    decoding_rows_ = new QVBoxLayout();
-    decoding_rows_->setContentsMargins(0, 0, 0, 0);
-    decoding_rows_->setSpacing(6);
-    decoding_layout->addLayout(decoding_rows_);
-    decoding_block_->hide();
-    layout->addWidget(decoding_block_);
-
-    // Releasing is not done here: the request is emitted for whoever
-    // handles release_port_requested to carry out.
-    release_ = new QPushButton(tr("Release port..."), content_);
-    release_->setObjectName(QStringLiteral("inspectorRelease"));
-    release_->setProperty("size", QStringLiteral("small"));
-    release_->setAccessibleName(tr("Release port"));
-    polish(release_);
-    connect(release_, &QPushButton::clicked, this,
-            [this]
-            {
-                if (selected_ != 0)
-                    Q_EMIT release_port_requested(selected_);
-            });
-    layout->addWidget(release_, 0, Qt::AlignLeft);
-
-    auto* controls_title = caption(tr("Control lines"), content_);
-    layout->addWidget(controls_title);
-
-    // Simple mode shows the control lines as read-only chips, two to a row.
-    simple_lines_ = new QWidget(content_);
-    auto* simple_grid = new QGridLayout(simple_lines_);
-    simple_grid->setContentsMargins(0, 0, 0, 0);
-    simple_grid->setSpacing(6);
-    for (int index = 0; index < static_cast<int>(line_chips_.size()); ++index)
-    {
-        auto* chip = new StatusChip(simple_lines_);
-        chip->set_small(true);
-        line_chips_[static_cast<std::size_t>(index)] = chip;
-        simple_grid->addWidget(chip, index / 2, index % 2);
-    }
-    layout->addWidget(simple_lines_);
-
-    // Advanced mode replaces the chips with switches for the output lines, a
-    // Break button and a row of chips for the input lines.
-    advanced_lines_ = new QWidget(content_);
-    auto* advanced_layout = new QVBoxLayout(advanced_lines_);
-    advanced_layout->setContentsMargins(0, 0, 0, 0);
-    advanced_layout->setSpacing(6);
-    auto* switch_row = new QHBoxLayout();
-    switch_row->setSpacing(12);
-    dtr_ = new Switch(tr("DTR"), advanced_lines_);
-    rts_ = new Switch(tr("RTS"), advanced_lines_);
-    break_ = new QPushButton(tr("Break"), advanced_lines_);
-    break_->setProperty("size", QStringLiteral("small"));
-    polish(break_);
-    switch_row->addWidget(dtr_);
-    switch_row->addWidget(rts_);
-    switch_row->addStretch(1);
-    switch_row->addWidget(break_);
-    advanced_layout->addLayout(switch_row);
-
-    auto* input_grid = new QGridLayout();
-    input_grid->setContentsMargins(0, 0, 0, 0);
-    input_grid->setSpacing(6);
-    for (int index = 0; index < static_cast<int>(input_chips_.size()); ++index)
-    {
-        auto* chip = new StatusChip(advanced_lines_);
-        chip->set_small(true);
-        input_chips_[static_cast<std::size_t>(index)] = chip;
-        input_grid->addWidget(chip, index / 2, index % 2);
-    }
-    advanced_layout->addLayout(input_grid);
-    layout->addWidget(advanced_lines_);
-
-    // The link only emits a request for the owner of the panel to act on.
-    advanced_link_ = new QLabel(
-        tr("<a href=\"faults\">Open line matrix and faults</a>"), content_);
-    advanced_link_->setTextFormat(Qt::RichText);
-    advanced_link_->setFont(Theme::instance().font(text_style::body));
-    connect(advanced_link_, &QLabel::linkActivated, this,
-            [this](const QString&) { Q_EMIT advanced_tools_requested(); });
-    layout->addWidget(advanced_link_);
+    build_sections(layout);
     layout->addStretch(1);
 
     // Both switches behave the same. If the backend refuses, put the switch
@@ -627,16 +491,288 @@ void InspectorPanel::build()
             [this] { set_line(vss::control_line::break_signal, false); });
 }
 
+void InspectorPanel::build_header(QVBoxLayout* layout)
+{
+    auto* title = new QHBoxLayout();
+    title->setSpacing(8);
+    name_ = new QLabel(content_);
+    name_->setObjectName(QStringLiteral("inspectorName"));
+    name_->setFont(semibold(Theme::instance().font(text_style::bodyLarge)));
+    name_->setWordWrap(true);
+    title->addWidget(name_, 1);
+    state_ = new StatusChip(content_);
+    // The same size as the chip in the Ports table.
+    state_->set_small(true);
+    state_->setObjectName(QStringLiteral("inspectorStateChip"));
+    title->addWidget(state_, 0, Qt::AlignTop);
+    layout->addLayout(title);
+
+    // The path can be selected with the mouse or copied with its own button.
+    path_row_ = new QWidget(content_);
+    auto* path_layout = new QHBoxLayout(path_row_);
+    path_layout->setContentsMargins(0, 0, 0, 0);
+    path_layout->setSpacing(6);
+    path_ = new QLabel(path_row_);
+    path_->setObjectName(QStringLiteral("inspectorPath"));
+    path_->setAccessibleName(tr("Path"));
+    path_->setFont(Theme::instance().font(text_style::data));
+    keep_left_to_right(path_);
+    path_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    path_->setWordWrap(true);
+    copy_ = new CopyButton(path_row_);
+    copy_->set_copy_text({}, tr("path"));
+    connect(copy_, &CopyButton::copied, this,
+            [this]
+            {
+                if (port_)
+                    ToastManager::instance().show(
+                        this, tr("%1 copied.").arg(port_->path));
+            });
+    path_layout->addWidget(path_, 1);
+    path_layout->addWidget(copy_, 0, Qt::AlignVCenter);
+    layout->addWidget(path_row_);
+
+    // What can be done with the port itself. Stop or Start is for a port made
+    // from an address: its links stay, and while it is stopped nothing tries
+    // to open it. "More" is the menu of the port.
+    auto* actions = new support::FlowLayout(nullptr, 8, 6);
+    const auto add_action = [&](const QString& text, const char* object_name)
+    {
+        auto* button = new QPushButton(text, content_);
+        button->setObjectName(QString::fromLatin1(object_name));
+        button->setProperty("size", QStringLiteral("small"));
+        polish(button);
+        actions->addWidget(button);
+        return button;
+    };
+    pause_button_ = add_action(tr("Pause"), "inspectorPauseButton");
+    connect(pause_button_, &QPushButton::clicked, this,
+            [this]
+            {
+                if (selected_ != 0 && port_)
+                    Q_EMIT pause_requested(selected_, !port_->paused);
+            });
+    run_button_ = add_action(tr("Stop"), "inspectorRunButton");
+    connect(run_button_, &QPushButton::clicked, this,
+            [this]
+            {
+                if (selected_ != 0 && port_)
+                    Q_EMIT run_requested(selected_, port_->stopped);
+            });
+    // Releasing is not done here: the request is emitted for whoever
+    // handles release_port_requested to carry out.
+    release_ = add_action(tr("Release port..."), "inspectorRelease");
+    release_->setAccessibleName(tr("Release port"));
+    connect(release_, &QPushButton::clicked, this,
+            [this]
+            {
+                if (selected_ != 0)
+                    Q_EMIT release_port_requested(selected_);
+            });
+    more_ = add_action(tr("More"), "inspectorMore");
+    more_->setAccessibleDescription(tr("Opens the menu of the port."));
+    connect(more_, &QPushButton::clicked, this,
+            [this]
+            {
+                if (selected_ != 0)
+                    Q_EMIT menu_requested(selected_, more_->mapToGlobal(QPoint(
+                                                         0, more_->height())));
+            });
+    layout->addLayout(actions);
+    pause_button_->hide();
+    run_button_->hide();
+    release_->hide();
+
+    problem_ = new NoteBanner(content_);
+    problem_->setObjectName(QStringLiteral("inspectorProblem"));
+    problem_->set_text_format(Qt::PlainText);
+    problem_->set_action(tr("Find the cause"),
+                         [this] { Q_EMIT troubleshoot_requested(); });
+    problem_->hide();
+    layout->addWidget(problem_);
+}
+
+Section* InspectorPanel::add_section(const char* id, const QString& title,
+                                     bool open)
+{
+    const QString name = QString::fromLatin1(id);
+    auto* section = new Section(name, title, content_);
+    const QString key = QString::fromLatin1(kSectionOpen) + name;
+    section->set_expanded(QSettings().value(key, open).toBool());
+    connect(section, &Section::expanded_changed, this,
+            [key](bool expanded) { QSettings().setValue(key, expanded); });
+    content_layout_->addWidget(section);
+    return section;
+}
+
+void InspectorPanel::build_sections(QVBoxLayout* layout)
+{
+    // The sections stand close together; the line of each keeps them apart.
+    auto* holder = new QWidget(content_);
+    auto* column = new QVBoxLayout(holder);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    layout->addWidget(holder);
+    content_layout_ = column;
+
+    // "Decoding": which decoder of which plugin reads this port, how to change
+    // it and how to stop it. The rows are made in update_decoding.
+    decoding_section_ = add_section("decoding", tr("Decoding"), true);
+    decoding_section_->setObjectName(QStringLiteral("inspectorDecoding"));
+    decoding_section_->hide();
+    analyse_section_ = add_section("analyse", tr("Analyse"), true);
+    analyse_section_->setObjectName(QStringLiteral("inspectorAnalyse"));
+    analyse_section_->hide();
+
+    connection_section_ = add_section("connection", tr("Connection"), false);
+    connection_section_->setObjectName(QStringLiteral("inspectorConnection"));
+    auto* form = new QGridLayout();
+    form->setHorizontalSpacing(8);
+    form->setVerticalSpacing(6);
+    form->setColumnStretch(1, 1);
+    int row = 0;
+    // A network client's connection: where it goes, since when, and what has
+    // gone through since it came up.  Shown only for a client.
+    const auto add_connection_row =
+        [&](connection_row& entry, const QString& name)
+    {
+        entry.caption = caption(name, connection_section_->body());
+        entry.value = new QLabel(connection_section_->body());
+        entry.value->setObjectName(QStringLiteral("inspectorConnectionValue"));
+        entry.value->setAccessibleName(name);
+        entry.value->setFont(Theme::instance().font(text_style::data));
+        entry.value->setWordWrap(true);
+        entry.value->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        keep_left_to_right(entry.value);
+        form->addWidget(entry.caption, row, 0, Qt::AlignTop);
+        form->addWidget(entry.value, row++, 1);
+    };
+    add_connection_row(remote_row_, tr("Remote"));
+    add_connection_row(local_row_, tr("Local"));
+    add_connection_row(connected_row_, tr("Connected at"));
+    add_connection_row(error_row_, tr("Last error"));
+    add_connection_row(next_try_row_, tr("Next try"));
+    add_connection_row(received_row_, tr("Received"));
+    add_connection_row(sent_row_, tr("Sent"));
+    add_connection_row(reconnects_row_, tr("Reconnects"));
+    add_connection_row(history_row_, tr("Recent events"));
+
+    connection_section_->body_layout()->addLayout(form);
+
+    // The COM number is only shown for driver ports that have one, and the
+    // serial settings are for physical ports in Advanced (see update_content).
+    port_section_ = add_section("port", tr("Port settings"), true);
+    port_section_->setObjectName(QStringLiteral("inspectorPort"));
+    QWidget* const port_body = port_section_->body();
+    com_row_ = new QWidget(port_body);
+    auto* com_layout = new QHBoxLayout(com_row_);
+    com_layout->setContentsMargins(0, 0, 0, 0);
+    com_layout->setSpacing(8);
+    com_layout->addWidget(caption(tr("COM number"), com_row_));
+    com_value_ = new QLabel(com_row_);
+    keep_left_to_right(com_value_);
+    com_value_->setFont(Theme::instance().font(text_style::data));
+    com_change_ = new QPushButton(tr("Change..."), com_row_);
+    com_change_->setObjectName(QStringLiteral("inspectorComChange"));
+    com_change_->setProperty("size", QStringLiteral("small"));
+    com_change_->setAccessibleName(tr("Change COM number"));
+    polish(com_change_);
+    connect(com_change_, &QPushButton::clicked, this,
+            [this]
+            {
+                if (selected_ != 0)
+                    Q_EMIT com_number_requested(selected_);
+            });
+    com_layout->addWidget(com_value_);
+    com_layout->addWidget(com_change_);
+    com_layout->addStretch(1);
+    port_section_->body_layout()->addWidget(com_row_);
+    serial_row_ = new QWidget(port_body);
+    auto* serial_layout = new QHBoxLayout(serial_row_);
+    serial_layout->setContentsMargins(0, 0, 0, 0);
+    serial_layout->setSpacing(8);
+    serial_layout->addWidget(caption(tr("Serial"), serial_row_));
+    serial_label_ = new QLabel(serial_row_);
+    keep_left_to_right(serial_label_);
+    serial_label_->setFont(Theme::instance().font(text_style::data));
+    serial_label_->setWordWrap(true);
+    serial_layout->addWidget(serial_label_, 1);
+    port_section_->body_layout()->addWidget(serial_row_);
+
+    links_section_ = add_section("links", tr("Links"), true);
+    links_section_->setObjectName(QStringLiteral("inspectorLinks"));
+
+    lines_section_ = add_section("lines", tr("Control lines"), true);
+    lines_section_->setObjectName(QStringLiteral("inspectorLines"));
+    QVBoxLayout* const lines = lines_section_->body_layout();
+    // Simple mode shows the control lines as read-only chips, two to a row.
+    simple_lines_ = new QWidget(lines_section_->body());
+    auto* simple_grid = new QGridLayout(simple_lines_);
+    simple_grid->setContentsMargins(0, 0, 0, 0);
+    simple_grid->setSpacing(6);
+    for (int index = 0; index < static_cast<int>(line_chips_.size()); ++index)
+    {
+        auto* chip = new StatusChip(simple_lines_);
+        chip->set_small(true);
+        line_chips_[static_cast<std::size_t>(index)] = chip;
+        simple_grid->addWidget(chip, index / 2, index % 2);
+    }
+    lines->addWidget(simple_lines_);
+
+    // Advanced mode replaces the chips with switches for the output lines, a
+    // Break button and a row of chips for the input lines.
+    advanced_lines_ = new QWidget(lines_section_->body());
+    auto* advanced_layout = new QVBoxLayout(advanced_lines_);
+    advanced_layout->setContentsMargins(0, 0, 0, 0);
+    advanced_layout->setSpacing(6);
+    auto* switch_row = new support::FlowLayout(nullptr, 16, 6);
+    dtr_ = new Switch(tr("DTR"), advanced_lines_);
+    rts_ = new Switch(tr("RTS"), advanced_lines_);
+    break_ = new QPushButton(tr("Break"), advanced_lines_);
+    break_->setProperty("size", QStringLiteral("small"));
+    polish(break_);
+    switch_row->addWidget(dtr_);
+    switch_row->addWidget(rts_);
+    switch_row->addWidget(break_);
+    advanced_layout->addLayout(switch_row);
+
+    auto* input_grid = new QGridLayout();
+    input_grid->setContentsMargins(0, 0, 0, 0);
+    input_grid->setSpacing(6);
+    for (int index = 0; index < static_cast<int>(input_chips_.size()); ++index)
+    {
+        auto* chip = new StatusChip(advanced_lines_);
+        chip->set_small(true);
+        input_chips_[static_cast<std::size_t>(index)] = chip;
+        input_grid->addWidget(chip, index / 2, index % 2);
+    }
+    advanced_layout->addLayout(input_grid);
+    lines->addWidget(advanced_lines_);
+
+    // The link only emits a request for the owner of the panel to act on.
+    advanced_link_ =
+        new QLabel(tr("<a href=\"faults\">Open line matrix and faults</a>"),
+                   lines_section_->body());
+    advanced_link_->setTextFormat(Qt::RichText);
+    advanced_link_->setFont(Theme::instance().font(text_style::body));
+    connect(advanced_link_, &QLabel::linkActivated, this,
+            [this](const QString&) { Q_EMIT advanced_tools_requested(); });
+    lines->addWidget(advanced_link_);
+
+    // The fixture behaviours go into this one; see set_behaviours.
+    simulate_section_ = add_section("simulate", tr("Simulate"), true);
+    simulate_section_->setObjectName(QStringLiteral("inspectorSimulate"));
+    simulate_section_->hide();
+    record_section_ = add_section("record", tr("Record and replay"), true);
+    record_section_->setObjectName(QStringLiteral("inspectorRecord"));
+    record_section_->hide();
+}
+
 void InspectorPanel::set_advanced(bool advanced)
 {
     if (advanced_ == advanced)
         return;
     advanced_ = advanced;
-    simple_lines_->setVisible(!advanced);
-    advanced_lines_->setVisible(advanced);
-    serial_row_->setVisible(advanced && port_ &&
-                            port_->kind == vss::endpoint_kind::physical);
-    advanced_link_->setVisible(advanced);
     update_content();
 }
 
@@ -644,9 +780,8 @@ void InspectorPanel::set_behaviours(FixtureBehaviours* behaviours)
 {
     if (behaviours == nullptr || fixture_panel_ != nullptr)
         return;
-    fixture_panel_ = new FixturePanel(*behaviours, content_);
-    content_layout_->insertWidget(content_layout_->indexOf(advanced_link_),
-                                  fixture_panel_);
+    fixture_panel_ = new FixturePanel(*behaviours, simulate_section_->body());
+    simulate_section_->body_layout()->addWidget(fixture_panel_);
     update_content();
 }
 
@@ -678,38 +813,81 @@ void InspectorPanel::set_plugin_backend(PluginBackend* plugins)
     if (plugins_ != nullptr)
     {
         connect(plugins_, &PluginBackend::snapshot_changed, this,
-                [this] { update_decoding(); });
+                [this] { update_plugin_sections(); });
         connect(plugins_, &QObject::destroyed, this,
                 [this]
                 {
                     plugins_ = nullptr;
-                    update_decoding();
+                    update_plugin_sections();
                 });
     }
-    update_decoding();
+    update_plugin_sections();
+}
+
+QWidget* InspectorPanel::decoding_block() const noexcept
+{
+    return decoding_section_;
+}
+
+void InspectorPanel::update_plugin_sections()
+{
+    const plugin_snapshot_ptr snapshot =
+        plugins_ != nullptr && port_ ? plugins_->snapshot() : nullptr;
+    update_decoding(snapshot.get());
+    update_analyse(snapshot.get());
+    update_record(snapshot.get());
+}
+
+void InspectorPanel::add_panel_entries(
+    QVBoxLayout* rows, QWidget* parent,
+    const std::vector<panel_menu_entry>& entries)
+{
+    for (const panel_menu_entry& entry : entries)
+    {
+        QPushButton* button = row_button(
+            entry.label, entry.label, "inspectorPanelEntry",
+            entry.plugin_id + entry.panel_id + entry.action_id, parent);
+        button->setToolTip(
+            QCoreApplication::translate("PortMenu", "From the plugin %1")
+                .arg(entry.plugin_name));
+        connect(button, &QPushButton::clicked, this,
+                [this, entry]
+                {
+                    if (selected_ != 0)
+                        Q_EMIT panel_entry_chosen(selected_, entry);
+                });
+        rows->addWidget(button, 0, Qt::AlignLeading);
+    }
 }
 
 // Shows how the selected port is decoded: one row for each decoder instance
 // that reads it, with Change and Stop, or a "Decode as..." button when none
 // does. The rows are rebuilt only when what they show has changed, because the
 // plugin snapshot arrives often and a rebuild would take focus from a button.
-void InspectorPanel::update_decoding()
+void InspectorPanel::update_decoding(const plugin_snapshot* snapshot)
 {
     // What the port is decoded by, and whether the plugins could decode it.
     std::vector<support::decoder_in_use> in_use;
     support::decode_availability available;
-    if (plugins_ != nullptr && port_.has_value())
+    std::vector<panel_menu_entry> entries;
+    if (snapshot != nullptr && port_)
     {
-        if (const plugin_snapshot_ptr snapshot = plugins_->snapshot())
+        in_use = support::decoders_reading(*snapshot, port_->name);
+        available = support::decode_availability_of(*snapshot);
+        if (advanced_ && !in_use.empty())
         {
-            in_use = support::decoders_reading(*snapshot, port_->name);
-            available = support::decode_availability_of(*snapshot);
+            for (support::place_panel_entry& each :
+                 support::panel_entries_for(*snapshot, false, port_->name))
+            {
+                if (each.theme == plugin_theme::decode)
+                    entries.push_back(std::move(each.entry));
+            }
         }
     }
     // "Decode as..." is an Advanced control, as it is in the port's menu; what
     // a port is decoded with is shown in either mode.
     const bool offer = in_use.empty() && advanced_ && available.shown;
-    decoding_block_->setVisible(!in_use.empty() || offer);
+    decoding_section_->setVisible(!in_use.empty() || offer);
 
     // Everything that decides what the rows say, as one text: the port, the
     // offer, and each decoder with its state. Equal text means nothing to do.
@@ -717,7 +895,9 @@ void InspectorPanel::update_decoding()
                         QString::number(offer) +
                         QString::number(available.enabled) +
                         QLatin1Char('\x1e') + available.reason;
+    QStringList names;
     for (const support::decoder_in_use& each : in_use)
+    {
         signature += QLatin1Char('\x1e') + each.plugin_id +
                      QLatin1Char('\x1f') + each.plugin_name +
                      QLatin1Char('\x1f') + each.type_name +
@@ -725,80 +905,51 @@ void InspectorPanel::update_decoding()
                      QLatin1Char('\x1f') +
                      QString::number(static_cast<int>(each.state)) +
                      QString::number(each.has_settings);
+        names << (each.state == plugin_instance_state::running
+                      ? each.type_name
+                      : tr("%1: %2").arg(each.type_name,
+                                         decoder_state_text(each.state)));
+    }
+    for (const panel_menu_entry& each : entries)
+        signature += QLatin1Char('\x1e') + each.plugin_id + each.panel_id +
+                     each.action_id + each.label;
     if (signature == decoding_signature_)
         return;
     decoding_signature_ = signature;
+    decoding_section_->set_summary(
+        names.isEmpty() ? tr("Off") : names.join(QStringLiteral(", ")));
 
-    // Take the old rows out. A row's widget is hidden and given no parent at
-    // once, so it does not show for the frame that waits for its deletion.
-    while (QLayoutItem* item = decoding_rows_->takeAt(0))
-    {
-        if (QWidget* gone = item->widget())
-        {
-            gone->hide();
-            gone->setParent(nullptr);
-            gone->deleteLater();
-        }
-        delete item;
-    }
+    QWidget* const body = decoding_section_->body();
+    QVBoxLayout* const rows = decoding_section_->body_layout();
+    const QStringList focused = focused_control(body);
+    clear_rows(rows);
     if (in_use.empty() && !offer)
         return;
-
-    // A small quiet button with the name that a screen reader says.
-    const auto make_button = [this](const QString& text,
-                                    const QString& accessible_name,
-                                    const QString& object_name)
-    {
-        auto* button = new QPushButton(text, decoding_block_);
-        button->setObjectName(object_name);
-        button->setAccessibleName(accessible_name);
-        set_role(button, "quiet");
-        button->setProperty("size", QStringLiteral("small"));
-        button->setCursor(Qt::PointingHandCursor);
-        polish(button);
-        return button;
-    };
-    // A wrapped plain-text label, in the muted style for a note.
-    const auto make_text = [this](const QString& text, bool muted,
-                                  const QString& object_name)
-    {
-        auto* label = new QLabel(text, decoding_block_);
-        label->setObjectName(object_name);
-        label->setTextFormat(Qt::PlainText);
-        label->setWordWrap(true);
-        label->setFont(Theme::instance().font(muted ? text_style::caption
-                                                    : text_style::body));
-        if (muted)
-            label->setProperty("muted", true);
-        return label;
-    };
 
     // One row for each decoder that reads the port. A decoder that is not
     // running says why, and every row can be changed or stopped.
     for (const support::decoder_in_use& each : in_use)
     {
-        auto* row = new QWidget(decoding_block_);
+        auto* row = new QWidget(body);
         auto* row_layout = new QVBoxLayout(row);
         row_layout->setContentsMargins(0, 0, 0, 0);
         row_layout->setSpacing(4);
-        row_layout->addWidget(make_text(
-            QCoreApplication::translate("PluginPart",
-                                        "%1, from the plugin %2")
+        row_layout->addWidget(row_text(
+            QCoreApplication::translate("PluginPart", "%1, from the plugin %2")
                 .arg(each.type_name, each.plugin_name),
-            false, QStringLiteral("inspectorDecodingText")));
+            false, "inspectorDecodingText", row));
         if (each.state != plugin_instance_state::running)
         {
-            row_layout->addWidget(make_text(
-                decoder_state_text(each.state), true,
-                QStringLiteral("inspectorDecodingState")));
+            row_layout->addWidget(row_text(decoder_state_text(each.state), true,
+                                           "inspectorDecodingState", row));
         }
-        auto* buttons = new QHBoxLayout();
-        buttons->setSpacing(8);
+        const QString key = each.plugin_id + QString::number(each.instance);
+        auto* buttons = new support::FlowLayout(nullptr, 12, 2);
         if (each.has_settings)
         {
             QPushButton* settings =
-                make_button(tr("Settings..."), tr("Decoder settings"),
-                            QStringLiteral("inspectorDecodingSettings"));
+                row_button(tr("Settings..."), tr("Decoder settings"),
+                           "inspectorDecodingSettings", key, row);
             connect(settings, &QPushButton::clicked, this,
                     [this, plugin_id = each.plugin_id, type_id = each.type_id,
                      number = each.instance]
@@ -809,9 +960,8 @@ void InspectorPanel::update_decoding()
                     });
             buttons->addWidget(settings);
         }
-        QPushButton* change =
-            make_button(tr("Change..."), tr("Change decoder"),
-                        QStringLiteral("inspectorDecodingChange"));
+        QPushButton* change = row_button(tr("Change..."), tr("Change decoder"),
+                                         "inspectorDecodingChange", key, row);
         connect(change, &QPushButton::clicked, this,
                 [this, plugin_id = each.plugin_id, number = each.instance]
                 {
@@ -819,9 +969,8 @@ void InspectorPanel::update_decoding()
                         Q_EMIT decode_requested(selected_, plugin_id, number);
                 });
         buttons->addWidget(change);
-        QPushButton* stop =
-            make_button(tr("Stop decoding"), tr("Stop decoding"),
-                        QStringLiteral("inspectorDecodingStop"));
+        QPushButton* stop = row_button(tr("Stop decoding"), tr("Stop decoding"),
+                                       "inspectorDecodingStop", key, row);
         connect(stop, &QPushButton::clicked, this,
                 [this, plugin_id = each.plugin_id, number = each.instance]
                 {
@@ -829,22 +978,20 @@ void InspectorPanel::update_decoding()
                         plugins_->remove_instance(plugin_id, number);
                 });
         buttons->addWidget(stop);
-        buttons->addStretch(1);
         row_layout->addLayout(buttons);
-        decoding_rows_->addWidget(row);
+        rows->addWidget(row);
     }
+    add_panel_entries(rows, body, entries);
     // No decoder reads the port: say so, and offer the choice of one. The
     // button is off, with the reason as its tooltip, when no plugin can decode.
-    if (in_use.empty() && offer)
+    if (offer)
     {
-        decoding_rows_->addWidget(
-            make_text(tr("This port's traffic is not decoded."), false,
-                      QStringLiteral("inspectorDecodingText")));
+        rows->addWidget(row_text(tr("This port's traffic is not decoded."),
+                                 false, "inspectorDecodingText", body));
         const QString label =
             QCoreApplication::translate("PortMenu", "Decode as...");
-        QPushButton* start =
-            make_button(label, tr("Decode as"),
-                        QStringLiteral("inspectorDecodingStart"));
+        QPushButton* start = row_button(label, tr("Decode as"),
+                                        "inspectorDecodingStart", {}, body);
         start->setEnabled(available.enabled);
         start->setToolTip(available.enabled ? QString() : available.reason);
         connect(start, &QPushButton::clicked, this,
@@ -853,14 +1000,317 @@ void InspectorPanel::update_decoding()
                     if (selected_ != 0)
                         Q_EMIT decode_requested(selected_, QString(), 0);
                 });
-        auto* row = new QWidget(decoding_block_);
-        auto* buttons = new QHBoxLayout(row);
-        buttons->setContentsMargins(0, 0, 0, 0);
-        start->setParent(row);
-        buttons->addWidget(start);
-        buttons->addStretch(1);
-        decoding_rows_->addWidget(row);
+        rows->addWidget(start, 0, Qt::AlignLeading);
     }
+    focus_again(body, focused);
+}
+
+// One row for each tool: its switch, what it is for or how it is doing, and
+// for one that is on the way to its panel and its settings.
+void InspectorPanel::update_analyse(const plugin_snapshot* snapshot)
+{
+    std::vector<support::analysis_tool> tools;
+    if (snapshot != nullptr && port_)
+        tools = support::analysis_tools_for(*snapshot, port_->name);
+    // Simple mode shows only what is on.
+    if (!advanced_)
+        std::erase_if(tools, [](const support::analysis_tool& each)
+                      { return !each.on; });
+    analyse_section_->setVisible(!tools.empty());
+
+    QString signature = QString::number(selected_);
+    QStringList on;
+    for (const support::analysis_tool& each : tools)
+    {
+        signature +=
+            QLatin1Char('\x1e') + each.choice.plugin_id + QLatin1Char('\x1f') +
+            each.choice.type_id + QLatin1Char('\x1f') + each.choice.type_name +
+            QLatin1Char('\x1f') + each.choice.description +
+            QLatin1Char('\x1f') + each.choice.reason + QLatin1Char('\x1f') +
+            each.panel_id + QLatin1Char('\x1f') +
+            QString::number(each.instance) +
+            QString::number(static_cast<int>(each.state)) +
+            QString::number(each.on) + QString::number(each.choice.usable);
+        if (each.on)
+            on << each.choice.type_name;
+    }
+    if (signature == analyse_signature_)
+        return;
+    analyse_signature_ = signature;
+    analyse_section_->set_summary(
+        on.isEmpty() ? tr("Off")
+                     : tr("%1 on").arg(on.join(QStringLiteral(", "))));
+
+    QWidget* const body = analyse_section_->body();
+    QVBoxLayout* const rows = analyse_section_->body_layout();
+    const QStringList focused = focused_control(body);
+    clear_rows(rows);
+    for (const support::analysis_tool& each : tools)
+    {
+        auto* row = new QWidget(body);
+        auto* row_layout = new QVBoxLayout(row);
+        row_layout->setContentsMargins(0, 0, 0, 0);
+        row_layout->setSpacing(2);
+        const QString key = each.choice.plugin_id + each.choice.type_id;
+        auto* toggle = new Switch(QString(), row);
+        toggle->setObjectName(QStringLiteral("inspectorToolSwitch"));
+        toggle->setProperty("rowKey", key);
+        toggle->setChecked(each.on);
+        toggle->set_label(each.choice.type_name);
+        // One that is on can be switched off, whatever became of its plugin.
+        toggle->setEnabled(each.choice.usable || each.on);
+        connect(toggle, &Switch::toggled, this,
+                [this, plugin_id = each.choice.plugin_id,
+                 type_id = each.choice.type_id](bool checked)
+                {
+                    // The next snapshot decides what the switch shows, also
+                    // when the tool did not start.
+                    analyse_signature_.clear();
+                    if (selected_ != 0)
+                        Q_EMIT tool_switched(selected_, plugin_id, type_id,
+                                             checked);
+                });
+        row_layout->addWidget(toggle, 0, Qt::AlignLeading);
+
+        const QString state = !each.choice.usable && !each.on
+                                  ? each.choice.reason
+                              : !each.on ? each.choice.description
+                              : each.state != plugin_instance_state::running
+                                  ? decoder_state_text(each.state)
+                                  : QString();
+        if (!state.isEmpty())
+        {
+            QLabel* text = row_text(state, true, "inspectorToolState", row);
+            toggle->setAccessibleDescription(state);
+            row_layout->addWidget(text);
+        }
+        if (each.on)
+        {
+            auto* buttons = new support::FlowLayout(nullptr, 12, 2);
+            if (!each.panel_id.isEmpty())
+            {
+                QPushButton* open = row_button(
+                    tr("Open"), tr("Open %1").arg(each.choice.type_name),
+                    "inspectorToolOpen", key, row);
+                connect(open, &QPushButton::clicked, this,
+                        [this, plugin_id = each.choice.plugin_id,
+                         panel_id = each.panel_id]
+                        {
+                            if (selected_ != 0)
+                                Q_EMIT tool_open_requested(selected_, plugin_id,
+                                                           panel_id);
+                        });
+                buttons->addWidget(open);
+            }
+            if (!each.choice.settings.empty())
+            {
+                QPushButton* settings =
+                    row_button(tr("Settings..."),
+                               tr("Settings of %1").arg(each.choice.type_name),
+                               "inspectorToolSettings", key, row);
+                connect(settings, &QPushButton::clicked, this,
+                        [this, plugin_id = each.choice.plugin_id,
+                         type_id = each.choice.type_id, number = each.instance]
+                        {
+                            if (selected_ != 0)
+                                Q_EMIT decoder_settings_requested(
+                                    selected_, plugin_id, type_id, number);
+                        });
+                buttons->addWidget(settings);
+            }
+            row_layout->addLayout(buttons);
+        }
+        rows->addWidget(row);
+    }
+    focus_again(body, focused);
+}
+
+// The entries of the plugins that record and play, and whether one of them
+// uses this port now.
+void InspectorPanel::update_record(const plugin_snapshot* snapshot)
+{
+    std::vector<panel_menu_entry> entries;
+    bool on = false;
+    if (snapshot != nullptr && advanced_)
+    {
+        for (support::place_panel_entry& each :
+             support::panel_entries_for(*snapshot, false, port_->name))
+        {
+            if (each.theme == plugin_theme::record)
+                entries.push_back(std::move(each.entry));
+        }
+        for (const plugin_view& plugin : snapshot->plugins)
+        {
+            if (plugin.theme != plugin_theme::record)
+                continue;
+            on = on ||
+                 std::any_of(plugin.instances.begin(), plugin.instances.end(),
+                             [this](const plugin_instance_view& each)
+                             {
+                                 return each.state ==
+                                            plugin_instance_state::running &&
+                                        each.places.contains(port_->name);
+                             });
+        }
+    }
+    record_section_->setVisible(!entries.empty());
+    record_section_->set_summary(on ? tr("On") : tr("Off"));
+    QString signature = QString::number(selected_);
+    for (const panel_menu_entry& each : entries)
+        signature += QLatin1Char('\x1e') + each.plugin_id + each.panel_id +
+                     each.action_id + each.label;
+    if (signature == record_signature_)
+        return;
+    record_signature_ = signature;
+    QWidget* const body = record_section_->body();
+    const QStringList focused = focused_control(body);
+    clear_rows(record_section_->body_layout());
+    add_panel_entries(record_section_->body_layout(), body, entries);
+    focus_again(body, focused);
+}
+
+// The ports at the other ends, each a way to that port, with the kind of link.
+void InspectorPanel::update_links()
+{
+    if (!port_)
+        return;
+    struct end
+    {
+        vss::endpoint_id id = 0;
+        QString name;
+        QString shape;
+    };
+    std::vector<end> ends;
+    for (const link_view& link : backend_.links())
+    {
+        if (!link.sources.contains(selected_) &&
+            !link.targets.contains(selected_))
+            continue;
+        for (const auto& members : {link.sources, link.targets})
+        {
+            for (const vss::endpoint_id id : members)
+            {
+                if (id == selected_)
+                    continue;
+                // The ends of one side of a split or a join do not reach each
+                // other, so they are not links of this port.
+                const bool same_side = link.shape != link_shape::bus &&
+                                       link.sources.contains(id) ==
+                                           link.sources.contains(selected_);
+                const auto other = backend_.port(id);
+                if (!same_side && other)
+                    ends.push_back({id, other->name, link_text(link.shape)});
+            }
+        }
+    }
+    QString signature = QString::number(selected_);
+    for (const end& each : ends)
+        signature += QLatin1Char('\x1e') + QString::number(each.id) +
+                     QLatin1Char('\x1f') + each.name + QLatin1Char('\x1f') +
+                     each.shape;
+    if (signature == links_signature_)
+        return;
+    links_signature_ = signature;
+    links_section_->set_summary(
+        ends.empty()
+            ? tr("None")
+            : tr("%n port(s)", nullptr, static_cast<int>(ends.size())));
+
+    QWidget* const body = links_section_->body();
+    QVBoxLayout* const rows = links_section_->body_layout();
+    const QStringList focused = focused_control(body);
+    clear_rows(rows);
+    if (ends.empty())
+        rows->addWidget(row_text(tr("Not linked to another port."), true,
+                                 "inspectorLinkNone", body));
+    for (const end& each : ends)
+    {
+        auto* row = new QWidget(body);
+        auto* row_layout = new QHBoxLayout(row);
+        row_layout->setContentsMargins(0, 0, 0, 0);
+        row_layout->setSpacing(8);
+        QPushButton* go =
+            row_button(each.name, tr("Inspect %1").arg(each.name),
+                       "inspectorLinkPort", QString::number(each.id), row);
+        connect(go, &QPushButton::clicked, this,
+                [this, id = each.id] { Q_EMIT port_requested(id); });
+        row_layout->addWidget(go);
+        row_layout->addStretch(1);
+        row_layout->addWidget(caption(each.shape, row));
+        rows->addWidget(row);
+    }
+    focus_again(body, focused);
+}
+
+// What is wrong with the port, before everything else.
+void InspectorPanel::update_problem(const port_view& port)
+{
+    QString text;
+    auto kind = NoteBanner::kind::warn;
+    if (port.connection && (port.connection->phase == connect_phase::retrying ||
+                            port.connection->phase == connect_phase::failed))
+    {
+        const connection_view& connection = *port.connection;
+        text = connection_text::sentence(connection);
+        if (connection.phase == connect_phase::failed)
+            kind = NoteBanner::kind::danger;
+        else if (connection.next_try_at.isValid())
+            text += QLatin1Char(' ') +
+                    tr("The next try is at %1. Links and decoding are kept.")
+                        .arg(QLocale().toString(connection.next_try_at.time(),
+                                                QLocale::LongFormat));
+    }
+    else if (port.waiting_for_device)
+    {
+        text = connection_text::device_wait();
+    }
+    else if (port.state == vss::endpoint_state::failed)
+    {
+        text = tr("The engine reported a failure.");
+        kind = NoteBanner::kind::danger;
+    }
+    problem_->setVisible(!text.isEmpty());
+    if (text.isEmpty())
+        return;
+    if (problem_->get_kind() != kind)
+        problem_->set_kind(kind);
+    if (problem_->text() != text)
+        problem_->set_text(text);
+}
+
+void InspectorPanel::sample()
+{
+    const double seconds =
+        since_sample_.isValid()
+            ? static_cast<double>(since_sample_.nsecsElapsed()) / 1.0e9
+            : 0.0;
+    since_sample_.start();
+    history_.sample(backend_.ports(), seconds);
+    update_traffic();
+}
+
+void InspectorPanel::update_traffic()
+{
+    if (port_)
+        traffic_strip_->show_traffic(history_.of(selected_),
+                                     port_->stats.last_activity,
+                                     vss::clock_type::now());
+}
+
+void InspectorPanel::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    // Nothing was read while the pane was hidden, so its minute starts again.
+    history_.clear();
+    since_sample_.invalidate();
+    sample();
+    sample_timer_->start();
+}
+
+void InspectorPanel::hideEvent(QHideEvent* event)
+{
+    sample_timer_->stop();
+    QWidget::hideEvent(event);
 }
 
 void InspectorPanel::set_plugin_parts(
@@ -908,19 +1358,16 @@ void InspectorPanel::update_plugin_part()
 
 void InspectorPanel::update_connection_rows(const port_view& port)
 {
-    const bool shown = port.connection.has_value();
-    for (connection_row* entry :
-         {&remote_row_, &local_row_, &connected_row_, &error_row_,
-          &next_try_row_, &received_row_, &sent_row_, &reconnects_row_,
-          &history_row_})
-    {
-        entry->caption->setVisible(shown);
-        entry->value->setVisible(shown);
-    }
-    if (!shown)
+    connection_section_->setVisible(port.connection.has_value());
+    if (!port.connection)
         return;
     const connection_view& connection = *port.connection;
     const bool up = connection.phase == connect_phase::connected;
+    connection_section_->set_summary(
+        up ? tr("Since %1")
+                 .arg(QLocale().toString(connection.connected_at.time(),
+                                         QLocale::ShortFormat))
+           : connection_text::state(connection.phase));
 
     const QUrl target(connection.target);
     remote_row_.value->setText(
@@ -1069,7 +1516,10 @@ void InspectorPanel::update_content()
     name_->setText(port.name);
     update_plugin_part();
     update_monitor_block();
-    update_decoding();
+    update_plugin_sections();
+    update_links();
+    update_problem(port);
+    update_traffic();
     state_->set_kind(chip_kind(PortModel::state_kind(port)));
     state_->set_text(PortModel::state_text(port));
     if (port.waiting_for_device)
@@ -1079,6 +1529,7 @@ void InspectorPanel::update_content()
                                ? tr("The engine reported a failure.")
                                : QString());
     path_->setText(port.path);
+    path_row_->setVisible(!port.path.isEmpty());
     copy_->set_copy_text(port.path, tr("path"));
     QString traffic = tr("RX %1, TX %2")
                           .arg(format_bytes(port.stats.bytes_rx),
@@ -1092,13 +1543,10 @@ void InspectorPanel::update_content()
     if (port.stats.errors != 0)
         traffic += tr(", errors: %1").arg(QString::number(port.stats.errors));
     traffic_->setText(traffic);
-    traffic_->setToolTip(tr("Bytes received and sent in total. The status "
-                            "bar shows the current rate."));
+    traffic_->setToolTip(tr("Bytes received and sent in total."));
     update_connection_rows(port);
     {
         const bool can = port.can_stop && backend_.caps().port_stop;
-        run_caption_->setVisible(can);
-        run_row_->setVisible(can);
         run_button_->setVisible(can);
         const QString label = port.stopped ? tr("Start") : tr("Stop");
         run_button_->setText(label);
@@ -1106,14 +1554,15 @@ void InspectorPanel::update_content()
             port.stopped ? tr("Start %1").arg(port.name)
                          : tr("Stop %1").arg(port.name));
         // A stopped port has only Start; any other can be paused or resumed.
-        pause_button_->setVisible(backend_.caps().port_pause && !port.stopped);
+        pause_button_->setVisible(can && backend_.caps().port_pause &&
+                                  !port.stopped);
         pause_button_->setText(port.paused ? tr("Resume") : tr("Pause"));
         pause_button_->setAccessibleName(
             port.paused ? tr("Resume %1").arg(port.name)
                         : tr("Pause %1").arg(port.name));
     }
-    serial_row_->setVisible(advanced_ &&
-                            port.kind == vss::endpoint_kind::physical);
+    const bool serial = advanced_ && port.kind == vss::endpoint_kind::physical;
+    serial_row_->setVisible(serial);
     serial_label_->setText(serial_description());
 
     const bool waiting = port.open && port.peer == peer_state::not_open;
@@ -1122,7 +1571,12 @@ void InspectorPanel::update_content()
                      "exactly %1; a different port will not receive anything.")
                       .arg(port.path)
                 : QString();
-    const QString status = PortModel::status_text(port);
+    // The state of a connection is the chip, the note about a problem and the
+    // section "Connection", so it is not said here again.
+    port_view rest = port;
+    rest.connection.reset();
+    rest.waiting_for_device = false;
+    const QString status = PortModel::status_text(rest);
     if (!status.isEmpty())
         note = note.isEmpty() ? status : note + QStringLiteral(" ") + status;
     if (const auto counts = backend_.port_script_stats(port.id))
@@ -1139,15 +1593,21 @@ void InspectorPanel::update_content()
         note = note.isEmpty() ? feed : note + QStringLiteral(" ") + feed;
     help_text_->setVisible(!note.isEmpty());
     help_text_->setText(note);
-    help_link_->setText(
-        tr("<a href=\"troubleshoot\">Why is nothing arriving?</a>"));
+    // The note about a problem leads there too.
+    help_link_->setVisible(problem_->isHidden());
 
     // A driver port has a COM number that can be changed, and in Advanced a
     // program that has it open can be made to let go.
     const capabilities caps = backend_.caps();
     const bool numbered = port.driver_port && port.com_number != 0;
-    com_caption_->setVisible(numbered);
     com_row_->setVisible(numbered);
+    port_section_->setVisible(numbered || serial);
+    QStringList settings;
+    if (numbered)
+        settings << QStringLiteral("COM%1").arg(port.com_number);
+    if (serial)
+        settings << QString::fromStdString(vss::to_label(port.serial));
+    port_section_->set_summary(settings.join(QStringLiteral(", ")));
     com_value_->setText(QStringLiteral("COM%1").arg(port.com_number));
     com_change_->setEnabled(caps.com_numbers);
     com_change_->setToolTip(
@@ -1167,7 +1627,7 @@ void InspectorPanel::update_content()
         // The behaviours are an Advanced control of a mock fixture.
         const bool fixture = advanced_ && port.kind == vss::endpoint_kind::mock;
         fixture_panel_->set_port(fixture ? port.id : 0);
-        fixture_panel_->setVisible(fixture);
+        simulate_section_->setVisible(fixture);
     }
 
     update_lines();
@@ -1196,6 +1656,14 @@ void InspectorPanel::update_lines()
     if (!port_)
         return;
     const port_view& port = *port_;
+    lines_section_->set_summary(
+        port.supports_control_lines
+            ? (port.lines.dtr() ? tr("%1 on") : tr("%1 off"))
+                      .arg(line_name(vss::control_line::dtr)) +
+                  QStringLiteral(", ") +
+                  (port.lines.rts() ? tr("%1 on") : tr("%1 off"))
+                      .arg(line_name(vss::control_line::rts))
+            : tr("None"));
     const std::array<vss::control_line, 6> lines = {
         vss::control_line::dtr, vss::control_line::rts, vss::control_line::cts,
         vss::control_line::dsr, vss::control_line::dcd, vss::control_line::ri};

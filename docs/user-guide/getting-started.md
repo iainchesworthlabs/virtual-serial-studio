@@ -72,11 +72,11 @@ mode". The entry has a button that turns Advanced mode on.
 ┌──────────────────────────────────────────────────────────────────────┐
 │ File Edit Ports Topology Tools View Help  [Search] [Simple|Advanced] │
 ├───────────────┬──────────────────────────────────────┬───────────────┤
-│ Ports         │ Attach Connect|Mock Share Fit        │ Inspector     │
+│ Ports         │ Attach Connect|Mock Share Fit        │Inspector|Send │
 │ port  state   │ +----+ [port A]---[port B]           │ state, path   │
-│ RX TX Dropped │ |Tool|                               │ traffic, lines│
-│               │ |box |                               │               │
-│               │ +----+  owner bar                    │ Send          │
+│ RX TX Dropped │ |Tool|                               │ traffic       │
+│               │ |box |                               │ decoding      │
+│               │ +----+  owner bar                    │ links, lines  │
 │               │                                      │               │
 ├───────────────┴──────────────────────────────────────┴───────────────┤
 │ Monitor | Log | Topology JSON                                        │
@@ -105,9 +105,16 @@ mode". The entry has a button that turns Advanced mode on.
   left to build on the diagram (see [Building on the diagram](connecting-ports.md#building-on-the-diagram-advanced)).
   **View → Panes → Show links as a list** gives the same links as a list that a
   screen reader can read.
-- **Inspector** (right): details for the selected port and its control lines.
-  If no program has the port open, the Inspector links to "Why is nothing arriving?".
-- **Send** (right): use it to write bytes into an open port.
+- **Inspector** (right): the selected port. At the top are its state, its path and
+  buttons to pause, stop and release it. **More** opens the menu of the port. If
+  something is wrong, a note says what, and **Find the cause** helps you. Then
+  comes the traffic of the last minute. Below it are sections that you can open and
+  close, such as **Decoding**, **Analyse**, **Port settings**, **Links** and **Control
+  lines**. A closed section still shows its state in
+  a few words. If no program has the port open, the Inspector links to "Why is
+  nothing arriving?".
+- **Send** (right): the tab beside the Inspector. Use it to write bytes into an open
+  port. To see both at the same time, drag its tab under the Inspector.
 - **Monitor** (bottom): traffic rows with time, port, direction, bytes and a
   preview. **Log** and **Topology JSON** are panes of their own that start in
   the same tabs at the bottom. The **Plot** opens there too, from **View → Panes

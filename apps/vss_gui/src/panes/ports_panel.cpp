@@ -697,7 +697,11 @@ void PortsPanel::open_menu(QAbstractItemView* view, const QPoint& position)
     }
     const vss::endpoint_id id = model_->port_id(index.row());
     selection_.select_port(id);
+    show_port_menu(id, global);
+}
 
+void PortsPanel::show_port_menu(vss::endpoint_id id, const QPoint& global)
+{
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->setAccessibleName(tr("Port actions"));
@@ -707,11 +711,11 @@ void PortsPanel::open_menu(QAbstractItemView* view, const QPoint& position)
                           menu_state_ ? menu_state_(id) : port_menu_state{},
                           [this, id](port_menu_action action)
                           { Q_EMIT port_action_requested(id, action); });
-    const auto port = model_->port_at(index.row());
+    const auto port = backend_.port(id);
     if (port && !port->path.isEmpty())
     {
         menu->addAction(tr("Copy path"), this,
-                        [this] { copy_selected_path(); });
+                        [this, path = port->path] { copy_path(path); });
     }
     menu->popup(global);
 }
@@ -729,11 +733,15 @@ void PortsPanel::copy_selected_path()
     if (row < 0)
         return;
     const auto port = model_->port_at(row);
-    if (!port || port->path.isEmpty())
-        return;
-    QApplication::clipboard()->setText(port->path);
-    Q_EMIT path_copied(port->path);
-    Q_EMIT status_message(tr("Copied %1.").arg(port->path));
+    if (port && !port->path.isEmpty())
+        copy_path(port->path);
+}
+
+void PortsPanel::copy_path(const QString& path)
+{
+    QApplication::clipboard()->setText(path);
+    Q_EMIT path_copied(path);
+    Q_EMIT status_message(tr("Copied %1.").arg(path));
 }
 
 bool PortsPanel::eventFilter(QObject* watched, QEvent* event)

@@ -168,7 +168,7 @@ private:
 };
 
 /// From this width the families have a column of their own.
-constexpr int THREE_COLUMNS = 800;
+constexpr int kThreeColumns = 800;
 
 QListWidget* make_list(const QString& object_name,
                        const QString& accessible_name, QWidget* parent)
@@ -263,7 +263,7 @@ DecodeDialog::DecodeDialog(decode_question question, QWidget* parent)
         width = std::min(
             width, std::max(480, screen->availableGeometry().width() - 80));
     resize(width, height());
-    families_->setVisible(width >= THREE_COLUMNS);
+    families_->setVisible(width >= kThreeColumns);
     focus_first(search_);
 }
 
@@ -271,7 +271,7 @@ void DecodeDialog::resizeEvent(QResizeEvent* event)
 {
     FlowDialog::resizeEvent(event);
     // On a narrow window the families are the headings of the list only.
-    const bool wide = event->size().width() >= THREE_COLUMNS;
+    const bool wide = event->size().width() >= kThreeColumns;
     if (!wide && families_->currentRow() > 0)
         families_->setCurrentRow(0);
     families_->setVisible(wide);

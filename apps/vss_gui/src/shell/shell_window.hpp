@@ -242,6 +242,16 @@ private:
     /// Tells the plugin that its panel is open or closed, as its View entry
     /// is checked or not.
     void sync_plugin_panel_open(const QString& key);
+    /// Whether a panel has a tab: the user opened it, or something feeds it
+    /// and the user has not closed it.
+    bool panel_wanted(const QString& key) const;
+    /// Something started or stopped feeding a panel. Returns whether its tab
+    /// came or went.
+    bool note_panel_use(const QString& key, bool used);
+    /// Checks the View entries of the panels that are to have a tab.
+    void show_wanted_panels();
+    /// Every panel by theme, with a check mark for those with a tab.
+    void fill_panels_menu(QMenu* menu);
     void build_central();
     void build_status();
 
@@ -544,6 +554,14 @@ private:
     /// can run is open: a panel shows when its plugin loads. The set keeps the
     /// panels of plugins that are not here now, for when they come back.
     QSet<QString> closed_panels_;
+    /// The panels the user opened while nothing feeds them, which are kept
+    /// open, also after Studio starts again.
+    QSet<QString> opened_panels_;
+    /// The panels that something feeds now (`support::panel_in_use`).
+    QSet<QString> used_panels_;
+    /// The opened panels that are open only for now: opened together with a
+    /// tool that starts, or looked at when the last tool stopped.
+    QSet<QString> expected_panels_;
     /// The panels that were told they are open.
     QSet<QString> plugin_panels_told_open_;
     QMenu* panes_menu_ = nullptr;

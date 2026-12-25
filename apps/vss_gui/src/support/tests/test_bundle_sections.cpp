@@ -1067,9 +1067,13 @@ TEST_CASE("settings form: a duration is given in milliseconds, what runs is "
     const std::vector<plugin_setting_view> settings{silence, requests, file};
 
     REQUIRE_EQ(support::encode_duration(1.75), QStringLiteral("1750us"));
-    REQUIRE_EQ(*support::decode_duration(QStringLiteral("1750us")), 1.75);
-    REQUIRE_EQ(*support::decode_duration(QStringLiteral("1s")), 1000.0);
-    REQUIRE_EQ(*support::decode_duration(QStringLiteral("500000ns")), 0.5);
+    REQUIRE_EQ(support::decode_duration(QStringLiteral("1750us")).value_or(0.0),
+               1.75);
+    REQUIRE_EQ(support::decode_duration(QStringLiteral("1s")).value_or(0.0),
+               1000.0);
+    REQUIRE_EQ(
+        support::decode_duration(QStringLiteral("500000ns")).value_or(0.0),
+        0.5);
     REQUIRE(!support::decode_duration(QStringLiteral("soon")).has_value());
 
     const QMap<QString, QString> running{

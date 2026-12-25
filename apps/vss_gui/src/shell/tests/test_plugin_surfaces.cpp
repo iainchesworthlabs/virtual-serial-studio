@@ -20,6 +20,7 @@
 #include "backend/plugin_backend.hpp"
 #include "flows/decode_dialog.hpp"
 #include "panes/inspector_panel.hpp"
+#include "panes/ports_panel.hpp"
 #include "shell/canvas_controller.hpp"
 #include "shell/plugin_notice.hpp"
 #include "shell/shell_window.hpp"
@@ -39,6 +40,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
@@ -547,6 +549,29 @@ TEST_CASE("analysis tools: the panel's switch starts the tool on the port that "
     host.flush();
     settle();
     REQUIRE_EQ(host.count_of(plugin_request_kind::remove_instance), 1);
+    REQUIRE(!strip->tool_switch()->isChecked());
+
+    // The Inspector's switch does the same, and its tab goes with the tool:
+    // it is not the front tab.
+    window.findChild<PortsPanel*>()->select_port(*bus);
+    settle();
+    auto* inspector = window.findChild<InspectorPanel*>();
+    REQUIRE(inspector != nullptr);
+    const auto inspector_switch = [inspector]
+    {
+        return inspector->findChild<QCheckBox*>(
+            QStringLiteral("inspectorToolSwitch"));
+    };
+    REQUIRE(inspector_switch() != nullptr);
+    host.clear_requests();
+    inspector_switch()->click();
+    host.flush();
+    settle();
+    REQUIRE_EQ(host.count_of(plugin_request_kind::add_instance), 1);
+    REQUIRE(strip->tool_switch()->isChecked());
+    inspector_switch()->click();
+    host.flush();
+    settle();
     REQUIRE(!strip->tool_switch()->isChecked());
 
     // The other port is off, and choosing it tells the plugin.
@@ -2280,10 +2305,10 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(view->node_menu_labels(*left).contains(QStringLiteral("Record this")));
     view->set_editing(false);
 
-    // The panel opened when its plugin loaded. Choosing the entry of a port
-    // brings it forward and sends the place; it is not opened twice.
-    REQUIRE(backend.fake_plugins().panel_open(recorder.id,
-                                              QStringLiteral("recorder")));
+    // The panel is closed, because nothing feeds it. Choosing the entry of a
+    // port opens it once and sends the place.
+    REQUIRE(!backend.fake_plugins().panel_open(recorder.id,
+                                               QStringLiteral("recorder")));
     backend.fake_plugins().clear_panel_requests();
     window.run_panel_place(for_port[0], QStringLiteral("left"));
     settle();
@@ -2294,11 +2319,13 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(events[0].value.isArray());
     REQUIRE_EQ(events[0].value.toArray().at(0).toString(),
                QStringLiteral("left"));
-    // No second open, and the tab is showing. (The fake reads "open" from
-    // the requests, which were cleared above.)
-    for (const fake_panel_request& each :
-         backend.fake_plugins().panel_requests())
-        REQUIRE(each.kind != fake_panel_request::kind_of::open);
+    const auto requests = backend.fake_plugins().panel_requests();
+    REQUIRE_EQ(std::count_if(requests.begin(), requests.end(),
+                             [](const fake_panel_request& each) {
+                                 return each.kind ==
+                                        fake_panel_request::kind_of::open;
+                             }),
+               std::ptrdiff_t{1});
     QDockWidget* dock =
         window.plugin_panel_dock(recorder.id, QStringLiteral("recorder"));
     REQUIRE(dock != nullptr);
