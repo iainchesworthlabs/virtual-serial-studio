@@ -3391,6 +3391,16 @@ Networks: %5</source>
             <translation>בסך הכול RX %1, TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>ההשהיה הארוכה ביותר בדקה האחרונה: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>הזמן הארוך ביותר בדקה האחרונה שבו נתונים עבור יציאה זו המתינו בתוך Studio. הוא ארוך כאשר תוכניות אחרות מעסיקות את המחשב הזה. הזמן בקו, ברשת ובהתקן אינו כלול, וגם לא השהיה שהגדרת בקישור.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>שליחה…</translation>
@@ -6370,6 +6380,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>שגיאות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>ההשהיה הארוכה ביותר</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15731,6 +15746,16 @@ Networks: %5</source>
             <translation>בסך הכול RX %1, TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>ההשהיה הארוכה ביותר בדקה האחרונה: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>הזמן הארוך ביותר בדקה האחרונה שבו נתונים עבור יציאה זו המתינו בתוך Studio. הוא ארוך כאשר תוכניות אחרות מעסיקות את המחשב הזה. הזמן בקו, ברשת ובהתקן אינו כלול, וגם לא השהיה שהגדרת בקישור.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>שליחה…</translation>
@@ -17406,6 +17431,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>שגיאות</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>ההשהיה הארוכה ביותר</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
@@ -28717,6 +28747,11 @@ Program: %4</source>
             <location filename="../src/support/plugin_panel.cpp" line="170" />
             <source>Configure %1</source>
             <translation>הגדרת %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio לא הצליח להציג את העדכון האחרון מ-%1, ולכן ייתכן שמה שמוצג כאן אינו עדכני. ייתכן שגרסה חדשה יותר של התוסף תפתור זאת. הסיבה: %2</translation>
         </message>
     </context>
     <context>

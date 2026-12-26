@@ -167,7 +167,7 @@ struct panel_counts
     std::string last_problem;
 };
 
-/// What the program is told.  Both are called on the service's strand and
+/// What the program is told.  All are called on the service's strand and
 /// must return at once.  A function that is not set is not called.
 struct panel_sink
 {
@@ -177,6 +177,11 @@ struct panel_sink
         view;
     /// The plugin ended or is starting again: its views are void.
     std::function<void(const std::string& plugin_id)> gone;
+    /// A view was dropped because it is not valid, and the earlier view of the
+    /// panel stands.  `problem` is `panel_counts::last_problem`.
+    std::function<void(const std::string& plugin_id,
+                       const std::string& panel_id, const std::string& problem)>
+        refused{};
 };
 
 /// The extension point of one plugin.  The program does not call it: it calls

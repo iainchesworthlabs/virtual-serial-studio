@@ -7,8 +7,9 @@
 #ifndef VSS_CORE_STATS_HPP
 #define VSS_CORE_STATS_HPP
 
-#include <cstdint>
 #include <chrono>
+#include <cstdint>
+#include <optional>
 
 namespace vss {
 
@@ -30,6 +31,12 @@ struct endpoint_stats
     std::uint64_t breaks_tx = 0;
     time_point started{};
     time_point last_activity{};
+    /// The longest time in the last minute that data for this port waited in
+    /// the engine: from the read at the other port until the bytes went to the
+    /// system here, or for a turn of a worker thread (see #hub::worst_wait).
+    /// A delay that a link is set to add does not count.  Nothing when no data
+    /// passed in the last minute.
+    std::optional<std::chrono::microseconds> worst_delay;
 
     std::uint64_t total_bytes() const noexcept { return bytes_rx + bytes_tx; }
 };

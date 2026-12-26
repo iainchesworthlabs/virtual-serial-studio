@@ -14,14 +14,20 @@
 #include "backend/fake_studio_backend.hpp"
 #include "panes/inspector_panel.hpp"
 #include "panes/traffic_strip.hpp"
+#include "theme/theme.hpp"
 #include "widgets/notes.hpp"
 #include "widgets/section.hpp"
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QColor>
+#include <QImage>
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
+
+#include <cstdlib>
+#include <deque>
 
 namespace
 {
@@ -91,6 +97,44 @@ TEST_CASE("traffic history: a rate for each sample, for one minute, and none "
     // A port that is gone is forgotten.
     history.sample({}, 1.0);
     REQUIRE(history.of(4).empty());
+}
+
+TEST_CASE("inspector: the graph shows both lines when a port sends as much as "
+          "it receives")
+{
+    TrafficGraph graph;
+    graph.resize(240, 40);
+    graph.set_samples(std::deque<traffic_sample>(TrafficHistory::kKept,
+                                                 traffic_sample{100.0, 100.0}));
+    QImage image(graph.size(), QImage::Format_ARGB32);
+    image.fill(Qt::transparent);
+    graph.render(&image, QPoint(), QRegion(), QWidget::RenderFlags());
+
+    // The edges of a line are blended with what is under it, so a pixel is of
+    // the line whose colour it is nearer to.
+    const QColor in = Theme::instance().colour(colour_role::plot1);
+    const QColor out = Theme::instance().colour(colour_role::plot2);
+    const auto distance = [](const QColor& left, const QColor& right)
+    {
+        return std::abs(left.red() - right.red()) +
+               std::abs(left.green() - right.green()) +
+               std::abs(left.blue() - right.blue());
+    };
+    int of_in = 0;
+    int of_out = 0;
+    for (int y = 0; y < image.height(); ++y)
+    {
+        for (int x = 0; x < image.width(); ++x)
+        {
+            const QColor found = image.pixelColor(x, y);
+            if (found.alpha() < 100)
+                continue;
+            ++(distance(found, in) < distance(found, out) ? of_in : of_out);
+        }
+    }
+    // The dashes are longer than the gaps between them.
+    REQUIRE(of_in > 60);
+    REQUIRE(of_out > 60);
 }
 
 TEST_CASE("inspector: a section opens and closes from the keyboard, says so, "

@@ -82,11 +82,6 @@ std::vector<device_view> StudioBackend::other_program_ports() const
     return out;
 }
 
-namespace
-{
-
-/// A length as the person reads it: microseconds, milliseconds or seconds,
-/// three figures.
 QString length_text(std::chrono::nanoseconds length)
 {
     const double microseconds = static_cast<double>(length.count()) / 1000.0;
@@ -100,8 +95,6 @@ QString length_text(std::chrono::nanoseconds length)
     return QObject::tr("%1 s")
         .arg(QLocale().toString(milliseconds / 1000.0, 'g', 3));
 }
-
-} // namespace
 
 QString break_detail(vss::break_phase phase, std::chrono::nanoseconds duration,
                      bool measured)

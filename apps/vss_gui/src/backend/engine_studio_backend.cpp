@@ -205,7 +205,8 @@ bool same_port(const port_view& left, const port_view& right)
            left.stats.errors == right.stats.errors &&
            left.stats.dropped == right.stats.dropped &&
            left.stats.breaks_rx == right.stats.breaks_rx &&
-           left.stats.breaks_tx == right.stats.breaks_tx;
+           left.stats.breaks_tx == right.stats.breaks_tx &&
+           left.stats.worst_delay == right.stats.worst_delay;
 }
 
 /// Everything about a link except its traffic counters.
@@ -233,6 +234,15 @@ bool same_link(const link_view& left, const link_view& right)
            left.stats.dropped == right.stats.dropped &&
            left.stats.collisions == right.stats.collisions &&
            left.stats.garbled == right.stats.garbled;
+}
+
+/// How often the traffic is handed to the window, for a refresh interval of
+/// `refresh_ms`: five times in it, so rows of the Monitor arrive a few at a
+/// time and not as a page at once, and at most 30 times a second, which is as
+/// often as the Monitor takes them.
+int traffic_interval(int refresh_ms)
+{
+    return std::max(refresh_ms / 5, 33);
 }
 
 QString platform_name()
@@ -274,6 +284,7 @@ EngineStudioBackend::EngineStudioBackend(
                 }
                 schedule_rebuild();
             });
+    set_refresh_interval(refresh_ms_);
     bridge_->start();
 
     // Opening a pseudo terminal raises no engine event, so a program that
@@ -315,6 +326,7 @@ void EngineStudioBackend::note_engine_back()
     // The ids of the new studio start again, so nothing kept by id holds.
     if (status->ports.empty())
     {
+        const std::lock_guard lock(history_mutex_);
         histories_.clear();
         last_errors_.clear();
     }
@@ -740,9 +752,8 @@ vss::result<void> EngineStudioBackend::set_port_running(vss::endpoint_id id,
     const auto done = run ? studio_->start_port(id) : studio_->stop_port(id);
     if (!done)
         return done.error();
-    if (histories_.contains(id))
-        note_connection_event(id, run ? connection_text::event_started()
-                                      : connection_text::event_stopped());
+    note_user_event(id, run ? connection_text::event_started()
+                            : connection_text::event_stopped());
     rebuild();
     return {};
 }
@@ -754,9 +765,8 @@ vss::result<void> EngineStudioBackend::set_port_paused(vss::endpoint_id id,
         paused ? studio_->pause_port(id) : studio_->resume_port(id);
     if (!done)
         return done.error();
-    if (histories_.contains(id))
-        note_connection_event(id, paused ? connection_text::event_paused()
-                                         : connection_text::event_resumed());
+    note_user_event(id, paused ? connection_text::event_paused()
+                               : connection_text::event_resumed());
     rebuild();
     return {};
 }
@@ -1349,7 +1359,8 @@ void EngineStudioBackend::refresh()
 
 void EngineStudioBackend::set_refresh_interval(int milliseconds)
 {
-    bridge_->set_interval(milliseconds);
+    refresh_ms_ = std::max(milliseconds, 1);
+    bridge_->set_interval(traffic_interval(refresh_ms_));
 }
 
 void EngineStudioBackend::schedule_rebuild()
@@ -1357,10 +1368,18 @@ void EngineStudioBackend::schedule_rebuild()
     if (rebuild_scheduled_)
         return;
     rebuild_scheduled_ = true;
-    QTimer::singleShot(50, this,
+    // Traffic arrives several times in a refresh interval, but the counters
+    // are read again once: every reading asks the engine for its status and
+    // has the whole window compare it.
+    constexpr qint64 kSettleMs = 50;
+    const qint64 left = last_rebuild_.isValid()
+                            ? refresh_ms_ - last_rebuild_.elapsed()
+                            : qint64{0};
+    QTimer::singleShot(static_cast<int>(std::max(kSettleMs, left)), this,
                        [this]
                        {
                            rebuild_scheduled_ = false;
+                           last_rebuild_.start();
                            rebuild();
                        });
 }
@@ -1375,8 +1394,17 @@ void EngineStudioBackend::note_connection_event(vss::endpoint_id id,
         events.remove(0, events.size() - kKept);
 }
 
+void EngineStudioBackend::note_user_event(vss::endpoint_id id,
+                                          const QString& text)
+{
+    const std::lock_guard lock(history_mutex_);
+    if (histories_.contains(id))
+        note_connection_event(id, text);
+}
+
 void EngineStudioBackend::note_failure(const gui_event& event)
 {
+    const std::lock_guard lock(history_mutex_);
     // Only a network client has a history; the first look at it makes one.
     if (!histories_.contains(event.endpoint))
         return;
@@ -1527,7 +1555,11 @@ std::optional<connection_view> EngineStudioBackend::connection_of(
             QTimer::singleShot(static_cast<int>(left.count()) + 10, this,
                                [this]
                                {
-                                   hold_refresh_pending_ = false;
+                                   {
+                                       const std::lock_guard lock(
+                                           history_mutex_);
+                                       hold_refresh_pending_ = false;
+                                   }
                                    rebuild();
                                });
         }
@@ -1579,6 +1611,16 @@ void EngineStudioBackend::rebuild()
     const auto status = studio_->status();
     if (!status)
         return;
+
+    // Held until the lists are stored, so that looks are taken in one after
+    // the other.  Nothing below asks the engine, so the wait is short.
+    std::unique_lock history_lock(history_mutex_);
+    // A look that began later is already shown.  It saw every change that this
+    // one follows, so this one has nothing to add.
+    if (look < shown_look_)
+        return;
+    shown_look_ = look;
+
     std::vector<port_view> next_ports;
     std::vector<vss::endpoint_info> infos;
     next_ports.reserve(status->ports.size());
@@ -1643,11 +1685,6 @@ void EngineStudioBackend::rebuild()
     bool stats_differ = false;
     {
         const std::lock_guard lock(snapshot_mutex_);
-        // A look that began later is already shown.  It saw every change that
-        // this one follows, so this one has nothing to add.
-        if (look < shown_look_)
-            return;
-        shown_look_ = look;
         ports_differ = next_ports.size() != ports_.size() ||
                        !std::equal(next_ports.begin(), next_ports.end(),
                                    ports_.begin(), same_port_shape);
@@ -1665,6 +1702,8 @@ void EngineStudioBackend::rebuild()
         ports_ = std::move(next_ports);
         links_ = std::move(next_links);
     }
+    // A receiver of the signals below may look again.
+    history_lock.unlock();
 
     const auto emit_changes = [this, ports_differ, links_differ, stats_differ]
     {

@@ -206,7 +206,9 @@ public:
 
     /// Publishes the places a plugin may record. Call it from the GUI thread
     /// whenever the ports or links change; the service reads the table it
-    /// last got, never a GUI object.
+    /// last got, never a GUI object. A decoder or a tool that was on for a port
+    /// or a link that has a new name since the last table goes on under that
+    /// name.
     void set_places(std::shared_ptr<const plugin_place_table> places);
     /// Publishes the ports a plugin may write to, the same way.
     void set_writable_ports(std::shared_ptr<const plugin_endpoint_table> ports);
@@ -249,6 +251,10 @@ private:
     /// is told.
     void finish_bundle(quint64 request, vss::plugin::host::bundle_outcome done);
     void load_instances();
+    /// Gives the decoders of the ports and links in `renamed` (old name, new
+    /// name) their new names. On `slow_`.
+    void
+    follow_renamed_places(const std::map<std::string, std::string>& renamed);
     /// Writes the list of a setting that names several places where an older
     /// Studio kept one text. Runs on the slow thread.
     void upgrade_saved_instances();
@@ -375,6 +381,9 @@ private:
     /// panel id. Guarded by `mutex_`. A change of it is `panel_version_`.
     std::map<std::string, std::map<std::string, plugin_panel_view>>
         panel_views_;
+    /// What was wrong with the last view of a panel, when it was refused, by
+    /// plugin id and panel id. Guarded and counted as `panel_views_`.
+    std::map<std::string, std::map<std::string, QString>> panel_refused_;
     quint64 panel_version_ = 0;
     mutable quint64 cached_panels_ = ~quint64{0};
 };

@@ -542,6 +542,17 @@ void InspectorPanel::build()
     traffic_->setProperty("muted", true);
     traffic_->setWordWrap(true);
     traffic->addWidget(traffic_);
+    delay_ = new QLabel(content_);
+    delay_->setObjectName(QStringLiteral("inspectorDelay"));
+    delay_->setFont(Theme::instance().font(text_style::caption));
+    delay_->setProperty("muted", true);
+    delay_->setWordWrap(true);
+    delay_->setToolTip(
+        tr("The longest time in the last minute that data for this port "
+           "waited inside Studio. It is long when other programs keep this "
+           "computer busy. The time on the wire, in the network and in the "
+           "device is not in it, nor a delay that you set on a link."));
+    traffic->addWidget(delay_);
     page->addWidget(traffic_box_);
 
     // A link keeps the colour it was laid out with, so it is laid out again
@@ -1077,7 +1088,7 @@ void InspectorPanel::add_decoder_rows(const support::decoder_in_use& decoder,
                     Q_EMIT decode_requested(selected_, plugin_id, number);
             });
     buttons->addWidget(change);
-    QPushButton* stop = row_button(tr("Stop"), tr("Stop decoding"),
+    QPushButton* stop = row_button(tr("Stop decoding"), tr("Stop decoding"),
                                    "inspectorDecodingStop", key, buttons_box);
     connect(stop, &QPushButton::clicked, this,
             [this, plugin_id = decoder.plugin_id, number = decoder.instance]
@@ -1723,6 +1734,10 @@ void InspectorPanel::update_content()
     traffic_->setVisible(port.stats.breaks_rx != 0 ||
                          port.stats.breaks_tx != 0 || port.stats.errors != 0);
     traffic_strip_->setToolTip(traffic);
+    delay_->setVisible(port.stats.worst_delay.has_value());
+    if (port.stats.worst_delay)
+        delay_->setText(tr("Longest delay in the last minute: %1")
+                            .arg(length_text(*port.stats.worst_delay)));
     update_connection_rows(port);
     {
         const bool can = port.can_stop && backend_.caps().port_stop;

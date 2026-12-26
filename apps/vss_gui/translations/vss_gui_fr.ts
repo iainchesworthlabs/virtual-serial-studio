@@ -3391,6 +3391,16 @@ Réseaux : %5</translation>
             <translation>RX %1, TX %2 au total</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>Délai le plus long de la dernière minute : %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>Le temps le plus long de la dernière minute pendant lequel des données de ce port ont attendu dans Studio. Il est long quand d'autres programmes occupent cet ordinateur. Le temps sur la ligne, dans le réseau et dans l'appareil n'est pas compté, ni un délai que vous avez réglé sur un lien.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>Envoyer…</translation>
@@ -6370,6 +6380,11 @@ Réseaux : %5</translation>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>Erreurs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>Délai le plus long</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15731,6 +15746,16 @@ Réseaux : %5</translation>
             <translation>RX %1, TX %2 au total</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>Délai le plus long de la dernière minute : %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>Le temps le plus long de la dernière minute pendant lequel des données de ce port ont attendu dans Studio. Il est long quand d'autres programmes occupent cet ordinateur. Le temps sur la ligne, dans le réseau et dans l'appareil n'est pas compté, ni un délai que vous avez réglé sur un lien.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>Envoyer…</translation>
@@ -17406,6 +17431,11 @@ Réseaux : %5</translation>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>Erreurs</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>Délai le plus long</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
@@ -28717,6 +28747,11 @@ Programme : %4</translation>
             <location filename="../src/support/plugin_panel.cpp" line="170" />
             <source>Configure %1</source>
             <translation>Configurer %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio n’a pas pu afficher la dernière mise à jour de %1 ; ce qui est affiché ici peut donc être dépassé. Une version plus récente du module peut corriger cela. Raison : %2</translation>
         </message>
     </context>
     <context>

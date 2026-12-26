@@ -123,7 +123,8 @@ void TrafficGraph::paintEvent(QPaintEvent* event)
     // history fills the graph from there.
     const qreal start =
         width() - step * static_cast<qreal>(samples_.size() - 1);
-    const auto draw = [&](double traffic_sample::*rate, colour_role role)
+    const auto draw = [&](double traffic_sample::*rate, colour_role role,
+                          Qt::PenStyle style)
     {
         QPolygonF line;
         qreal x = start;
@@ -132,11 +133,13 @@ void TrafficGraph::paintEvent(QPaintEvent* event)
             line << QPointF(x, floor - (floor - 2.0) * (each.*rate / top));
             x += step;
         }
-        painter.setPen(QPen(theme.colour(role), 1.5));
+        painter.setPen(QPen(theme.colour(role), 1.5, style, Qt::FlatCap));
         painter.drawPolyline(line);
     };
-    draw(&traffic_sample::sent, colour_role::plot2);
-    draw(&traffic_sample::received, colour_role::plot1);
+    // Out is dashed and drawn over In, so a port that sends as much as it
+    // receives shows both lines and not only the one on top.
+    draw(&traffic_sample::received, colour_role::plot1, Qt::SolidLine);
+    draw(&traffic_sample::sent, colour_role::plot2, Qt::DashLine);
 }
 
 TrafficStrip::TrafficStrip(QWidget* parent) : QWidget(parent)

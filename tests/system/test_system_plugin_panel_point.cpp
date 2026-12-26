@@ -547,6 +547,24 @@ TEST_CASE("panels: a view that is not valid is dropped and counted")
     REQUIRE_EQ(last->status, std::string("Ready"));
 }
 
+TEST_CASE("panels: the program is told that a view was dropped, and why")
+{
+    world w;
+    w.ready();
+    std::vector<std::string> told;
+    vss::plugin::host::panel_sink sink;
+    sink.refused = [&told](const std::string& plugin, const std::string& panel,
+                           const std::string& problem)
+    { told.push_back(plugin + " " + panel + " " + problem); };
+    w.hub->set_sink(sink);
+    REQUIRE(w.offer(w.state_of("recorder", valid_view())));
+    REQUIRE(told.empty());
+    REQUIRE(w.offer(w.state_of("recorder", R"({"status":7})")));
+    REQUIRE_EQ(told.size(), std::size_t{1});
+    REQUIRE_EQ(told[0], std::string(plugin_id) + " recorder " +
+                            w.handler->counts().last_problem);
+}
+
 TEST_CASE("panels: a view for a panel that is not declared is not taken")
 {
     world w;

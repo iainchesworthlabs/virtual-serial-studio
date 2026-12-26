@@ -92,6 +92,11 @@ std::string describe_fault(bus_fault fault, std::size_t bytes,
 /// (hub::set_dispatcher_pace).
 constexpr std::size_t dispatcher_behind = 1024;
 
+/// How often the wait for a worker thread is measured, and for how long after
+/// the last read (hub::worst_wait).
+constexpr std::chrono::milliseconds wait_interval{50};
+constexpr std::chrono::seconds watch_after_read{1};
+
 unsigned default_thread_count()
 {
     const unsigned hardware = std::thread::hardware_concurrency();
@@ -118,6 +123,7 @@ void hub::start()
         return;
 
     stopping_.store(false);
+    wait_session_.fetch_add(1);
     // Before the first thread runs, so that no timer is set on the coarse tick.
     if (options_.fine_timers)
         timer_period_ = std::make_shared<platform::timer_period>();
@@ -145,6 +151,7 @@ void hub::start()
                 io_.run();
             });
     }
+    watching_waits_ = false;
     // One thread, so the sinks see one event after another.
     dispatcher_raised_ = false;
     dispatcher_ = std::thread(
@@ -196,6 +203,56 @@ void hub::stop()
 time_point hub::now() const
 {
     return options_.clock ? options_.clock() : clock_type::now();
+}
+
+std::chrono::microseconds hub::worst_wait() const
+{
+    const time_point at = now();
+    std::lock_guard lock(waits_mutex_);
+    return waits_.worst(at).value_or(std::chrono::microseconds::zero());
+}
+
+void hub::watch_waits()
+{
+    last_read_.store(clock_type::now().time_since_epoch().count(),
+                     std::memory_order_relaxed);
+    if (watching_waits_.load(std::memory_order_relaxed) ||
+        watching_waits_.exchange(true))
+        return;
+    boost::asio::post(events_, [this, session = wait_session_.load()]
+                      { measure_wait(session); });
+}
+
+void hub::measure_wait(std::uint64_t session)
+{
+    if (session != wait_session_.load())
+        return;
+    const time_point posted = clock_type::now();
+    if (posted.time_since_epoch() -
+            clock_type::duration(last_read_.load(std::memory_order_relaxed)) >
+        watch_after_read)
+    {
+        watching_waits_ = false;
+        return;
+    }
+    // The same way to a worker thread as the completion of a read takes.
+    boost::asio::post(io_,
+                      [this, session, posted]
+                      {
+                          if (session != wait_session_.load())
+                              return;
+                          const auto waited = clock_type::now() - posted;
+                          const time_point at = now();
+                          std::lock_guard lock(waits_mutex_);
+                          waits_.record(at, waited);
+                      });
+    wait_timer_.expires_after(wait_interval);
+    wait_timer_.async_wait(
+        [this, session](const boost::system::error_code& ec)
+        {
+            if (!ec)
+                measure_wait(session);
+        });
 }
 
 void hub::endpoint_closed()
@@ -1788,9 +1845,10 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
         if (shown_break)
             entry.target->write_break(*shown_break);
         else if (shown_data)
-            entry.target->write_data(
+            entry.target->queue_data(
                 {{shown_data->bytes.begin(), shown_data->bytes.end()},
-                 shown_data->ninth});
+                 shown_data->ninth},
+                {}, when);
     }
 
     if (fault)

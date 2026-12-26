@@ -1916,6 +1916,14 @@ void FakeStudioBackend::add_port_dropped(vss::endpoint_id id,
     Q_EMIT stats_changed();
 }
 
+void FakeStudioBackend::set_port_delay(
+    vss::endpoint_id id, std::optional<std::chrono::microseconds> delay)
+{
+    if (port_view* view = find_port(id))
+        view->stats.worst_delay = delay;
+    Q_EMIT stats_changed();
+}
+
 void FakeStudioBackend::add_link_dropped(vss::link_id id, std::uint64_t bytes)
 {
     if (link_view* view = find_link(id))
