@@ -404,6 +404,37 @@ void FakePluginBackend::remove_instance(const QString& plugin_id,
     notify_snapshot_changed();
 }
 
+void FakePluginBackend::port_deleted(const QString& name, vss::endpoint_id id)
+{
+    static_cast<void>(id);
+    const plugin_snapshot_ptr before = snapshot_;
+    for (const plugin_view& plugin : before->plugins)
+    {
+        for (const plugin_instance_view& each : plugin.instances)
+        {
+            if (!each.places.contains(name))
+                continue;
+            dropped_.append({plugin.id, {each.point_id, each.values}});
+            remove_instance(plugin.id, each.number);
+        }
+    }
+}
+
+void FakePluginBackend::places_came_back(const QStringList& names)
+{
+    const auto dropped = std::exchange(dropped_, {});
+    for (const auto& each : dropped)
+    {
+        const auto& values = each.second.values;
+        if (std::any_of(values.begin(), values.end(),
+                        [&names](const QString& value)
+                        { return names.contains(value); }))
+            add_instance(each.first, each.second.point_id, values);
+        else
+            dropped_.append(each);
+    }
+}
+
 void FakePluginBackend::drop_instance(const QString& plugin_id,
                                       const QString& type_id,
                                       const QString& place)

@@ -16,6 +16,8 @@
 #include "advanced/plot_panel.hpp"
 #include "advanced/wiring_dialog.hpp"
 #include "backend/place_name.hpp"
+#include "backend/plugin_backend.hpp"
+#include "backend/plugin_places.hpp"
 #include "backend/share_edit.hpp"
 #include "dialogs/common.hpp"
 #include "dialogs/connect_ports.hpp"
@@ -2312,7 +2314,10 @@ void ShellWindow::update_undo_actions()
 void ShellWindow::undo_last()
 {
     const QString text = undo_.undo_text();
-    if (undo_.undo())
+    const QStringList before = place_names_in(backend_);
+    const bool undone = undo_.undo();
+    give_back_plugins(before);
+    if (undone)
         status_->showMessage(tr("Undid %1.").arg(text), 4000);
     else if (!text.isEmpty())
         status_->showMessage(
@@ -2323,12 +2328,26 @@ void ShellWindow::undo_last()
 void ShellWindow::redo_last()
 {
     const QString text = undo_.redo_text();
-    if (undo_.redo())
+    const QStringList before = place_names_in(backend_);
+    const bool redone = undo_.redo();
+    give_back_plugins(before);
+    if (redone)
         status_->showMessage(tr("Redid %1.").arg(text), 4000);
     else if (!text.isEmpty())
         status_->showMessage(
             tr("Could not redo %1. The setup has changed since.").arg(text),
             6000);
+}
+
+void ShellWindow::give_back_plugins(const QStringList& before)
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    QStringList back = place_names_in(backend_);
+    back.removeIf([&before](const QString& name)
+                  { return before.contains(name); });
+    host->places_came_back(back);
 }
 
 void ShellWindow::update_status()
@@ -4878,8 +4897,15 @@ void ShellWindow::new_document()
     }
     loading_ = true;
     const auto ports = backend_.ports();
-    for (const auto& port : ports)
-        static_cast<void>(backend_.remove_port(port.id));
+    {
+        const deleted_ports_hold hold(backend_.plugin_backend());
+        for (const auto& port : ports)
+            static_cast<void>(backend_.remove_port(port.id));
+        // A saved setup can be opened again, with its decoders.
+        if (PluginBackend* host = backend_.plugin_backend();
+            host != nullptr && !document_path_.isEmpty())
+            host->setup_closed();
+    }
     backend_.refresh();
     loading_ = false;
     document_path_.clear();
@@ -5776,6 +5802,8 @@ void ShellWindow::start_running_setup(bool automatic)
                 return;
             }
             restore_failed_ = false;
+            if (PluginBackend* host = backend_.plugin_backend())
+                host->forget_old_places(place_names_in(backend_));
             document_path_ = setup.state.document_path;
             title_override_.clear();
             last_signature_ = document_signature();

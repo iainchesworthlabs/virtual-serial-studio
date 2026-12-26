@@ -180,6 +180,11 @@ public:
     plugin_frames frames_after(const QString& plugin_id, quint64 instance,
                                quint64 after) const override;
     void remove_instance(const QString& plugin_id, quint64 number) override;
+    void port_deleted(const QString& name, vss::endpoint_id id) override;
+    void setup_closed() override;
+    void places_came_back(const QStringList& names) override;
+    void hold_deleted_ports(bool hold) override;
+    void forget_old_places(const QStringList& there) override;
     void drop_instance(const QString& plugin_id, const QString& type_id,
                        const QString& place) override;
     void open_panel(const QString& plugin_id, const QString& panel_id) override;
@@ -255,6 +260,15 @@ private:
     /// name) their new names. On `slow_`.
     void
     follow_renamed_places(const std::map<std::string, std::string>& renamed);
+    /// The settings of a plugin's extension point as its manifest declares
+    /// them, or nothing while the plugin is not known. On `slow_`.
+    std::vector<vss::plugin::parameter>
+    declared_settings(const std::string& plugin_id,
+                      const vss::plugin::host::instance_spec& spec) const;
+    /// Takes away every instance whose settings name a place for which `goes`
+    /// says so, and keeps it in `dropped_` when `keep`. On `slow_`.
+    void drop_instances_at(const std::function<bool(const std::string&)>& goes,
+                           bool keep);
     /// Writes the list of a setting that names several places where an older
     /// Studio kept one text. Runs on the slow thread.
     void upgrade_saved_instances();
@@ -329,6 +343,10 @@ private:
         std::make_shared<vss::plugin::host::trigger_log>();
     std::shared_ptr<const plugin_place_table> places_;
     std::shared_ptr<const plugin_endpoint_table> writable_;
+    /// The ports deleted since the last table of places, and how many changes
+    /// hold them back.
+    std::map<vss::endpoint_id, std::string> deleted_ports_;
+    int deletions_held_ = 0;
     /// The answers owed for the dialogs asked for and not yet answered.
     std::map<quint64, std::function<void(bool)>> secret_done_;
     std::map<quint64, std::function<void(bool)>> control_done_;
@@ -357,6 +375,16 @@ private:
         std::vector<vss::plugin::host::instance_spec> list;
     };
     std::map<std::string, kept_instances> instances_;
+    /// What was taken away with a port that was deleted, for Undo.
+    struct dropped_instance
+    {
+        std::string plugin_id;
+        vss::plugin::host::instance_spec spec;
+        std::vector<std::string> places;
+    };
+    std::vector<dropped_instance> dropped_;
+    /// The file has nothing left that an older Studio kept for a deleted port.
+    bool old_places_gone_ = true;
     /// What each decoder instance found, kept while the plugin is installed.
     std::map<std::pair<std::string, std::uint64_t>,
              std::shared_ptr<vss::plugin::host::decode_store>>
