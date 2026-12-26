@@ -420,6 +420,11 @@ void InspectorPanel::build()
                                    plugin_id_,
                                    static_cast<int>(plugin_note_action_)); });
     plugin_layout->addWidget(plugin_note_);
+    plugin_bus_note_ =
+        new NoteBanner(NoteBanner::kind::warn, {}, plugin_block_);
+    plugin_bus_note_->setObjectName(QStringLiteral("inspectorPluginBusNote"));
+    plugin_bus_note_->hide();
+    plugin_layout->addWidget(plugin_bus_note_);
     plugin_kept_ = new QLabel(
         tr("These settings are kept. They apply again when the plugin is "
            "available."),
@@ -1503,6 +1508,9 @@ void InspectorPanel::update_plugin_part()
         : part->tone == vss::gui::part_tone::danger ? StatusChip::kind::failed
         : part->tone == vss::gui::part_tone::warn   ? StatusChip::kind::waiting
                                                     : StatusChip::kind::closed);
+    if (plugin_bus_note_->text() != part->bus_warning)
+        plugin_bus_note_->set_text(part->bus_warning);
+    plugin_bus_note_->setVisible(!part->bus_warning.isEmpty());
     const bool note = part->note_shown && !part->running;
     plugin_note_->setVisible(note);
     plugin_kept_->setVisible(note);

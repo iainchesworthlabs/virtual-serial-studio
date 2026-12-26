@@ -2822,6 +2822,46 @@ TEST_CASE("shell: changing a port's serial settings marks the setup changed")
     clear_settings();
 }
 
+TEST_CASE("shell: the plugins are told which ports started, and that New "
+          "closed a saved setup")
+{
+    clear_settings();
+    QSettings().setValue(QStringLiteral("ui/askOnDiscard"), false);
+    QTemporaryDir directory;
+    write_clean_running(running_file(directory));
+
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.plugins = true;
+    backend.set_capabilities(caps);
+    const vss::gui::FakePluginBackend& plugins = backend.fake_plugins();
+    vss::gui::ShellWindow window(backend);
+    window.enable_background(running_file(directory), false);
+    wait_applied(window);
+    QApplication::processEvents();
+    REQUIRE_EQ(plugins.old_places_asked().size(), 1);
+    REQUIRE(plugins.old_places_asked()[0].contains(QStringLiteral("console")));
+    REQUIRE(plugins.old_places_asked()[0].contains(QStringLiteral("logger")));
+
+    auto* file_new = window.findChild<QAction*>(QStringLiteral("file.new"));
+    REQUIRE(file_new != nullptr);
+    file_new->trigger();
+    QApplication::processEvents();
+    REQUIRE(backend.ports().empty());
+    REQUIRE_EQ(plugins.setups_closed(), 1);
+
+    // What was never saved cannot be opened again, so its ports are deleted.
+    REQUIRE(backend
+                .create_virtual_port(QStringLiteral("loose"),
+                                     vss::virtual_port_kind::loopback, true)
+                .has_value());
+    file_new->trigger();
+    QApplication::processEvents();
+    REQUIRE(backend.ports().empty());
+    REQUIRE_EQ(plugins.setups_closed(), 1);
+    clear_settings();
+}
+
 TEST_CASE("shell: a new setup and closing wait while the JSON view applies")
 {
     clear_settings();

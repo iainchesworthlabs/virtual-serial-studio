@@ -7,6 +7,7 @@
 #include "simple/job_plan.hpp"
 
 #include "backend/driver_error.hpp"
+#include "backend/plugin_backend.hpp"
 #include "dialogs/network_uri.hpp"
 
 #include <vss/core/link.hpp>
@@ -396,6 +397,8 @@ vss::result<vss::endpoint_id> build_network(StudioBackend& backend,
     if (previous == nullptr)
         return open_network_job(backend, plan);
 
+    // The ports keep their names, and with them what plugins do there.
+    const deleted_ports_hold hold(backend.plugin_backend());
     const job_plan old_plan = plan_from(*previous, backend.ports());
     for (const auto id : previous->group.ports)
         static_cast<void>(backend.remove_port(id));

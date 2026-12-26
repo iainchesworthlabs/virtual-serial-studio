@@ -23089,6 +23089,11 @@ Networks: %5</source>
             <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
             <translation>%1 会回显收到的数据。总线上的所有数据都会再次发送到真实设备。请关闭其回显。</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="559" />
+            <source>A plugin runs %1. What it sends now goes out to real equipment on the bus.</source>
+            <translation>%1 由插件运行。它发送的数据现在会到达总线上的真实设备。</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -25561,6 +25566,11 @@ Networks: %5</source>
             <location filename="../src/support/plugin_parts.cpp" line="384" />
             <source>The file %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another file.</source>
             <translation>此夹具所需的文件%1缺失或无法读取。在可读取之前，端口保持打开且不发送任何数据。要选择其他文件，请删除该端口并重新添加夹具。</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="496" />
+            <source>What this plugin sends goes out to real equipment on the bus. It can go over the replies of other devices. Take the port off the bus if the equipment is in use.</source>
+            <translation>此插件发送的数据会到达总线上的真实设备，可能与其他设备的回复重叠。如果设备正在使用，请将串口从总线移除。</translation>
         </message>
     </context>
     <context>

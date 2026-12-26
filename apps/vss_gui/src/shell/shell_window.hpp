@@ -328,6 +328,9 @@ private:
     void remove_link(vss::link_id id);
     void undo_last();
     void redo_last();
+    /// Sets up again what plugins did at the ports and links that Undo or Redo
+    /// made again: those that `before` does not name.
+    void give_back_plugins(const QStringList& before);
     void update_undo_actions();
     void remove_port(vss::endpoint_id id);
     void remove_selected_setup();

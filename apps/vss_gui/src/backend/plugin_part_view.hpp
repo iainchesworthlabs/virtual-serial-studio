@@ -51,6 +51,9 @@ struct part_description
     bool note_shown = false;
     part_tone tone = part_tone::info;
     QString note;
+    /// What to say while the plugin runs and what it sends gets to real
+    /// equipment on a shared bus, else empty.
+    QString bus_warning;
     part_action action = part_action::none;
     QString action_text;
     QString plugin_id;

@@ -132,6 +132,9 @@ Q_SIGNALS:
     void bus_watch_requested(vss::link_id bus);
 
 private:
+    /// True when a plugin runs `port` and what it sends gets to real equipment
+    /// over a shared bus.
+    bool plugin_sends_to_equipment(vss::endpoint_id port) const;
     template <typename Function> auto batch(Function&& function)
     {
         ++batch_depth_;

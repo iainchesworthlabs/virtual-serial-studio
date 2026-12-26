@@ -338,6 +338,11 @@ describe_port_parts(const std::vector<port_view>& ports,
                     const vss::config::document& setup,
                     const plugin_snapshot& snapshot);
 
+/// Sets `bus_warning` for each part whose plugin runs and whose port sends to
+/// real equipment over a shared bus.
+void warn_of_equipment(QHash<vss::endpoint_id, part_description>& parts,
+                       const StudioBackend& backend);
+
 // -- the chip in the status bar -----------------------------------------------
 
 struct traffic_chip_text

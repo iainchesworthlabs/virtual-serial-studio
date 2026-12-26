@@ -483,6 +483,23 @@ describe_port_parts(const std::vector<port_view>& ports,
     return out;
 }
 
+void warn_of_equipment(QHash<vss::endpoint_id, part_description>& parts,
+                       const StudioBackend& backend)
+{
+    VSS_PROFILE_ZONE("gui.support.plugin_parts.warn_of_equipment");
+    for (auto part = parts.begin(); part != parts.end(); ++part)
+    {
+        if (part->running && sends_to_equipment_on_bus(backend, part.key()))
+        {
+            part->bus_warning = QCoreApplication::translate(
+                "PluginPart",
+                "What this plugin sends goes out to real equipment on the bus. "
+                "It can go over the replies of other devices. Take the port "
+                "off the bus if the equipment is in use.");
+        }
+    }
+}
+
 // -- the toolbox --------------------------------------------------------------
 
 std::vector<plugin_tile_text>

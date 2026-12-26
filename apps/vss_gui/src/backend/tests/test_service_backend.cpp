@@ -820,9 +820,75 @@ TEST_CASE("service backend: a decoder asked for again with the same settings "
     backend.shut_down();
 }
 
+namespace
+{
+
+/// A table of places with these ports, name and number.
+std::shared_ptr<plugin_place_table>
+places_at(std::initializer_list<std::pair<const char*, vss::endpoint_id>> all)
+{
+    auto made = std::make_shared<plugin_place_table>();
+    for (const auto& [name, port] : all)
+    {
+        vss::plugin::host::capture_place place;
+        place.tap.name = name;
+        place.tap.endpoints = {port};
+        made->emplace(name, place);
+    }
+    return made;
+}
+
+/// Waits until the plugin has one instance for each of these places, in this
+/// order.
+bool decoders_read(const ServicePluginBackend& backend, const QString& id,
+                   const QStringList& wanted)
+{
+    return vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            if (now == nullptr || now->instances.size() !=
+                                      static_cast<std::size_t>(wanted.size()))
+                return false;
+            QStringList read;
+            for (const plugin_instance_view& each : now->instances)
+                read << each.places;
+            return read == wanted;
+        },
+        60000);
+}
+
+/// The sample plugin with a decoder type, running.
+QString run_a_decoder_plugin(ServicePluginBackend& backend)
+{
+    const QString id = QString::fromLatin1(kPluginId);
+    run_the_plugin(
+        backend, id,
+        {QStringLiteral("ports.read"), QStringLiteral("traffic.tap")});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+    return id;
+}
+
+void make_decoder_plugin(const fs::path& plugins)
+{
+    make_plugin(plugins, {},
+                R"(, { "name": "traffic.tap", "required": true, )"
+                R"("reason": "To read the traffic." })",
+                R"(, "timing": { "class": "async" }, "max_instances": 4)",
+                "1.2.0", {}, "decoder");
+}
+
+} // namespace
+
 TEST_CASE("service backend: a decoder goes on under the new name of its port")
 {
-    namespace host = vss::plugin::host;
     QTemporaryDir dir;
     const fs::path root = fs::path(dir.path().toStdWString());
     const fs::path plugins = root / "plugins";
@@ -839,35 +905,7 @@ TEST_CASE("service backend: a decoder goes on under the new name of its port")
         backend, id,
         {QStringLiteral("ports.read"), QStringLiteral("traffic.tap")});
     const auto places_are = [&](const QStringList& wanted)
-    {
-        return vss_test::wait_until(
-            [&]
-            {
-                const plugin_view* now = find_view(backend.snapshot(), id);
-                if (now == nullptr ||
-                    now->instances.size() !=
-                        static_cast<std::size_t>(wanted.size()))
-                    return false;
-                QStringList read;
-                for (const plugin_instance_view& each : now->instances)
-                    read << each.places;
-                return read == wanted;
-            },
-            60000);
-    };
-    const auto table =
-        [](std::initializer_list<std::pair<const char*, vss::endpoint_id>> all)
-    {
-        auto made = std::make_shared<plugin_place_table>();
-        for (const auto& [name, port] : all)
-        {
-            host::capture_place place;
-            place.tap.name = name;
-            place.tap.endpoints = {port};
-            made->emplace(name, place);
-        }
-        return made;
-    };
+    { return decoders_read(backend, id, wanted); };
     REQUIRE(vss_test::wait_until(
         [&]
         {
@@ -876,23 +914,119 @@ TEST_CASE("service backend: a decoder goes on under the new name of its port")
                    !view->adds.empty();
         },
         60000));
-    backend.set_places(table({{"Alpha", 1}, {"Beta", 2}}));
+    backend.set_places(places_at({{"Alpha", 1}, {"Beta", 2}}));
     for (const char* place : {"Alpha", "Beta"})
         backend.add_instance(
             id, QStringLiteral("pulse"),
             {{QStringLiteral("place"), QString::fromLatin1(place)}});
     REQUIRE(places_are({QStringLiteral("Alpha"), QStringLiteral("Beta")}));
 
-    backend.set_places(table({{"Pool", 1}, {"Beta", 2}}));
+    backend.set_places(places_at({{"Pool", 1}, {"Beta", 2}}));
     REQUIRE(places_are({QStringLiteral("Pool"), QStringLiteral("Beta")}));
     // Another port that takes the place of one that went is not that port.
-    backend.set_places(table({{"Pool", 1}, {"Gamma", 3}}));
-    backend.set_places(table({{"Garden", 1}, {"Gamma", 3}}));
+    backend.set_places(places_at({{"Pool", 1}, {"Gamma", 3}}));
+    backend.set_places(places_at({{"Garden", 1}, {"Gamma", 3}}));
     REQUIRE(places_are({QStringLiteral("Garden"), QStringLiteral("Beta")}));
     backend.shut_down();
     const std::string kept = read_file(root / "settings" / "instances.json");
     REQUIRE(kept.find("Garden") != std::string::npos);
     REQUIRE(kept.find("Alpha") == std::string::npos);
+}
+
+TEST_CASE("service backend: a decoder goes with its port, and Undo brings it "
+          "back")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    make_decoder_plugin(root / "plugins");
+    service_plugin_options options = options_for(root, root / "plugins");
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    const QString id = run_a_decoder_plugin(backend);
+    const QString alpha = QStringLiteral("Alpha");
+    const QString beta = QStringLiteral("Beta");
+    backend.set_places(places_at({{"Alpha", 1}, {"Beta", 2}}));
+    for (const QString& place : {alpha, beta})
+        backend.add_instance(id, QStringLiteral("pulse"),
+                             {{QStringLiteral("place"), place}});
+    REQUIRE(decoders_read(backend, id, {alpha, beta}));
+
+    // The first table after it can still have the port.
+    backend.port_deleted(alpha, 1);
+    backend.set_places(places_at({{"Alpha", 1}, {"Beta", 2}}));
+    backend.set_places(places_at({{"Beta", 2}}));
+    REQUIRE(decoders_read(backend, id, {beta}));
+    REQUIRE(read_file(root / "settings" / "instances.json").find("Alpha") ==
+            std::string::npos);
+
+    // A new port with that name starts with nothing.
+    backend.set_places(places_at({{"Alpha", 3}, {"Beta", 2}}));
+    backend.places_came_back({});
+    backend.set_places(places_at({{"Beta", 2}}));
+    REQUIRE(decoders_read(backend, id, {beta}));
+
+    backend.set_places(places_at({{"Alpha", 4}, {"Beta", 2}}));
+    backend.places_came_back({alpha});
+    REQUIRE(decoders_read(backend, id, {beta, alpha}));
+    // Once: the next Undo has nothing to bring back.
+    backend.places_came_back({alpha});
+
+    // A change that opens the port again under its name keeps the decoder,
+    // also when it takes its time.
+    backend.port_deleted(alpha, 4);
+    backend.set_places(places_at({{"Alpha", 5}, {"Beta", 2}}));
+    {
+        const deleted_ports_hold hold(&backend);
+        backend.port_deleted(alpha, 5);
+        backend.set_places(places_at({{"Beta", 2}}));
+        backend.set_places(places_at({{"Alpha", 6}, {"Beta", 2}}));
+    }
+    backend.set_places(places_at({{"Alpha", 6}, {"Beta", 2}}));
+    // A setup that closes deletes no port, whichever way it closes.
+    backend.port_deleted(alpha, 6);
+    backend.setup_closed();
+    backend.set_places(places_at({}));
+    // This one is after all of the above on the same thread.
+    backend.port_deleted(beta, 2);
+    backend.set_places(places_at({}));
+    REQUIRE(decoders_read(backend, id, {alpha}));
+    backend.shut_down();
+}
+
+TEST_CASE("service backend: what an older Studio kept for deleted ports is "
+          "taken away once")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    make_decoder_plugin(root / "plugins");
+    const fs::path file = root / "settings" / "instances.json";
+    fs::create_directories(file.parent_path());
+    write_file(file, "{\"" + std::string(kPluginId) +
+                         R"(":{"next":3,"list":[)"
+                         R"({"instance":1,"kind":"decoder","type":"pulse",)"
+                         R"("params":"{\"place\":\"Old\"}"},)"
+                         R"({"instance":2,"kind":"decoder","type":"pulse",)"
+                         R"("params":"{\"place\":\"Alpha\"}"}]}})");
+    const auto start = [&]
+    {
+        service_plugin_options options = options_for(root, root / "plugins");
+        options.instances_file = file;
+        return std::make_unique<ServicePluginBackend>(std::move(options));
+    };
+    const QString alpha = QStringLiteral("Alpha");
+    auto backend = start();
+    const QString id = run_a_decoder_plugin(*backend);
+    REQUIRE(decoders_read(*backend, id, {QStringLiteral("Old"), alpha}));
+    backend->forget_old_places({alpha});
+    REQUIRE(decoders_read(*backend, id, {alpha}));
+    backend->shut_down();
+    REQUIRE(read_file(file).find("Old") == std::string::npos);
+
+    // From then on a port that is missing is one of a setup that is closed.
+    backend = start();
+    backend->forget_old_places({});
+    backend->shut_down();
+    REQUIRE(read_file(file).find("Alpha") != std::string::npos);
 }
 
 TEST_CASE(
