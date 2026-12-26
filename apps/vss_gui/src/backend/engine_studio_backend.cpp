@@ -315,6 +315,7 @@ void EngineStudioBackend::note_engine_back()
     // The ids of the new studio start again, so nothing kept by id holds.
     if (status->ports.empty())
     {
+        const std::lock_guard lock(history_mutex_);
         histories_.clear();
         last_errors_.clear();
     }
@@ -740,9 +741,8 @@ vss::result<void> EngineStudioBackend::set_port_running(vss::endpoint_id id,
     const auto done = run ? studio_->start_port(id) : studio_->stop_port(id);
     if (!done)
         return done.error();
-    if (histories_.contains(id))
-        note_connection_event(id, run ? connection_text::event_started()
-                                      : connection_text::event_stopped());
+    note_user_event(id, run ? connection_text::event_started()
+                            : connection_text::event_stopped());
     rebuild();
     return {};
 }
@@ -754,9 +754,8 @@ vss::result<void> EngineStudioBackend::set_port_paused(vss::endpoint_id id,
         paused ? studio_->pause_port(id) : studio_->resume_port(id);
     if (!done)
         return done.error();
-    if (histories_.contains(id))
-        note_connection_event(id, paused ? connection_text::event_paused()
-                                         : connection_text::event_resumed());
+    note_user_event(id, paused ? connection_text::event_paused()
+                               : connection_text::event_resumed());
     rebuild();
     return {};
 }
@@ -1375,8 +1374,17 @@ void EngineStudioBackend::note_connection_event(vss::endpoint_id id,
         events.remove(0, events.size() - kKept);
 }
 
+void EngineStudioBackend::note_user_event(vss::endpoint_id id,
+                                          const QString& text)
+{
+    const std::lock_guard lock(history_mutex_);
+    if (histories_.contains(id))
+        note_connection_event(id, text);
+}
+
 void EngineStudioBackend::note_failure(const gui_event& event)
 {
+    const std::lock_guard lock(history_mutex_);
     // Only a network client has a history; the first look at it makes one.
     if (!histories_.contains(event.endpoint))
         return;
@@ -1527,7 +1535,11 @@ std::optional<connection_view> EngineStudioBackend::connection_of(
             QTimer::singleShot(static_cast<int>(left.count()) + 10, this,
                                [this]
                                {
-                                   hold_refresh_pending_ = false;
+                                   {
+                                       const std::lock_guard lock(
+                                           history_mutex_);
+                                       hold_refresh_pending_ = false;
+                                   }
                                    rebuild();
                                });
         }
@@ -1579,6 +1591,16 @@ void EngineStudioBackend::rebuild()
     const auto status = studio_->status();
     if (!status)
         return;
+
+    // Held until the lists are stored, so that looks are taken in one after
+    // the other.  Nothing below asks the engine, so the wait is short.
+    std::unique_lock history_lock(history_mutex_);
+    // A look that began later is already shown.  It saw every change that this
+    // one follows, so this one has nothing to add.
+    if (look < shown_look_)
+        return;
+    shown_look_ = look;
+
     std::vector<port_view> next_ports;
     std::vector<vss::endpoint_info> infos;
     next_ports.reserve(status->ports.size());
@@ -1643,11 +1665,6 @@ void EngineStudioBackend::rebuild()
     bool stats_differ = false;
     {
         const std::lock_guard lock(snapshot_mutex_);
-        // A look that began later is already shown.  It saw every change that
-        // this one follows, so this one has nothing to add.
-        if (look < shown_look_)
-            return;
-        shown_look_ = look;
         ports_differ = next_ports.size() != ports_.size() ||
                        !std::equal(next_ports.begin(), next_ports.end(),
                                    ports_.begin(), same_port_shape);
@@ -1665,6 +1682,8 @@ void EngineStudioBackend::rebuild()
         ports_ = std::move(next_ports);
         links_ = std::move(next_links);
     }
+    // A receiver of the signals below may look again.
+    history_lock.unlock();
 
     const auto emit_changes = [this, ports_differ, links_differ, stats_differ]
     {

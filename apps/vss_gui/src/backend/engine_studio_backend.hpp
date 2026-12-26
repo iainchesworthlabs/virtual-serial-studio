@@ -241,7 +241,11 @@ private:
     void rebuild();
     /// Remembers why a network client failed, from an engine event.
     void note_failure(const gui_event& event);
+    /// Adds what the user did with a network client to its history, if it has
+    /// one.
+    void note_user_event(vss::endpoint_id id, const QString& text);
     /// The target and state of a network client, or empty for any other port.
+    /// Call it with `history_mutex_` held.
     std::optional<connection_view>
     connection_of(const port_view& port,
                   const std::optional<vss::studio::connection_status>& status);
@@ -254,12 +258,18 @@ private:
     /// Looks for a program that opened a pseudo terminal; null where the
     /// platform cannot tell.
     QTimer* peer_timer_ = nullptr;
+    /// Guards the history of the network clients and `shown_look_`: a job that
+    /// runs off the GUI thread looks at the engine too.  Taken before
+    /// `snapshot_mutex_`, and never held while the engine is asked or a signal
+    /// is sent.
+    std::mutex history_mutex_;
     /// Why each network client last failed, from its error events, for a
-    /// connection that the reconnector has no reason for.  GUI thread only.
+    /// connection that the reconnector has no reason for.  Guarded by
+    /// `history_mutex_`.
     QHash<vss::endpoint_id, QString> last_errors_;
     /// What Studio has seen of each network client's connections, for the
     /// time it came up, the counters at that time and how often it came up
-    /// again.  GUI thread only.
+    /// again.  Guarded by `history_mutex_`.
     struct connection_history
     {
         bool connected = false;
@@ -278,7 +288,9 @@ private:
         unsigned retry_attempts = 0;
         QDateTime next_try_at;
     };
+    /// Guarded by `history_mutex_`.
     bool hold_refresh_pending_ = false;
+    /// Call it with `history_mutex_` held.
     void note_connection_event(vss::endpoint_id id, const QString& text);
     QHash<vss::endpoint_id, connection_history> histories_;
     std::unique_ptr<licence_store> licences_;
@@ -312,7 +324,7 @@ private:
     /// Counts the looks at the engine, from 1, in the order they began.
     std::atomic<std::uint64_t> next_look_{0};
     /// The look that `ports_` and `links_` are from.  Guarded by
-    /// `snapshot_mutex_`.
+    /// `history_mutex_`.
     std::uint64_t shown_look_ = 0;
 };
 
