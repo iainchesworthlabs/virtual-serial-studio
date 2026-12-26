@@ -18,11 +18,17 @@
 // must never decide whether a change passes.
 //
 //   vss_relay_bench [--rounds=N] [--gap-ms=N] [--load=N] [--viewer] [--nagle]
-//                   [--flood]
+//                   [--flood] [--busy=N] [--device=HOST:PORT]
 //
 //   --load=N   N threads of normal priority that never stop computing, as the
 //              compilers of a build are. The device and the program run above
 //              them, so what is late is what Studio held.
+//   --busy=N   The threads compute for N percent of each second and rest for
+//              the remainder, all at the same time: an ordinary computer that
+//              does something now and then.
+//   --device=HOST:PORT
+//              Plays only Studio and the program, for a device that something
+//              else plays and measures, until that device disconnects.
 //   --viewer   Reads the traffic log over and over, as a window or an agent
 //              does, from a thread of normal priority.
 //   --flood    With or without --load: two linked loopback ports that send each
@@ -73,6 +79,8 @@ struct arguments
     std::size_t rounds = 500;
     std::size_t gap_ms = 20;
     std::size_t load = 0;
+    std::size_t busy = 100;
+    std::string device;
     bool viewer = false;
     bool nagle = false;
     bool flood = false;
@@ -99,9 +107,12 @@ arguments parse(int argc, char** argv)
             out.nagle = true;
         else if (text == "--flood")
             out.flood = true;
+        else if (text.starts_with("--device="))
+            out.device = text.substr(std::string_view("--device=").size());
         else if (!number(text, "--rounds=", out.rounds) &&
                  !number(text, "--gap-ms=", out.gap_ms) &&
-                 !number(text, "--load=", out.load))
+                 !number(text, "--load=", out.load) &&
+                 !number(text, "--busy=", out.busy))
             throw std::invalid_argument("unknown argument: " +
                                         std::string(text));
     }
@@ -171,17 +182,29 @@ void report(const char* what, std::vector<double> times, std::size_t lost)
 }
 
 /// Starts `count` threads of normal priority that compute until told to stop.
+/// They rest for the part of each second that `busy` percent leaves.
 void add_load(std::vector<std::thread>& threads, std::size_t count,
-              const std::atomic<bool>& stopping)
+              std::size_t busy, const std::atomic<bool>& stopping)
 {
-    for (std::size_t index = 0; index < count; ++index)
-        threads.emplace_back(
-            [&stopping]
+    const auto begin = clock_type::now();
+    const auto work = std::chrono::milliseconds(busy * 10);
+    const auto compute = [&stopping, busy, begin, work]
+    {
+        volatile std::uint64_t value = 1;
+        for (std::uint64_t turn = 0; !stopping.load(std::memory_order_relaxed);
+             ++turn)
+        {
+            if (busy < 100 && turn % 4096 == 0)
             {
-                volatile std::uint64_t value = 1;
-                while (!stopping.load(std::memory_order_relaxed))
-                    value = value * 6364136223846793005U + 1442695040888963407U;
-            });
+                const auto into = (clock_type::now() - begin) % 1s;
+                if (into >= work)
+                    std::this_thread::sleep_for(1s - into);
+            }
+            value = value * 6364136223846793005U + 1442695040888963407U;
+        }
+    };
+    for (std::size_t index = 0; index < count; ++index)
+        threads.emplace_back(compute);
 }
 
 int run_flood(std::size_t load)
@@ -204,7 +227,7 @@ int run_flood(std::size_t load)
         ports[0]->write(vss::byte_buffer(256, 0x55));
     std::atomic<bool> stopping{false};
     std::vector<std::thread> others;
-    add_load(others, load, stopping);
+    add_load(others, load, 100, stopping);
     std::size_t deepest = 0;
     std::size_t last = 0;
     const auto end = clock_type::now() + 3s;
@@ -221,6 +244,51 @@ int run_flood(std::size_t load)
     std::cout << "FLOOD bytes=" << stats.bytes_rx << " reads=" << stats.read_ops
               << " events_waiting_max=" << deepest
               << " events_waiting_end=" << last << "\n";
+    return EXIT_SUCCESS;
+}
+
+/// Studio and a program that answers every frame, for a device elsewhere.
+int run_for_device(const std::string& device)
+{
+    vss::studio app;
+    const auto client = app.attach_serial("device", "rfc2217://" + device);
+    const auto server =
+        app.attach_serial("net-in", "rfc2217-listen://127.0.0.1:0");
+    if (!client || !server || !app.connect("device", "net-in"))
+        return EXIT_FAILURE;
+    const auto address =
+        vss::parse_listen_uri(app.advertised_path((*server)->id()));
+    if (!address)
+        return EXIT_FAILURE;
+    boost::asio::io_context io;
+    tcp::socket program(io);
+    program.connect(
+        tcp::endpoint(boost::asio::ip::address_v4::loopback(), address->port));
+    program.set_option(tcp::no_delay(true));
+    std::thread answering(
+        [&program]
+        {
+            vss_bench::raise_measuring_thread();
+            frame_scanner scanner;
+            std::array<char, 1024> buffer{};
+            boost::system::error_code ec;
+            while (!ec)
+            {
+                const std::size_t count =
+                    program.read_some(boost::asio::buffer(buffer), ec);
+                scanner.feed(buffer.data(), count,
+                             [&](std::string_view text)
+                             {
+                                 boost::asio::write(
+                                     program, boost::asio::buffer(text), ec);
+                             });
+            }
+        });
+    while ((*client)->is_open())
+        std::this_thread::sleep_for(100ms);
+    boost::system::error_code ignored;
+    program.shutdown(tcp::socket::shutdown_both, ignored);
+    answering.join();
     return EXIT_SUCCESS;
 }
 
@@ -321,7 +389,7 @@ int run(const arguments& wanted)
                 {
                     boost::asio::write(device, boost::asio::buffer(text, 4),
                                        ignored);
-                    vss_bench::precise_wait_until(clock_type::now() + 2ms);
+                    vss_bench::precise_wait_until(clock_type::now() + 5ms);
                     sent[number] = stamp();
                     boost::asio::write(device, boost::asio::buffer(text) + 4,
                                        ignored);
@@ -340,7 +408,7 @@ int run(const arguments& wanted)
     // thread that starts on a busy computer waits for its first turn.
     ready.wait();
     std::vector<std::thread> others;
-    add_load(others, wanted.load, stopping);
+    add_load(others, wanted.load, wanted.busy, stopping);
     if (wanted.viewer)
         others.emplace_back(
             [&]
@@ -388,6 +456,8 @@ int main(int argc, char** argv)
     try
     {
         const arguments wanted = parse(argc, argv);
+        if (!wanted.device.empty())
+            return run_for_device(wanted.device);
         return wanted.flood ? run_flood(wanted.load) : run(wanted);
     }
     catch (const std::exception& error)

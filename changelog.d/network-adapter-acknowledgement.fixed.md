@@ -1,0 +1,1 @@
+**Data from a network serial adapter no longer waits for an acknowledgement (Windows and Linux).** Some adapters send a message in parts and wait until the first part is acknowledged. In our tests that wait added about 5 ms on Windows and 20 to 40 ms on Linux. Studio now has its network ports acknowledge at once.

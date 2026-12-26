@@ -169,7 +169,8 @@ elseif(UNIX)
     list(APPEND VSS_UNIT_TEST_SOURCES
       unit/platform/linux/test_license_locations_linux.cpp
       unit/platform/linux/test_machine_linux.cpp
-      unit/platform/linux/test_plugin_locations_linux.cpp)
+      unit/platform/linux/test_plugin_locations_linux.cpp
+      unit/platform/linux/test_prompt_ack_linux.cpp)
   endif()
 endif()
 

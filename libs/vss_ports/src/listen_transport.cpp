@@ -11,6 +11,7 @@
 #include <vss/ports/rfc2217.hpp>
 
 #include "platform/listen_socket_platform.hpp"
+#include "platform/prompt_ack_platform.hpp"
 
 #include <boost/asio/buffer.hpp>
 #include <boost/asio/error.hpp>
@@ -777,6 +778,8 @@ private:
                 // A reply must not wait for more data to share a packet with.
                 boost::system::error_code ignored;
                 socket.set_option(asio::ip::tcp::no_delay(true), ignored);
+                detail::platform_ack_promptly(
+                    static_cast<std::uintptr_t>(socket.native_handle()));
                 // A client whose computer has gone is found in the end, and
                 // does not keep one of the places for good.
                 socket.set_option(asio::socket_base::keep_alive(true), ignored);
@@ -870,6 +873,8 @@ private:
         if (received_.size() >= receive_limit)
             return; // read_client runs again from deliver() once drained
         peer->reading = true;
+        detail::platform_keep_ack_prompt(
+            static_cast<std::uintptr_t>(peer->socket.native_handle()));
         peer->socket.async_read_some(
             asio::buffer(peer->buffer),
             [self = shared_from_this(), peer](error_code ec, std::size_t count)
