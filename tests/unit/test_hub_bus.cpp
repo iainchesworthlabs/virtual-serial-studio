@@ -7,6 +7,7 @@
 #include "support/test_support.hpp"
 
 #include <vss/core/hub.hpp>
+#include <vss/ports/loopback_transport.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -822,4 +823,94 @@ TEST_CASE("relay: only a monitor takes a direction, and it can be changed")
     bad.direction = monitor_direction::receive;
     REQUIRE_EQ(fixture.hub->set_link_options(*plain, bad),
                make_error_code(errc::unsupported));
+}
+
+// Studio watches a bus with a loopback port, which gives back what is written
+// to it.  On a real bus that must never happen: the bytes would go out on the
+// device's wire again, over what the stations are saying.
+
+namespace
+{
+
+/// Port 0 (the device) speaks.  Port 1 (the program) hears it once and
+/// nothing is written to the device.
+void require_heard_once(const bus_fixture& fixture, const std::string& text)
+{
+    const std::string wire = fixture.ports[0].written();
+    const std::string heard = fixture.ports[1].written();
+    fixture.ports[0].inject_read(text);
+    REQUIRE(settles_on(fixture, 1, heard + text));
+    std::this_thread::sleep_for(100ms);
+    REQUIRE_EQ(fixture.ports[1].written(), heard + text);
+    REQUIRE_EQ(fixture.ports[0].written(), wire);
+}
+
+} // namespace
+
+TEST_CASE("bus: a monitor port gives nothing back, whatever it is linked to")
+{
+    bus_fixture fixture(2);
+    const auto bus = fixture.hub->bus(fixture.ids(0, 2));
+    REQUIRE(bus);
+    const auto watcher = add_loopback(*fixture.hub, "bus-monitor-1");
+    const auto watch = fixture.hub->monitor(fixture.id(0), watcher->id());
+    REQUIRE(watch);
+
+    require_heard_once(fixture, "one ");
+    REQUIRE(wait_until([&] { return watcher->stats().bytes_tx == 4; }, 5000ms));
+    // Not even the watcher itself hears an echo.
+    REQUIRE_EQ(watcher->stats().bytes_rx, std::uint64_t{0});
+
+    // The monitor link goes and its port is put on the bus.
+    REQUIRE(fixture.hub->disconnect(*watch));
+    REQUIRE(fixture.hub->add_member(*bus, watcher->id()));
+    require_heard_once(fixture, "two ");
+    REQUIRE_EQ(watcher->stats().bytes_rx, std::uint64_t{0});
+}
+
+TEST_CASE("bus: a loopback port on a bus gives nothing back to it")
+{
+    // A member of the bus from the start, on a plain and a half-duplex bus.
+    for (const bool half_duplex : {false, true})
+    {
+        bus_fixture fixture(2);
+        const auto loop = add_loopback(*fixture.hub, "loop");
+        link_options options;
+        options.half_duplex.enabled = half_duplex;
+        options.half_duplex.bit_rate = 115200;
+        REQUIRE(fixture.hub->bus({fixture.id(0), fixture.id(1), loop->id()},
+                                 options));
+        require_heard_once(fixture, "poll");
+        REQUIRE_EQ(loop->stats().bytes_rx, std::uint64_t{0});
+    }
+
+    // Behind a member, linked two-way before the member joins the bus, and
+    // one port further away.
+    bus_fixture fixture(3);
+    const auto loop = add_loopback(*fixture.hub, "loop");
+    REQUIRE(fixture.hub->connect(loop->id(), fixture.id(2)));
+    REQUIRE(fixture.hub->connect(fixture.id(2), fixture.id(1)));
+    REQUIRE(fixture.hub->bus(fixture.ids(0, 2)));
+    require_heard_once(fixture, "poll");
+}
+
+TEST_CASE("bus: a loopback port echoes again when it is off the bus")
+{
+    bus_fixture fixture(3);
+    const auto loop = add_loopback(*fixture.hub, "loop");
+    const auto bus =
+        fixture.hub->bus({fixture.id(0), fixture.id(1), loop->id()});
+    REQUIRE(bus);
+    require_heard_once(fixture, "quiet");
+
+    REQUIRE(fixture.hub->remove_member(*bus, loop->id()));
+    REQUIRE(fixture.hub->connect(fixture.id(2), loop->id()));
+    fixture.ports[2].inject_read("echo");
+    REQUIRE(settles_on(fixture, 2, "echo"));
+
+    // A new transport of a port that must be quiet is quiet too.
+    REQUIRE(fixture.hub->connect(fixture.id(2), fixture.id(1)));
+    REQUIRE(loop->reopen(
+        loopback_transport::create(fixture.hub->executor(), "loop")));
+    require_heard_once(fixture, "still quiet");
 }
