@@ -663,6 +663,8 @@ vss::result<void> EngineStudioBackend::remove_port(vss::endpoint_id id)
         const std::lock_guard lock(snapshot_mutex_);
         static_cast<void>(port_plugins_.erase(gone.toStdString()));
     }
+    if (plugins_ && !gone.isEmpty())
+        plugins_->port_deleted(gone, id);
     if (freed != 0)
     {
         const std::lock_guard lock(removed_mutex_);

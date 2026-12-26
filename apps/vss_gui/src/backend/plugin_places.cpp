@@ -13,6 +13,7 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <algorithm>
 #include <chrono>
 #include <unordered_map>
 
@@ -106,6 +107,50 @@ renamed_places(const plugin_place_table& before,
         }
     }
     return renamed;
+}
+
+std::set<std::string>
+deleted_places(std::map<vss::endpoint_id, std::string>& deleted,
+               const plugin_place_table& before,
+               const plugin_place_table& after,
+               const std::map<std::string, std::string>& renamed)
+{
+    std::set<std::string> gone;
+    for (auto port = deleted.begin(); port != deleted.end();)
+    {
+        const auto& [id, name] = *port;
+        const auto now = after.find(name);
+        if (now != after.end() &&
+            now->second.tap.endpoints == std::vector<vss::endpoint_id>{id})
+        {
+            // The table was made before the port went.
+            ++port;
+            continue;
+        }
+        if (now == after.end())
+        {
+            gone.insert(name);
+            for (const auto& [link, place] : before)
+            {
+                if (place.kind == host::place_kind::link &&
+                    std::ranges::find(place.tap.endpoints, id) !=
+                        place.tap.endpoints.end() &&
+                    !after.contains(link) && !renamed.contains(link))
+                    gone.insert(link);
+            }
+        }
+        port = deleted.erase(port);
+    }
+    return gone;
+}
+
+QStringList place_names_in(const StudioBackend& backend)
+{
+    QStringList names;
+    const auto table = make_plugin_place_table(backend);
+    for (const auto& [name, place] : *table)
+        names << QString::fromStdString(name);
+    return names;
 }
 
 void publish_plugin_places(const StudioBackend& backend,

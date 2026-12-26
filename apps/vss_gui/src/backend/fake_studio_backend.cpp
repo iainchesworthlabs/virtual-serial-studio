@@ -500,6 +500,8 @@ vss::result<void> FakeStudioBackend::remove_port(vss::endpoint_id id)
     ports_.erase(it);
     static_cast<void>(port_plugins_.erase(gone.toStdString()));
     window_notes_.forget_port(gone.toStdString());
+    if (plugins_)
+        plugins_->port_deleted(gone, id);
     std::erase(echoing_, id);
     static_cast<void>(scripts_.erase(id));
 

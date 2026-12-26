@@ -442,7 +442,7 @@ bool CanvasController::add_plugin_fixture(const plugin_fixture_choice& choice,
     // all three back: the host stops the instance and drops it from the list
     // of instances it wants, which is what the Plugins page does.  Redo
     // makes the port and its part and asks for one instance again.  A Delete
-    // of the port leaves the instance, and Plugins is where it is taken back.
+    // of the port takes the instance back too, and Undo sets it up again.
     placed_choice_ = choice;
     struct clear
     {
@@ -832,10 +832,9 @@ bool CanvasController::remove(const QVector<vss::endpoint_id>& ports,
                             : removed_names.size() > 3
                                 ? tr("%1 ports").arg(removed_names.size())
                                 : removed_names.join(QStringLiteral(", "));
-    // No instance is taken back along with a deleted port.  A person who
-    // deletes a port by hand may have made its instance in Plugins, with
-    // settings of their own, and Studio does not silently take that away:
-    // Plugins is where such an instance is taken back.
+    // The plugin host takes the instances at a deleted port back, whoever made
+    // them, so that a port made later under the same name starts with nothing.
+    // Undo sets them up again with their settings (ShellWindow::undo_last).
     undo_.push(
         {tr("Delete %1").arg(subject),
          [this, what]

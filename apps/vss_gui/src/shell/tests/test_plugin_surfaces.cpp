@@ -1811,11 +1811,13 @@ TEST_CASE("plugin fixtures: redo of the placement asks the plugin for one "
     REQUIRE(plugin_holds(backend, host.id, QStringLiteral("meter")));
 }
 
-TEST_CASE("plugin fixtures: deleting the port from the canvas leaves the "
-          "instance, which is taken back in Plugins")
+TEST_CASE("plugin fixtures: deleting the port from the canvas takes the "
+          "instance back, and Undo asks for it again")
 {
     FakeStudioBackend backend;
-    backend.set_capabilities(canvas_caps());
+    auto caps = canvas_caps();
+    caps.undo = true;
+    backend.set_capabilities(caps);
     const plugin_view host = placeable_sample();
     backend.fake_plugins().set_plugins({host});
     backend.fake_plugins().flush();
@@ -1836,10 +1838,20 @@ TEST_CASE("plugin fixtures: deleting the port from the canvas leaves the "
     REQUIRE(canvas->remove({port}, {}));
     settle();
     REQUIRE(backend.ports().empty());
-    // Nothing was taken back.  A person who deletes a port by hand may have
-    // made its instance in Plugins, with settings of their own, and Studio
-    // does not take that away unasked: Plugins is where the instance goes.
-    REQUIRE(!instance_removal(backend).has_value());
+    // A port that is made later with this name must not have a device at it
+    // that nobody asked for.
+    REQUIRE(instance_removal(backend).has_value());
+    REQUIRE(!plugin_holds(backend, host.id, QStringLiteral("meter")));
+
+    const std::size_t asked = instance_asks(backend).size();
+    QAction* undo = window.findChild<QAction*>(QStringLiteral("edit.undo"));
+    REQUIRE(undo != nullptr);
+    undo->trigger();
+    settle();
+    REQUIRE_EQ(backend.ports().size(), std::size_t{1});
+    const std::vector<fake_plugin_request> asks = instance_asks(backend);
+    REQUIRE_EQ(asks.size(), asked + 1);
+    REQUIRE((asks.back().values == asks.front().values));
     REQUIRE(plugin_holds(backend, host.id, QStringLiteral("meter")));
 }
 
