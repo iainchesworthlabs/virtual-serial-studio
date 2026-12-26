@@ -1573,6 +1573,9 @@ void EngineStudioBackend::rebuild()
     // what it saw last, and says so elsewhere.
     if (away_.load())
         return;
+    // Two threads can look at once, and the one that looked first can be the
+    // last to get to the lists below.  The numbers tell the looks apart.
+    const std::uint64_t look = next_look_.fetch_add(1) + 1;
     const auto status = studio_->status();
     if (!status)
         return;
@@ -1640,6 +1643,11 @@ void EngineStudioBackend::rebuild()
     bool stats_differ = false;
     {
         const std::lock_guard lock(snapshot_mutex_);
+        // A look that began later is already shown.  It saw every change that
+        // this one follows, so this one has nothing to add.
+        if (look < shown_look_)
+            return;
+        shown_look_ = look;
         ports_differ = next_ports.size() != ports_.size() ||
                        !std::equal(next_ports.begin(), next_ports.end(),
                                    ports_.begin(), same_port_shape);

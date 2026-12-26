@@ -1004,6 +1004,18 @@ private:
     std::shared_ptr<transport> open_address(const std::string& uri,
                                             const serial_settings* settings,
                                             error_code& ec) const;
+    /// #open_address for a port that is being made.  A listener that was just
+    /// removed can hold its address for a moment longer, so an address that is
+    /// refused for that reason is asked for again, for a short time at most.
+    std::shared_ptr<transport> open_new_address(const std::string& uri,
+                                                const serial_settings* settings,
+                                                error_code& ec);
+    /// True when a listener on an address that overlaps `uri` was removed so
+    /// short a time ago that it can still hold it.
+    bool listener_just_removed(const std::string& uri);
+    /// Drops the entries of `removed_listeners_` that are too old to matter.
+    /// Call it with `record_mutex_` held.
+    void forget_old_listeners_locked();
     /// Gives `fresh` to the endpoint `found`, which `reopen` and
     /// `reconfigure_port` made it for while no lock was held.  When the port
     /// was removed in the meantime, `fresh` is closed, nothing is started and
@@ -1039,6 +1051,15 @@ private:
     subscriber_id trace_subscription_ = 0;
     mutable std::mutex record_mutex_;
     std::unordered_map<endpoint_id, port_record> records_;
+    /// A listener that was removed: the address it was bound to, and when.
+    struct removed_listener
+    {
+        std::string address;
+        std::chrono::steady_clock::time_point at;
+    };
+    /// The listeners removed a short time ago, oldest first.  Guarded by
+    /// `record_mutex_`.
+    std::vector<removed_listener> removed_listeners_;
     /// The name and description of the setup, from the document that
     /// `apply` made it from.  Guarded by `record_mutex_`.
     std::string setup_name_ = "untitled";

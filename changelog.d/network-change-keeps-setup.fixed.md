@@ -1,0 +1,1 @@
+**Changing a network setup no longer loses it on a busy computer.** When the new device of a "let other computers use my device" setup did not answer, Studio put the old setup back, but could find its own network port still in use and give up. It now waits a moment for the port to come free.

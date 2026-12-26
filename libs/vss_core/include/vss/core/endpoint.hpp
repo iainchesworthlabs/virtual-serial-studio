@@ -232,6 +232,9 @@ public:
     /// Gives the transport the format of the program on the far side of a
     /// link (#transport::apply_peer_format).
     void set_peer_format(const line_format& format);
+    /// #transport::set_echo of the transport there is now and of each one
+    /// that takes its place.  Called with the hub's lock held.
+    void set_echo(bool on);
     /// #transport::follows_peer_format of the transport there is now.
     bool follows_format() const;
     /// The same as #set_peer_format on the endpoint's strand, so in order with
@@ -365,6 +368,8 @@ private:
     /// The transport now in use.  #reopen replaces it, so every read goes
     /// through #active_transport.
     std::shared_ptr<transport> transport_;
+    /// What #set_echo asked for last, for a transport that #reopen brings.
+    bool echo_ = true;
     mutable std::mutex transport_mutex_;
     /// Counts the transports this endpoint has had, to tell a completion of
     /// the current one from one of a transport since replaced.

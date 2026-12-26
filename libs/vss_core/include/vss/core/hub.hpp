@@ -474,6 +474,14 @@ private:
         bool arbitrated = false;
     };
 
+    /// Turns the echo of each loopback device (#transport::set_echo) off where
+    /// it would do harm, and on elsewhere.  A port that a monitor copies to
+    /// only watches, so it gives nothing back.  Nor does a port on a bus, or
+    /// one whose bytes can get to a bus over other links: the members would
+    /// hear everything twice, and a real device on the bus would send it all
+    /// out on its wire again.  Called on every change of the links, with
+    /// `mutex_` held for writing, so no chunk is routed in between.
+    void settle_echoes();
     /// The one endpoint whose bytes can reach `target` now, or 0 when there is
     /// none or more than one.  The caller holds `mutex_`.
     endpoint_id sole_writer(endpoint_id target) const;
