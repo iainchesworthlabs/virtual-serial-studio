@@ -1491,6 +1491,25 @@ declared_parameters(const std::vector<plug::extension_point>& points,
 /// place (one name, or a list when `multiple`), then those of the keys
 /// `places`, `place` and `port`, which a host reads for a setting that is not
 /// declared, such as the `place` that Studio adds to a decoder.
+namespace
+{
+
+/// The settings whose values are names of ports or links.
+QStringList place_keys(std::span<const plug::parameter> declared)
+{
+    QStringList keys;
+    for (const plug::parameter& each : declared)
+    {
+        if (names_places(each))
+            keys << from_std(each.id);
+    }
+    keys << QStringLiteral("places") << QStringLiteral("place")
+         << QStringLiteral("port");
+    return keys;
+}
+
+} // namespace
+
 std::vector<std::string> place_names_of(const std::string& params,
                                         std::span<const plug::parameter> declared)
 {
@@ -1504,15 +1523,7 @@ std::vector<std::string> place_names_of(const std::string& params,
             std::find(places.begin(), places.end(), text) == places.end())
             places.push_back(text);
     };
-    QStringList keys;
-    for (const plug::parameter& each : declared)
-    {
-        if (names_places(each))
-            keys << from_std(each.id);
-    }
-    keys << QStringLiteral("places") << QStringLiteral("place")
-         << QStringLiteral("port");
-    for (const QString& key : keys)
+    for (const QString& key : place_keys(declared))
     {
         const QJsonValue value = settings.value(key);
         if (value.isString())
@@ -1524,6 +1535,42 @@ std::vector<std::string> place_names_of(const std::string& params,
         }
     }
     return places;
+}
+
+std::string
+with_renamed_places(const std::string& params,
+                    const std::map<std::string, std::string>& renamed,
+                    std::span<const plug::parameter> declared)
+{
+    QJsonObject settings =
+        QJsonDocument::fromJson(QByteArray::fromStdString(params)).object();
+    bool changed = false;
+    const auto now_called = [&renamed, &changed](const QString& name)
+    {
+        const auto found = renamed.find(name.trimmed().toStdString());
+        if (found == renamed.end())
+            return name;
+        changed = true;
+        return from_std(found->second);
+    };
+    for (const QString& key : place_keys(declared))
+    {
+        const QJsonValue value = settings.value(key);
+        if (value.isString())
+        {
+            settings.insert(key, now_called(value.toString()));
+        }
+        else if (value.isArray())
+        {
+            QJsonArray names;
+            for (const QJsonValue item : value.toArray())
+                names.append(now_called(item.toString()));
+            settings.insert(key, names);
+        }
+    }
+    if (!changed)
+        return params;
+    return QJsonDocument(settings).toJson(QJsonDocument::Compact).toStdString();
 }
 
 } // namespace vss::gui

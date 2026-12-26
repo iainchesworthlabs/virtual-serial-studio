@@ -7,6 +7,7 @@
 #include "backend/service_plugin_backend.hpp"
 
 #include "backend/plugin_mapping.hpp"
+#include "backend/plugin_places.hpp"
 #include "backend/service_mapping.hpp"
 
 #include <vss/machine/folders.hpp>
@@ -1049,6 +1050,22 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
             {
                 const std::scoped_lock lock(mutex_);
                 panel_views_[plugin_id][panel_id] = std::move(mapped);
+                panel_refused_[plugin_id].erase(panel_id);
+                ++panel_version_;
+            }
+            notify_snapshot_changed();
+        };
+        sink.refused = [this](const std::string& plugin_id,
+                              const std::string& panel_id,
+                              const std::string& problem)
+        {
+            {
+                const std::scoped_lock lock(mutex_);
+                QString& known = panel_refused_[plugin_id][panel_id];
+                const QString now = QString::fromStdString(problem);
+                if (known == now)
+                    return;
+                known = now;
                 ++panel_version_;
             }
             notify_snapshot_changed();
@@ -1057,7 +1074,8 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
         {
             {
                 const std::scoped_lock lock(mutex_);
-                if (panel_views_.erase(plugin_id) == 0)
+                const std::size_t views = panel_views_.erase(plugin_id);
+                if (panel_refused_.erase(plugin_id) + views == 0)
                     return;
                 ++panel_version_;
             }
@@ -1630,8 +1648,57 @@ void ServicePluginBackend::set_writable_ports(
 void ServicePluginBackend::set_places(
     std::shared_ptr<const plugin_place_table> places)
 {
-    const std::scoped_lock lock(mutex_);
-    places_ = std::move(places);
+    std::map<std::string, std::string> renamed;
+    {
+        const std::scoped_lock lock(mutex_);
+        if (places_ && places)
+            renamed = renamed_places(*places_, *places);
+        places_ = std::move(places);
+    }
+    if (!renamed.empty())
+        boost::asio::post(slow_, [this, renamed = std::move(renamed)]
+                          { follow_renamed_places(renamed); });
+}
+
+void ServicePluginBackend::follow_renamed_places(
+    const std::map<std::string, std::string>& renamed)
+{
+    // The settings of an instance name its ports. A decoder keeps the settings
+    // it was started with, so it starts again, as an instance of its own.
+    const auto now = service_->snapshot();
+    bool changed = false;
+    for (auto& [id, kept] : instances_)
+    {
+        std::vector<plug::extension_point> points;
+        if (now)
+        {
+            for (const host::service_plugin& plugin : now->plugins)
+            {
+                if (plugin.id == id && plugin.declared.has_value())
+                    points = plugin.declared->extension_points;
+            }
+        }
+        bool mine = false;
+        for (host::instance_spec& spec : kept.list)
+        {
+            if (spec.kind != plug::extension_kind::decoder)
+                continue;
+            std::string params = with_renamed_places(
+                spec.params, renamed,
+                declared_parameters(points, spec.kind, spec.type));
+            if (params == spec.params)
+                continue;
+            forget_stores(id, spec.instance);
+            spec.instance = kept.next++;
+            spec.params = std::move(params);
+            mine = true;
+        }
+        if (mine)
+            service_->set_instances(id, kept.list);
+        changed = changed || mine;
+    }
+    if (changed)
+        save_instances();
 }
 
 std::vector<std::unique_ptr<host::extension_handler>>
@@ -2372,6 +2439,16 @@ plugin_snapshot_ptr ServicePluginBackend::snapshot() const
     // The latest view of each panel a plugin declares.
     for (plugin_view& plugin : mapped.plugins)
     {
+        if (const auto refused = panel_refused_.find(plugin.id.toStdString());
+            refused != panel_refused_.end())
+        {
+            for (plugin_panel_decl& panel : plugin.panels)
+            {
+                const auto why = refused->second.find(panel.id.toStdString());
+                if (why != refused->second.end())
+                    panel.refused = why->second;
+            }
+        }
         const auto views = panel_views_.find(plugin.id.toStdString());
         if (views == panel_views_.end())
             continue;

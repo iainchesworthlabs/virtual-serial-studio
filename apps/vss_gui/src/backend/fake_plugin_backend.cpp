@@ -521,9 +521,25 @@ bool FakePluginBackend::set_panel_view(const QString& plugin_id,
                    return;
                it->view = std::move(view);
                it->has_view = true;
+               it->refused.clear();
                found = true;
            });
     return found;
+}
+
+void FakePluginBackend::refuse_panel_view(const QString& plugin_id,
+                                          const QString& panel_id,
+                                          const QString& reason)
+{
+    change(plugin_id,
+           [&](plugin_view& plugin)
+           {
+               for (plugin_panel_decl& each : plugin.panels)
+               {
+                   if (each.id == panel_id)
+                       each.refused = reason;
+               }
+           });
 }
 
 quint64 FakePluginBackend::add_panel_instance(const QString& plugin_id,

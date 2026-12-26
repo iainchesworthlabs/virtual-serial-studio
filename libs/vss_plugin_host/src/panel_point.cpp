@@ -262,6 +262,9 @@ void take_state(plugin_state& state, const panel_state_message& message)
                 ++counts.views_invalid;
                 counts.last_problem = problem;
             });
+        const panel_sink sink = state.sink();
+        if (sink.refused)
+            sink.refused(state.context.plugin_id, message.panel, problem);
         return;
     }
     auto kept = std::make_shared<const panel_view>(std::move(*view));

@@ -101,6 +101,32 @@ TEST_CASE("plugin panel: draws the view, groups in order, the plugin named")
     REQUIRE(rig.events().empty());
 }
 
+TEST_CASE("plugin panel: an update that Studio could not show is said, until "
+          "one arrives that it can")
+{
+    Rig rig;
+    PluginPanel& panel = *rig.panel;
+    REQUIRE(!panel.notice()->isVisibleTo(&panel));
+    rig.backend.refuse_panel_view(
+        kPlugin, kPanel, QStringLiteral("lists[0].group: must not be empty"));
+    rig.backend.flush();
+    QApplication::processEvents();
+    REQUIRE(panel.notice()->isVisibleTo(&panel));
+    REQUIRE(panel.notice()->text().contains(
+        QStringLiteral("could not show the last update")));
+    REQUIRE(panel.notice()->text().contains(
+        QStringLiteral("lists[0].group: must not be empty")));
+    // The view before it stands.
+    REQUIRE_EQ(panel.status_label()->text(),
+               QStringLiteral("Ready to record."));
+
+    plugin_panel_view next;
+    next.status = QStringLiteral("Recording.");
+    rig.next(next);
+    REQUIRE(!panel.notice()->isVisibleTo(&panel));
+    REQUIRE_EQ(panel.status_label()->text(), QStringLiteral("Recording."));
+}
+
 TEST_CASE(
     "plugin panel: every widget has an accessible name and a 24 px target")
 {

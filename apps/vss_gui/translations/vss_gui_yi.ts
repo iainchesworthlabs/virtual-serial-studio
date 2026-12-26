@@ -28698,6 +28698,11 @@ Program: %4</source>
             <source>Configure %1</source>
             <translation>קאָנפֿיגורירן %1</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio האָט נישט געקענט ווײַזן די לעצטע דערהײַנטיקונג פֿון %1, דערפֿאַר קען וואָס שטייט דאָ זײַן פֿאַרעלטערט. אַ נײַערע ווערסיע פֿונעם פּלאַגין קען עס פֿאַרריכטן. סיבה: %2</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::CanvasController</name>

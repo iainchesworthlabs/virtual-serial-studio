@@ -611,6 +611,9 @@ struct plugin_panel_decl
     std::vector<plugin_place_action> place_actions;
     /// The latest `panel.state`. Empty until the plugin has sent one.
     plugin_panel_view view;
+    /// What is wrong with the view the plugin sent last, when Studio could not
+    /// take it: `view` is then an older one. Empty when it took it.
+    QString refused;
     /// The plugin has sent a view since the panel was opened.
     bool has_view = false;
 };
