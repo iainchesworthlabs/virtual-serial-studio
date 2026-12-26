@@ -243,3 +243,30 @@ TEST_CASE("loopback: a completed read leaves nothing parked")
     REQUIRE_EQ(completions, 1);
     REQUIRE_EQ(f.port->available(), std::size_t{2});
 }
+
+TEST_CASE("loopback: with the echo off, a write succeeds and comes back never")
+{
+    fixture f;
+    std::size_t written = 0;
+    const auto write = [&](std::string_view text)
+    {
+        f.port->async_write_some(
+            boost::asio::buffer(text.data(), text.size()),
+            [&](boost::system::error_code ec, std::size_t count)
+            { written += ec ? 0 : count; });
+        f.io.restart();
+        f.io.run();
+    };
+
+    write("held");
+    REQUIRE_EQ(f.port->available(), std::size_t{4});
+    f.port->set_echo(false);
+    REQUIRE_EQ(f.port->available(), std::size_t{0});
+    write("lost");
+    REQUIRE_EQ(f.port->available(), std::size_t{0});
+    REQUIRE_EQ(written, std::size_t{8});
+
+    f.port->set_echo(true);
+    write("back");
+    REQUIRE_EQ(f.port->available(), std::size_t{4});
+}

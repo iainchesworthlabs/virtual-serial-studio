@@ -63,6 +63,14 @@ std::shared_ptr<transport> endpoint::active_transport() const
     return transport_;
 }
 
+void endpoint::set_echo(bool on)
+{
+    std::lock_guard lock(transport_mutex_);
+    echo_ = on;
+    if (transport_)
+        transport_->set_echo(on);
+}
+
 endpoint_state endpoint::state() const noexcept
 {
     return state_.load();
@@ -425,6 +433,7 @@ result<void> endpoint::reopen(std::shared_ptr<transport> fresh)
         std::scoped_lock lock(write_mutex_, transport_mutex_);
         generation_.fetch_add(1);
         old = std::move(transport_);
+        fresh->set_echo(echo_);
         transport_ = std::move(fresh);
         // Bytes queued for the old connection are not sent down the new one.
         discarded = take_write_queue_locked();

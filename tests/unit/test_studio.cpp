@@ -14,6 +14,7 @@
 #include "test_framework.hpp"
 
 #include <algorithm>
+#include <boost/asio/error.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <chrono>
@@ -2235,6 +2236,63 @@ TEST_CASE("studio: two replaces at once leave the ports of one document")
         REQUIRE_EQ(app.snapshot().name,
                    is_one ? std::string("one") : std::string("two"));
     }
+}
+
+TEST_CASE("studio: a listener opens on the address of one just removed")
+{
+    // The removed listener lets go of its socket on another thread, a moment
+    // after the removal returns.
+    studio app;
+    const auto first = app.attach_serial("server", "tcp-listen://127.0.0.1:0");
+    REQUIRE(first);
+    const std::string address = app.advertised_path((*first)->id());
+    endpoint_id last = (*first)->id();
+    for (int round = 0; round < 100; ++round)
+    {
+        REQUIRE(app.remove_port(last));
+        const auto again = app.attach_serial("server", address);
+        REQUIRE(again);
+        last = (*again)->id();
+    }
+}
+
+TEST_CASE("studio: only an address that was just freed is tried again")
+{
+    int refusals = 0;
+    int calls = 0;
+    studio_options options;
+    options.make_transport = [&](const transport::executor_type& executor,
+                                 const std::string&, const serial_settings*,
+                                 error_code& ec) -> std::shared_ptr<transport>
+    {
+        ++calls;
+        if (refusals > 0)
+        {
+            --refusals;
+            ec = boost::asio::error::address_in_use;
+            return nullptr;
+        }
+        return loopback_transport::create(executor);
+    };
+    studio app(options);
+    const auto first = app.attach_serial("a", "tcp-listen://127.0.0.1:4001");
+    REQUIRE(first);
+    REQUIRE(app.remove_port((*first)->id()));
+
+    // The address of the removed listener: refused for a moment, then given.
+    refusals = 3;
+    calls = 0;
+    REQUIRE(
+        app.attach_serial("a", "tcp-listen://0.0.0.0:4001", serial_settings{}));
+    REQUIRE_EQ(calls, 4);
+
+    // Another address: whoever holds it is not this studio.
+    refusals = 3;
+    calls = 0;
+    const auto refused = app.attach_serial("b", "tcp-listen://127.0.0.1:4002");
+    REQUIRE(!refused);
+    REQUIRE_EQ(refused.error(), error_code(boost::asio::error::address_in_use));
+    REQUIRE_EQ(calls, 1);
 }
 
 TEST_CASE("studio: a COM number that was just freed is tried again")

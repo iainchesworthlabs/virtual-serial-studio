@@ -382,6 +382,7 @@ result<void> hub::remove_endpoint(endpoint_id id)
 
         names_.erase(victim->name());
         endpoints_.erase(it);
+        settle_echoes();
         VSS_PROFILE_PLOT("hub.endpoints", endpoints_.size());
         VSS_PROFILE_PLOT("hub.links", links_.size());
     }
@@ -539,6 +540,7 @@ result<link_id> hub::bus(const std::vector<endpoint_id>& members,
         }
     }
 
+    settle_echoes();
     const link_id created = record->id;
     lock.unlock();
     settle_formats();
@@ -613,6 +615,7 @@ result<link_id> hub::add_link(link_mode mode,
 
     // A target that can pass a format on learns the one a source has set
     // now, not at the next change.
+    settle_echoes();
     const link_id created = record->id;
     lock.unlock();
     for (endpoint_id source : sources)
@@ -801,6 +804,7 @@ result<void> hub::add_target(link_id id, endpoint_id target)
         // of the map moves no element, so both references are still good.)
         forward_routes.push_back(std::move(forward));
         reply_routes.push_back(std::move(reply));
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.target_added");
 
         if (record.options.emulate_modem_lines)
@@ -864,6 +868,7 @@ result<void> hub::remove_target(link_id id, endpoint_id target)
         // An owner that is no longer on the link would silence it for good.
         endpoint_id owner = target;
         record.owner.compare_exchange_strong(owner, 0);
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.target_removed");
 
         if (record.options.emulate_modem_lines)
@@ -998,6 +1003,7 @@ result<void> hub::add_source(link_id id, endpoint_id source)
     // Room was reserved above, so these cannot fail.
     for (auto& route : fresh)
         routes.push_back(std::move(route));
+    settle_echoes();
     VSS_PROFILE_MESSAGE("hub.source_added");
     lock.unlock();
     settle_formats();
@@ -1041,6 +1047,7 @@ result<void> hub::remove_source(link_id id, endpoint_id source)
         // An owner that is no longer on the link would silence it for good.
         endpoint_id owner = source;
         record.owner.compare_exchange_strong(owner, 0);
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.source_removed");
 
         if (record.options.emulate_modem_lines)
@@ -1148,6 +1155,7 @@ result<void> hub::add_member(link_id id, endpoint_id member)
     for (auto& [from, route] : fresh)
         routes_[from].push_back(std::move(route));
     record.sources.push_back(member);
+    settle_echoes();
     VSS_PROFILE_MESSAGE("hub.member_added");
     lock.unlock();
     settle_formats();
@@ -1186,6 +1194,7 @@ result<void> hub::remove_member(link_id id, endpoint_id member)
         take_routes(member, id, 0, held);
         for (const endpoint_id other : record.sources)
             take_routes(other, id, member, held);
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.member_removed");
     }
 
@@ -1225,6 +1234,7 @@ result<void> hub::disconnect(link_id id)
     links_.erase(found);
     erase_routes(id);
     VSS_PROFILE_PLOT("hub.links", links_.size());
+    settle_echoes();
     VSS_PROFILE_MESSAGE("hub.link_removed");
     lock.unlock();
     settle_formats();
@@ -1534,6 +1544,7 @@ result<void> hub::set_link_options(link_id id, const link_options& options)
             next.policy != merge_policy::owner)
             record->owner.store(0);
         record->options = next;
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.link_options_changed");
     }
 
@@ -1998,6 +2009,24 @@ bool hub::carries_lines(endpoint_id from, endpoint_id target) const
                    return route.to == target && link != links_.end() &&
                           link->second->options.emulate_modem_lines;
                });
+}
+
+void hub::settle_echoes()
+{
+    VSS_PROFILE_ZONE("hub.settle_echoes");
+    std::unordered_set<endpoint_id> buses;
+    std::unordered_set<endpoint_id> watching;
+    for (const auto& [id, record] : links_)
+    {
+        if (record->mode == link_mode::bus)
+            buses.insert(bus_node_tag | id);
+        else if (record->mode == link_mode::one_way &&
+                 !record->options.emulate_modem_lines)
+            watching.insert(record->targets.begin(), record->targets.end());
+    }
+    for (const auto& [id, end] : endpoints_)
+        end->set_echo(watching.count(id) == 0 &&
+                      !reaches(cycle_node(id), buses));
 }
 
 void hub::settle_formats()

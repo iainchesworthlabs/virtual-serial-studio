@@ -40,6 +40,9 @@ namespace vss
 namespace
 {
 
+/// How long a listener that was removed may take to let go of its address.
+constexpr std::chrono::seconds listener_release_wait{2};
+
 std::string label_for_uri(const std::string& uri)
 {
     if (const auto kind = classify_uri(uri))
@@ -732,7 +735,7 @@ studio::attach_serial_untraced(const std::string& name, const std::string& uri,
     const std::string final_name = unique_name(name);
 
     boost::system::error_code ec;
-    auto transport = open_address(uri, nullptr, ec);
+    auto transport = open_new_address(uri, nullptr, ec);
     if (ec)
         return ec;
 
@@ -777,7 +780,7 @@ studio::attach_serial_untraced(const std::string& name, const std::string& uri,
     const std::string final_name = unique_name(name);
 
     boost::system::error_code ec;
-    auto transport = open_address(uri, &settings, ec);
+    auto transport = open_new_address(uri, &settings, ec);
     if (ec)
         return ec;
 
@@ -1455,6 +1458,15 @@ result<void> studio::remove_port(endpoint_id id)
     {
         target = it->second.target;
         advertised = it->second.advertised;
+        if (is_listen_uri(it->second.uri))
+        {
+            // One that took any free port is known by the one it was given.
+            const auto asked = parse_listen_uri(it->second.uri);
+            forget_old_listeners_locked();
+            removed_listeners_.push_back(
+                {asked && asked->port != 0 ? it->second.uri : advertised,
+                 std::chrono::steady_clock::now()});
+        }
         window_notes_.forget_port(it->second.name);
         if (const auto& link = it->second.link; link.has_value())
             remove_stable_link(*link);
@@ -1766,6 +1778,44 @@ std::shared_ptr<transport> studio::open_address(const std::string& uri,
     if (options_.make_transport)
         return options_.make_transport(hub_->executor(), uri, settings, ec);
     return open_transport(hub_->executor(), uri, settings, ec);
+}
+
+void studio::forget_old_listeners_locked()
+{
+    const auto now = std::chrono::steady_clock::now();
+    std::erase_if(removed_listeners_, [now](const removed_listener& listener)
+                  { return now - listener.at >= listener_release_wait; });
+}
+
+bool studio::listener_just_removed(const std::string& uri)
+{
+    std::lock_guard lock(record_mutex_);
+    forget_old_listeners_locked();
+    return std::ranges::any_of(
+        removed_listeners_, [&uri](const removed_listener& listener)
+        { return listen_uris_overlap(listener.address, uri); });
+}
+
+std::shared_ptr<transport>
+studio::open_new_address(const std::string& uri,
+                         const serial_settings* settings, error_code& ec)
+{
+    VSS_PROFILE_ZONE("studio.open_new_address");
+    auto opened = open_address(uri, settings, ec);
+    if (!is_listen_uri(uri))
+        return opened;
+    // `remove_port` returns before the old listener gives up its socket, which
+    // it does on its own strand.  Until then the address is taken (in use, or
+    // access denied where a second bind is refused).
+    while ((ec == boost::asio::error::address_in_use ||
+            ec == boost::asio::error::access_denied) &&
+           listener_just_removed(uri))
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        ec = {};
+        opened = open_address(uri, settings, ec);
+    }
+    return opened;
 }
 
 result<void> studio::hand_over(endpoint_id id,

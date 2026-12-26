@@ -878,6 +878,15 @@ device and a good test double. It also means that two loopback devices wired dup
 forth. This is a property of the device, not a routing bug. Use a one-way link (`redirect` or `monitor`) when the point
 is observation, and not full duplex.
 
+The hub turns the echo off (`transport::set_echo`) in three cases:
+
+* a monitor copies to the port
+* the port is on a bus
+* the bytes of the port can get to a bus over other links
+
+An echo on a bus delivers every message twice. A real device on the bus also sends it out on its wire again.
+The echo comes back when the links that caused this are gone.
+
 ## Events and capture
 
 `endpoint::on_read` routes data on the I/O thread and then publishes an event. The router does not wait for the

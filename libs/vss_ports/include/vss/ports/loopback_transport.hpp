@@ -49,6 +49,10 @@ public:
     void close() override;
     void cancel() override;
 
+    /// The echo is on until the hub turns it off (hub::settle_echoes).
+    /// #inject works either way.
+    void set_echo(bool on) override;
+
     /// A cable plugged into itself has nothing on the other end to show a
     /// break to, so one written to it is taken and not returned.
     bool can_deliver_break() const noexcept override { return true; }
@@ -126,6 +130,8 @@ private:
     boost::asio::mutable_buffer read_buffer_{};
     control_lines lines_;
     std::atomic<bool> open_{true};
+    /// Whether what is written comes back.  Guarded by `mutex_`.
+    bool echo_ = true;
 };
 
 } // namespace vss
