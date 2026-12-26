@@ -229,8 +229,9 @@ items help you to diagnose a problem:
   a list.
 - **Level is global, not per document.** A user works as an operator or as a
   diagnostician. A user does not switch from file to file.
-- **Refresh is adjustable.** The default is 250 ms, and it gives a live view. A
-  busy machine can use a slower refresh. This does not change what the studio does.
+- **Refresh is adjustable.** The default is 250 ms, and it gives a live view. The
+  Monitor takes its rows five times in that interval, so they do not jump. A busy
+  machine can use a slower refresh. This does not change what the studio does.
 - **Theme and density follow the user.** The theme follows the desktop by
   default. You can force a theme, because lab machines and screenshots often need
   a fixed light or dark surface. Density is comfortable or compact.
