@@ -1,0 +1,1 @@
+**A panel says when Studio cannot show an update:** when a plugin sends a panel update that Studio cannot take, the panel now says so and gives the reason. Before, the panel stood still with its old text. The Bus health plugin of 1.0.0-rc.3 and rc.4 sends such updates, so its panel stays empty. The Bus health plugin of the next version is right.

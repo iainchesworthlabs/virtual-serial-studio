@@ -8,6 +8,7 @@
 #define VSS_CORE_ENDPOINT_HPP
 
 #include <vss/core/control_lines.hpp>
+#include <vss/core/delay_window.hpp>
 #include <vss/core/event.hpp>
 #include <vss/core/ninth_bit.hpp>
 #include <vss/core/serial_settings.hpp>
@@ -232,6 +233,9 @@ public:
     /// Gives the transport the format of the program on the far side of a
     /// link (#transport::apply_peer_format).
     void set_peer_format(const line_format& format);
+    /// #transport::set_echo of the transport there is now and of each one
+    /// that takes its place.  Called with the hub's lock held.
+    void set_echo(bool on);
     /// #transport::follows_peer_format of the transport there is now.
     bool follows_format() const;
     /// The same as #set_peer_format on the endpoint's strand, so in order with
@@ -272,6 +276,9 @@ private:
         ninth_bit ninth = ninth_bit::unknown;
         std::size_t offset = 0;
         write_handler handler;
+        /// When the bytes were read at the port they come from; empty for
+        /// bytes that a link held on purpose or that no port read.
+        std::optional<time_point> read_at;
         /// Set for a break: `data` is empty and the item is shown to the
         /// transport in its place in the queue.
         std::optional<line_break> item;
@@ -313,6 +320,10 @@ private:
     void on_write(const std::shared_ptr<pending_write>& write,
                   std::uint64_t generation, boost::system::error_code ec,
                   std::size_t count);
+    /// What #write_data does.  With `read_at` the time from then until the
+    /// bytes go to the transport counts for `stats().worst_delay`.
+    void queue_data(owned_data data, write_handler handler,
+                    std::optional<time_point> read_at);
     void on_line_error(const boost::system::error_code& ec);
     /// Passes the format of the transport's program on to the linked endpoints
     /// when it has changed (on the strand only).
@@ -365,6 +376,8 @@ private:
     /// The transport now in use.  #reopen replaces it, so every read goes
     /// through #active_transport.
     std::shared_ptr<transport> transport_;
+    /// What #set_echo asked for last, for a transport that #reopen brings.
+    bool echo_ = true;
     mutable std::mutex transport_mutex_;
     /// Counts the transports this endpoint has had, to tell a completion of
     /// the current one from one of a transport since replaced.
@@ -426,6 +439,8 @@ private:
 
     mutable std::mutex stats_mutex_;
     endpoint_stats stats_;
+    /// What `worst_delay` is read from (under `stats_mutex_`).
+    delay_window delays_;
 
     /// Held while the lines go to the transport or come from it, so that
     /// `lines_` and the transport's lines change together: a refresh in the

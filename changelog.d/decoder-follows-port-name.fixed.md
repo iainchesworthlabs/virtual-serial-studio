@@ -1,0 +1,1 @@
+**Decoding goes on when a port gets another name:** a decoder or a tool such as Bus health that is on for a port or a link stays on when the name changes. Before, it stayed with the old name and read nothing. A plugin also learns of a new port in a tenth of a second while the control lines of a port keep changing.

@@ -2724,6 +2724,11 @@ Netzwerke: %5</translation>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>Auf diesem Anschluss antwortet ein Skript. Entfernen Sie das Skript und schalten Sie dann das Echo ein.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>Dieses Echo geht an echte Geräte. Alles auf dem Bus wird dort noch einmal gesendet, über die Antworten anderer Geräte hinweg. Schalten Sie das Echo aus oder nehmen Sie das Testgerät vom Bus.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3384,6 +3389,16 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="1694" />
             <source>RX %1, TX %2 in total</source>
             <translation>RX %1, TX %2 insgesamt</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>Längste Verzögerung in der letzten Minute: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>Die längste Zeit in der letzten Minute, die Daten für diesen Port in Studio gewartet haben. Sie ist lang, wenn andere Programme diesen Computer auslasten. Die Zeit auf der Leitung, im Netzwerk und im Gerät ist nicht enthalten, ebenso wenig eine Verzögerung, die Sie für eine Verknüpfung eingestellt haben.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
@@ -6365,6 +6380,11 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>Fehler</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>Längste Verzögerung</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15726,6 +15746,16 @@ Netzwerke: %5</translation>
             <translation>RX %1, TX %2 insgesamt</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>Längste Verzögerung in der letzten Minute: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>Die längste Zeit in der letzten Minute, die Daten für diesen Port in Studio gewartet haben. Sie ist lang, wenn andere Programme diesen Computer auslasten. Die Zeit auf der Leitung, im Netzwerk und im Gerät ist nicht enthalten, ebenso wenig eine Verzögerung, die Sie für eine Verknüpfung eingestellt haben.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>Senden …</translation>
@@ -17401,6 +17431,11 @@ Netzwerke: %5</translation>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>Fehler</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>Längste Verzögerung</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
@@ -23079,6 +23114,11 @@ Netzwerke: %5</translation>
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>Die Adresse von %1 ist nicht bekannt, daher können die Einstellungen nicht angezeigt werden.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 sendet Empfangenes zurück. Alles auf dem Bus wird noch einmal an echte Geräte gesendet. Schalten Sie das Echo aus.</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -28697,6 +28737,11 @@ Programm: %4</translation>
             <location filename="../src/support/plugin_panel.cpp" line="170" />
             <source>Configure %1</source>
             <translation>%1 konfigurieren</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio konnte die letzte Aktualisierung von %1 nicht anzeigen, daher kann der Inhalt hier veraltet sein. Eine neuere Version des Plugins behebt das möglicherweise. Grund: %2</translation>
         </message>
     </context>
     <context>

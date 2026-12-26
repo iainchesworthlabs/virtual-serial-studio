@@ -210,6 +210,8 @@ private:
     QLabel* path_ = nullptr;
     CopyButton* copy_ = nullptr;
     QLabel* traffic_ = nullptr;
+    /// The longest delay of the last minute, once data passed.
+    QLabel* delay_ = nullptr;
     QPushButton* run_button_ = nullptr;
     QPushButton* pause_button_ = nullptr;
     QPushButton* more_ = nullptr;

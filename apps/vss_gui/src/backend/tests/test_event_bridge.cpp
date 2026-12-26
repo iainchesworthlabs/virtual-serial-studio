@@ -18,11 +18,13 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QThread>
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -552,6 +554,45 @@ TEST_CASE("engine backend: traffic raises stats_changed and leaves "
     REQUIRE_EQ(links_changed, 0);
 }
 
+TEST_CASE("engine backend: traffic arrives several times in a refresh "
+          "interval, and the counters once")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    backend.set_refresh_interval(1000);
+    const auto fixture = backend.create_mock_port(QStringLiteral("modem"),
+                                                  vss::serial_settings{},
+                                                  QStringLiteral("scripted"));
+    const auto peer = backend.create_virtual_port(
+        QStringLiteral("peer"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(fixture.has_value());
+    REQUIRE(peer.has_value());
+    REQUIRE(backend.connect_ports(*fixture, *peer, vss::link_options{})
+                .has_value());
+    spin(300);
+
+    int batches = 0;
+    int readings = 0;
+    QObject::connect(&backend, &vss::gui::StudioBackend::batch_ready,
+                     [&batches](const vss::gui::event_batch&) { ++batches; });
+    QObject::connect(&backend, &vss::gui::StudioBackend::stats_changed,
+                     [&readings] { ++readings; });
+
+    // Sends until enough batches came, so a slow computer only takes longer.
+    QElapsedTimer spent;
+    spent.start();
+    REQUIRE(wait_until(
+        [&]
+        {
+            static_cast<void>(
+                backend.send(*fixture, QByteArrayLiteral("tick")));
+            return batches >= 12;
+        }));
+    // One reading for each interval that passed, and one at either end.
+    REQUIRE(readings <= spent.elapsed() / 1000 + 2);
+    REQUIRE(readings < batches);
+}
+
 namespace
 {
 
@@ -678,6 +719,94 @@ TEST_CASE("engine backend: two replaces at once leave one document")
                  names == std::vector<std::string>{"c", "d"}));
         REQUIRE_EQ(backend.links().size(), std::size_t{1});
     }
+}
+
+TEST_CASE("engine backend: an older look does not undo a newer one")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    const auto first = two_loopbacks("a", "b");
+    const auto second = two_loopbacks("c", "d");
+
+    // Other threads look at the engine all the time.  A look that began before
+    // a change and ends after it must not bring the old ports back.
+    std::atomic<bool> done{false};
+    constexpr std::size_t kLookers = 3;
+    std::vector<std::thread> lookers;
+    lookers.reserve(kLookers);
+    for (std::size_t looker = 0; looker < kLookers; ++looker)
+        lookers.emplace_back(
+            [&]
+            {
+                while (!done.load())
+                    backend.refresh();
+            });
+
+    bool replaced = true;
+    int stale = 0;
+    for (int round = 0; round < 300; ++round)
+    {
+        const bool even = round % 2 == 0;
+        replaced = backend.replace(even ? first : second) && replaced;
+        const auto wanted = even ? std::vector<std::string>{"a", "b"}
+                                 : std::vector<std::string>{"c", "d"};
+        for (int look = 0; look < 20; ++look)
+        {
+            if (port_names(backend) != wanted)
+                ++stale;
+        }
+    }
+    done.store(true);
+    for (auto& looker : lookers)
+        looker.join();
+    REQUIRE(replaced);
+    REQUIRE_EQ(stale, 0);
+}
+
+TEST_CASE("engine backend: network ports are made while the window looks on")
+{
+    // A dialog makes ports on a worker thread, and the window looks at the
+    // engine meanwhile.  Both keep the history of each network client.
+    vss::studio_options options;
+    options.make_transport =
+        [](const vss::transport::executor_type&, const std::string&,
+           const vss::serial_settings*,
+           vss::error_code& ec) -> std::shared_ptr<vss::transport>
+    {
+        ec = vss::make_error_code(vss::errc::timeout);
+        return nullptr;
+    };
+    vss::studio studio(options);
+    vss::gui::EngineStudioBackend backend(studio);
+
+    constexpr int kPorts = 60;
+    std::atomic<bool> done{false};
+    bool made = true;
+    std::thread worker(
+        [&]
+        {
+            for (int index = 0; index < kPorts; ++index)
+            {
+                const auto port = backend.attach_network_alone(
+                    QStringLiteral("client"),
+                    QStringLiteral("tcp://127.0.0.1:4001"), {}, true);
+                made = made && port.has_value();
+            }
+            done.store(true);
+        });
+    while (!done.load())
+    {
+        backend.refresh();
+        QCoreApplication::processEvents();
+    }
+    worker.join();
+    REQUIRE(made);
+
+    backend.refresh();
+    const auto ports = backend.ports();
+    REQUIRE_EQ(ports.size(), static_cast<std::size_t>(kPorts));
+    for (const auto& port : ports)
+        REQUIRE(port.connection.has_value());
 }
 
 TEST_CASE("engine backend: a monitor is added to a device and to a new port")

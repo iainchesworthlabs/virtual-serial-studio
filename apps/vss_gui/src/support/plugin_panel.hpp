@@ -233,6 +233,8 @@ private:
     QString description_;
     plugin_panel_view view_;
     bool has_view_ = false;
+    /// What is wrong with the last view, when Studio could not take it.
+    QString refused_;
     bool usable_ = false;
     bool present_ = false;
     plugin_state state_ = plugin_state::off;

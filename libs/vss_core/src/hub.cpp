@@ -6,6 +6,7 @@
 
 #include "bus_wire.hpp"
 #include "delay_line.hpp"
+#include "platform/io_thread_platform.hpp"
 #include "platform/timer_period_platform.hpp"
 
 #include <vss/core/bus_line.hpp>
@@ -87,6 +88,15 @@ std::string describe_fault(bus_fault fault, std::size_t bytes,
     return sent;
 }
 
+/// The number of events that wait when the dispatcher is far behind
+/// (hub::set_dispatcher_pace).
+constexpr std::size_t dispatcher_behind = 1024;
+
+/// How often the wait for a worker thread is measured, and for how long after
+/// the last read (hub::worst_wait).
+constexpr std::chrono::milliseconds wait_interval{50};
+constexpr std::chrono::seconds watch_after_read{1};
+
 unsigned default_thread_count()
 {
     const unsigned hardware = std::thread::hardware_concurrency();
@@ -97,7 +107,6 @@ unsigned default_thread_count()
 
 hub::hub(hub_options options)
     : options_(std::move(options))
-    , event_strand_(boost::asio::make_strand(io_))
     , traffic_(options_.traffic_capacity)
 {
 }
@@ -114,6 +123,7 @@ void hub::start()
         return;
 
     stopping_.store(false);
+    wait_session_.fetch_add(1);
     // Before the first thread runs, so that no timer is set on the coarse tick.
     if (options_.fine_timers)
         timer_period_ = std::make_shared<platform::timer_period>();
@@ -121,6 +131,10 @@ void hub::start()
     work_ = std::make_unique<
         boost::asio::executor_work_guard<boost::asio::io_context::executor_type>>(
         io_.get_executor());
+
+    events_.restart();
+    events_work_ = std::make_unique<boost::asio::executor_work_guard<
+        boost::asio::io_context::executor_type>>(events_.get_executor());
 
     const unsigned count =
         options_.io_threads == 0 ? default_thread_count() : options_.io_threads;
@@ -132,9 +146,20 @@ void hub::start()
             [this]
             {
                 VSS_PROFILE_THREAD("vss.hub.io");
+                if (options_.prompt_io)
+                    platform::raise_io_thread();
                 io_.run();
             });
     }
+    watching_waits_ = false;
+    // One thread, so the sinks see one event after another.
+    dispatcher_raised_ = false;
+    dispatcher_ = std::thread(
+        [this]
+        {
+            VSS_PROFILE_THREAD("vss.hub.events");
+            events_.run();
+        });
 }
 
 void hub::stop()
@@ -166,6 +191,8 @@ void hub::stop()
 
     closing_.fetch_add(endpoints.size());
     stopping_.store(true);
+    // Nothing is delivered from here on (see dispatch()).
+    events_.stop();
     if (closing_.load() == 0)
         io_.stop();
 
@@ -176,6 +203,56 @@ void hub::stop()
 time_point hub::now() const
 {
     return options_.clock ? options_.clock() : clock_type::now();
+}
+
+std::chrono::microseconds hub::worst_wait() const
+{
+    const time_point at = now();
+    std::lock_guard lock(waits_mutex_);
+    return waits_.worst(at).value_or(std::chrono::microseconds::zero());
+}
+
+void hub::watch_waits()
+{
+    last_read_.store(clock_type::now().time_since_epoch().count(),
+                     std::memory_order_relaxed);
+    if (watching_waits_.load(std::memory_order_relaxed) ||
+        watching_waits_.exchange(true))
+        return;
+    boost::asio::post(events_, [this, session = wait_session_.load()]
+                      { measure_wait(session); });
+}
+
+void hub::measure_wait(std::uint64_t session)
+{
+    if (session != wait_session_.load())
+        return;
+    const time_point posted = clock_type::now();
+    if (posted.time_since_epoch() -
+            clock_type::duration(last_read_.load(std::memory_order_relaxed)) >
+        watch_after_read)
+    {
+        watching_waits_ = false;
+        return;
+    }
+    // The same way to a worker thread as the completion of a read takes.
+    boost::asio::post(io_,
+                      [this, session, posted]
+                      {
+                          if (session != wait_session_.load())
+                              return;
+                          const auto waited = clock_type::now() - posted;
+                          const time_point at = now();
+                          std::lock_guard lock(waits_mutex_);
+                          waits_.record(at, waited);
+                      });
+    wait_timer_.expires_after(wait_interval);
+    wait_timer_.async_wait(
+        [this, session](const boost::system::error_code& ec)
+        {
+            if (!ec)
+                measure_wait(session);
+        });
 }
 
 void hub::endpoint_closed()
@@ -194,6 +271,9 @@ void hub::join()
     }
     threads_.clear();
     work_.reset();
+    if (dispatcher_.joinable())
+        dispatcher_.join();
+    events_work_.reset();
     // After the threads: nothing of this hub is waiting on a timer any more.
     timer_period_.reset();
 }
@@ -302,6 +382,7 @@ result<void> hub::remove_endpoint(endpoint_id id)
 
         names_.erase(victim->name());
         endpoints_.erase(it);
+        settle_echoes();
         VSS_PROFILE_PLOT("hub.endpoints", endpoints_.size());
         VSS_PROFILE_PLOT("hub.links", links_.size());
     }
@@ -459,6 +540,7 @@ result<link_id> hub::bus(const std::vector<endpoint_id>& members,
         }
     }
 
+    settle_echoes();
     const link_id created = record->id;
     lock.unlock();
     settle_formats();
@@ -533,6 +615,7 @@ result<link_id> hub::add_link(link_mode mode,
 
     // A target that can pass a format on learns the one a source has set
     // now, not at the next change.
+    settle_echoes();
     const link_id created = record->id;
     lock.unlock();
     for (endpoint_id source : sources)
@@ -721,6 +804,7 @@ result<void> hub::add_target(link_id id, endpoint_id target)
         // of the map moves no element, so both references are still good.)
         forward_routes.push_back(std::move(forward));
         reply_routes.push_back(std::move(reply));
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.target_added");
 
         if (record.options.emulate_modem_lines)
@@ -784,6 +868,7 @@ result<void> hub::remove_target(link_id id, endpoint_id target)
         // An owner that is no longer on the link would silence it for good.
         endpoint_id owner = target;
         record.owner.compare_exchange_strong(owner, 0);
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.target_removed");
 
         if (record.options.emulate_modem_lines)
@@ -918,6 +1003,7 @@ result<void> hub::add_source(link_id id, endpoint_id source)
     // Room was reserved above, so these cannot fail.
     for (auto& route : fresh)
         routes.push_back(std::move(route));
+    settle_echoes();
     VSS_PROFILE_MESSAGE("hub.source_added");
     lock.unlock();
     settle_formats();
@@ -961,6 +1047,7 @@ result<void> hub::remove_source(link_id id, endpoint_id source)
         // An owner that is no longer on the link would silence it for good.
         endpoint_id owner = source;
         record.owner.compare_exchange_strong(owner, 0);
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.source_removed");
 
         if (record.options.emulate_modem_lines)
@@ -1068,6 +1155,7 @@ result<void> hub::add_member(link_id id, endpoint_id member)
     for (auto& [from, route] : fresh)
         routes_[from].push_back(std::move(route));
     record.sources.push_back(member);
+    settle_echoes();
     VSS_PROFILE_MESSAGE("hub.member_added");
     lock.unlock();
     settle_formats();
@@ -1106,6 +1194,7 @@ result<void> hub::remove_member(link_id id, endpoint_id member)
         take_routes(member, id, 0, held);
         for (const endpoint_id other : record.sources)
             take_routes(other, id, member, held);
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.member_removed");
     }
 
@@ -1145,6 +1234,7 @@ result<void> hub::disconnect(link_id id)
     links_.erase(found);
     erase_routes(id);
     VSS_PROFILE_PLOT("hub.links", links_.size());
+    settle_echoes();
     VSS_PROFILE_MESSAGE("hub.link_removed");
     lock.unlock();
     settle_formats();
@@ -1454,6 +1544,7 @@ result<void> hub::set_link_options(link_id id, const link_options& options)
             next.policy != merge_policy::owner)
             record->owner.store(0);
         record->options = next;
+        settle_echoes();
         VSS_PROFILE_MESSAGE("hub.link_options_changed");
     }
 
@@ -1754,9 +1845,10 @@ void hub::route_chunk(endpoint_id from, const stream_item& item,
         if (shown_break)
             entry.target->write_break(*shown_break);
         else if (shown_data)
-            entry.target->write_data(
+            entry.target->queue_data(
                 {{shown_data->bytes.begin(), shown_data->bytes.end()},
-                 shown_data->ninth});
+                 shown_data->ninth},
+                {}, when);
     }
 
     if (fault)
@@ -1919,6 +2011,24 @@ bool hub::carries_lines(endpoint_id from, endpoint_id target) const
                });
 }
 
+void hub::settle_echoes()
+{
+    VSS_PROFILE_ZONE("hub.settle_echoes");
+    std::unordered_set<endpoint_id> buses;
+    std::unordered_set<endpoint_id> watching;
+    for (const auto& [id, record] : links_)
+    {
+        if (record->mode == link_mode::bus)
+            buses.insert(bus_node_tag | id);
+        else if (record->mode == link_mode::one_way &&
+                 !record->options.emulate_modem_lines)
+            watching.insert(record->targets.begin(), record->targets.end());
+    }
+    for (const auto& [id, end] : endpoints_)
+        end->set_echo(watching.count(id) == 0 &&
+                      !reaches(cycle_node(id), buses));
+}
+
 void hub::settle_formats()
 {
     VSS_PROFILE_ZONE("hub.settle_formats");
@@ -2018,16 +2128,32 @@ void hub::publish(endpoint_event event)
     [[maybe_unused]] const auto queued = pending_events_.up();
     VSS_PROFILE_PLOT("hub.dispatch_queue", queued);
     dispatch_depth_.fetch_add(1, std::memory_order_relaxed);
-    boost::asio::post(event_strand_,
-                      [this, event = std::move(event)]() mutable
-                      {
-                          dispatch_depth_.fetch_sub(1,
-                                                    std::memory_order_relaxed);
-                          [[maybe_unused]] const auto left =
-                              pending_events_.down();
-                          VSS_PROFILE_PLOT("hub.dispatch_queue", left);
-                          dispatch(event);
-                      });
+    boost::asio::post(
+        events_,
+        [this, event = std::move(event)]() mutable
+        {
+            set_dispatcher_pace(
+                dispatch_depth_.fetch_sub(1, std::memory_order_relaxed) - 1);
+            [[maybe_unused]] const auto left = pending_events_.down();
+            VSS_PROFILE_PLOT("hub.dispatch_queue", left);
+            dispatch(event);
+        });
+}
+
+void hub::set_dispatcher_pace(std::size_t waiting)
+{
+    if (!options_.prompt_io)
+        return;
+    if (!dispatcher_raised_ && waiting >= dispatcher_behind)
+    {
+        platform::raise_io_thread();
+        dispatcher_raised_ = true;
+    }
+    else if (dispatcher_raised_ && waiting == 0)
+    {
+        platform::lower_io_thread();
+        dispatcher_raised_ = false;
+    }
 }
 
 void hub::dispatch(const endpoint_event& event)

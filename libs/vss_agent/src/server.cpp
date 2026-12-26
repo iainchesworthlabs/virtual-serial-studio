@@ -6,7 +6,7 @@
 // The agent's server.  Three kinds of thread meet here and each has one job:
 //
 //   the hub's threads    run the engine.  The only code of this file they run
-//                        is `event_queue::push`, on the dispatcher strand: a
+//                        is `event_queue::push`, on the dispatcher thread: a
 //                        copy into a bounded queue under a short lock.
 //   the client thread    runs `io_`: every read from and write to a client,
 //                        every timer and all the state of a connection.
@@ -76,7 +76,7 @@ public:
     {
     }
 
-    /// The hub's dispatcher strand.  Never waits for a client.
+    /// The hub's dispatcher thread.  Never waits for a client.
     void push(const endpoint_event& event)
     {
         if (!accepting_.load())

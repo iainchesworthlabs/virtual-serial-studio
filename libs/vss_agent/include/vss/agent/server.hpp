@@ -64,10 +64,10 @@ struct server_counters
 /// Serves one studio to this user's clients over the local transport.
 ///
 /// Threads: the studio keeps its own (each endpoint on its strand, events on
-/// the hub's dispatcher strand).  The server adds one thread that does all
+/// the hub's dispatcher thread).  The server adds one thread that does all
 /// client I/O and a small pool that runs requests, so a slow client cannot
 /// hold up the engine and a slow request cannot hold up another client.  The
-/// only thing that runs on the dispatcher strand is a sink that copies an
+/// only thing that runs on the dispatcher thread is a sink that copies an
 /// event into a bounded queue.
 ///
 /// The studio must outlive the server.

@@ -20,11 +20,14 @@
 #include <vss/plugin/trust_store.hpp>
 #include <vss/studio/studio.hpp>
 
+#include "qt_wait.hpp"
 #include "test_framework.hpp"
 
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QMap>
 #include <QTemporaryDir>
+#include <QTimer>
 
 #include <chrono>
 #include <cstdint>
@@ -275,6 +278,67 @@ TEST_CASE("plugin places: the ports a plugin may write to are the hub's own "
     REQUIRE(table->find(std::string("Beta"))->second ==
             studio.engine().find_endpoint(*second));
     REQUIRE(table->find(std::string("Gamma")) == table->end());
+}
+
+TEST_CASE("plugin places: only a port or a link with the same number and a new "
+          "name was renamed")
+{
+    using vss::plugin::host::place_kind;
+    const auto place = [](place_kind kind, std::vector<vss::endpoint_id> ports,
+                          vss::link_id link = 0)
+    {
+        vss::plugin::host::capture_place out;
+        out.kind = kind;
+        out.tap.endpoints = std::move(ports);
+        out.tap.link = link;
+        return out;
+    };
+    plugin_place_table before;
+    before.emplace("a", place(place_kind::port, {1}));
+    before.emplace("b", place(place_kind::port, {2}));
+    before.emplace("c", place(place_kind::port, {3}));
+    before.emplace("a - b", place(place_kind::link, {1, 2}, 7));
+    plugin_place_table after;
+    after.emplace("pool", place(place_kind::port, {1}));
+    after.emplace("b", place(place_kind::port, {2}));
+    after.emplace("d", place(place_kind::port, {4}));
+    after.emplace("pool - b, d", place(place_kind::link, {1, 2, 4}, 7));
+    const auto renamed = renamed_places(before, after);
+    REQUIRE_EQ(renamed.size(), std::size_t{2});
+    REQUIRE_EQ(renamed.at("a"), std::string("pool"));
+    REQUIRE_EQ(renamed.at("a - b"), std::string("pool - b, d"));
+    REQUIRE(renamed_places(after, after).empty());
+}
+
+TEST_CASE("plugin places: a new port is published while control lines keep "
+          "changing")
+{
+    QTemporaryDir dir;
+    vss::studio studio(vss::studio_options{});
+    EngineStudioBackend ports(studio);
+    service_plugin_options options;
+    options.data_root =
+        std::filesystem::path(dir.path().toStdWString()) / "data";
+    options.hub = &studio.engine();
+    ServicePluginBackend plugins(std::move(options));
+    publish_plugin_places(ports, plugins, studio.engine());
+    REQUIRE(plugins.place_names().isEmpty());
+    const auto made = ports.create_virtual_port(
+        QStringLiteral("Alpha"), vss::virtual_port_kind::loopback, false);
+    REQUIRE(made.has_value());
+    // A line that changes more often than the table is published.
+    QTimer lines;
+    QObject::connect(&lines, &QTimer::timeout, &ports,
+                     [&] { Q_EMIT ports.lines_changed(*made); });
+    lines.start(20);
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return plugins.place_names().contains(QStringLiteral("Alpha"));
+        },
+        5000));
+    plugins.shut_down();
 }
 
 namespace

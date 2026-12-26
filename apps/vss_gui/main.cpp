@@ -46,7 +46,6 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QSettings>
-#include <QTimer>
 
 #include <algorithm>
 #include <chrono>
@@ -407,30 +406,9 @@ try
                 std::move(plugin_options));
             vss::gui::ServicePluginBackend* host = plugins.get();
             plugin_host = host;
-            // The places a plugin may record are published from here, on the
-            // GUI thread, whenever the setup changes. One short timer joins
-            // a burst of changes into one table.
-            auto* places_timer = new QTimer(host);
-            places_timer->setSingleShot(true);
-            places_timer->setInterval(100);
-            vss::hub* const hub = &studio->engine();
-            const auto publish_places = [&backend, host, hub]
-            {
-                host->set_places(vss::gui::make_plugin_place_table(backend));
-                host->set_writable_ports(
-                    vss::gui::make_plugin_endpoint_table(backend, *hub));
-            };
-            QObject::connect(places_timer, &QTimer::timeout, host,
-                             publish_places);
-            for (auto signal : {&vss::gui::StudioBackend::ports_changed,
-                                &vss::gui::StudioBackend::links_changed})
-            {
-                QObject::connect(&backend, signal, places_timer,
-                                 qOverload<>(&QTimer::start));
-            }
-            QObject::connect(&backend, &vss::gui::StudioBackend::lines_changed,
-                             places_timer, qOverload<>(&QTimer::start));
-            publish_places();
+            // The places a plugin may record are published on the GUI thread,
+            // whenever the setup changes.
+            vss::gui::publish_plugin_places(backend, *host, studio->engine());
             const auto tell_plugins_of_licence = [&backend, host]
             {
                 const vss::gui::licence_view now = backend.licence();

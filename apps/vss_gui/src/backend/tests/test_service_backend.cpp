@@ -9,6 +9,7 @@
 // user's decision, runs after it, and is off after "Disable".
 //
 
+#include "backend/plugin_places.hpp"
 #include "backend/service_plugin_backend.hpp"
 
 #include <vss/plugin/hash.hpp>
@@ -817,6 +818,81 @@ TEST_CASE("service backend: a decoder asked for again with the same settings "
     REQUIRE((now->instances[1].places == QStringList{QStringLiteral("Beta")}));
     REQUIRE_EQ(now->instances[1].number, quint64{2});
     backend.shut_down();
+}
+
+TEST_CASE("service backend: a decoder goes on under the new name of its port")
+{
+    namespace host = vss::plugin::host;
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {},
+                R"(, { "name": "traffic.tap", "required": true, )"
+                R"("reason": "To read the traffic." })",
+                R"(, "timing": { "class": "async" }, "max_instances": 4)",
+                "1.2.0", {}, "decoder");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(
+        backend, id,
+        {QStringLiteral("ports.read"), QStringLiteral("traffic.tap")});
+    const auto places_are = [&](const QStringList& wanted)
+    {
+        return vss_test::wait_until(
+            [&]
+            {
+                const plugin_view* now = find_view(backend.snapshot(), id);
+                if (now == nullptr ||
+                    now->instances.size() !=
+                        static_cast<std::size_t>(wanted.size()))
+                    return false;
+                QStringList read;
+                for (const plugin_instance_view& each : now->instances)
+                    read << each.places;
+                return read == wanted;
+            },
+            60000);
+    };
+    const auto table =
+        [](std::initializer_list<std::pair<const char*, vss::endpoint_id>> all)
+    {
+        auto made = std::make_shared<plugin_place_table>();
+        for (const auto& [name, port] : all)
+        {
+            host::capture_place place;
+            place.tap.name = name;
+            place.tap.endpoints = {port};
+            made->emplace(name, place);
+        }
+        return made;
+    };
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+    backend.set_places(table({{"Alpha", 1}, {"Beta", 2}}));
+    for (const char* place : {"Alpha", "Beta"})
+        backend.add_instance(
+            id, QStringLiteral("pulse"),
+            {{QStringLiteral("place"), QString::fromLatin1(place)}});
+    REQUIRE(places_are({QStringLiteral("Alpha"), QStringLiteral("Beta")}));
+
+    backend.set_places(table({{"Pool", 1}, {"Beta", 2}}));
+    REQUIRE(places_are({QStringLiteral("Pool"), QStringLiteral("Beta")}));
+    // Another port that takes the place of one that went is not that port.
+    backend.set_places(table({{"Pool", 1}, {"Gamma", 3}}));
+    backend.set_places(table({{"Garden", 1}, {"Gamma", 3}}));
+    REQUIRE(places_are({QStringLiteral("Garden"), QStringLiteral("Beta")}));
+    backend.shut_down();
+    const std::string kept = read_file(root / "settings" / "instances.json");
+    REQUIRE(kept.find("Garden") != std::string::npos);
+    REQUIRE(kept.find("Alpha") == std::string::npos);
 }
 
 TEST_CASE(

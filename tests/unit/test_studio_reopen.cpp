@@ -564,7 +564,9 @@ TEST_CASE("apply: a server whose address is taken waits for it")
 
     holder.reset();
     REQUIRE(wait_for_state(port, endpoint_state::open));
-    REQUIRE(!app.advertised_path(port->id()).empty());
+    // The port is open a moment before the studio has noted its address.
+    REQUIRE(wait_until([&] { return !app.advertised_path(port->id()).empty(); },
+                       5000ms));
 
     // Two ports of one setup can never both have it, so that is an error.
     listener.name = "second";

@@ -9,6 +9,7 @@
 
 #include <vss/core/bytes.hpp>
 #include <vss/core/control_lines.hpp>
+#include <vss/core/delay_window.hpp>
 #include <vss/core/endpoint.hpp>
 #include <vss/core/error.hpp>
 #include <vss/core/event.hpp>
@@ -19,9 +20,12 @@
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/asio/strand.hpp>
 
 #include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -62,6 +66,12 @@ struct hub_options
     /// request is made by start() and given back by join().  It costs some
     /// power, so a host that only watches traffic may turn it off.
     bool fine_timers = true;
+    /// Run the worker threads above normal priority, so that bytes do not wait
+    /// for a turn while a compiler or a virtual machine keeps every processor
+    /// busy.  The subscribers run on a thread of normal priority, unless that
+    /// thread falls far behind.  Windows only; elsewhere the system does not
+    /// let an ordinary program ask, and nothing is asked.
+    bool prompt_io = true;
 };
 
 /// The topology engine.
@@ -95,6 +105,14 @@ public:
     /// event's `when`) and every time it acts on (a link's delay, a
     /// half-duplex bus) is read here.  Safe from any thread.
     time_point now() const;
+
+    /// The longest time in the last minute that work waited for a worker
+    /// thread, zero when nothing was measured.  It is long when other programs
+    /// keep the processors busy and the system does not let the engine run.
+    /// The engine cannot see how long bytes were there before it read them, so
+    /// it measures this wait in their place, every 50 ms while a port reads
+    /// data.  Safe from any thread.
+    std::chrono::microseconds worst_wait() const;
 
     // -- endpoints ---------------------------------------------------------
 
@@ -399,7 +417,8 @@ public:
 
     /// Registers a sink.
     ///
-    /// Sinks run on the hub's event strand, never inline with the publish.
+    /// Sinks run on the hub's dispatcher thread, one event after another and
+    /// never inline with the publish.
     /// `unsubscribe` stops future deliveries but cannot recall one that is
     /// already running, so a sink must capture state that outlives the hub
     /// (a `shared_ptr`, or locals declared before the hub is destroyed) --
@@ -426,6 +445,10 @@ public:
     void route_data(endpoint_id from, data_view data, time_point when);
     /// The same, for a chunk read now.
     void route_data(endpoint_id from, bytes_view data);
+
+    /// Called by an endpoint that read data: measures the waits for a worker
+    /// thread (#worst_wait) for the next second.
+    void watch_waits();
     /// Routes a break that `from` received, in order with the bytes it
     /// routed before it, over the same links and buses and by the same rules
     /// as bytes (see #route_data).  The time of the break is its own
@@ -467,6 +490,14 @@ private:
         bool arbitrated = false;
     };
 
+    /// Turns the echo of each loopback device (#transport::set_echo) off where
+    /// it would do harm, and on elsewhere.  A port that a monitor copies to
+    /// only watches, so it gives nothing back.  Nor does a port on a bus, or
+    /// one whose bytes can get to a bus over other links: the members would
+    /// hear everything twice, and a real device on the bus would send it all
+    /// out on its wire again.  Called on every change of the links, with
+    /// `mutex_` held for writing, so no chunk is routed in between.
+    void settle_echoes();
     /// The one endpoint whose bytes can reach `target` now, or 0 when there is
     /// none or more than one.  The caller holds `mutex_`.
     endpoint_id sole_writer(endpoint_id target) const;
@@ -549,13 +580,38 @@ private:
     void erase_routes(link_id link);
     link_info describe(const link_record& record) const;
     void dispatch(const endpoint_event& event);
+    /// Gives the dispatcher the priority of the worker threads when `waiting`
+    /// events are too many, and takes it back when none are left.  Otherwise a
+    /// flood of data on a busy computer adds events, which hold the bytes,
+    /// faster than the dispatcher gets a turn to deliver them.
+    void set_dispatcher_pace(std::size_t waiting);
     void endpoint_closed();
+    /// Measures one wait and sets the timer for the next, on the dispatcher.
+    void measure_wait(std::uint64_t session);
 
     hub_options options_;
     boost::asio::io_context io_;
     std::unique_ptr<boost::asio::executor_work_guard<boost::asio::io_context::executor_type>>
         work_;
     std::vector<std::thread> threads_;
+    /// The event dispatcher: one thread of its own, so what a subscriber does
+    /// takes no time from the threads that move the bytes.
+    boost::asio::io_context events_{1};
+    std::unique_ptr<boost::asio::executor_work_guard<
+        boost::asio::io_context::executor_type>>
+        events_work_;
+    std::thread dispatcher_;
+    /// Whether the dispatcher runs at the priority of the worker threads
+    /// (#set_dispatcher_pace).  Only the dispatcher uses it.
+    bool dispatcher_raised_ = false;
+    /// For #worst_wait.  The session tells what an earlier run of the hub left
+    /// in the queues from what belongs to this one.
+    std::atomic<std::uint64_t> wait_session_{0};
+    std::atomic<bool> watching_waits_{false};
+    std::atomic<clock_type::rep> last_read_{0};
+    boost::asio::steady_timer wait_timer_{events_};
+    mutable std::mutex waits_mutex_;
+    delay_window waits_;
     /// The request for fine timers (`hub_options::fine_timers`), held from
     /// start() to join().  Its type is the platform layer's.
     std::shared_ptr<void> timer_period_;
@@ -565,7 +621,7 @@ private:
     // Shutdowns in flight, from remove_endpoint() and stop(). The io_context is
     // stopped only once stop() has been called and this reaches zero.
     std::atomic<std::size_t> closing_{0};
-    /// Events posted to the dispatcher strand and not yet delivered; feeds the
+    /// Events posted to the dispatcher and not yet delivered; feeds the
     /// `hub.dispatch_queue` plot and costs nothing without instrumentation.
     profiling::depth_counter pending_events_;
     std::atomic<std::size_t> dispatch_depth_{0};
@@ -585,7 +641,6 @@ private:
     subscriber_id next_subscriber_id_ = 1;
     std::vector<subscription> subscribers_;
 
-    boost::asio::strand<boost::asio::any_io_executor> event_strand_;
     traffic_log traffic_;
 };
 

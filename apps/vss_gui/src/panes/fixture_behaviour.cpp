@@ -6,6 +6,8 @@
 
 #include "panes/fixture_behaviour.hpp"
 
+#include "backend/canvas_edit.hpp"
+
 #include <vss/core/profile.hpp>
 
 #include <QRandomGenerator>
@@ -220,6 +222,15 @@ bool FixtureBehaviours::echoing(vss::endpoint_id id) const
     return backend_.echo(id);
 }
 
+QString FixtureBehaviours::echo_warning(vss::endpoint_id id) const
+{
+    if (!echoing(id) || !sends_to_equipment_on_bus(backend_, id))
+        return {};
+    return tr("This echo goes out to real equipment. Everything on the bus is "
+              "sent there again, over the replies of other devices. Turn the "
+              "echo off, or take the fixture off the bus.");
+}
+
 bool FixtureBehaviours::set_echo(vss::endpoint_id id, bool on)
 {
     const auto result = backend_.set_echo(id, on);
@@ -233,6 +244,10 @@ bool FixtureBehaviours::set_echo(vss::endpoint_id id, bool on)
         return false;
     }
     Q_EMIT changed(id);
+    // The menu of the port turns the echo on too, where the panel that keeps
+    // the warning in view can be closed.
+    if (const QString warning = echo_warning(id); !warning.isEmpty())
+        Q_EMIT error_message(warning);
     return true;
 }
 

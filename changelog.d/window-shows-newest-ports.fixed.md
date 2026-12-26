@@ -1,0 +1,1 @@
+**The window no longer shows ports that are gone.** When two changes finished at the same moment, the ports and links of the earlier one could stay on screen until the next refresh. The newest state now always wins.

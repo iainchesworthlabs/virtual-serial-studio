@@ -162,7 +162,8 @@ template <> struct described<endpoint_stats>
                         field("breaks_rx", &endpoint_stats::breaks_rx),
                         field("breaks_tx", &endpoint_stats::breaks_tx),
                         field("started", &endpoint_stats::started),
-                        field("last", &endpoint_stats::last_activity));
+                        field("last", &endpoint_stats::last_activity),
+                        field("worst_delay", &endpoint_stats::worst_delay));
 };
 
 template <> struct described<link_stats>

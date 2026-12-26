@@ -1839,6 +1839,12 @@ TEST_CASE("ports panel: extra columns show what is known and a dash otherwise")
                PortModel::tr("RTS/CTS"));
     REQUIRE_EQ(PortModel::cell_text(device, PortModel::errors_column),
                QStringLiteral("3"));
+    // No delay is known until data passed.
+    REQUIRE_EQ(PortModel::cell_text(device, PortModel::delay_column),
+               QStringLiteral("–"));
+    device.stats.worst_delay = std::chrono::microseconds(1500);
+    REQUIRE_EQ(PortModel::cell_text(device, PortModel::delay_column),
+               QStringLiteral("1.5 ms"));
 
     // A virtual port nobody has opened has no settings the engine knows; a
     // program that set only a baud rate gives only that.
@@ -2860,6 +2866,63 @@ TEST_CASE("inspector: breaks are counted beside the bytes once there is one")
     REQUIRE(traffic().contains(QStringLiteral("breaks: 0 in, 1 out")));
 }
 
+TEST_CASE("inspector: the longest delay shows once data passed, and goes when "
+          "there was none for a minute")
+{
+    using namespace std::chrono_literals;
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::InspectorPanel panel(backend);
+    panel.set_selected_port(*loop);
+    QApplication::processEvents();
+    const auto* label =
+        panel.findChild<QLabel*>(QStringLiteral("inspectorDelay"));
+    REQUIRE(label != nullptr);
+    REQUIRE(label->isHidden());
+
+    backend.set_port_delay(*loop, 182'000us);
+    QApplication::processEvents();
+    REQUIRE(!label->isHidden());
+    REQUIRE_EQ(label->text(),
+               QStringLiteral("Longest delay in the last minute: 182 ms"));
+
+    backend.set_port_delay(*loop, std::nullopt);
+    QApplication::processEvents();
+    REQUIRE(label->isHidden());
+}
+
+TEST_CASE("ports panel: a layout saved before a column was added is kept")
+{
+    clear_ports_layout_settings();
+    using vss::gui::PortModel;
+    constexpr int kSavedColumns = PortModel::delay_column;
+    QStringList widths;
+    QStringList order;
+    for (int column = 0; column < kSavedColumns; ++column)
+    {
+        widths.push_back(QString::number(100 + column));
+        order.push_front(QString::number(column));
+    }
+    {
+        QSettings settings;
+        settings.setValue(QStringLiteral("ui/portsColumnWidths"), widths);
+        settings.setValue(QStringLiteral("ui/portsColumnOrder"), order);
+    }
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::SelectionService selection;
+    vss::gui::PortsPanel panel(backend, selection);
+    panel.set_advanced(true);
+    const QHeaderView* header = panel.table()->horizontalHeader();
+    for (int column = 0; column < kSavedColumns; ++column)
+        REQUIRE_EQ(header->visualIndex(column), kSavedColumns - 1 - column);
+    REQUIRE_EQ(header->visualIndex(PortModel::delay_column), kSavedColumns);
+    REQUIRE_EQ(panel.table()->columnWidth(PortModel::rx_column),
+               100 + PortModel::rx_column);
+    clear_ports_layout_settings();
+}
+
 TEST_CASE("send: the heading follows the selected port")
 {
     vss::gui::FakeStudioBackend backend;
@@ -3056,6 +3119,67 @@ TEST_CASE("fixture behaviours: echo is refused where the build has none")
     REQUIRE(behaviours.echoing(*fixture));
     behaviours.toggle_echo(*fixture);
     REQUIRE(!behaviours.echoing(*fixture));
+}
+
+TEST_CASE("fixture panel: an echo that gets to real equipment on a bus warns")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.fixture_echo = true;
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto mock = [&](const QString& name)
+    {
+        return *backend.create_mock_port(name, vss::serial_settings{},
+                                         QStringLiteral("scripted"));
+    };
+    const auto fixture = mock(QStringLiteral("modem"));
+    const auto other = mock(QStringLiteral("other"));
+    const auto server = backend.attach_serial(
+        QStringLiteral("server"), QStringLiteral("rfc2217://192.0.2.1:4001"),
+        {}, false);
+    REQUIRE(server.has_value());
+
+    vss::gui::FixtureBehaviours behaviours(backend);
+    vss::gui::FixturePanel panel(behaviours);
+    panel.set_port(fixture);
+    panel.show();
+    QString said;
+    QObject::connect(&behaviours, &vss::gui::FixtureBehaviours::error_message,
+                     [&said](const QString& message) { said = message; });
+
+    // An echo alone, to one device, or on a bus of fixtures, is a fair test.
+    REQUIRE(behaviours.set_echo(fixture, true));
+    REQUIRE(!panel.echo_note()->isVisible());
+    const auto pair = backend.connect_ports(fixture, *server, {});
+    REQUIRE(pair.has_value());
+    REQUIRE(behaviours.echo_warning(fixture).isEmpty());
+    REQUIRE(backend.disconnect(*pair).has_value());
+    const auto fixtures_only = backend.bus({fixture, other}, {});
+    REQUIRE(fixtures_only.has_value());
+    REQUIRE(behaviours.echo_warning(fixture).isEmpty());
+    REQUIRE(said.isEmpty());
+
+    // The bus gets a network port.
+    REQUIRE(backend.add_member(*fixtures_only, *server).has_value());
+    panel.set_port(fixture);
+    REQUIRE(panel.echo_note()->isVisible());
+    REQUIRE(
+        panel.echo_note()->text().contains(QStringLiteral("real equipment")));
+
+    // It goes with the echo, and turning the echo on says it at once.
+    REQUIRE(behaviours.set_echo(fixture, false));
+    REQUIRE(!panel.echo_note()->isVisible());
+    REQUIRE(said.isEmpty());
+    behaviours.toggle_echo(fixture);
+    REQUIRE_EQ(said, panel.echo_note()->text());
+
+    // A monitor's copy and a one-way link into the fixture send nothing back.
+    REQUIRE(backend.disconnect(*fixtures_only).has_value());
+    const auto real_bus = backend.bus({other, *server}, {});
+    REQUIRE(real_bus.has_value());
+    REQUIRE(backend.monitor(other, fixture).has_value());
+    REQUIRE(behaviours.echo_warning(fixture).isEmpty());
 }
 
 TEST_CASE("fixture panel: start, stop and the degraded echo")

@@ -20,7 +20,7 @@ namespace vss::agent
 /// The version of the wire protocol.  A client and an agent talk only when
 /// both have the same number: there is no negotiation and no older form is
 /// read.  Any change to a frame or a message changes it.
-inline constexpr std::uint32_t protocol_version = 2;
+inline constexpr std::uint32_t protocol_version = 3;
 
 /// The most bytes a frame may have after its length prefix.  A reader refuses
 /// a longer one as soon as it has read the prefix, before it buffers anything.

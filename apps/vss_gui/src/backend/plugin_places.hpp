@@ -14,7 +14,9 @@
 
 #include <vss/core/hub.hpp>
 
+#include <map>
 #include <memory>
+#include <string>
 
 namespace vss::gui
 {
@@ -26,6 +28,21 @@ make_plugin_place_table(const StudioBackend& backend);
 /// plugin that replays data writes to.
 std::shared_ptr<const plugin_endpoint_table>
 make_plugin_endpoint_table(const StudioBackend& backend,
+                           const vss::hub& source);
+
+/// The ports and links that have another name in `after` than in `before`, old
+/// name to new name. A name that is still in use, or that was in use before,
+/// is not in it: it is another port's.
+std::map<std::string, std::string>
+renamed_places(const plugin_place_table& before,
+               const plugin_place_table& after);
+
+/// Publishes the places to `plugins` now and whenever the ports, the links or
+/// the control lines of `backend` change. A burst of changes becomes one table,
+/// at most 100 ms after the first of them, however long the burst lasts.
+/// `source` is the hub of the backend's studio. All three outlive `plugins`.
+void publish_plugin_places(const StudioBackend& backend,
+                           ServicePluginBackend& plugins,
                            const vss::hub& source);
 
 } // namespace vss::gui

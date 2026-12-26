@@ -2724,6 +2724,11 @@ Redes: %5</translation>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>Un script responde en este puerto. Quite el script y luego active el eco.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>Este eco llega a equipos reales. Todo lo que pasa por el bus se envía allí otra vez, encima de las respuestas de otros dispositivos. Desactive el eco o quite el dispositivo simulado del bus.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3384,6 +3389,16 @@ Redes: %5</translation>
             <location filename="../src/panes/inspector_panel.cpp" line="1694" />
             <source>RX %1, TX %2 in total</source>
             <translation>RX %1, TX %2 en total</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>Retraso más largo del último minuto: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>El tiempo más largo del último minuto que los datos de este puerto esperaron dentro de Studio. Es largo cuando otros programas mantienen ocupado este equipo. No incluye el tiempo en la línea, en la red ni en el dispositivo, ni un retardo que haya fijado en un enlace.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
@@ -6365,6 +6380,11 @@ Redes: %5</translation>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>Errores</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>Retraso más largo</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15726,6 +15746,16 @@ Redes: %5</translation>
             <translation>RX %1, TX %2 en total</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>Retraso más largo del último minuto: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>El tiempo más largo del último minuto que los datos de este puerto esperaron dentro de Studio. Es largo cuando otros programas mantienen ocupado este equipo. No incluye el tiempo en la línea, en la red ni en el dispositivo, ni un retardo que haya fijado en un enlace.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>Enviar…</translation>
@@ -17401,6 +17431,11 @@ Redes: %5</translation>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>Errores</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>Retraso más largo</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
@@ -23079,6 +23114,11 @@ Redes: %5</translation>
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>No se conoce la dirección de %1, así que no se pueden mostrar sus ajustes.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 devuelve lo que recibe. Todo lo que pasa por el bus se envía otra vez a equipos reales. Desactive su eco.</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -28697,6 +28737,11 @@ Programa: %4</translation>
             <location filename="../src/support/plugin_panel.cpp" line="170" />
             <source>Configure %1</source>
             <translation>Configurar %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio no pudo mostrar la última actualización de %1, por lo que lo que se ve aquí puede no estar al día. Una versión más reciente del complemento puede solucionarlo. Motivo: %2</translation>
         </message>
     </context>
     <context>

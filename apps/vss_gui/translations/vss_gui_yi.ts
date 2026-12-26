@@ -2724,6 +2724,11 @@ Networks: %5</source>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>אַ סקריפּט ענטפֿערט אויף דעם פּאָרט. נעמט אַוועק דעם סקריפּט, און שאַלט דעמאָלט אײַן דעם ווידערהילך.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>דער ווידערהילך גייט אַרויס צו עכטע אַפּאַראַטן. אַלץ אויפֿן באַס ווערט דאָרטן געשיקט נאָך אַ מאָל, איבער די ענטפֿערס פֿון אַנדערע אַפּאַראַטן. לעשט אויס דעם ווידערהילך, אָדער נעמט אַראָפּ דעם פֿיקסטור פֿון באַס.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -3384,6 +3389,16 @@ Networks: %5</source>
             <location filename="../src/panes/inspector_panel.cpp" line="1694" />
             <source>RX %1, TX %2 in total</source>
             <translation>אין גאַנצן RX %1, TX %2</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>די לענגסטע פֿאַרהאַלטונג אין דער לעצטער מינוט: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>די לענגסטע צײַט אין דער לעצטער מינוט װאָס דאַטן פֿאַר דעם פּאָרט האָבן געװאַרט אין Studio. זי איז לאַנג װען אַנדערע פּראָגראַמען האַלטן דעם קאָמפּיוטער פֿאַרנומען. די צײַט אױף דער ליניע, אין דער נעץ און אינעם אַפּאַראַט איז נישט אַרײַנגערעכנט, און אױך נישט אַ פֿאַרהאַלטונג װאָס איר האָט געשטעלט אױף אַ פֿאַרבינדונג.</translation>
         </message>
         <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
@@ -6365,6 +6380,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>טעותן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>לענגסטע פֿאַרהאַלטונג</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15726,6 +15746,16 @@ Networks: %5</source>
             <translation>אין גאַנצן RX %1, TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>די לענגסטע פֿאַרהאַלטונג אין דער לעצטער מינוט: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>די לענגסטע צײַט אין דער לעצטער מינוט װאָס דאַטן פֿאַר דעם פּאָרט האָבן געװאַרט אין Studio. זי איז לאַנג װען אַנדערע פּראָגראַמען האַלטן דעם קאָמפּיוטער פֿאַרנומען. די צײַט אױף דער ליניע, אין דער נעץ און אינעם אַפּאַראַט איז נישט אַרײַנגערעכנט, און אױך נישט אַ פֿאַרהאַלטונג װאָס איר האָט געשטעלט אױף אַ פֿאַרבינדונג.</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>שיקן…</translation>
@@ -17401,6 +17431,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>טעותן</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>לענגסטע פֿאַרהאַלטונג</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />
@@ -23079,6 +23114,11 @@ Networks: %5</source>
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>די אדרעס פון %1 איז נישט באקאנט, דעריבער קען מען נישט ווייזן זיינע סעטינגס.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 שיקט צוריק וואָס עס באַקומט. אַלץ אויפֿן באַס ווערט נאָך אַ מאָל געשיקט צו עכטע אַפּאַראַטן. לעשט אויס זײַן ווידערהילך.</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -28697,6 +28737,11 @@ Program: %4</source>
             <location filename="../src/support/plugin_panel.cpp" line="170" />
             <source>Configure %1</source>
             <translation>קאָנפֿיגורירן %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio האָט נישט געקענט ווײַזן די לעצטע דערהײַנטיקונג פֿון %1, דערפֿאַר קען וואָס שטייט דאָ זײַן פֿאַרעלטערט. אַ נײַערע ווערסיע פֿונעם פּלאַגין קען עס פֿאַרריכטן. סיבה: %2</translation>
         </message>
     </context>
     <context>

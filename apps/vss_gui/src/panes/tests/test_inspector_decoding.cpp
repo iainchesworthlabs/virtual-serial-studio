@@ -192,8 +192,9 @@ TEST_CASE("inspector decoding: a decoder that was added shows with its plugin, "
     REQUIRE(fixture.button("inspectorDecodingChange") != nullptr);
     REQUIRE(fixture.button("inspectorDecodingStop") != nullptr);
     REQUIRE_EQ(fixture.button("inspectorDecodingStop")->text(),
-               QStringLiteral("Stop"));
-    // The short word is said in full to a screen reader.
+               QStringLiteral("Stop decoding"));
+    // It must not read as if it stopped the port, and a screen reader hears
+    // the same words.
     REQUIRE(fixture.button("inspectorDecodingStop")
                 ->accessibleName()
                 .contains(QStringLiteral("Stop decoding")));
