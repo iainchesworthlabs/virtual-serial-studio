@@ -23119,6 +23119,11 @@ Networks: %5</source>
             <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
             <translation>%1 שיקט צוריק וואָס עס באַקומט. אַלץ אויפֿן באַס ווערט נאָך אַ מאָל געשיקט צו עכטע אַפּאַראַטן. לעשט אויס זײַן ווידערהילך.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="559" />
+            <source>A plugin runs %1. What it sends now goes out to real equipment on the bus.</source>
+            <translation>אַ פּלאַגין פֿירט %1. וואָס ער שיקט גייט איצט אַרויס צו עכטע אַפּאַראַטן אויפֿן באַס.</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -25602,6 +25607,11 @@ Networks: %5</source>
             <location filename="../src/support/plugin_parts.cpp" line="384" />
             <source>The file %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another file.</source>
             <translation>די טעקע %1 װאָס דער דאָזיקער פֿיקסטשער דאַרף פֿעלט אָדער מען קען זי נישט לייענען. דער פּאָרט בלײַבט אָפֿן און שיקט גאָרנישט ביז עס גײט. נעמט אַראָפּ דעם פּאָרט און לייגט צוריק צו דעם פֿיקסטשער צו קלײַבן אַן אַנדערע טעקע.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="496" />
+            <source>What this plugin sends goes out to real equipment on the bus. It can go over the replies of other devices. Take the port off the bus if the equipment is in use.</source>
+            <translation>וואָס דער פּלאַגין שיקט גייט אַרויס צו עכטע אַפּאַראַטן אויפֿן באַס. עס קען גיין איבער די ענטפֿערס פֿון אַנדערע אַפּאַראַטן. נעמט אַראָפּ דעם פּאָרט פֿון באַס אויב די אַפּאַראַטן זענען אין באַנוץ.</translation>
         </message>
     </context>
     <context>

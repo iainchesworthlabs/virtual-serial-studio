@@ -1,0 +1,1 @@
+**Studio warns when a plugin fixture sends to real equipment on a bus.** What the plugin sends goes out on the wire of a real device or a network port on that bus, over the replies of other devices. The Inspector shows a warning while this is so, and Studio says it when you put the fixture on the bus.

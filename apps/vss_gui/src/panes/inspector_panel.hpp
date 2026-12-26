@@ -61,6 +61,8 @@ public:
     /// The "Provided by" block, hidden for a port no plugin provides.
     QWidget* plugin_block() const noexcept { return plugin_block_; }
     NoteBanner* plugin_note() const noexcept { return plugin_note_; }
+    /// Shown while what the plugin sends gets to real equipment on a bus.
+    NoteBanner* plugin_bus_note() const noexcept { return plugin_bus_note_; }
     /// The "monitor" block, hidden for a port that is not a monitor.
     QWidget* monitor_block() const noexcept { return monitor_block_; }
     QPushButton* monitor_open_button() const noexcept { return monitor_open_; }
@@ -279,6 +281,7 @@ private:
     StatusChip* plugin_chip_ = nullptr;
     QPushButton* plugin_show_ = nullptr;
     NoteBanner* plugin_note_ = nullptr;
+    NoteBanner* plugin_bus_note_ = nullptr;
     QLabel* plugin_kept_ = nullptr;
     QString plugin_id_;
     PluginBackend* plugins_ = nullptr;

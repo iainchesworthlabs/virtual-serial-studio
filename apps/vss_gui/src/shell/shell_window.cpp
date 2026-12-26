@@ -1763,6 +1763,8 @@ void ShellWindow::connect_plugins()
             [this] { update_plugin_surfaces(); });
     connect(&backend_, &StudioBackend::ports_changed, this,
             [this] { update_plugin_surfaces(); });
+    connect(&backend_, &StudioBackend::links_changed, this,
+            [this] { update_plugin_surfaces(); });
     if (toolbox_ != nullptr)
     {
         connect(toolbox_, &topology::Toolbox::show_in_plugins_requested, this,
@@ -1859,8 +1861,9 @@ void ShellWindow::update_plugin_surfaces()
         toolbox_->set_plugin_tiles(std::move(tiles));
     }
     // The ports that a plugin provides, on the canvas and in the Inspector.
-    const auto parts = support::describe_port_parts(
-        backend_.ports(), backend_.snapshot(), *snapshot);
+    auto parts = support::describe_port_parts(backend_.ports(),
+                                              backend_.snapshot(), *snapshot);
+    support::warn_of_equipment(parts, backend_);
     if (topology_ != nullptr)
         topology_->set_plugin_parts(parts);
     if (inspector_panel_ != nullptr)
