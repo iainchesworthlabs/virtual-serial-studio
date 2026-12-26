@@ -608,7 +608,8 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
 
     // The chunk's one time: for a stage, for a half-duplex bus and for the
     // data event.  Read before routing, so it does not include it.
-    time_point read_at = owner_.now();
+    const time_point now = owner_.now();
+    time_point read_at = now;
     ninth_bit ninth = ninth_bit::unknown;
     // A transport that knows when the sender made these bytes says so (the
     // Windows driver stamps each WriteFile).  Never later than the read.
@@ -624,7 +625,10 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
         stats_.bytes_rx += count;
         stats_.read_ops += 1;
         stats_.last_activity = clock_type::now();
+        // Data passed; how long it waits is known where it goes out.
+        delays_.record(now, clock_type::duration::zero());
     }
+    owner_.watch_waits();
 
     auto chunk = std::make_shared<const byte_buffer>(
         read_buffer_.begin(), read_buffer_.begin() + static_cast<std::ptrdiff_t>(count));
@@ -859,6 +863,14 @@ void endpoint::start_next_write(std::uint64_t generation)
     }
     discard_logged_ = false;
 
+    // Once for each write, when its first bytes go.
+    if (const auto read_at = std::exchange(next->read_at, std::nullopt))
+    {
+        const time_point now = owner_.now();
+        std::lock_guard lock(stats_mutex_);
+        delays_.record(now, now - *read_at);
+    }
+
     auto self = shared_from_this();
     // As in do_read: the std::function loses an executor binding, so the
     // completion enters the strand explicitly.
@@ -997,6 +1009,12 @@ void endpoint::write(byte_buffer data, write_handler handler)
 
 void endpoint::write_data(owned_data data, write_handler handler)
 {
+    queue_data(std::move(data), std::move(handler), std::nullopt);
+}
+
+void endpoint::queue_data(owned_data data, write_handler handler,
+                          std::optional<time_point> read_at)
+{
     VSS_PROFILE_ZONE("endpoint.enqueue_write");
     if (data.bytes.empty())
     {
@@ -1026,6 +1044,7 @@ void endpoint::write_data(owned_data data, write_handler handler)
         pending->data = std::move(chunk);
         pending->ninth = data.ninth;
         pending->handler = std::move(handler);
+        pending->read_at = read_at;
         write_queue_.push_back(std::move(pending));
         write_queue_bytes_ += size;
         VSS_PROFILE_PLOT("endpoint.write_queue", write_queue_bytes_);
@@ -1291,8 +1310,16 @@ void endpoint::set_peer_inputs(control_lines inputs)
 
 endpoint_stats endpoint::stats() const
 {
-    std::lock_guard lock(stats_mutex_);
-    return stats_;
+    const time_point now = owner_.now();
+    endpoint_stats out;
+    {
+        std::lock_guard lock(stats_mutex_);
+        out = stats_;
+        out.worst_delay = delays_.worst(now);
+    }
+    if (out.worst_delay)
+        out.worst_delay = std::max(*out.worst_delay, owner_.worst_wait());
+    return out;
 }
 
 endpoint::write_queue_state endpoint::write_queue() const
@@ -1312,6 +1339,7 @@ void endpoint::reset_stats()
     const auto started = stats_.started;
     stats_ = endpoint_stats{};
     stats_.started = started;
+    delays_ = {};
 }
 
 std::string endpoint::name() const
