@@ -1,0 +1,1 @@
+**Studio no longer risks a crash when ports are made while a network client is in the setup.** The window and the background job that makes ports could change the connection history of a TCP or RFC 2217 client at the same moment.

@@ -691,10 +691,10 @@ TEST_CASE("engine backend: an older look does not undo a newer one")
     // Other threads look at the engine all the time.  A look that began before
     // a change and ends after it must not bring the old ports back.
     std::atomic<bool> done{false};
-    constexpr std::size_t looker_count = 3;
+    constexpr std::size_t kLookers = 3;
     std::vector<std::thread> lookers;
-    lookers.reserve(looker_count);
-    for (std::size_t looker = 0; looker < looker_count; ++looker)
+    lookers.reserve(kLookers);
+    for (std::size_t looker = 0; looker < kLookers; ++looker)
         lookers.emplace_back(
             [&]
             {
@@ -721,6 +721,52 @@ TEST_CASE("engine backend: an older look does not undo a newer one")
         looker.join();
     REQUIRE(replaced);
     REQUIRE_EQ(stale, 0);
+}
+
+TEST_CASE("engine backend: network ports are made while the window looks on")
+{
+    // A dialog makes ports on a worker thread, and the window looks at the
+    // engine meanwhile.  Both keep the history of each network client.
+    vss::studio_options options;
+    options.make_transport =
+        [](const vss::transport::executor_type&, const std::string&,
+           const vss::serial_settings*,
+           vss::error_code& ec) -> std::shared_ptr<vss::transport>
+    {
+        ec = vss::make_error_code(vss::errc::timeout);
+        return nullptr;
+    };
+    vss::studio studio(options);
+    vss::gui::EngineStudioBackend backend(studio);
+
+    constexpr int kPorts = 60;
+    std::atomic<bool> done{false};
+    bool made = true;
+    std::thread worker(
+        [&]
+        {
+            for (int index = 0; index < kPorts; ++index)
+            {
+                const auto port = backend.attach_network_alone(
+                    QStringLiteral("client"),
+                    QStringLiteral("tcp://127.0.0.1:4001"), {}, true);
+                made = made && port.has_value();
+            }
+            done.store(true);
+        });
+    while (!done.load())
+    {
+        backend.refresh();
+        QCoreApplication::processEvents();
+    }
+    worker.join();
+    REQUIRE(made);
+
+    backend.refresh();
+    const auto ports = backend.ports();
+    REQUIRE_EQ(ports.size(), static_cast<std::size_t>(kPorts));
+    for (const auto& port : ports)
+        REQUIRE(port.connection.has_value());
 }
 
 TEST_CASE("engine backend: a monitor is added to a device and to a new port")
