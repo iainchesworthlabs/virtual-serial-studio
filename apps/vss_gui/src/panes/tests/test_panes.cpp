@@ -3058,6 +3058,67 @@ TEST_CASE("fixture behaviours: echo is refused where the build has none")
     REQUIRE(!behaviours.echoing(*fixture));
 }
 
+TEST_CASE("fixture panel: an echo that gets to real equipment on a bus warns")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.fixture_echo = true;
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    const auto mock = [&](const QString& name)
+    {
+        return *backend.create_mock_port(name, vss::serial_settings{},
+                                         QStringLiteral("scripted"));
+    };
+    const auto fixture = mock(QStringLiteral("modem"));
+    const auto other = mock(QStringLiteral("other"));
+    const auto server = backend.attach_serial(
+        QStringLiteral("server"), QStringLiteral("rfc2217://192.0.2.1:4001"),
+        {}, false);
+    REQUIRE(server.has_value());
+
+    vss::gui::FixtureBehaviours behaviours(backend);
+    vss::gui::FixturePanel panel(behaviours);
+    panel.set_port(fixture);
+    panel.show();
+    QString said;
+    QObject::connect(&behaviours, &vss::gui::FixtureBehaviours::error_message,
+                     [&said](const QString& message) { said = message; });
+
+    // An echo alone, to one device, or on a bus of fixtures, is a fair test.
+    REQUIRE(behaviours.set_echo(fixture, true));
+    REQUIRE(!panel.echo_note()->isVisible());
+    const auto pair = backend.connect_ports(fixture, *server, {});
+    REQUIRE(pair.has_value());
+    REQUIRE(behaviours.echo_warning(fixture).isEmpty());
+    REQUIRE(backend.disconnect(*pair).has_value());
+    const auto fixtures_only = backend.bus({fixture, other}, {});
+    REQUIRE(fixtures_only.has_value());
+    REQUIRE(behaviours.echo_warning(fixture).isEmpty());
+    REQUIRE(said.isEmpty());
+
+    // The bus gets a network port.
+    REQUIRE(backend.add_member(*fixtures_only, *server).has_value());
+    panel.set_port(fixture);
+    REQUIRE(panel.echo_note()->isVisible());
+    REQUIRE(
+        panel.echo_note()->text().contains(QStringLiteral("real equipment")));
+
+    // It goes with the echo, and turning the echo on says it at once.
+    REQUIRE(behaviours.set_echo(fixture, false));
+    REQUIRE(!panel.echo_note()->isVisible());
+    REQUIRE(said.isEmpty());
+    behaviours.toggle_echo(fixture);
+    REQUIRE_EQ(said, panel.echo_note()->text());
+
+    // A monitor's copy and a one-way link into the fixture send nothing back.
+    REQUIRE(backend.disconnect(*fixtures_only).has_value());
+    const auto real_bus = backend.bus({other, *server}, {});
+    REQUIRE(real_bus.has_value());
+    REQUIRE(backend.monitor(other, fixture).has_value());
+    REQUIRE(behaviours.echo_warning(fixture).isEmpty());
+}
+
 TEST_CASE("fixture panel: start, stop and the degraded echo")
 {
     vss::gui::FakeStudioBackend backend;

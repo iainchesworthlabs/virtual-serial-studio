@@ -551,7 +551,12 @@ bool CanvasController::extend_bus(vss::endpoint_id port, vss::link_id bus)
                             backend_.add_member(found, id_of(name)).has_value();
                  });
          }});
-    Q_EMIT message(tr("Put %1 on the bus with %2.").arg(name, anchor_name));
+    if (backend_.echo(port) && sends_to_equipment_on_bus(backend_, port))
+        Q_EMIT message(tr("%1 echoes. Everything on the bus is sent to real "
+                          "equipment again. Turn its echo off.")
+                           .arg(name));
+    else
+        Q_EMIT message(tr("Put %1 on the bus with %2.").arg(name, anchor_name));
     return true;
 }
 

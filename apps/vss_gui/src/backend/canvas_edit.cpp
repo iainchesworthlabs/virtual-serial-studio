@@ -445,6 +445,48 @@ QVector<vss::endpoint_id> connected_set(const StudioBackend& backend,
     return out;
 }
 
+bool sends_to_equipment_on_bus(const StudioBackend& backend,
+                               vss::endpoint_id port)
+{
+    const auto links = backend.links();
+    QVector<vss::endpoint_id> seen{port};
+    bool on_bus = false;
+    bool equipment = false;
+    for (qsizetype next = 0; next < seen.size(); ++next)
+    {
+        const vss::endpoint_id at = seen[next];
+        for (const link_view& link : links)
+        {
+            const bool both = link.shape == link_shape::two_way ||
+                              link.shape == link_shape::split ||
+                              link.shape == link_shape::bus;
+            const bool source = link.sources.contains(at);
+            if (link.shape == link_shape::monitor ||
+                (!source && !(both && link.targets.contains(at))))
+                continue;
+            on_bus = on_bus || link.shape == link_shape::bus;
+            // A bus has its members as sources and no targets.
+            const auto& ends = source && link.shape != link_shape::bus
+                                   ? link.targets
+                                   : link.sources;
+            for (const vss::endpoint_id id : ends)
+            {
+                if (seen.contains(id))
+                    continue;
+                seen.append(id);
+                const auto view = backend.port(id);
+                equipment =
+                    equipment ||
+                    (view && (view->kind == vss::endpoint_kind::physical ||
+                              view->kind == vss::endpoint_kind::tcp ||
+                              view->kind == vss::endpoint_kind::udp ||
+                              view->kind == vss::endpoint_kind::rfc2217));
+            }
+        }
+    }
+    return on_bus && equipment;
+}
+
 bool same_line_format(const StudioBackend& backend,
                       const QVector<vss::endpoint_id>& ports)
 {

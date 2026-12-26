@@ -20,6 +20,8 @@ class QSpinBox;
 namespace vss::gui
 {
 
+class NoteBanner;
+
 /// "What this fixture does" in the Inspector: echo, and a byte generator.
 class FixturePanel final : public QFrame
 {
@@ -37,6 +39,7 @@ public:
     QComboBox* kind_box() const noexcept { return kind_; }
     QLineEdit* text_edit() const noexcept { return text_; }
     QSpinBox* rate_box() const noexcept { return rate_; }
+    NoteBanner* echo_note() const noexcept { return echo_note_; }
     QString status_text() const;
 
 private:
@@ -49,6 +52,8 @@ private:
     vss::endpoint_id port_ = 0;
     bool syncing_ = false;
     QCheckBox* echo_ = nullptr;
+    /// Shown while the echo gets to real equipment on a bus.
+    NoteBanner* echo_note_ = nullptr;
     QComboBox* kind_ = nullptr;
     QLineEdit* text_ = nullptr;
     QLabel* text_label_ = nullptr;
