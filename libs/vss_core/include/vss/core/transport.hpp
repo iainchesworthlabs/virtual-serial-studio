@@ -201,6 +201,12 @@ public:
     /// any thread.  False for every transport that has no such state.
     virtual bool discards_writes() const noexcept { return false; }
 
+    /// Turns off the echo of a transport that gives back what is written to it
+    /// (a loopback device), or turns it on again.  Off, it takes the bytes and
+    /// gives none of them back, those it still held included.  May be called
+    /// from any thread.  Every other transport ignores it.
+    virtual void set_echo(bool /*on*/) {}
+
     /// True when the transport can show a break to the program or device on
     /// its far side.  False means a break written to it is not delivered:
     /// the endpoint says so once in the log and counts it as dropped.  A
