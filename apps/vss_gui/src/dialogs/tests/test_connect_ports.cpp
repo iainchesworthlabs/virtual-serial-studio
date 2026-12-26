@@ -66,79 +66,85 @@ vss::gui::link_view only_link(const vss::gui::FakeStudioBackend& backend)
 
 } // namespace
 
-TEST_CASE("connect: every mode makes the right link")
+TEST_CASE("connect: the two way mode makes the right link")
 {
-    {
-        vss::gui::FakeStudioBackend backend;
-        const fixture_ports ports = make_ports(backend);
-        vss::gui::ConnectPortsDialog dialog(backend);
-        show(dialog);
-        REQUIRE_EQ(dialog.current_mode(),
-                   vss::gui::ConnectPortsDialog::mode::two_way);
-        dialog.select_from(ports.alpha);
-        dialog.select_to(ports.beta);
-        REQUIRE(dialog.primary_enabled());
-        REQUIRE(dialog.submit());
-        REQUIRE_EQ(backend.links().size(), std::size_t{1});
-        const vss::gui::link_view link = only_link(backend);
-        REQUIRE_EQ(link.shape, vss::gui::link_shape::two_way);
-        REQUIRE_EQ(link.sources.size(), 1);
-        REQUIRE_EQ(link.sources.front(), ports.alpha);
-        REQUIRE_EQ(link.targets.front(), ports.beta);
-        REQUIRE(dialog.created_link().has_value());
-    }
-    {
-        vss::gui::FakeStudioBackend backend;
-        const fixture_ports ports = make_ports(backend);
-        vss::gui::ConnectPortsDialog dialog(backend);
-        show(dialog);
-        REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::redirect));
-        dialog.select_from(ports.alpha);
-        dialog.select_to(ports.beta);
-        REQUIRE(dialog.submit());
-        REQUIRE_EQ(only_link(backend).shape, vss::gui::link_shape::one_way);
-    }
-    {
-        vss::gui::FakeStudioBackend backend;
-        const fixture_ports ports = make_ports(backend);
-        vss::gui::ConnectPortsDialog dialog(backend);
-        show(dialog);
-        REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::monitor));
-        dialog.select_from(ports.alpha);
-        dialog.select_to(ports.beta);
-        REQUIRE(dialog.submit());
-        const vss::gui::link_view link = only_link(backend);
-        REQUIRE_EQ(link.shape, vss::gui::link_shape::monitor);
-        REQUIRE(!link.options.emulate_modem_lines);
-    }
-    {
-        vss::gui::FakeStudioBackend backend;
-        const fixture_ports ports = make_ports(backend);
-        vss::gui::ConnectPortsDialog dialog(backend);
-        show(dialog);
-        REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::split));
-        dialog.select_split_source(ports.alpha);
-        dialog.set_target_ids({ports.beta, ports.delta});
-        REQUIRE(dialog.submit());
-        const vss::gui::link_view link = only_link(backend);
-        REQUIRE_EQ(link.shape, vss::gui::link_shape::split);
-        REQUIRE_EQ(link.sources.front(), ports.alpha);
-        REQUIRE_EQ(link.targets.size(), 2);
-    }
-    {
-        vss::gui::FakeStudioBackend backend;
-        const fixture_ports ports = make_ports(backend);
-        vss::gui::ConnectPortsDialog dialog(backend);
-        show(dialog);
-        REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::join));
-        dialog.select_join_target(ports.delta);
-        dialog.set_source_ids({ports.alpha, ports.beta});
-        REQUIRE(dialog.submit());
-        const vss::gui::link_view link = only_link(backend);
-        REQUIRE_EQ(link.shape, vss::gui::link_shape::join);
-        REQUIRE_EQ(link.targets.front(), ports.delta);
-        REQUIRE_EQ(link.sources.size(), 2);
-    }
+    vss::gui::FakeStudioBackend backend;
+    const fixture_ports ports = make_ports(backend);
+    vss::gui::ConnectPortsDialog dialog(backend);
+    show(dialog);
+    REQUIRE_EQ(dialog.current_mode(),
+               vss::gui::ConnectPortsDialog::mode::two_way);
+    dialog.select_from(ports.alpha);
+    dialog.select_to(ports.beta);
+    REQUIRE(dialog.primary_enabled());
+    REQUIRE(dialog.submit());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    const vss::gui::link_view link = only_link(backend);
+    REQUIRE_EQ(link.shape, vss::gui::link_shape::two_way);
+    REQUIRE_EQ(link.sources.size(), 1);
+    REQUIRE_EQ(link.sources.front(), ports.alpha);
+    REQUIRE_EQ(link.targets.front(), ports.beta);
+    REQUIRE(dialog.created_link().has_value());
+}
+
+TEST_CASE("connect: the redirect mode makes the right link")
+{
+    vss::gui::FakeStudioBackend backend;
+    const fixture_ports ports = make_ports(backend);
+    vss::gui::ConnectPortsDialog dialog(backend);
+    show(dialog);
+    REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::redirect));
+    dialog.select_from(ports.alpha);
+    dialog.select_to(ports.beta);
+    REQUIRE(dialog.submit());
+    REQUIRE_EQ(only_link(backend).shape, vss::gui::link_shape::one_way);
+}
+
+TEST_CASE("connect: the monitor mode makes the right link")
+{
+    vss::gui::FakeStudioBackend backend;
+    const fixture_ports ports = make_ports(backend);
+    vss::gui::ConnectPortsDialog dialog(backend);
+    show(dialog);
+    REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::monitor));
+    dialog.select_from(ports.alpha);
+    dialog.select_to(ports.beta);
+    REQUIRE(dialog.submit());
+    const vss::gui::link_view link = only_link(backend);
+    REQUIRE_EQ(link.shape, vss::gui::link_shape::monitor);
+    REQUIRE(!link.options.emulate_modem_lines);
+}
+
+TEST_CASE("connect: the split mode makes the right link")
+{
+    vss::gui::FakeStudioBackend backend;
+    const fixture_ports ports = make_ports(backend);
+    vss::gui::ConnectPortsDialog dialog(backend);
+    show(dialog);
+    REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::split));
+    dialog.select_split_source(ports.alpha);
+    dialog.set_target_ids({ports.beta, ports.delta});
+    REQUIRE(dialog.submit());
+    const vss::gui::link_view link = only_link(backend);
+    REQUIRE_EQ(link.shape, vss::gui::link_shape::split);
+    REQUIRE_EQ(link.sources.front(), ports.alpha);
+    REQUIRE_EQ(link.targets.size(), 2);
+}
+
+TEST_CASE("connect: the join mode makes the right link")
+{
+    vss::gui::FakeStudioBackend backend;
+    const fixture_ports ports = make_ports(backend);
+    vss::gui::ConnectPortsDialog dialog(backend);
+    show(dialog);
+    REQUIRE(dialog.set_mode(vss::gui::ConnectPortsDialog::mode::join));
+    dialog.select_join_target(ports.delta);
+    dialog.set_source_ids({ports.alpha, ports.beta});
+    REQUIRE(dialog.submit());
+    const vss::gui::link_view link = only_link(backend);
+    REQUIRE_EQ(link.shape, vss::gui::link_shape::join);
+    REQUIRE_EQ(link.targets.front(), ports.delta);
+    REQUIRE_EQ(link.sources.size(), 2);
 }
 
 TEST_CASE("connect: a real device links in every mode")

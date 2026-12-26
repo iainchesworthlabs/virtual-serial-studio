@@ -339,6 +339,7 @@ void DecodeDialog::build_columns()
     side->setContentsMargins(8, 0, 0, 0);
     columns->addWidget(family_side_);
 
+    // The search field stands over the protocols of the chosen family.
     auto* middle = new QVBoxLayout();
     middle->setContentsMargins(0, 12, 0, 0);
     middle->setSpacing(8);
@@ -358,6 +359,7 @@ void DecodeDialog::build_columns()
         make_list(QStringLiteral("decodeProtocols"), tr("Protocols"), body());
     protocols_->setMinimumWidth(240);
     rows->addWidget(protocols_, 1);
+    // Takes the place of the list when the search finds nothing.
     none_ =
         make_text(QStringLiteral("decodeNone"), text_style::body, true, body());
     none_->setText(
@@ -398,6 +400,7 @@ void DecodeDialog::build_columns()
     columns->addLayout(middle, 10);
     add_line(columns, body(), true);
 
+    // The settings differ from protocol to protocol, so this side scrolls.
     auto* scroll = new QScrollArea(body());
     scroll->setObjectName(QStringLiteral("decodeDetails"));
     scroll->setFrameShape(QFrame::NoFrame);
@@ -432,6 +435,7 @@ void DecodeDialog::build_columns()
     columns->addWidget(scroll, 9);
     body_layout()->addLayout(columns, 1);
 
+    // Connected last: filling a list needs all three columns.
     connect(families_, &QListWidget::currentItemChanged, this,
             [this] { fill_protocols(); });
     connect(search_, &QLineEdit::textChanged, this,
