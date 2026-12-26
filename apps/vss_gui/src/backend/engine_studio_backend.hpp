@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -308,6 +309,11 @@ private:
     mutable vss::config::document last_snapshot_;
     std::vector<port_view> ports_;
     std::vector<link_view> links_;
+    /// Counts the looks at the engine, from 1, in the order they began.
+    std::atomic<std::uint64_t> next_look_{0};
+    /// The look that `ports_` and `links_` are from.  Guarded by
+    /// `snapshot_mutex_`.
+    std::uint64_t shown_look_ = 0;
 };
 
 } // namespace vss::gui

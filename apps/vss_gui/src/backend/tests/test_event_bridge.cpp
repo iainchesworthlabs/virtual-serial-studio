@@ -680,6 +680,46 @@ TEST_CASE("engine backend: two replaces at once leave one document")
     }
 }
 
+TEST_CASE("engine backend: an older look does not undo a newer one")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    const auto first = two_loopbacks("a", "b");
+    const auto second = two_loopbacks("c", "d");
+
+    // Other threads look at the engine all the time.  A look that began before
+    // a change and ends after it must not bring the old ports back.
+    std::atomic<bool> done{false};
+    std::vector<std::thread> lookers;
+    for (int looker = 0; looker < 3; ++looker)
+        lookers.emplace_back(
+            [&]
+            {
+                while (!done.load())
+                    backend.refresh();
+            });
+
+    bool replaced = true;
+    int stale = 0;
+    for (int round = 0; round < 300; ++round)
+    {
+        const bool even = round % 2 == 0;
+        replaced = backend.replace(even ? first : second) && replaced;
+        const auto wanted = even ? std::vector<std::string>{"a", "b"}
+                                 : std::vector<std::string>{"c", "d"};
+        for (int look = 0; look < 20; ++look)
+        {
+            if (port_names(backend) != wanted)
+                ++stale;
+        }
+    }
+    done.store(true);
+    for (auto& looker : lookers)
+        looker.join();
+    REQUIRE(replaced);
+    REQUIRE_EQ(stale, 0);
+}
+
 TEST_CASE("engine backend: a monitor is added to a device and to a new port")
 {
     vss::studio studio;
