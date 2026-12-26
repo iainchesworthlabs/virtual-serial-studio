@@ -105,6 +105,20 @@ public:
                        bool delete_saved_data) override;
     void add_instance(const QString& plugin_id, const QString& point_id,
                       const QMap<QString, QString>& values) override;
+    void port_deleted(const QString& name, vss::endpoint_id id) override;
+    void places_came_back(const QStringList& names) override;
+    void forget_old_places(const QStringList& there) override
+    {
+        old_places_asked_.append(there);
+    }
+    void setup_closed() override { ++setups_closed_; }
+    /// How often `setup_closed` was called.
+    int setups_closed() const { return setups_closed_; }
+    /// What `forget_old_places` was called with, for a test to look at.
+    const QList<QStringList>& old_places_asked() const
+    {
+        return old_places_asked_;
+    }
     QStringList place_names() const override { return place_names_; }
     plugin_found_ptr found(const QString& plugin_id,
                            quint64 instance) const override
@@ -292,6 +306,10 @@ private:
     QHash<QString, std::vector<plugin_frame_row>> frames_;
     /// By plugin id, then by the number the fake gave the instance.
     QHash<QString, QHash<quint64, asked_instance>> asked_;
+    /// What was taken away with a deleted port: the plugin and what was asked.
+    QList<QPair<QString, asked_instance>> dropped_;
+    QList<QStringList> old_places_asked_;
+    int setups_closed_ = 0;
     std::vector<fake_panel_request> panel_requests_;
     std::vector<std::pair<quint64, bool>> secret_answers_;
     std::vector<std::pair<quint64, bool>> control_answers_;

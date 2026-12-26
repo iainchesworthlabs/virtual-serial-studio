@@ -15,6 +15,8 @@
 
 #include "backend/plugin_view.hpp"
 
+#include <vss/core/types.hpp>
+
 #include <QJsonValue>
 #include <QList>
 #include <QMap>
@@ -129,6 +131,42 @@ public:
         static_cast<void>(type_id);
         static_cast<void>(place);
     }
+
+    // -- what was set up at a port that is deleted. All of these may be called
+    // from any thread.
+
+    /// The user deleted the port `name`, which had the number `id`. What the
+    /// plugins do at it and at its links is taken away with it, so that a port
+    /// made later under that name starts with nothing. A port that is made
+    /// again under its name at once (a change of a setup does that) keeps
+    /// what it had.
+    virtual void port_deleted(const QString& name, vss::endpoint_id id)
+    {
+        static_cast<void>(name);
+        static_cast<void>(id);
+    }
+    /// The ports deleted just now closed with a setup that is saved: what is
+    /// set up at them stays, for when the setup is opened again.
+    virtual void setup_closed() {}
+    /// Undo or Redo made these ports and links again: what `port_deleted`
+    /// took away from them is set up again, with the same settings.
+    virtual void places_came_back(const QStringList& names)
+    {
+        static_cast<void>(names);
+    }
+    /// While this is held, `port_deleted` waits: a change that closes a port
+    /// and opens it again under the same name takes its time over it. Use
+    /// `deleted_ports_hold`.
+    virtual void hold_deleted_ports(bool hold) { static_cast<void>(hold); }
+    /// `there` are the ports and links of the setup that was started. An older
+    /// Studio kept what was set up at a port after the port was deleted. The
+    /// first time this is called, what is left of that is taken away; after
+    /// that it does nothing.
+    virtual void forget_old_places(const QStringList& there)
+    {
+        static_cast<void>(there);
+    }
+
     // -- panels (docs/plugin-api-reference.md, "Panels"). The declared panels
     // of a plugin and the latest view of each are in the snapshot
     // (`plugin_view::panels`); a new view arrives as `snapshot_changed`. A
@@ -294,6 +332,28 @@ private:
     std::mutex bundle_mutex_;
     /// The latest `done` and `total` of each request not yet delivered.
     std::map<quint64, std::pair<quint64, quint64>> bundle_progress_;
+};
+
+/// Holds `PluginBackend::port_deleted` back while it exists. `host` may be
+/// null.
+class deleted_ports_hold final
+{
+public:
+    explicit deleted_ports_hold(PluginBackend* host) : host_(host)
+    {
+        if (host_ != nullptr)
+            host_->hold_deleted_ports(true);
+    }
+    ~deleted_ports_hold()
+    {
+        if (host_ != nullptr)
+            host_->hold_deleted_ports(false);
+    }
+    deleted_ports_hold(const deleted_ports_hold&) = delete;
+    deleted_ports_hold& operator=(const deleted_ports_hold&) = delete;
+
+private:
+    PluginBackend* host_ = nullptr;
 };
 
 } // namespace vss::gui

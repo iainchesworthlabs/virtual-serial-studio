@@ -310,6 +310,70 @@ TEST_CASE("plugin places: only a port or a link with the same number and a new "
     REQUIRE(renamed_places(after, after).empty());
 }
 
+TEST_CASE("plugin places: a deleted port takes the links along that ended "
+          "with it")
+{
+    using vss::plugin::host::place_kind;
+    const auto place = [](place_kind kind, std::vector<vss::endpoint_id> ports,
+                          vss::link_id link = 0)
+    {
+        vss::plugin::host::capture_place out;
+        out.kind = kind;
+        out.tap.endpoints = std::move(ports);
+        out.tap.link = link;
+        return out;
+    };
+    plugin_place_table before;
+    before.emplace("a", place(place_kind::port, {1}));
+    before.emplace("b", place(place_kind::port, {2}));
+    before.emplace("c", place(place_kind::port, {3}));
+    before.emplace("a - b", place(place_kind::link, {1, 2}, 7));
+    before.emplace("a - b, c", place(place_kind::link, {1, 2, 3}, 8));
+    before.emplace("b - c", place(place_kind::link, {2, 3}, 9));
+    std::map<vss::endpoint_id, std::string> deleted{{1, "a"}};
+    // The port is still in this table.
+    REQUIRE(deleted_places(deleted, before, before, {}).empty());
+    REQUIRE_EQ(deleted.size(), std::size_t{1});
+
+    plugin_place_table after;
+    after.emplace("b", place(place_kind::port, {2}));
+    after.emplace("c", place(place_kind::port, {3}));
+    after.emplace("b, c", place(place_kind::link, {2, 3}, 8));
+    REQUIRE((
+        deleted_places(deleted, before, after, renamed_places(before, after)) ==
+        std::set<std::string>{"a", "a - b"}));
+    REQUIRE(deleted.empty());
+
+    // Made again under its name.
+    deleted = {{1, "a"}};
+    after.emplace("a", place(place_kind::port, {4}));
+    REQUIRE(deleted_places(deleted, before, after, {}).empty());
+    REQUIRE(deleted.empty());
+}
+
+TEST_CASE("plugin places: the engine's backend says which port was deleted")
+{
+    vss::studio studio(vss::studio_options{});
+    EngineStudioBackend ports(studio);
+    auto owned = std::make_unique<FakePluginBackend>();
+    FakePluginBackend& plugins = *owned;
+    ports.set_plugin_backend(std::move(owned));
+    plugin_view view;
+    view.id = QStringLiteral("com.example.decoder");
+    plugins.set_plugins({view});
+    for (const char* name : {"Alpha", "Beta"})
+        plugins.add_instance(
+            view.id, QStringLiteral("pulse"),
+            {{QStringLiteral("place"), QString::fromLatin1(name)}});
+    const auto made = ports.create_virtual_port(
+        QStringLiteral("Alpha"), vss::virtual_port_kind::loopback, false);
+    REQUIRE(made.has_value());
+    REQUIRE(ports.remove_port(*made).has_value());
+    const auto& left = plugins.snapshot()->plugins.front().instances;
+    REQUIRE_EQ(left.size(), std::size_t{1});
+    REQUIRE((left.front().places == QStringList{QStringLiteral("Beta")}));
+}
+
 TEST_CASE("plugin places: a new port is published while control lines keep "
           "changing")
 {

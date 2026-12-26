@@ -51,6 +51,7 @@
 #include <iterator>
 #include <optional>
 #include <random>
+#include <set>
 #include <string_view>
 #include <vector>
 
@@ -1157,6 +1158,17 @@ void ServicePluginBackend::shut_down()
     slow_.join();
 }
 
+namespace
+{
+
+/// Beside the plugins in the file of the instances. No plugin has this id. An
+/// older Studio reads it as a plugin with no instances.
+constexpr char kInstancesFormatKey[] = "$format";
+/// 2: what was set up at a port goes when the port is deleted.
+constexpr int kInstancesFormat = 2;
+
+} // namespace
+
 void ServicePluginBackend::load_instances()
 {
     if (options_.instances_file.empty())
@@ -1168,8 +1180,12 @@ void ServicePluginBackend::load_instances()
     if (!document.isObject())
         return;
     const QJsonObject all = document.object();
+    old_places_gone_ = all.value(QLatin1String(kInstancesFormatKey)).toInt() >=
+                       kInstancesFormat;
     for (auto plugin = all.begin(); plugin != all.end(); ++plugin)
     {
+        if (plugin.key() == QLatin1String(kInstancesFormatKey))
+            continue;
         const QJsonObject one = plugin.value().toObject();
         kept_instances kept;
         kept.next = static_cast<std::uint64_t>(
@@ -1251,6 +1267,8 @@ void ServicePluginBackend::save_instances() const
     if (options_.instances_file.empty())
         return;
     QJsonObject all;
+    if (old_places_gone_)
+        all.insert(QLatin1String(kInstancesFormatKey), kInstancesFormat);
     for (const auto& each : instances_)
     {
         QJsonArray list;
@@ -1649,15 +1667,168 @@ void ServicePluginBackend::set_places(
     std::shared_ptr<const plugin_place_table> places)
 {
     std::map<std::string, std::string> renamed;
+    std::set<std::string> gone;
     {
         const std::scoped_lock lock(mutex_);
         if (places_ && places)
+        {
             renamed = renamed_places(*places_, *places);
+            if (deletions_held_ == 0)
+                gone =
+                    deleted_places(deleted_ports_, *places_, *places, renamed);
+        }
         places_ = std::move(places);
     }
     if (!renamed.empty())
         boost::asio::post(slow_, [this, renamed = std::move(renamed)]
                           { follow_renamed_places(renamed); });
+    if (!gone.empty())
+        boost::asio::post(slow_,
+                          [this, gone = std::move(gone)]
+                          {
+                              drop_instances_at([&gone](const std::string& name)
+                                                { return gone.contains(name); },
+                                                true);
+                          });
+}
+
+void ServicePluginBackend::port_deleted(const QString& name,
+                                        vss::endpoint_id id)
+{
+    const std::scoped_lock lock(mutex_);
+    deleted_ports_[id] = name.toStdString();
+}
+
+void ServicePluginBackend::setup_closed()
+{
+    const std::scoped_lock lock(mutex_);
+    deleted_ports_.clear();
+}
+
+void ServicePluginBackend::hold_deleted_ports(bool hold)
+{
+    const std::scoped_lock lock(mutex_);
+    deletions_held_ += hold ? 1 : -1;
+}
+
+std::vector<plug::parameter>
+ServicePluginBackend::declared_settings(const std::string& plugin_id,
+                                        const host::instance_spec& spec) const
+{
+    const auto now = service_->snapshot();
+    if (!now)
+        return {};
+    for (const host::service_plugin& plugin : now->plugins)
+    {
+        if (plugin.id != plugin_id || !plugin.declared.has_value())
+            continue;
+        const auto declared = declared_parameters(
+            plugin.declared->extension_points, spec.kind, spec.type);
+        return {declared.begin(), declared.end()};
+    }
+    return {};
+}
+
+void ServicePluginBackend::drop_instances_at(
+    const std::function<bool(const std::string&)>& goes, bool keep)
+{
+    // Undo goes back over a limited number of steps, so no more than this is
+    // of use to it.
+    constexpr std::size_t kDroppedKept = 256;
+    bool changed = false;
+    for (auto& [id, kept] : instances_)
+    {
+        const auto taken = std::erase_if(
+            kept.list,
+            [&](const host::instance_spec& spec)
+            {
+                std::vector<std::string> places =
+                    place_names_of(spec.params, declared_settings(id, spec));
+                if (std::ranges::none_of(places, goes))
+                    return false;
+                forget_stores(id, spec.instance);
+                if (keep)
+                    dropped_.push_back({id, spec, std::move(places)});
+                return true;
+            });
+        if (taken == 0)
+            continue;
+        changed = true;
+        service_->set_instances(id, kept.list);
+    }
+    if (dropped_.size() > kDroppedKept)
+        dropped_.erase(dropped_.begin(),
+                       dropped_.end() -
+                           static_cast<std::ptrdiff_t>(kDroppedKept));
+    if (changed)
+        save_instances();
+}
+
+void ServicePluginBackend::places_came_back(const QStringList& names)
+{
+    if (names.isEmpty())
+        return;
+    boost::asio::post(
+        slow_,
+        [this, names]
+        {
+            const auto back = [&names](const std::string& name)
+            { return names.contains(QString::fromStdString(name)); };
+            std::set<std::string> changed;
+            for (auto each = dropped_.begin(); each != dropped_.end();)
+            {
+                if (std::ranges::none_of(each->places, back))
+                {
+                    ++each;
+                    continue;
+                }
+                kept_instances& kept = instances_[each->plugin_id];
+                // Redo of a placement asks the plugin for its fixture itself.
+                const bool there = std::ranges::any_of(
+                    kept.list,
+                    [&](const host::instance_spec& other)
+                    {
+                        if (other.kind != each->spec.kind ||
+                            other.type != each->spec.type)
+                            return false;
+                        return other.params == each->spec.params ||
+                               (other.kind == plug::extension_kind::fixture &&
+                                place_names_of(other.params,
+                                               declared_settings(
+                                                   each->plugin_id, other)) ==
+                                    each->places);
+                    });
+                if (!there)
+                {
+                    each->spec.instance = kept.next++;
+                    kept.list.push_back(std::move(each->spec));
+                    changed.insert(each->plugin_id);
+                }
+                each = dropped_.erase(each);
+            }
+            if (changed.empty())
+                return;
+            save_instances();
+            for (const std::string& id : changed)
+                service_->set_instances(id, instances_[id].list);
+        });
+}
+
+void ServicePluginBackend::forget_old_places(const QStringList& there)
+{
+    boost::asio::post(
+        slow_,
+        [this, there]
+        {
+            if (old_places_gone_)
+                return;
+            old_places_gone_ = true;
+            drop_instances_at(
+                [&there](const std::string& name)
+                { return !there.contains(QString::fromStdString(name)); },
+                false);
+            save_instances();
+        });
 }
 
 void ServicePluginBackend::follow_renamed_places(
