@@ -63,6 +63,7 @@ PlotPanel::PlotPanel(StudioBackend& backend, QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
+    // The bar: which port, how much time, Pause and Clear.
     bar_ = new QWidget(this);
     bar_layout_ = new QGridLayout(bar_);
     bar_layout_->setContentsMargins(theme.space(2), theme.space(0) / 2,
@@ -108,6 +109,7 @@ PlotPanel::PlotPanel(StudioBackend& backend, QWidget* parent)
                                theme.space(1));
     pages_->addWidget(empty_);
 
+    // The chart, and beside it the table of the values, which is its key.
     split_ = new QSplitter(Qt::Horizontal, pages_);
     split_->setChildrenCollapsible(false);
     chart_ = new PlotChart(split_);
@@ -379,6 +381,8 @@ void PlotPanel::refresh_table()
                 table_->setItem(row, column, item);
             }
             QTableWidgetItem* name = table_->item(row, column_name);
+            if (name == nullptr)
+                continue;
             name->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable |
                            Qt::ItemIsUserCheckable);
             name->setText(plot_series_name(each));

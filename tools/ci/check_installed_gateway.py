@@ -58,6 +58,7 @@ def main() -> int:
                         break
                     client.close()
                 except ControlError:
+                    # The gateway is still starting. Try again until the deadline.
                     pass
                 if time.monotonic() > deadline:
                     raise SystemExit("the installed gateway did not answer in 30 seconds")

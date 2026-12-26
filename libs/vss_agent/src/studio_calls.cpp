@@ -14,6 +14,7 @@
 #include <array>
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <string_view>
 #include <tuple>
@@ -90,17 +91,17 @@ result<value_reply> invoke(const call_request& asked, const Function& function)
     if (!read || !in.finished())
         return in.failed ? in.failed : malformed();
     if constexpr (is_result<Answer>::value)
-        return give_result(std::apply(function, values));
+        return give_result(std::apply(function, std::as_const(values)));
     else
-        return give_value(std::apply(function, values));
+        return give_value(std::apply(function, std::as_const(values)));
 }
 
 template <class Answer, class... Arguments>
 result<value_reply> run_with(Answer (studio_access::*function)(Arguments...),
                              studio_access& app, const call_request& asked)
 {
-    return invoke<Answer, Arguments...>(asked, [&](const auto&... each)
-                                        { return (app.*function)(each...); });
+    return invoke<Answer, Arguments...>(
+        asked, std::bind_front(function, std::ref(app)));
 }
 
 template <class Answer, class... Arguments>
@@ -108,16 +109,16 @@ result<value_reply> run_with(Answer (studio_access::*function)(Arguments...)
                                  const,
                              studio_access& app, const call_request& asked)
 {
-    return invoke<Answer, Arguments...>(asked, [&](const auto&... each)
-                                        { return (app.*function)(each...); });
+    return invoke<Answer, Arguments...>(
+        asked, std::bind_front(function, std::ref(app)));
 }
 
 template <class Answer, class... Arguments>
 result<value_reply> run_with(Answer (*function)(studio_access&, Arguments...),
                              studio_access& app, const call_request& asked)
 {
-    return invoke<Answer, Arguments...>(asked, [&](const auto&... each)
-                                        { return function(app, each...); });
+    return invoke<Answer, Arguments...>(
+        asked, std::bind_front(function, std::ref(app)));
 }
 
 /// The newest chunks that fit in one frame.
@@ -153,10 +154,9 @@ struct table_row
 };
 
 template <auto Function>
-constexpr table_row call(std::string_view name, bool changes)
+result<value_reply> call(studio_access& app, const call_request& asked)
 {
-    return {name, changes, [](studio_access& app, const call_request& asked)
-            { return run_with(Function, app, asked); }};
+    return run_with(Function, app, asked);
 }
 
 constexpr bool looks = false;
@@ -165,63 +165,74 @@ constexpr bool changes = true;
 /// Everything a client may call.  A connection that only looks may call none
 /// of it (see `server.cpp`).
 constexpr std::array table{
-    call<&studio_access::status>("status", looks),
-    call<&traffic_page>("traffic", looks),
-    call<&studio_access::lost_ports>("lost_ports", looks),
-    call<&studio_access::fixture_echo>("fixture_echo", looks),
-    call<&studio_access::port_script>("port_script", looks),
-    call<&studio_access::port_script_stats>("port_script_stats", looks),
-    call<&studio_access::queued_bytes>("queued_bytes", looks),
-    call<&studio_access::driver_holder>("driver_holder", looks),
-    call<&studio_access::create_virtual_port>("create_virtual_port", changes),
-    call<&studio_access::create_mock_port>("create_mock_port", changes),
-    call<&studio_access::attach_serial>("attach_serial", changes),
-    call<&studio_access::attach_waiting>("attach_waiting", changes),
-    call<&studio_access::attach_network>("attach_network", changes),
-    call<&studio_access::remove_port>("remove_port", changes),
-    call<&studio_access::rename_port>("rename_port", changes),
-    call<&studio_access::set_com_number>("set_com_number", changes),
-    call<&studio_access::reconfigure_port>("reconfigure_port", changes),
-    call<&studio_access::set_address>("set_address", changes),
-    call<&studio_access::check_listen_free>("check_listen_free", looks),
-    call<&studio_access::start_port>("start_port", changes),
-    call<&studio_access::stop_port>("stop_port", changes),
-    call<&studio_access::pause_port>("pause_port", changes),
-    call<&studio_access::resume_port>("resume_port", changes),
-    call<&studio_access::revoke_port>("revoke_port", changes),
-    call<&studio_access::recreate_lost_ports>("recreate_lost_ports", changes),
-    call<&studio_access::connect>("connect", changes),
-    call<&studio_access::split>("split", changes),
-    call<&studio_access::join>("join", changes),
-    call<&studio_access::redirect>("redirect", changes),
-    call<&studio_access::monitor>("monitor", changes),
-    call<&studio_access::bus>("bus", changes),
-    call<&studio_access::disconnect>("disconnect", changes),
-    call<&studio_access::add_target>("add_target", changes),
-    call<&studio_access::remove_target>("remove_target", changes),
-    call<&studio_access::add_source>("add_source", changes),
-    call<&studio_access::remove_source>("remove_source", changes),
-    call<&studio_access::add_member>("add_member", changes),
-    call<&studio_access::remove_member>("remove_member", changes),
-    call<&studio_access::set_link_options>("set_link_options", changes),
-    call<&studio_access::set_link_wiring>("set_link_wiring", changes),
-    call<&studio_access::set_owner>("set_owner", changes),
-    call<&studio_access::release_owner>("release_owner", changes),
-    call<&studio_access::send>("send", looks),
-    call<&studio_access::send_break>("send_break", looks),
-    call<&studio_access::set_line>("set_line", looks),
-    call<&studio_access::refresh_lines>("refresh_lines", looks),
-    call<&studio_access::inject_fault>("inject_fault", changes),
-    call<&studio_access::set_fixture_echo>("set_fixture_echo", looks),
-    call<&studio_access::set_port_script>("set_port_script", looks),
-    call<&studio_access::set_device_reconnect>("set_device_reconnect", looks),
-    call<&studio_access::snapshot>("snapshot", looks),
-    call<&studio_access::window_notes>("window_notes", looks),
-    call<&studio_access::set_window_notes>("set_window_notes", looks),
-    call<&studio_access::apply>("apply", changes),
-    call<&studio_access::replace>("replace", changes),
-    call<&studio_access::share_serial>("share_serial", changes),
-    call<&studio_access::bridge>("bridge", changes),
+    table_row{"status", looks, call<&studio_access::status>},
+    table_row{"traffic", looks, call<&traffic_page>},
+    table_row{"lost_ports", looks, call<&studio_access::lost_ports>},
+    table_row{"fixture_echo", looks, call<&studio_access::fixture_echo>},
+    table_row{"port_script", looks, call<&studio_access::port_script>},
+    table_row{"port_script_stats", looks,
+              call<&studio_access::port_script_stats>},
+    table_row{"queued_bytes", looks, call<&studio_access::queued_bytes>},
+    table_row{"driver_holder", looks, call<&studio_access::driver_holder>},
+    table_row{"create_virtual_port", changes,
+              call<&studio_access::create_virtual_port>},
+    table_row{"create_mock_port", changes,
+              call<&studio_access::create_mock_port>},
+    table_row{"attach_serial", changes, call<&studio_access::attach_serial>},
+    table_row{"attach_waiting", changes, call<&studio_access::attach_waiting>},
+    table_row{"attach_network", changes, call<&studio_access::attach_network>},
+    table_row{"remove_port", changes, call<&studio_access::remove_port>},
+    table_row{"rename_port", changes, call<&studio_access::rename_port>},
+    table_row{"set_com_number", changes, call<&studio_access::set_com_number>},
+    table_row{"reconfigure_port", changes,
+              call<&studio_access::reconfigure_port>},
+    table_row{"set_address", changes, call<&studio_access::set_address>},
+    table_row{"check_listen_free", looks,
+              call<&studio_access::check_listen_free>},
+    table_row{"start_port", changes, call<&studio_access::start_port>},
+    table_row{"stop_port", changes, call<&studio_access::stop_port>},
+    table_row{"pause_port", changes, call<&studio_access::pause_port>},
+    table_row{"resume_port", changes, call<&studio_access::resume_port>},
+    table_row{"revoke_port", changes, call<&studio_access::revoke_port>},
+    table_row{"recreate_lost_ports", changes,
+              call<&studio_access::recreate_lost_ports>},
+    table_row{"connect", changes, call<&studio_access::connect>},
+    table_row{"split", changes, call<&studio_access::split>},
+    table_row{"join", changes, call<&studio_access::join>},
+    table_row{"redirect", changes, call<&studio_access::redirect>},
+    table_row{"monitor", changes, call<&studio_access::monitor>},
+    table_row{"bus", changes, call<&studio_access::bus>},
+    table_row{"disconnect", changes, call<&studio_access::disconnect>},
+    table_row{"add_target", changes, call<&studio_access::add_target>},
+    table_row{"remove_target", changes, call<&studio_access::remove_target>},
+    table_row{"add_source", changes, call<&studio_access::add_source>},
+    table_row{"remove_source", changes, call<&studio_access::remove_source>},
+    table_row{"add_member", changes, call<&studio_access::add_member>},
+    table_row{"remove_member", changes, call<&studio_access::remove_member>},
+    table_row{"set_link_options", changes,
+              call<&studio_access::set_link_options>},
+    table_row{"set_link_wiring", changes,
+              call<&studio_access::set_link_wiring>},
+    table_row{"set_owner", changes, call<&studio_access::set_owner>},
+    table_row{"release_owner", changes, call<&studio_access::release_owner>},
+    table_row{"send", looks, call<&studio_access::send>},
+    table_row{"send_break", looks, call<&studio_access::send_break>},
+    table_row{"set_line", looks, call<&studio_access::set_line>},
+    table_row{"refresh_lines", looks, call<&studio_access::refresh_lines>},
+    table_row{"inject_fault", changes, call<&studio_access::inject_fault>},
+    table_row{"set_fixture_echo", looks,
+              call<&studio_access::set_fixture_echo>},
+    table_row{"set_port_script", looks, call<&studio_access::set_port_script>},
+    table_row{"set_device_reconnect", looks,
+              call<&studio_access::set_device_reconnect>},
+    table_row{"snapshot", looks, call<&studio_access::snapshot>},
+    table_row{"window_notes", looks, call<&studio_access::window_notes>},
+    table_row{"set_window_notes", looks,
+              call<&studio_access::set_window_notes>},
+    table_row{"apply", changes, call<&studio_access::apply>},
+    table_row{"replace", changes, call<&studio_access::replace>},
+    table_row{"share_serial", changes, call<&studio_access::share_serial>},
+    table_row{"bridge", changes, call<&studio_access::bridge>},
 };
 
 } // namespace

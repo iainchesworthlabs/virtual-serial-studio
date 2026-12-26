@@ -451,8 +451,11 @@ public:
     /// Every byte was named by a value.
     bool finished() const noexcept { return data_.empty(); }
 
+    /// Reads one value, and says no to anything that is not exactly a `T`.
     template <class T> bool operator()(const json::value& from, T& out)
     {
+        // The plain types come first. An enumeration is its number, which has
+        // to be one of the listed values.
         if constexpr (std::same_as<T, bool>)
         {
             if (!from.is_bool())
@@ -504,6 +507,8 @@ public:
                 std::chrono::duration_cast<time_point::duration>(since));
             return true;
         }
+        // Bytes and setups are not in the JSON: it holds their size, and they
+        // follow the message in the same order.
         else if constexpr (std::same_as<T, byte_buffer>)
         {
             const auto bytes = take(from);
@@ -556,6 +561,7 @@ public:
             }
             return true;
         }
+        // What is left is a structure whose members are listed above.
         else
         {
             static_assert(has_description<T>);
