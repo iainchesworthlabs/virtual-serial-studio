@@ -26,8 +26,8 @@ apps/vss_cli   apps/vss_gui
   scripted mock device through `boost::virtual_serial::any_serial_port`. The URI scheme chooses which one.
 * `listen_transport`, an endpoint that waits for others (`tcp-listen://`, `udp-listen://` and `rfc2217-listen://`).
   The RFC 2217 protocol is in `rfc2217.hpp`.
-  TCP connections, RFC 2217 included, acknowledge received data at once on Windows and Linux
-  (`src/platform/prompt_ack_platform.hpp`), so that a serial server that sends a message in parts does not wait.
+  On Windows and Linux, TCP connections acknowledge received data at once (`src/platform/prompt_ack_platform.hpp`).
+  A serial server that sends a message in parts then does not wait.
 * `loopback_transport`, an in-memory device that echoes what it is sent.
 * `create_virtual_port`, which makes a pseudo terminal on Linux and macOS and a driver port on Windows
   (`vcom_driver.hpp`).
