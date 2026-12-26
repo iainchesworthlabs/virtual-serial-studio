@@ -574,6 +574,8 @@ struct tool
 const std::vector<tool>& every_tool()
 {
     static const std::vector<tool> tools{
+        // Tools that only look. The two flags of each say whether it changes
+        // something and whether it takes something away.
         {"list_ports",
          "List the serial ports",
          "The ports and the links between them, with their ids, states and "
@@ -600,6 +602,8 @@ const std::vector<tool>& every_tool()
          },
          {"port"},
          watch_port},
+        // Tools that change something. They are there only with
+        // `--allow-changes`.
         {"send_bytes",
          "Send bytes to a serial port",
          "Writes bytes to a port. With listen_port it listens there from just "
@@ -770,6 +774,7 @@ std::string mcp_server::answer(std::string_view message,
     const json::object* asked = parsed.if_object();
     if (asked == nullptr)
         return failure(nullptr, invalid_request, "This is not a request");
+    // A message with no id is a notification, which gets no answer.
     const json::value* id = asked->if_contains("id");
     const auto method = text_in(*asked, "method");
     if (!method || text_in(*asked, "jsonrpc") != "2.0" ||
@@ -782,6 +787,8 @@ std::string mcp_server::answer(std::string_view message,
     const json::object* params = object_in(*asked, "params");
     if (params == nullptr)
         params = &nothing;
+    // A client of the newer protocol names its version in every request. An
+    // older one says it once, in "initialize".
     const json::object* meta = object_in(*params, "_meta");
     const auto version =
         meta == nullptr ? std::nullopt : text_in(*meta, version_key);
@@ -843,6 +850,7 @@ std::string mcp_server::answer(std::string_view message,
         return failure(*id, method_not_found, "No such method");
 
     const auto name = text_in(*params, "name");
+    // A tool that is turned off is answered as one that does not exist.
     const auto& tools = every_tool();
     const auto wanted = std::ranges::find_if(
         tools,

@@ -295,7 +295,7 @@ void PlotChart::draw_series(QPainter& painter, const frame& where,
         for (; point != points.end(); ++point, ++count)
         {
             const QPointF here = at(*point);
-            if (count > 0 && std::floor(here.x()) != column)
+            if (count > 0 && (here.x() < column || here.x() >= column + 1.0))
                 break;
             if (here.y() > lowest.y())
                 lowest = here;

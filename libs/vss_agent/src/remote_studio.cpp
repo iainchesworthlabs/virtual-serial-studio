@@ -521,7 +521,13 @@ private:
     }
 
     /// Calls a function of the studio in the agent and waits for its answer.
+    template <class T> result<T> ask(line& on, const char* method) const
+    {
+        return ask_with<T>(on, method, {}, {});
+    }
+
     template <class T, class... Arguments>
+        requires(sizeof...(Arguments) > 0)
     result<T> ask(line& on, const char* method,
                   const Arguments&... arguments) const
     {
@@ -530,10 +536,17 @@ private:
         (items.push_back(out(arguments)), ...);
         if (out.failed)
             return out.failed;
+        return ask_with<T>(on, method, items, std::move(out.data));
+    }
+
+    template <class T>
+    result<T> ask_with(line& on, const char* method,
+                       const codec::json::array& items, byte_buffer data) const
+    {
         call_request asked;
         asked.method = method;
         asked.arguments = codec::json::serialize(items);
-        asked.data = std::move(out.data);
+        asked.data = std::move(data);
 
         const std::unique_lock lock(on.mutex);
         auto answer = on.connection->call_studio(std::move(asked));

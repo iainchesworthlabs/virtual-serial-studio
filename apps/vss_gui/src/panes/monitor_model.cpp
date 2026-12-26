@@ -647,6 +647,8 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
     const traffic_row& row = row_for(visible_[index.row()]);
     switch (item_role)
     {
+    // The words of the cell. The numbers are those of the columns in the
+    // model, which are not the order on the screen.
     case Qt::DisplayRole:
         switch (index.column())
         {
@@ -722,6 +724,7 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
                 tr("%1, highlighted for %2").arg(text, match->rule().pattern);
         return text;
     }
+    // Facts about the row that are not shown as words.
     case endpoint_role:
         return QVariant::fromValue<qulonglong>(row.endpoint);
     case direction_role:
