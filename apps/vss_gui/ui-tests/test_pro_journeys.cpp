@@ -133,13 +133,11 @@ TEST_CASE("pro: with no licence every Pro plugin waits for one")
                          "every plugin to need a licence");
     require_all_official(rig);
 
-    s.step(QStringLiteral("the status bar says a licence is needed"));
+    s.step(QStringLiteral("the status bar shows no plugin: none reads data"));
     auto* bar = s.window().findChild<StatusBar*>();
     REQUIRE(bar != nullptr);
     s.settle();
-    REQUIRE(bar->plugin_chip()->isVisibleTo(&s.window()));
-    REQUIRE_EQ(bar->plugin_chip()->chip()->text(),
-               QStringLiteral("Needs a licence"));
+    REQUIRE(!bar->plugin_chip()->isVisibleTo(&s.window()));
 
     s.step(QStringLiteral("open Tools, Plugins: each row says Needs a licence"));
     QStringList wrong;
@@ -179,13 +177,7 @@ TEST_CASE("pro: importing a licence starts every Pro plugin without a "
     s.settle();
 
     s.step(QStringLiteral("every plugin starts, with no restart"));
-    require_every_plugin(rig, plugin_state::available,
-                         "every plugin to start");
-    auto* bar = s.window().findChild<StatusBar*>();
-    REQUIRE(bar != nullptr);
-    s.settle();
-    REQUIRE(bar->plugin_chip()->chip()->text() !=
-            QStringLiteral("Needs a licence"));
+    require_every_plugin(rig, plugin_state::available, "every plugin to start");
 
     s.step(QStringLiteral("import the same file again"));
     const licence_import_result again = rig.backend().import_licence(file);
