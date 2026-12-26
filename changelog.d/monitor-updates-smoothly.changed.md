@@ -1,0 +1,1 @@
+**The Monitor updates smoothly.** New rows appear 20 times a second instead of 4, a few at a time, and decoded messages follow as quickly. Before, a busy bus made the table jump by more than a page each time. *Refresh interval* in Settings still sets how often raw rows arrive.

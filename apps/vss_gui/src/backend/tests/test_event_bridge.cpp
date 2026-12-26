@@ -18,6 +18,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QThread>
 
 #include <algorithm>
@@ -551,6 +552,45 @@ TEST_CASE("engine backend: traffic raises stats_changed and leaves "
     REQUIRE(stats_changed > 0);
     REQUIRE_EQ(ports_changed, 0);
     REQUIRE_EQ(links_changed, 0);
+}
+
+TEST_CASE("engine backend: traffic arrives several times in a refresh "
+          "interval, and the counters once")
+{
+    vss::studio studio;
+    vss::gui::EngineStudioBackend backend(studio);
+    backend.set_refresh_interval(1000);
+    const auto fixture = backend.create_mock_port(QStringLiteral("modem"),
+                                                  vss::serial_settings{},
+                                                  QStringLiteral("scripted"));
+    const auto peer = backend.create_virtual_port(
+        QStringLiteral("peer"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(fixture.has_value());
+    REQUIRE(peer.has_value());
+    REQUIRE(backend.connect_ports(*fixture, *peer, vss::link_options{})
+                .has_value());
+    spin(300);
+
+    int batches = 0;
+    int readings = 0;
+    QObject::connect(&backend, &vss::gui::StudioBackend::batch_ready,
+                     [&batches](const vss::gui::event_batch&) { ++batches; });
+    QObject::connect(&backend, &vss::gui::StudioBackend::stats_changed,
+                     [&readings] { ++readings; });
+
+    // Sends until enough batches came, so a slow computer only takes longer.
+    QElapsedTimer spent;
+    spent.start();
+    REQUIRE(wait_until(
+        [&]
+        {
+            static_cast<void>(
+                backend.send(*fixture, QByteArrayLiteral("tick")));
+            return batches >= 12;
+        }));
+    // One reading for each interval that passed, and one at either end.
+    REQUIRE(readings <= spent.elapsed() / 1000 + 2);
+    REQUIRE(readings < batches);
 }
 
 namespace

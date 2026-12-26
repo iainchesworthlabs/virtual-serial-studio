@@ -12,6 +12,7 @@
 #include "backend/studio_backend.hpp"
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QVector>
 #include <QString>
@@ -303,6 +304,9 @@ private:
         port_plugins_;
     QTimer* licence_timer_ = nullptr;
     bool rebuild_scheduled_ = false;
+    /// When the counters were last read because of traffic.
+    QElapsedTimer last_rebuild_;
+    int refresh_ms_ = 250;
     bool background_agent_ = false;
     /// Between a studio that went and the window that knows of the next one:
     /// its empty lists are not what the window shows yet.  Workers read it.
