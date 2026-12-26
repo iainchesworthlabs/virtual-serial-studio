@@ -1880,6 +1880,8 @@ manifest read_manifest(context& ctx, const json::value& root)
     if (ctx.failed())
         return out;
 
+    // Who the plugin is: the id is what Studio keeps its settings under, the
+    // rest is shown to people.
     if (const json::value* const id = reader.need("id"))
     {
         const std::string_view text = read_word(ctx, *id, "id");
@@ -1915,6 +1917,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         else if (!ctx.failed())
             ctx.invalid("theme", "unknown value " + in_quotes(text));
     }
+    // Both dates are optional, and a date that cannot be read is refused.
     const auto read_day =
         [&](std::string_view key,
             std::optional<std::chrono::year_month_day>& into) {
@@ -1927,6 +1930,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         };
     read_day("not_after", out.not_after);
     read_day("released", out.released);
+    // What it needs, how it is started and what it may do.
     if (const json::value* const needs = reader.need("requires"))
         out.needs = read_needs(ctx, *needs, "requires");
     if (const json::value* const run = reader.need("run"))
@@ -1937,6 +1941,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         out.extension_points = read_items<extension_point>(
             ctx, *points, "extension_points", max_extension_points,
             read_extension_point);
+    // What it adds to Studio: sections of a bundle and panels.
     if (const json::value* const contributes = reader.take("contributes"))
     {
         object_reader inner(ctx, *contributes, "contributes");
@@ -1961,6 +1966,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         }
     }
     reader.finish();
+    // The rules between keys make sense only when every key was read.
     if (!ctx.failed())
         check_whole(ctx, out);
     return out;

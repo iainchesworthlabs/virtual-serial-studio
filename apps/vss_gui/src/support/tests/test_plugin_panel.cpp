@@ -272,6 +272,7 @@ TEST_CASE("plugin panel: a list sends the row chosen and row actions follow it")
     REQUIRE(record->isEnabled());
 
     QTableWidget* table = panel.list_table(QStringLiteral("recordings"));
+    REQUIRE(table != nullptr);
     table->selectRow(1);
     auto events = rig.events();
     REQUIRE_EQ(events.size(), std::size_t{1});
@@ -363,6 +364,7 @@ TEST_CASE("plugin panel: a new view of the same shape changes widgets in place")
     REQUIRE_EQ(panel.rebuilds(), 1);
     QWidget* name = panel.control(QStringLiteral("name"));
     QTableWidget* table = panel.list_table(QStringLiteral("recordings"));
+    REQUIRE(table != nullptr);
 
     plugin_panel_view next = fake_recorder_view();
     next.status = QStringLiteral("Recording");
@@ -412,6 +414,7 @@ TEST_CASE("plugin panel: a column grows with its values, and keeps the width "
     plugin_panel_view view = fake_recorder_view();
     Rig rig(view);
     const auto* table = rig.panel->list_table(QStringLiteral("recordings"));
+    REQUIRE(table != nullptr);
     const int before = table->columnWidth(0);
 
     // A longer value makes the column wider, a short one leaves it.
@@ -622,6 +625,7 @@ TEST_CASE("plugin panel: a table is as high as its rows need, its headings "
     rig.next(view);
     settle();
     few = rig.panel->list_table(QStringLiteral("short"));
+    REQUIRE(few != nullptr);
     REQUIRE_EQ(rows_seen(few), 5);
 
     // A tall panel with a column for each group gives its height to the list
@@ -632,6 +636,7 @@ TEST_CASE("plugin panel: a table is as high as its rows need, its headings "
     settle();
     REQUIRE(rig.panel->in_columns());
     many = rig.panel->list_table(QStringLiteral("long"));
+    REQUIRE(many != nullptr);
     REQUIRE(rows_seen(many) > 20);
     REQUIRE(many->mapTo(rig.panel, QPoint(0, 0)).y() < 200);
 }
