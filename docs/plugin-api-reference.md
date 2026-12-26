@@ -411,7 +411,8 @@ Every item has an `id` and a `label`. The `id` is a token of 1 to 64 bytes, and 
 item. The `label` is text of 1 to 100 bytes. An item can have a `group` (text of 1 to 100 bytes). Studio draws the items that share a group
 together, under the group name, in the order of their first appearance. Studio draws text as plain text.
 
-The code has the limits in `libs/vss_plugin/include/vss/plugin/panel_view.hpp`. A view that breaks one is dropped whole.
+The code has the limits in `libs/vss_plugin/include/vss/plugin/panel_view.hpp`. A view that breaks one is dropped whole. The view
+before it stays, and the panel tells the user the reason. Do not send an empty text for `group`: leave the member out.
 These rules apply to every view:
 
 - A member that is not listed is refused. A member that does not belong to the `type` of a control is refused too.

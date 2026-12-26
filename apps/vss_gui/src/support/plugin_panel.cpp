@@ -427,6 +427,7 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
         title_text_ = plain_text(panel->title);
         description_ = plain_text(panel->description);
     }
+    refused_ = panel != nullptr ? plain_text(panel->refused) : QString();
     heading_->setText(wrappable_text(title_text_));
     from_->setText(
         wrappable_text(QCoreApplication::translate("PluginPanel", "From %1")
@@ -551,14 +552,24 @@ void PluginPanel::update_availability()
                    "to start it.")
                    .arg(plugin_name_);
     }
+    else if (!refused_.isEmpty())
+    {
+        // Without this the panel would stand still and nothing would say why.
+        text = QCoreApplication::translate(
+                   "PluginPanel",
+                   "Studio could not show the last update from %1, so what is "
+                   "here can be out of date. A newer version of the plugin may "
+                   "put this right. Reason: %2")
+                   .arg(plugin_name_, refused_);
+    }
     else if (!has_view_)
     {
         text = QCoreApplication::translate("PluginPanel",
                                            "Waiting for %1 to show this panel.")
                    .arg(plugin_name_);
     }
-    notice_->set_kind(!usable_ ? NoteBanner::kind::warn
-                               : NoteBanner::kind::info);
+    notice_->set_kind(!usable_ || !refused_.isEmpty() ? NoteBanner::kind::warn
+                                                      : NoteBanner::kind::info);
     notice_->set_text(text);
     // A plugin that is not running is started in Plugins, so the note says
     // where, and the way there is a button.

@@ -28698,6 +28698,11 @@ Programm: %4</translation>
             <source>Configure %1</source>
             <translation>%1 konfigurieren</translation>
         </message>
+        <message>
+            <location filename="../src/support/plugin_panel.cpp" line="558" />
+            <source>Studio could not show the last update from %1, so what is here can be out of date. A newer version of the plugin may put this right. Reason: %2</source>
+            <translation>Studio konnte die letzte Aktualisierung von %1 nicht anzeigen, daher kann der Inhalt hier veraltet sein. Eine neuere Version des Plugins behebt das möglicherweise. Grund: %2</translation>
+        </message>
     </context>
     <context>
         <name>vss::gui::CanvasController</name>

@@ -85,6 +85,14 @@ std::vector<std::string>
 place_names_of(const std::string& params,
                std::span<const vss::plugin::parameter> declared = {});
 
+/// `params` with the ports and links that `renamed` lists (old name, new name)
+/// under their new names, in the same settings that `place_names_of` reads.
+/// The same text when none of them is named.
+std::string
+with_renamed_places(const std::string& params,
+                    const std::map<std::string, std::string>& renamed,
+                    std::span<const vss::plugin::parameter> declared = {});
+
 /// The settings that the manifest declares for the extension point of an
 /// instance, or none when it has no such point.
 std::span<const vss::plugin::parameter>

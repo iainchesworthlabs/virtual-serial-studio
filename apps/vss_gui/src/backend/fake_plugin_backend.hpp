@@ -166,6 +166,10 @@ public:
     /// other change. Returns false when the plugin declares no such panel.
     bool set_panel_view(const QString& plugin_id, const QString& panel_id,
                         plugin_panel_view view);
+    /// The plugin sends a view that Studio cannot take, for this reason. The
+    /// view before it stands.
+    void refuse_panel_view(const QString& plugin_id, const QString& panel_id,
+                           const QString& reason);
     /// The plugin makes an instance of an extension point that its panel
     /// manages (`panel.instance`): it is in the plugin's instances, marked
     /// transient, and is not asked for with `add_instance`. Returns its

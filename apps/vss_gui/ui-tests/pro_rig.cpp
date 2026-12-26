@@ -25,7 +25,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QObject>
-#include <QTimer>
 
 #include <algorithm>
 #include <chrono>
@@ -243,25 +242,7 @@ Rig::Rig()
     // and the licence in use follows the store.
     EngineStudioBackend* backend = backend_.get();
     ServicePluginBackend* plugins = plugins_;
-    vss::hub* const hub = &studio_->engine();
-    auto* places_timer = new QTimer(plugins);
-    places_timer->setSingleShot(true);
-    places_timer->setInterval(100);
-    const auto publish_places = [backend, plugins, hub]
-    {
-        plugins->set_places(make_plugin_place_table(*backend));
-        plugins->set_writable_ports(make_plugin_endpoint_table(*backend, *hub));
-    };
-    QObject::connect(places_timer, &QTimer::timeout, plugins, publish_places);
-    for (auto signal : {&StudioBackend::ports_changed,
-                        &StudioBackend::links_changed})
-    {
-        QObject::connect(backend, signal, places_timer,
-                         qOverload<>(&QTimer::start));
-    }
-    QObject::connect(backend, &StudioBackend::lines_changed, places_timer,
-                     qOverload<>(&QTimer::start));
-    publish_places();
+    publish_plugin_places(*backend, *plugins, studio_->engine());
     const auto tell_plugins_of_licence = [backend, plugins]
     {
         const licence_view in_use = backend->licence();

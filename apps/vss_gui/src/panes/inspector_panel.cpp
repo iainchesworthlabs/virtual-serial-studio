@@ -1072,7 +1072,7 @@ void InspectorPanel::add_decoder_rows(const support::decoder_in_use& decoder,
                     Q_EMIT decode_requested(selected_, plugin_id, number);
             });
     buttons->addWidget(change);
-    QPushButton* stop = row_button(tr("Stop"), tr("Stop decoding"),
+    QPushButton* stop = row_button(tr("Stop decoding"), tr("Stop decoding"),
                                    "inspectorDecodingStop", key, buttons_box);
     connect(stop, &QPushButton::clicked, this,
             [this, plugin_id = decoder.plugin_id, number = decoder.instance]
