@@ -731,10 +731,10 @@ TEST_CASE("engine backend: an older look does not undo a newer one")
     // Other threads look at the engine all the time.  A look that began before
     // a change and ends after it must not bring the old ports back.
     std::atomic<bool> done{false};
-    constexpr std::size_t looker_count = 3;
+    constexpr std::size_t kLookers = 3;
     std::vector<std::thread> lookers;
-    lookers.reserve(looker_count);
-    for (std::size_t looker = 0; looker < looker_count; ++looker)
+    lookers.reserve(kLookers);
+    for (std::size_t looker = 0; looker < kLookers; ++looker)
         lookers.emplace_back(
             [&]
             {
