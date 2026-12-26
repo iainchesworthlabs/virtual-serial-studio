@@ -46,6 +46,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_hub_options_stress.cpp
   unit/test_hub_owner.cpp
   unit/test_hub_read_stage.cpp
+  unit/test_hub_prompt_io.cpp
   unit/test_hub_sources.cpp
   unit/test_hub_sources_stress.cpp
   unit/test_hub_targets.cpp
@@ -139,6 +140,7 @@ if(WIN32)
     unit/platform/windows/test_control_storage_windows.cpp
     unit/platform/windows/test_driver_client_windows.cpp
     unit/platform/windows/test_helper_windows.cpp
+    unit/platform/windows/test_io_thread_windows.cpp
     unit/platform/windows/test_machine_windows.cpp
     unit/platform/windows/test_license_locations_windows.cpp
     unit/platform/windows/test_manifest_windows.cpp
@@ -167,7 +169,8 @@ elseif(UNIX)
     list(APPEND VSS_UNIT_TEST_SOURCES
       unit/platform/linux/test_license_locations_linux.cpp
       unit/platform/linux/test_machine_linux.cpp
-      unit/platform/linux/test_plugin_locations_linux.cpp)
+      unit/platform/linux/test_plugin_locations_linux.cpp
+      unit/platform/linux/test_prompt_ack_linux.cpp)
   endif()
 endif()
 
@@ -466,6 +469,29 @@ if(TARGET vss_agent)
     VSS_AGENT_PROGRAM="$<TARGET_FILE:vss_agent>")
   vss_set_warnings(vss_timing_bench)
 endif()
+
+# How long Studio holds the bytes it relays, idle and on a busy computer. A
+# measurement too, so CTest does not run it. Run it by hand:
+#   vss_relay_bench --load=32 --viewer
+set(VSS_RELAY_BENCH_SOURCES bench/relay_bench.cpp)
+if(WIN32)
+  list(APPEND VSS_RELAY_BENCH_SOURCES
+    bench/platform/windows/measuring_thread_windows.cpp
+    bench/platform/windows/precise_wait_windows.cpp)
+else()
+  list(APPEND VSS_RELAY_BENCH_SOURCES
+    bench/platform/posix/measuring_thread_posix.cpp
+    bench/platform/posix/precise_wait_posix.cpp)
+endif()
+add_executable(vss_relay_bench ${VSS_RELAY_BENCH_SOURCES})
+target_include_directories(vss_relay_bench PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/bench)
+target_link_libraries(vss_relay_bench PRIVATE vss_studio)
+if(WIN32)
+  # timeBeginPeriod and timeEndPeriod, for the timer_period_scope.
+  target_link_libraries(vss_relay_bench PRIVATE winmm)
+endif()
+vss_set_warnings(vss_relay_bench)
 
 # A packaging smoke test: the public headers compile on their own.
 add_executable(vss_header_selftest compile/header_selftest.cpp)

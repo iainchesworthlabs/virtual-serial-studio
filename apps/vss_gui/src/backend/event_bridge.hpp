@@ -32,7 +32,7 @@ namespace vss::gui
 
 /// Marshals hub events to the GUI thread and coalesces them by interval.
 ///
-/// The hub delivers on its event strand.  The sink therefore does only one
+/// The hub delivers on its dispatcher thread.  The sink therefore does only one
 /// thing: it captures a `shared_ptr` to the queue state and appends under a
 /// mutex.  It never touches a `QObject`, so nothing in this class can be
 /// used-after-free by an in-flight delivery after `unsubscribe`.  A `QTimer`

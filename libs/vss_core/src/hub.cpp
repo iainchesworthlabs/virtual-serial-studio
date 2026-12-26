@@ -6,6 +6,7 @@
 
 #include "bus_wire.hpp"
 #include "delay_line.hpp"
+#include "platform/io_thread_platform.hpp"
 #include "platform/timer_period_platform.hpp"
 
 #include <vss/core/bus_line.hpp>
@@ -87,6 +88,10 @@ std::string describe_fault(bus_fault fault, std::size_t bytes,
     return sent;
 }
 
+/// The number of events that wait when the dispatcher is far behind
+/// (hub::set_dispatcher_pace).
+constexpr std::size_t dispatcher_behind = 1024;
+
 unsigned default_thread_count()
 {
     const unsigned hardware = std::thread::hardware_concurrency();
@@ -97,7 +102,6 @@ unsigned default_thread_count()
 
 hub::hub(hub_options options)
     : options_(std::move(options))
-    , event_strand_(boost::asio::make_strand(io_))
     , traffic_(options_.traffic_capacity)
 {
 }
@@ -122,6 +126,10 @@ void hub::start()
         boost::asio::executor_work_guard<boost::asio::io_context::executor_type>>(
         io_.get_executor());
 
+    events_.restart();
+    events_work_ = std::make_unique<boost::asio::executor_work_guard<
+        boost::asio::io_context::executor_type>>(events_.get_executor());
+
     const unsigned count =
         options_.io_threads == 0 ? default_thread_count() : options_.io_threads;
     threads_.reserve(count);
@@ -132,9 +140,19 @@ void hub::start()
             [this]
             {
                 VSS_PROFILE_THREAD("vss.hub.io");
+                if (options_.prompt_io)
+                    platform::raise_io_thread();
                 io_.run();
             });
     }
+    // One thread, so the sinks see one event after another.
+    dispatcher_raised_ = false;
+    dispatcher_ = std::thread(
+        [this]
+        {
+            VSS_PROFILE_THREAD("vss.hub.events");
+            events_.run();
+        });
 }
 
 void hub::stop()
@@ -166,6 +184,8 @@ void hub::stop()
 
     closing_.fetch_add(endpoints.size());
     stopping_.store(true);
+    // Nothing is delivered from here on (see dispatch()).
+    events_.stop();
     if (closing_.load() == 0)
         io_.stop();
 
@@ -194,6 +214,9 @@ void hub::join()
     }
     threads_.clear();
     work_.reset();
+    if (dispatcher_.joinable())
+        dispatcher_.join();
+    events_work_.reset();
     // After the threads: nothing of this hub is waiting on a timer any more.
     timer_period_.reset();
 }
@@ -2018,16 +2041,32 @@ void hub::publish(endpoint_event event)
     [[maybe_unused]] const auto queued = pending_events_.up();
     VSS_PROFILE_PLOT("hub.dispatch_queue", queued);
     dispatch_depth_.fetch_add(1, std::memory_order_relaxed);
-    boost::asio::post(event_strand_,
-                      [this, event = std::move(event)]() mutable
-                      {
-                          dispatch_depth_.fetch_sub(1,
-                                                    std::memory_order_relaxed);
-                          [[maybe_unused]] const auto left =
-                              pending_events_.down();
-                          VSS_PROFILE_PLOT("hub.dispatch_queue", left);
-                          dispatch(event);
-                      });
+    boost::asio::post(
+        events_,
+        [this, event = std::move(event)]() mutable
+        {
+            set_dispatcher_pace(
+                dispatch_depth_.fetch_sub(1, std::memory_order_relaxed) - 1);
+            [[maybe_unused]] const auto left = pending_events_.down();
+            VSS_PROFILE_PLOT("hub.dispatch_queue", left);
+            dispatch(event);
+        });
+}
+
+void hub::set_dispatcher_pace(std::size_t waiting)
+{
+    if (!options_.prompt_io)
+        return;
+    if (!dispatcher_raised_ && waiting >= dispatcher_behind)
+    {
+        platform::raise_io_thread();
+        dispatcher_raised_ = true;
+    }
+    else if (dispatcher_raised_ && waiting == 0)
+    {
+        platform::lower_io_thread();
+        dispatcher_raised_ = false;
+    }
 }
 
 void hub::dispatch(const endpoint_event& event)

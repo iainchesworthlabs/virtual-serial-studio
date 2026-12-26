@@ -19,8 +19,9 @@ traffic_log::traffic_log(std::size_t capacity)
 
 void traffic_log::push(traffic_record record)
 {
+    auto kept = std::make_shared<const traffic_record>(std::move(record));
     std::lock_guard lock(mutex_);
-    records_.push_back(std::move(record));
+    records_.push_back(std::move(kept));
     while (records_.size() > capacity_)
         records_.pop_front();
     VSS_PROFILE_PLOT("hub.traffic_log", records_.size());
@@ -29,10 +30,19 @@ void traffic_log::push(traffic_record record)
 std::vector<traffic_record> traffic_log::snapshot(std::size_t limit) const
 {
     VSS_PROFILE_ZONE("hub.traffic_log_snapshot");
-    std::lock_guard lock(mutex_);
-    const std::size_t count =
-        limit == 0 ? records_.size() : std::min(limit, records_.size());
-    return {records_.end() - static_cast<std::ptrdiff_t>(count), records_.end()};
+    std::vector<std::shared_ptr<const traffic_record>> shared;
+    {
+        std::lock_guard lock(mutex_);
+        const std::size_t count =
+            limit == 0 ? records_.size() : std::min(limit, records_.size());
+        shared.assign(records_.end() - static_cast<std::ptrdiff_t>(count),
+                      records_.end());
+    }
+    std::vector<traffic_record> out;
+    out.reserve(shared.size());
+    for (const auto& record : shared)
+        out.push_back(*record);
+    return out;
 }
 
 void traffic_log::clear()

@@ -6,6 +6,7 @@
 
 #include "platform/dead_peer_platform.hpp"
 #include "platform/native_lines_platform.hpp"
+#include "platform/prompt_ack_platform.hpp"
 
 #include <vss/core/profile.hpp>
 #include <vss/ports/listen_transport.hpp>
@@ -316,8 +317,11 @@ serial_transport::serial_transport(const executor_type& executor,
     // A server that loses its power or its cable says nothing, and a client
     // that only reads would wait for hours. Without this the port still works.
     if (kind_ == endpoint_kind::tcp)
-        static_cast<void>(detail::platform_detect_dead_peer(
-            static_cast<std::uintptr_t>(port_->native_handle())));
+    {
+        const auto handle = static_cast<std::uintptr_t>(port_->native_handle());
+        static_cast<void>(detail::platform_detect_dead_peer(handle));
+        detail::platform_ack_promptly(handle);
+    }
     lines_.set(control_line::dtr, true);
     lines_.set(control_line::rts, true);
     watch_for_breaks();
@@ -375,8 +379,11 @@ serial_transport::serial_transport(const executor_type& executor,
     // A server that loses its power or its cable says nothing, and a client
     // that only reads would wait for hours. Without this the port still works.
     if (kind_ == endpoint_kind::tcp)
-        static_cast<void>(detail::platform_detect_dead_peer(
-            static_cast<std::uintptr_t>(port_->native_handle())));
+    {
+        const auto handle = static_cast<std::uintptr_t>(port_->native_handle());
+        static_cast<void>(detail::platform_detect_dead_peer(handle));
+        detail::platform_ack_promptly(handle);
+    }
     lines_.set(control_line::dtr, true);
     lines_.set(control_line::rts, true);
     watch_for_breaks();
@@ -477,6 +484,9 @@ void serial_transport::async_read_some(boost::asio::mutable_buffer buffer,
         async_read_marked(buffer, std::move(handler));
         return;
     }
+    if (kind_ == endpoint_kind::tcp)
+        detail::platform_keep_ack_prompt(
+            static_cast<std::uintptr_t>(port_->native_handle()));
     // Pass the handler through untouched: the serial library completes it on
     // the handler's associated executor, which is the endpoint's strand.
     port_->async_read_some(buffer, std::move(handler));

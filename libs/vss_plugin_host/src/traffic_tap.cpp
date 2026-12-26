@@ -67,8 +67,8 @@ struct traffic_tap::state
     std::shared_ptr<std::function<void()>> notify;
     boost::asio::any_io_executor executor;
 
-    // Called by the hub's event strand.  Returns the notification to post, if
-    // any; the caller posts it after the lock is released.
+    // Called on the hub's dispatcher thread.  Returns the notification to
+    // post, if any; the caller posts it after the lock is released.
     void deliver(const std::shared_ptr<state>& self,
                  const endpoint_event& event)
     {

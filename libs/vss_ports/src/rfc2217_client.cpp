@@ -5,6 +5,7 @@
 //
 
 #include "platform/dead_peer_platform.hpp"
+#include "platform/prompt_ack_platform.hpp"
 #include "platform/timed_connect_platform.hpp"
 
 #include <vss/ports/rfc2217_client.hpp>
@@ -370,6 +371,8 @@ struct rfc2217_client_transport::state
         if (reading || !open.load() || received.size() >= receive_limit)
             return;
         reading = true;
+        detail::platform_keep_ack_prompt(
+            static_cast<std::uintptr_t>(socket.native_handle()));
         socket.async_read_some(
             asio::buffer(buffer),
             asio::bind_executor(
@@ -826,6 +829,8 @@ error_code resolve_and_connect(asio::ip::tcp::socket& socket,
     // that only reads would wait for hours. Without this the port still works.
     static_cast<void>(detail::platform_detect_dead_peer(
         static_cast<std::uintptr_t>(socket.native_handle())));
+    detail::platform_ack_promptly(
+        static_cast<std::uintptr_t>(socket.native_handle()));
     return {};
 }
 
