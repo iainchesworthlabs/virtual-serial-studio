@@ -5,7 +5,8 @@
 **Topology → Watch traffic** makes a read-only copy of a port. Choose the port
 and a name for the watcher (the dialog suggests `<port>-monitor`) and press
 **Start watching**. The watcher is a Studio-only port. The ports list shows it,
-so you can remove it when you finish. It never drives modem lines.
+so you can remove it when you finish. It never drives modem lines, and it never
+sends anything to the ports it watches.
 
 To watch a [shared bus](connecting-ports.md), choose **Bus of <ports>** in
 **Port to watch**. The bus has one entry after the ports. The watcher is named

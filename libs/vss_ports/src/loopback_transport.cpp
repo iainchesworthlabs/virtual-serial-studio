@@ -165,6 +165,12 @@ void loopback_transport::async_write_ninth(boost::asio::const_buffer buffer,
             return;
         }
 
+        if (!echo_)
+        {
+            complete_on(executor_, handler, boost::system::error_code{}, size);
+            return;
+        }
+
         note_ninth_locked(ninth);
         if (pending_read_)
         {
@@ -192,6 +198,16 @@ void loopback_transport::async_write_ninth(boost::asio::const_buffer buffer,
     }
 
     complete_on(executor_, handler, boost::system::error_code{}, size);
+}
+
+void loopback_transport::set_echo(bool on)
+{
+    std::lock_guard lock(mutex_);
+    if (std::exchange(echo_, on) == on || on)
+        return;
+    // Counted as read, so a break that waited for these bytes is not held.
+    consumed_ += buffer_.size();
+    buffer_.clear();
 }
 
 void loopback_transport::inject(bytes_view data, ninth_bit ninth)

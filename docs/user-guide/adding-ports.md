@@ -35,7 +35,8 @@
   Serial Studio driver on Windows when the driver is installed. If it is not
   installed, Studio uses com0com. On Linux and macOS, *Best available
   (recommended)* uses a pseudo terminal. The port of *In-process loopback* is a
-  port that only Studio can open. On Windows there are no pseudo terminals, so
+  port that only Studio can open. It sends back everything it receives, except
+  on a shared bus and as a watcher, where it only listens. On Windows there are no pseudo terminals, so
   *Pseudo terminal* is disabled there.
 
 A sentence under the form says what Studio will create. When you press **Create
