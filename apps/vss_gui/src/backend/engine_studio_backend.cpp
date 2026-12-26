@@ -235,6 +235,15 @@ bool same_link(const link_view& left, const link_view& right)
            left.stats.garbled == right.stats.garbled;
 }
 
+/// How often the traffic is handed to the window, for a refresh interval of
+/// `refresh_ms`: five times in it, so rows of the Monitor arrive a few at a
+/// time and not as a page at once, and at most 30 times a second, which is as
+/// often as the Monitor takes them.
+int traffic_interval(int refresh_ms)
+{
+    return std::max(refresh_ms / 5, 33);
+}
+
 QString platform_name()
 {
 #if defined(Q_OS_WIN)
@@ -274,6 +283,7 @@ EngineStudioBackend::EngineStudioBackend(
                 }
                 schedule_rebuild();
             });
+    set_refresh_interval(refresh_ms_);
     bridge_->start();
 
     // Opening a pseudo terminal raises no engine event, so a program that
@@ -1349,7 +1359,8 @@ void EngineStudioBackend::refresh()
 
 void EngineStudioBackend::set_refresh_interval(int milliseconds)
 {
-    bridge_->set_interval(milliseconds);
+    refresh_ms_ = std::max(milliseconds, 1);
+    bridge_->set_interval(traffic_interval(refresh_ms_));
 }
 
 void EngineStudioBackend::schedule_rebuild()
@@ -1357,10 +1368,18 @@ void EngineStudioBackend::schedule_rebuild()
     if (rebuild_scheduled_)
         return;
     rebuild_scheduled_ = true;
-    QTimer::singleShot(50, this,
+    // Traffic arrives several times in a refresh interval, but the counters
+    // are read again once: every reading asks the engine for its status and
+    // has the whole window compare it.
+    constexpr qint64 kSettleMs = 50;
+    const qint64 left = last_rebuild_.isValid()
+                            ? refresh_ms_ - last_rebuild_.elapsed()
+                            : qint64{0};
+    QTimer::singleShot(static_cast<int>(std::max(kSettleMs, left)), this,
                        [this]
                        {
                            rebuild_scheduled_ = false;
+                           last_rebuild_.start();
                            rebuild();
                        });
 }

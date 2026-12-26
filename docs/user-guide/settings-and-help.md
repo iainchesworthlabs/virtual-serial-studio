@@ -32,7 +32,8 @@ button.
   motion follow your operating system. **Open system settings** opens the
   operating system's page for them.
 - **Performance** has *Refresh interval*, from 50 to 5000 ms. A shorter interval
-  updates the display more often. A longer interval puts less load on a busy
+  updates the display more often. The Monitor adds its rows five times in each
+  interval, at most 30 times a second. A longer interval puts less load on a busy
   machine. *Monitor history* sets how many rows the Monitor keeps. The range is
   1,000 to 1,000,000 and the default is 100,000. It also sets how many megabytes
   of payload the Monitor keeps for **Export capture**. The range is 1 to 1024

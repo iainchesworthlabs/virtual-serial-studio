@@ -78,7 +78,7 @@ public:
     /// tests call it.
     void read_decoded();
     /// How often it looks while a decoder runs.
-    static constexpr int kDecodeIntervalMs = 200;
+    static constexpr int kDecodeIntervalMs = 50;
 
     /// The shortest time between two additions of rows to the table, unless
     /// `set_commit_interval` changed it.
