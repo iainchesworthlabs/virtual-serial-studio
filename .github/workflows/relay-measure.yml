@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Temporary: measures the relay delay on hosted Windows runners. Not for develop.
+name: Relay measurement
+on:
+  push:
+    branches: [agent/relay-bench-measure]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        which: [new]
+    env:
+      BOOST_ROOT: ${{ github.workspace }}/.cache/boost-root
+      WHICH: ${{ matrix.which }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          compiler: msvc
+      - uses: ./.github/actions/prepare-deps
+      - shell: bash
+        run: |
+          cmake --preset windows-msvc-release
+          cmake --build --preset windows-msvc-release --target vss_relay_bench
+          find build -name 'vss_relay_bench.exe' -exec cp {} $WHICH.exe \;
+      - shell: bash
+        run: |
+          for load in "" "--load=4 --busy=30" "--load=8 --busy=30" "--load=16"; do
+            for prio in "" "--normal-priority"; do
+              for turn in 1 2; do
+                echo "== load '$load' $prio"; ./new.exe --rounds=1500 --gap-ms=25 --viewer $load $prio
+              done
+            done
+          done
