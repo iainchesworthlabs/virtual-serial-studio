@@ -96,7 +96,8 @@ mode". The entry has a button that turns Advanced mode on.
   Drag a heading to move the column. Drag its divider to resize the column, or
   press `Ctrl+Alt+Left` and `Ctrl+Alt+Right`. To choose the columns, right-click
   a heading or press `Ctrl+Alt+M`. You can add these columns: Kind, Address,
-  Settings, Baud rate, Data bits, Parity, Stop bits, Flow control and Errors.
+  Settings, Baud rate, Data bits, Parity, Stop bits, Flow control, Errors
+  and Longest delay.
   **Reset columns** puts the columns back. Studio keeps the order, the columns
   and their widths for the next start.
 - **Topology** (centre): one box for each port and one line for each link. Click
@@ -110,7 +111,7 @@ mode". The entry has a button that turns Advanced mode on.
   buttons to pause it, stop it and send to it. **More** opens the menu of the port. If
   something is wrong, a note says what. **Try now** connects again, and **Find the
   cause** helps you. Then
-  comes the traffic of the last minute. Below it are sections that you can open and
+  comes the traffic of the last minute, with the longest delay in Studio. Below it are sections that you can open and
   close, such as **Decoding**, **Analyse**, **Port settings**, **Links** and **Control
   lines**. A closed section still shows its state in
   a few words. If no program has the port open, the Inspector links to "Why is

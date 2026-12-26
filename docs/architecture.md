@@ -93,6 +93,18 @@ that holds one.
 
 `tests/bench/relay_bench.cpp` (`vss_relay_bench`) measures the delay of a relayed frame, with and without load.
 
+### The longest delay of a port
+
+`endpoint_stats::worst_delay` is the longest delay of the last minute. It is the larger of two times:
+
+* The time from the read at one port until the bytes go to the system at the port they are for. A delay line and a bus
+  hold bytes on purpose, so what they release is not measured.
+* The time that work waits for a worker thread (`hub::worst_wait`). The engine cannot see how long bytes were there
+  before it read them. So the dispatcher posts an empty task to the worker threads every 50 ms and measures how long it
+  takes to start. It does this only while a port reads data.
+
+`delay_window` keeps the longest delay of each five seconds, so the amount of memory is fixed.
+
 ### Subscriber lifetime
 
 `unsubscribe` stops future deliveries. It cannot recall a delivery that already runs. A sink must capture state that

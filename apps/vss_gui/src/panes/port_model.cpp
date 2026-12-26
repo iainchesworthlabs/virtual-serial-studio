@@ -7,8 +7,9 @@
 #include "panes/port_model.hpp"
 
 #include "backend/connection_text.hpp"
-#include "panes/format.hpp"
+#include "backend/studio_backend.hpp"
 #include "language/bidi.hpp"
+#include "panes/format.hpp"
 
 #include <vss/core/profile.hpp>
 #include <vss/core/serial_settings.hpp>
@@ -365,6 +366,10 @@ QVariant PortModel::sort_key(const port_view& port, int column) const
         return QVariant::fromValue<qulonglong>(port.stats.dropped);
     case errors_column:
         return QVariant::fromValue<qulonglong>(port.stats.errors);
+    case delay_column:
+        return port.stats.worst_delay ? QVariant::fromValue<qlonglong>(
+                                            port.stats.worst_delay->count())
+                                      : QVariant();
     case baud_column:
     case data_bits_column:
         return known_number();
@@ -524,6 +529,8 @@ QVariant PortModel::headerData(int section, Qt::Orientation orientation,
         return tr("Flow control");
     case errors_column:
         return tr("Errors");
+    case delay_column:
+        return tr("Longest delay");
     default:
         return {};
     }
@@ -665,7 +672,8 @@ bool PortModel::is_numeric_column(int column)
 {
     return column == rx_column || column == tx_column ||
            column == dropped_column || column == baud_column ||
-           column == data_bits_column || column == errors_column;
+           column == data_bits_column || column == errors_column ||
+           column == delay_column;
 }
 
 QString PortModel::kind_text(const port_view& port)
@@ -763,6 +771,9 @@ QString PortModel::cell_text(const port_view& port, int column)
         return dash();
     case errors_column:
         return QString::number(port.stats.errors);
+    case delay_column:
+        return port.stats.worst_delay ? length_text(*port.stats.worst_delay)
+                                      : dash();
     default:
         return {};
     }

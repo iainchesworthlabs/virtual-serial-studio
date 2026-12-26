@@ -1839,6 +1839,12 @@ TEST_CASE("ports panel: extra columns show what is known and a dash otherwise")
                PortModel::tr("RTS/CTS"));
     REQUIRE_EQ(PortModel::cell_text(device, PortModel::errors_column),
                QStringLiteral("3"));
+    // No delay is known until data passed.
+    REQUIRE_EQ(PortModel::cell_text(device, PortModel::delay_column),
+               QStringLiteral("–"));
+    device.stats.worst_delay = std::chrono::microseconds(1500);
+    REQUIRE_EQ(PortModel::cell_text(device, PortModel::delay_column),
+               QStringLiteral("1.5 ms"));
 
     // A virtual port nobody has opened has no settings the engine knows; a
     // program that set only a baud rate gives only that.
@@ -2858,6 +2864,63 @@ TEST_CASE("inspector: breaks are counted beside the bytes once there is one")
     REQUIRE(backend.send_break(*loop, 100).has_value());
     QApplication::processEvents();
     REQUIRE(traffic().contains(QStringLiteral("breaks: 0 in, 1 out")));
+}
+
+TEST_CASE("inspector: the longest delay shows once data passed, and goes when "
+          "there was none for a minute")
+{
+    using namespace std::chrono_literals;
+    vss::gui::FakeStudioBackend backend;
+    const auto loop = backend.create_virtual_port(
+        QStringLiteral("loop"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(loop.has_value());
+    vss::gui::InspectorPanel panel(backend);
+    panel.set_selected_port(*loop);
+    QApplication::processEvents();
+    const auto* label =
+        panel.findChild<QLabel*>(QStringLiteral("inspectorDelay"));
+    REQUIRE(label != nullptr);
+    REQUIRE(label->isHidden());
+
+    backend.set_port_delay(*loop, 182'000us);
+    QApplication::processEvents();
+    REQUIRE(!label->isHidden());
+    REQUIRE_EQ(label->text(),
+               QStringLiteral("Longest delay in the last minute: 182 ms"));
+
+    backend.set_port_delay(*loop, std::nullopt);
+    QApplication::processEvents();
+    REQUIRE(label->isHidden());
+}
+
+TEST_CASE("ports panel: a layout saved before a column was added is kept")
+{
+    clear_ports_layout_settings();
+    using vss::gui::PortModel;
+    constexpr int known = PortModel::delay_column;
+    QStringList widths;
+    QStringList order;
+    for (int column = 0; column < known; ++column)
+    {
+        widths.push_back(QString::number(100 + column));
+        order.push_front(QString::number(column));
+    }
+    {
+        QSettings settings;
+        settings.setValue(QStringLiteral("ui/portsColumnWidths"), widths);
+        settings.setValue(QStringLiteral("ui/portsColumnOrder"), order);
+    }
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::SelectionService selection;
+    vss::gui::PortsPanel panel(backend, selection);
+    panel.set_advanced(true);
+    const QHeaderView* header = panel.table()->horizontalHeader();
+    for (int column = 0; column < known; ++column)
+        REQUIRE_EQ(header->visualIndex(column), known - 1 - column);
+    REQUIRE_EQ(header->visualIndex(PortModel::delay_column), known);
+    REQUIRE_EQ(panel.table()->columnWidth(PortModel::rx_column),
+               100 + PortModel::rx_column);
+    clear_ports_layout_settings();
 }
 
 TEST_CASE("send: the heading follows the selected port")

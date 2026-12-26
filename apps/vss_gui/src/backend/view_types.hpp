@@ -479,6 +479,10 @@ struct network_attach_view
     vss::endpoint_id created = 0;
 };
 
+/// A length of time as the person reads it: microseconds, milliseconds or
+/// seconds, three figures.
+QString length_text(std::chrono::nanoseconds length);
+
 /// One-line rendering of an engine error, used by dialogs and the status bar.
 QString error_text(const vss::error_code& error);
 

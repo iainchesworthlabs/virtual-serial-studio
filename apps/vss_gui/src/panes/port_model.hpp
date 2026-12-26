@@ -80,6 +80,7 @@ public:
         stop_bits_column,
         flow_control_column,
         errors_column,
+        delay_column,
         column_count
     };
 

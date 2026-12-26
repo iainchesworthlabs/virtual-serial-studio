@@ -273,6 +273,7 @@ void PortsPanel::set_default_column_widths()
     table_->setColumnWidth(PortModel::stop_bits_column, 88);
     table_->setColumnWidth(PortModel::flow_control_column, 104);
     table_->setColumnWidth(PortModel::errors_column, 72);
+    table_->setColumnWidth(PortModel::delay_column, 112);
     for (int column = 0; column < PortModel::column_count; ++column)
         table_->setColumnHidden(column, !shown_by_default(column));
     applying_widths_ = false;
@@ -284,12 +285,13 @@ void PortsPanel::restore_column_layout()
     QHeaderView* header = table_->horizontalHeader();
     applying_widths_ = true;
 
-    // Widths, one per column, a hidden column's as 0.
+    // Widths, one per column, a hidden column's as 0. A Studio that knew fewer
+    // columns saved fewer; the rest keep their usual width.
     const QStringList widths =
         settings.value(QStringLiteral("ui/portsColumnWidths")).toStringList();
-    if (widths.size() == PortModel::column_count)
+    if (widths.size() <= PortModel::column_count)
     {
-        for (int column = 0; column < PortModel::column_count; ++column)
+        for (int column = 0; column < widths.size(); ++column)
         {
             bool ok = false;
             const int width = widths.at(column).toInt(&ok);
@@ -318,7 +320,8 @@ void PortsPanel::restore_column_layout()
                                         !shown.contains(column));
     }
 
-    // Order: every column once, left to right. Anything else is ignored.
+    // Order: every column that was known, once, left to right, and then the
+    // columns that came later. Anything else is ignored.
     const QStringList order =
         settings.value(QStringLiteral("ui/portsColumnOrder")).toStringList();
     QList<int> columns;
@@ -330,7 +333,7 @@ void PortsPanel::restore_column_layout()
             !columns.contains(column))
             columns.push_back(column);
     }
-    if (columns.size() == PortModel::column_count)
+    if (columns.size() == order.size())
     {
         for (int visual = 0; visual < columns.size(); ++visual)
             header->moveSection(header->visualIndex(columns.at(visual)),

@@ -120,6 +120,9 @@ public:
     /// Counts `bytes` as dropped by the port itself (a write it refused or
     /// discarded), as the engine's endpoint does, and tells the views.
     void add_port_dropped(vss::endpoint_id id, std::uint64_t bytes);
+    /// Sets the longest delay of a port's data, and tells the views.
+    void set_port_delay(vss::endpoint_id id,
+                        std::optional<std::chrono::microseconds> delay);
     /// Counts `bytes` as dropped by a link (not forwarded), and tells the views.
     void add_link_dropped(vss::link_id id, std::uint64_t bytes);
     /// Making a virtual port takes this long, like Windows installing a
