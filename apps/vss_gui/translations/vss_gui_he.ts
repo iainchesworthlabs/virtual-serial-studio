@@ -2724,6 +2724,11 @@ Networks: %5</source>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>סקריפט עונה ביציאה זו. יש להסיר את הסקריפט ואז להפעיל את ההדהוד.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>ההדהוד הזה יוצא אל ציוד אמיתי. כל מה שעובר על האפיק נשלח לשם שוב, על גבי התשובות של התקנים אחרים. יש לכבות את ההדהוד או להוריד את התקן הדמה מהאפיק.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -23078,6 +23083,11 @@ Networks: %5</source>
             <location filename="../src/shell/canvas_controller.cpp" line="729" />
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>הכתובת של %1 אינה ידועה, ולכן אי אפשר להציג את ההגדרות שלו.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 מהדהד. כל מה שעובר על האפיק נשלח שוב אל ציוד אמיתי. יש לכבות את ההדהוד שלו.</translation>
         </message>
     </context>
     <context>
