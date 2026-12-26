@@ -2724,6 +2724,11 @@ Redes: %5</translation>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>Un script responde en este puerto. Quite el script y luego active el eco.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>Este eco llega a equipos reales. Todo lo que pasa por el bus se envía allí otra vez, encima de las respuestas de otros dispositivos. Desactive el eco o quite el dispositivo simulado del bus.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -23078,6 +23083,11 @@ Redes: %5</translation>
             <location filename="../src/shell/canvas_controller.cpp" line="729" />
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>No se conoce la dirección de %1, así que no se pueden mostrar sus ajustes.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 devuelve lo que recibe. Todo lo que pasa por el bus se envía otra vez a equipos reales. Desactive su eco.</translation>
         </message>
     </context>
     <context>
