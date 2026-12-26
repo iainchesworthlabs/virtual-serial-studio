@@ -23089,6 +23089,11 @@ Networks: %5</source>
             <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
             <translation>%1 מהדהד. כל מה שעובר על האפיק נשלח שוב אל ציוד אמיתי. יש לכבות את ההדהוד שלו.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="559" />
+            <source>A plugin runs %1. What it sends now goes out to real equipment on the bus.</source>
+            <translation>תוסף מפעיל את %1. מה שהוא שולח יוצא עכשיו אל ציוד אמיתי על האפיק.</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -25572,6 +25577,11 @@ Networks: %5</source>
             <location filename="../src/support/plugin_parts.cpp" line="384" />
             <source>The file %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another file.</source>
             <translation>הקובץ %1 שהמתקן הזה צריך חסר או שאי אפשר לקרוא אותו. היציאה נשארת פתוחה ולא שולחת דבר עד שאפשר. הסירו את היציאה והוסיפו את המתקן שוב כדי לבחור קובץ אחר.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="496" />
+            <source>What this plugin sends goes out to real equipment on the bus. It can go over the replies of other devices. Take the port off the bus if the equipment is in use.</source>
+            <translation>מה שהתוסף הזה שולח יוצא אל ציוד אמיתי על האפיק. הוא עלול לעלות על התשובות של התקנים אחרים. יש להוריד את היציאה מהאפיק אם הציוד בשימוש.</translation>
         </message>
     </context>
     <context>

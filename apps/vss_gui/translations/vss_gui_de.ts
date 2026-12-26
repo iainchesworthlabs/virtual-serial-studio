@@ -23089,6 +23089,11 @@ Netzwerke: %5</translation>
             <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
             <translation>%1 sendet Empfangenes zurück. Alles auf dem Bus wird noch einmal an echte Geräte gesendet. Schalten Sie das Echo aus.</translation>
         </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="559" />
+            <source>A plugin runs %1. What it sends now goes out to real equipment on the bus.</source>
+            <translation>Ein Plugin betreibt %1. Was es sendet, geht jetzt an echte Geräte auf dem Bus.</translation>
+        </message>
     </context>
     <context>
         <name>PaneHeader</name>
@@ -25572,6 +25577,11 @@ Netzwerke: %5</translation>
             <location filename="../src/support/plugin_parts.cpp" line="384" />
             <source>The file %1 that this fixture needs is missing or cannot be read. The port stays open and sends nothing until it can. Remove the port and add the fixture again to choose another file.</source>
             <translation>Die Datei %1, die dieses Testgerät braucht, fehlt oder kann nicht gelesen werden. Der Port bleibt offen und sendet nichts, bis es geht. Entfernen Sie den Port und fügen Sie das Testgerät erneut hinzu, um eine andere Datei zu wählen.</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_parts.cpp" line="496" />
+            <source>What this plugin sends goes out to real equipment on the bus. It can go over the replies of other devices. Take the port off the bus if the equipment is in use.</source>
+            <translation>Was dieses Plugin sendet, geht an echte Geräte auf dem Bus. Es kann die Antworten anderer Geräte überlagern. Nehmen Sie den Port vom Bus, wenn die Geräte in Betrieb sind.</translation>
         </message>
     </context>
     <context>
