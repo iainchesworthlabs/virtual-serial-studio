@@ -644,6 +644,14 @@ QString Theme::role_name(colour_role role)
         VSS_THEME_ROLE(violet);
         VSS_THEME_ROLE(violetSoft);
         VSS_THEME_ROLE(accentHover);
+        VSS_THEME_ROLE(plot1);
+        VSS_THEME_ROLE(plot2);
+        VSS_THEME_ROLE(plot3);
+        VSS_THEME_ROLE(plot4);
+        VSS_THEME_ROLE(plot5);
+        VSS_THEME_ROLE(plot6);
+        VSS_THEME_ROLE(plot7);
+        VSS_THEME_ROLE(plot8);
 #undef VSS_THEME_ROLE
     }
     return {};

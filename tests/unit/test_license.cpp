@@ -385,7 +385,8 @@ TEST_CASE("licence: a product build refuses a licence signed with the test key")
     // key, is refused for its signature.
     const auto payload = write_payload(annual());
     REQUIRE(payload);
-    for (const std::string_view id : {"lic-2026-a", "lic-2026-b"})
+    for (const std::string_view id :
+         {"lic-2026-a", "lic-2026-b", "vss-shop-2026-a", "vss-shop-2026-b"})
     {
         const std::string forged = sf::write(signing::sign(
             licence_purpose, id, bytes_of(*payload), test_keys::private_key()));

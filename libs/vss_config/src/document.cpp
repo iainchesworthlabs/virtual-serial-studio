@@ -38,6 +38,8 @@ json::object serial_to_json(const serial_settings& settings)
     out["read_timeout_ms"] = settings.read_timeout.count();
     out["write_timeout_ms"] = settings.write_timeout.count();
     out["exclusive"] = settings.exclusive;
+    if (settings.follow_program)
+        out["follow_program"] = true;
     return out;
 }
 
@@ -255,6 +257,7 @@ error_code serial_from_json(const json::value& value, const std::string& where,
     good = good && reader.whole("read_timeout_ms", 0, max_int, read_timeout);
     good = good && reader.whole("write_timeout_ms", 0, max_int, write_timeout);
     good = good && reader.flag("exclusive", out.exclusive);
+    good = good && reader.flag("follow_program", out.follow_program);
     good = good && reader.done();
     if (!good)
         return make_error_code(errc::config_error);
@@ -408,6 +411,76 @@ bool direction_from_json(const member_reader& reader, link_entry& link)
     return true;
 }
 
+/// The input lines an output can be wired to, by their names in the file.
+struct wire_name
+{
+    std::string_view text;
+    bool modem_wiring::* dtr;
+    bool modem_wiring::* rts;
+};
+constexpr wire_name wire_names[] = {
+    {"dsr", &modem_wiring::dtr_to_dsr, &modem_wiring::rts_to_dsr},
+    {"cts", &modem_wiring::dtr_to_cts, &modem_wiring::rts_to_cts},
+    {"dcd", &modem_wiring::dtr_to_dcd, &modem_wiring::rts_to_dcd},
+    {"ri", &modem_wiring::dtr_to_ri, &modem_wiring::rts_to_ri}};
+
+/// Writes the wiring of a link, and nothing when it is the null-modem cable.
+void wiring_to_json(const link_entry& link, json::object& object)
+{
+    if (link.wiring == modem_wiring{})
+        return;
+    json::array dtr;
+    json::array rts;
+    for (const auto& wire : wire_names)
+    {
+        if (link.wiring.*wire.dtr)
+            dtr.push_back(json::value(wire.text));
+        if (link.wiring.*wire.rts)
+            rts.push_back(json::value(wire.text));
+    }
+    json::object wiring;
+    wiring["dtr"] = std::move(dtr);
+    wiring["rts"] = std::move(rts);
+    object["wiring"] = std::move(wiring);
+}
+
+/// Reads the `wiring` object of a link.  A list that is left out drives
+/// nothing.  Which links may have one is checked in validate().
+bool wiring_from_json(const member_reader& reader, link_entry& link)
+{
+    const json::object* wiring = nullptr;
+    if (!reader.object("wiring", wiring))
+        return false;
+    if (wiring == nullptr)
+        return true;
+
+    const member_reader fields = reader.sub(*wiring, reader.path("wiring"));
+    for (const auto& wire : wire_names)
+    {
+        link.wiring.*wire.dtr = false;
+        link.wiring.*wire.rts = false;
+    }
+    for (const auto& [key, output] :
+         {std::pair{"dtr", &wire_name::dtr}, std::pair{"rts", &wire_name::rts}})
+    {
+        std::vector<std::string> inputs;
+        if (!fields.strings(key, inputs))
+            return false;
+        for (const auto& input : inputs)
+        {
+            const auto* const wire =
+                std::ranges::find(wire_names, input, &wire_name::text);
+            if (wire == std::ranges::end(wire_names) ||
+                link.wiring.*(wire->*output))
+                return fields.fail(
+                    key, "must be a list of \"dsr\", \"cts\", \"dcd\" and "
+                         "\"ri\", each once");
+            link.wiring.*(wire->*output) = true;
+        }
+    }
+    return fields.done();
+}
+
 // -- plugin bindings ---------------------------------------------------------
 //
 // The rules for an id and for a text are the ones a plugin's manifest has
@@ -500,6 +573,128 @@ bool is_binding_text(std::string_view text, std::size_t limit)
     return text.size() <= limit && is_clean_text(text);
 }
 
+// -- what the window shows ---------------------------------------------------
+
+/// Whether every note is about a port of the setup, none is about one port
+/// twice, and the values are inside their limits.
+bool valid_notes(const window_notes& notes, const std::set<std::string>& ports)
+{
+    std::set<std::string_view> placed;
+    for (const auto& place : notes.diagram)
+    {
+        if (!ports.contains(place.port) || !placed.insert(place.port).second ||
+            place.x < -max_diagram_place || place.x > max_diagram_place ||
+            place.y < -max_diagram_place || place.y > max_diagram_place)
+            return false;
+    }
+    std::set<std::string_view> named;
+    for (const auto& job : notes.jobs)
+    {
+        if (!ports.contains(job.port) || !named.insert(job.port).second ||
+            job.name.size() > max_job_name_size || !is_clean_text(job.name))
+            return false;
+    }
+    return true;
+}
+
+void notes_to_json(const window_notes& notes, json::object& root)
+{
+    if (notes.empty())
+        return;
+    json::object window;
+    if (!notes.diagram.empty())
+    {
+        json::array places;
+        for (const auto& place : notes.diagram)
+        {
+            json::object entry;
+            entry["port"] = place.port;
+            entry["x"] = place.x;
+            entry["y"] = place.y;
+            places.push_back(std::move(entry));
+        }
+        window["diagram"] = std::move(places);
+    }
+    if (!notes.jobs.empty())
+    {
+        json::array jobs;
+        for (const auto& job : notes.jobs)
+        {
+            json::object entry;
+            entry["port"] = job.port;
+            if (!job.name.empty())
+                entry["name"] = job.name;
+            if (job.type_here)
+                entry["type_here"] = true;
+            if (job.show_data)
+                entry["show_data"] = true;
+            jobs.push_back(std::move(entry));
+        }
+        window["jobs"] = std::move(jobs);
+    }
+    root["window"] = std::move(window);
+}
+
+/// Calls `read` with a reader for each object of a list.  False when the list
+/// or an element is not of the right type, or `read` says so.
+template <class Read>
+bool each_object(const member_reader& reader, std::string_view key, Read read)
+{
+    const json::array* list = nullptr;
+    if (!reader.list(key, list))
+        return false;
+    if (list == nullptr)
+        return true;
+    for (std::size_t index = 0; index < list->size(); ++index)
+    {
+        const std::string where = element_path(std::string(key), index);
+        const json::value& element = (*list)[index];
+        if (!element.is_object())
+            return reader.fail(where, "must be an object");
+        if (!read(reader.sub(element.as_object(), reader.path(where))))
+            return false;
+    }
+    return true;
+}
+
+bool notes_from_json(const member_reader& top, window_notes& notes)
+{
+    const json::object* window = nullptr;
+    if (!top.object("window", window))
+        return false;
+    if (window == nullptr)
+        return true;
+    const member_reader fields = top.sub(*window, top.path("window"));
+    return each_object(fields, "diagram",
+                       [&notes](const member_reader& entry)
+                       {
+                           diagram_place place;
+                           if (!entry.text("port", place.port) ||
+                               !entry.whole("x", -max_diagram_place,
+                                            max_diagram_place, place.x) ||
+                               !entry.whole("y", -max_diagram_place,
+                                            max_diagram_place, place.y) ||
+                               !entry.done())
+                               return false;
+                           notes.diagram.push_back(std::move(place));
+                           return true;
+                       }) &&
+           each_object(fields, "jobs",
+                       [&notes](const member_reader& entry)
+                       {
+                           job_note job;
+                           if (!entry.text("port", job.port) ||
+                               !entry.text("name", job.name) ||
+                               !entry.flag("type_here", job.type_here) ||
+                               !entry.flag("show_data", job.show_data) ||
+                               !entry.done())
+                               return false;
+                           notes.jobs.push_back(std::move(job));
+                           return true;
+                       }) &&
+           fields.done();
+}
+
 std::size_t depth_of(const json::value& value)
 {
     std::size_t deepest = 0;
@@ -529,22 +724,34 @@ json::value parse_exact(std::string_view text, boost::system::error_code& ec)
     return json::parse(text, ec, {}, options);
 }
 
-/// The parameters of a binding as a JSON object, or nothing when the text is
-/// not one object inside the limits.
-std::optional<json::object> binding_params(std::string_view text)
+/// The text of one JSON object, or nothing when it is not one inside the
+/// limits.
+std::optional<json::object> bounded_object(std::string_view text,
+                                           std::size_t max_size,
+                                           std::size_t max_depth)
 {
-    if (text.size() > max_binding_params_size)
+    if (text.size() > max_size)
         return std::nullopt;
     boost::system::error_code ec;
     json::value parsed = parse_exact(text, ec);
-    if (ec || !parsed.is_object() ||
-        depth_of(parsed) > max_binding_params_depth)
+    if (ec || !parsed.is_object() || depth_of(parsed) > max_depth)
         return std::nullopt;
     // The limit is on the compact text, which is what a read gives back.
-    if (json::serialize(parsed).size() > max_binding_params_size)
+    if (json::serialize(parsed).size() > max_size)
         return std::nullopt;
-    json::object params = std::move(parsed.as_object());
-    return params;
+    json::object object = std::move(parsed.as_object());
+    return object;
+}
+
+std::optional<json::object> binding_params(std::string_view text)
+{
+    return bounded_object(text, max_binding_params_size,
+                          max_binding_params_depth);
+}
+
+std::optional<json::object> port_script(std::string_view text)
+{
+    return bounded_object(text, max_port_script_size, max_port_script_depth);
 }
 
 bool valid_binding(const plugin_binding& binding)
@@ -836,6 +1043,10 @@ error_code validate(const document& value)
         if (port.paused && (port.kind == "virtual" || port.kind == "mock"))
             return make_error_code(errc::config_error);
 
+        // Only a real device has a speed of its own to change.
+        if (port.serial.follow_program && port.kind != "physical")
+            return make_error_code(errc::config_error);
+
         // A COM number means something to the Windows driver only.
         if (port.com_number != 0)
         {
@@ -852,6 +1063,8 @@ error_code validate(const document& value)
             return settings_error;
 
         if (!valid_bindings(port.plugins, true))
+            return make_error_code(errc::config_error);
+        if (!port.script.empty() && !port_script(port.script))
             return make_error_code(errc::config_error);
     }
 
@@ -872,6 +1085,10 @@ error_code validate(const document& value)
             return make_error_code(errc::config_error);
         // Only a monitor chooses which bytes of its port it copies.
         if (link.direction != monitor_direction::both && link.mode != "monitor")
+            return make_error_code(errc::config_error);
+        // A wiring is of the modem lines, so there is none without them.
+        if (link.wiring != modem_wiring{} &&
+            (link.mode == "bus" || !link.emulate_modem_lines))
             return make_error_code(errc::config_error);
         // A bus has a wire of its own.
         if (link.wire_timing.enabled &&
@@ -941,7 +1158,44 @@ error_code validate(const document& value)
         }
     }
 
+    if (!valid_notes(value.window, names))
+        return make_error_code(errc::config_error);
     return {};
+}
+
+result<std::string> format_port_script(std::string_view text, bool pretty)
+{
+    auto script = port_script(text);
+    if (!script)
+        return make_error_code(errc::config_error);
+    if (!pretty)
+        return json::serialize(*script);
+    std::string out;
+    pretty_write(out, json::value(std::move(*script)), 0);
+    out += '\n';
+    return out;
+}
+
+void window_notes::forget_port(std::string_view name)
+{
+    std::erase_if(diagram, [name](const diagram_place& place)
+                  { return place.port == name; });
+    std::erase_if(jobs,
+                  [name](const job_note& job) { return job.port == name; });
+}
+
+void window_notes::rename_port(std::string_view from, const std::string& to)
+{
+    for (auto& place : diagram)
+    {
+        if (place.port == from)
+            place.port = to;
+    }
+    for (auto& job : jobs)
+    {
+        if (job.port == from)
+            job.port = to;
+    }
 }
 
 result<std::string> to_json(const document& value, bool pretty)
@@ -976,6 +1230,9 @@ result<std::string> to_json(const document& value, bool pretty)
         if (port.paused)
             object["paused"] = true;
         bindings_to_json(port.plugins, object);
+        // validate() has passed, so the text is one object.
+        if (auto script = port_script(port.script))
+            object["script"] = std::move(*script);
         ports.push_back(std::move(object));
     }
     root["ports"] = std::move(ports);
@@ -1012,10 +1269,12 @@ result<std::string> to_json(const document& value, bool pretty)
         latency_to_json(link, object);
         wire_timing_to_json(link, object);
         direction_to_json(link, object);
+        wiring_to_json(link, object);
         bindings_to_json(link.plugins, object);
         links.push_back(std::move(object));
     }
     root["links"] = std::move(links);
+    notes_to_json(value.window, root);
 
     const json::value root_value(std::move(root));
     if (!pretty)
@@ -1120,8 +1379,12 @@ result<document> from_json(std::string_view text, std::string& problem)
                     return parse_error;
             }
 
-            if (!bindings_from_json(entry, port.plugins) || !entry.done())
+            const json::object* script = nullptr;
+            if (!entry.object("script", script) ||
+                !bindings_from_json(entry, port.plugins) || !entry.done())
                 return refused();
+            if (script != nullptr)
+                port.script = json::serialize(*script);
 
             out.ports.push_back(std::move(port));
         }
@@ -1177,6 +1440,7 @@ result<document> from_json(std::string_view text, std::string& problem)
                 !half_duplex_from_json(entry, link) ||
                 !wire_timing_from_json(entry, link) ||
                 !direction_from_json(entry, link) ||
+                !wiring_from_json(entry, link) ||
                 !bindings_from_json(entry, link.plugins) || !entry.done())
                 return refused();
 
@@ -1184,7 +1448,7 @@ result<document> from_json(std::string_view text, std::string& problem)
         }
     }
 
-    if (!top.done())
+    if (!notes_from_json(top, out.window) || !top.done())
         return refused();
 
     // Parsing only checks types; validate() checks that the document makes

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <vss/core/bytes.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/stats.hpp>
 
 #include <chrono>
@@ -65,7 +66,7 @@ struct line_break
 /// order of chunks (the read stage, the router, the delay line of a link,
 /// the wire of a bus, the write queue of an endpoint) keeps the order of
 /// both.
-using stream_item = std::variant<bytes_view, line_break>;
+using stream_item = std::variant<data_view, line_break>;
 
 const char* to_string(break_phase value) noexcept;
 

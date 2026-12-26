@@ -11,6 +11,7 @@
 #include "support/setup_facts.hpp"
 #include "theme/focus_ring_style.hpp"
 #include "theme/icon_provider.hpp"
+#include "widgets/common.hpp"
 
 #include <vss/studio/studio.hpp>
 
@@ -30,17 +31,6 @@
 namespace vss::gui
 {
 using namespace support;
-
-namespace
-{
-
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
-
-} // namespace
 
 LauncherCard::LauncherCard(const QString& icon, const QString& title,
                            const QString& description, const QString& result,

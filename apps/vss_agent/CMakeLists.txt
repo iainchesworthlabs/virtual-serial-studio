@@ -3,9 +3,6 @@
 # vss_agent - the per-user program that owns the studio, so that ports outlive
 # the window and the command that made them. See docs/agent.md.
 #
-# It is not installed yet: the installers are not changed until the design in
-# docs/agent.md is agreed.
-#
 
 add_executable(vss_agent main.cpp)
 target_compile_features(vss_agent PRIVATE cxx_std_23)
@@ -28,3 +25,6 @@ vss_set_warnings(vss_agent)
 set_target_properties(vss_agent PROPERTIES
   VSS_ICON "${CMAKE_SOURCE_DIR}/apps/vss_gui/assets/icon/vss_gui.ico"
   VSS_FILE_DESCRIPTION "Virtual Serial Studio agent")
+
+install(TARGETS vss_agent RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  COMPONENT runtime)

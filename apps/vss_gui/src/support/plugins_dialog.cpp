@@ -7,7 +7,9 @@
 #include "support/plugins_dialog.hpp"
 
 #include "support/licence_text.hpp"
+#include "support/plugin_cards.hpp"
 #include "support/plugin_dialogs.hpp"
+#include "support/plugin_parts.hpp"
 #include "support/plugin_widgets.hpp"
 #include "theme/icon_provider.hpp"
 #include "theme/theme.hpp"
@@ -38,6 +40,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStackedWidget>
 #include <QTableWidget>
 #include <QTimer>
 #include <QUrl>
@@ -52,7 +55,9 @@ namespace vss::gui::support
 namespace
 {
 
-constexpr int kListWidth = 320;
+/// The page fits three cards beside the name of a theme.
+constexpr int kPageWidth = 1040;
+constexpr int kFilterWidth = 200;
 constexpr int kMaxLogLines = 200;
 
 QString instance_state_text(plugin_instance_state state)
@@ -92,70 +97,72 @@ QString open_path_text(const plugin_view& plugin)
 
 } // namespace
 
-// -- one row of the list ------------------------------------------------------
+// -- one card of the list ----------------------------------------------------
 
 class PluginsDialog::Row final : public QWidget
 {
 public:
     Row(bool copy, QWidget* parent) : QWidget(parent)
     {
-        auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(copy ? 28 : 8, 6, 8, 6);
-        layout->setSpacing(2);
+        auto* layout = new QHBoxLayout(this);
+        layout->setContentsMargins(12, 9, 8, 9);
+        layout->setSpacing(10);
 
-        // First line: the name, and the state chip when the row has one. The
-        // two lines have a right-hand part each, so that a wide chip takes
-        // room from the name only and never from the line under it.
-        auto* first_line = new QHBoxLayout();
-        first_line->setSpacing(8);
+        // The name, a short line under it, and the state chip when the card
+        // has one. The chip has a line of its own, so that a wide one takes no
+        // room from the name.
+        auto* words = new QVBoxLayout();
+        words->setSpacing(1);
+        words->addStretch(1);
         name = new ElidedLabel(this);
         name->setFont(Theme::instance().font(text_style::label));
         name->setObjectName(QStringLiteral("pluginRowName"));
-        first_line->addWidget(name, 1);
-        chip = new StatusChip(this);
-        chip->set_small(true);
-        chip->setObjectName(QStringLiteral("pluginRowChip"));
-        first_line->addWidget(chip, 0, Qt::AlignVCenter);
-        layout->addLayout(first_line);
-
-        // Second line: who stands behind it and its version, and the switch.
-        auto* second_line = new QHBoxLayout();
-        second_line->setSpacing(8);
-        second = new ElidedLabel(this);
+        words->addWidget(name);
+        second = new QLabel(this);
+        second->setTextFormat(Qt::PlainText);
+        second->setWordWrap(true);
         second->setFont(Theme::instance().font(text_style::caption));
         second->setProperty("muted", true);
         second->setObjectName(QStringLiteral("pluginRowSecond"));
-        second_line->addWidget(second, 1);
+        words->addWidget(second);
+        chip = new StatusChip(this);
+        chip->set_small(true);
+        chip->setObjectName(QStringLiteral("pluginRowChip"));
+        words->addWidget(chip, 0, Qt::AlignLeading);
+        words->addStretch(1);
+        layout->addLayout(words, 1);
         if (!copy)
         {
-            word = new QLabel(this);
-            word->setFont(Theme::instance().font(text_style::caption));
-            word->setObjectName(QStringLiteral("pluginRowWord"));
-            second_line->addWidget(word, 0, Qt::AlignVCenter);
             toggle_switch = new Switch(QString(), this);
             toggle_switch->setObjectName(QStringLiteral("pluginRowSwitch"));
-            second_line->addWidget(toggle_switch, 0, Qt::AlignVCenter);
+            layout->addWidget(toggle_switch, 0, Qt::AlignVCenter);
         }
-        layout->addLayout(second_line);
-        // The list item carries the accessible name of the row; the parts of
+        // The list item carries the accessible name of the card; the parts of
         // it are not read again.
         setFocusPolicy(Qt::NoFocus);
+        // The list draws the card under the mouse.
+        setMouseTracking(true);
+        for (QWidget* each : findChildren<QWidget*>())
+            each->setMouseTracking(true);
     }
 
-    /// Called when the row's size wants to change, such as when the text gets
+    /// Called when the card's size wants to change, such as when the text gets
     /// larger, so the list can give it the room.
     std::function<void()> on_size_change;
 
     void update_from(const plugin_view& plugin, bool can_run)
     {
         name->set_full_text(plugin.name);
-        second->set_full_text(row_second_line(plugin));
-        // The elided labels read as part of the row, not on their own.
-        name->setToolTip(plain_text(plugin.name));
+        const QString line = wrappable_text(card_line(plugin));
+        if (second->text() != line)
+            second->setText(line);
+        // Who made it and which version, which the card has no room for.
+        setToolTip(plain_text(plugin.name) + QLatin1Char('\n') +
+                   row_second_line(plugin));
         chip->set_kind(chip_kind(plugin.state));
         chip->set_text(state_text(plugin.state));
-        // The switch says On or Off. A chip that said it again would be noise
-        // that hides the rows that need reading, so the chip is for the other
+        // The switch says on or off. A chip that said it again would be noise
+        // that hides the cards that need reading, so the chip is for the other
         // states, and for a copy that is not used, which has no switch.
         chip->setVisible(toggle_switch == nullptr ||
                          (plugin.state != plugin_state::available &&
@@ -167,10 +174,6 @@ public:
         toggle_switch->blockSignals(true);
         toggle_switch->setChecked(switch_shown_on(plugin));
         toggle_switch->blockSignals(false);
-        word->setText(
-            toggle_switch->isChecked()
-                ? QCoreApplication::translate("PluginsDialog", "On")
-                : QCoreApplication::translate("PluginsDialog", "Off"));
         toggle_switch->setAccessibleName(plain_text(plugin.name));
         QString reason;
         if (!usable)
@@ -183,9 +186,8 @@ public:
 
 public:
     ElidedLabel* name = nullptr;
-    ElidedLabel* second = nullptr;
+    QLabel* second = nullptr;
     StatusChip* chip = nullptr;
-    QLabel* word = nullptr;
     Switch* toggle_switch = nullptr;
 
 protected:
@@ -231,12 +233,12 @@ void PluginsDialog::build()
     const QString title = dialog_title();
     setWindowTitle(title);
     setAccessibleName(title);
-    setProperty("surface", QStringLiteral("panel"));
+    setAccessibleDescription(dialog_sub());
+    setProperty("surface", QStringLiteral("sunken"));
     polish(this);
-    const int width =
-        Theme::instance().metric(QStringLiteral("layout.dialogWidths.wide"));
-    resize(width, 700);
-    setMinimumWidth(width);
+    resize(kPageWidth, 760);
+    setMinimumWidth(
+        Theme::instance().metric(QStringLiteral("layout.dialogWidths.small")));
 
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
@@ -245,19 +247,27 @@ void PluginsDialog::build()
     // -- heading and the header chip
     auto* header = new QWidget(this);
     auto* header_layout = new QVBoxLayout(header);
-    header_layout->setContentsMargins(24, 20, 24, 10);
+    header_layout->setContentsMargins(24, 16, 24, 14);
     header_layout->setSpacing(4);
     auto* top_row = new QHBoxLayout();
     top_row->setSpacing(12);
     auto* heading = make_plain_label(title, header, text_style::title);
     heading->setObjectName(QStringLiteral("dialogHeading"));
     top_row->addWidget(heading, 0, Qt::AlignVCenter);
+    top_row->addStretch(1);
+    filter_ = new QLineEdit(header);
+    filter_->setObjectName(QStringLiteral("pluginsFilter"));
+    filter_->setPlaceholderText(
+        QCoreApplication::translate("PluginsDialog", "Filter plugins"));
+    filter_->setAccessibleName(
+        QCoreApplication::translate("PluginsDialog", "Filter plugins"));
+    filter_->setClearButtonEnabled(true);
+    filter_->setMinimumWidth(kFilterWidth);
+    top_row->addWidget(filter_, 0, Qt::AlignVCenter);
     header_chip_ = new StatusChip(header);
     header_chip_->setObjectName(QStringLiteral("pluginsHeaderChip"));
     top_row->addWidget(header_chip_, 0, Qt::AlignVCenter);
-    top_row->addStretch(1);
     header_layout->addLayout(top_row);
-    header_layout->addWidget(make_muted_label(dialog_sub(), header));
 
     top_note_ = make_plain_note(header);
     top_note_->setObjectName(QStringLiteral("pluginsTopNote"));
@@ -282,50 +292,38 @@ void PluginsDialog::build()
     header_layout->addWidget(message_note_);
     outer->addWidget(header);
 
-    // -- the body: the list on the left, the detail on the right
-    auto* body = new QHBoxLayout();
-    body->setContentsMargins(24, 0, 24, 8);
-    body->setSpacing(16);
+    const auto make_line = [this]
+    {
+        auto* line = new QFrame(this);
+        line->setProperty("divider", true);
+        line->setFixedHeight(1);
+        polish(line);
+        return line;
+    };
+    outer->addWidget(make_line());
 
-    // The left column scrolls on its own, so that at large text its buttons
-    // never lie over the list.
-    auto* left_scroll = new QScrollArea(this);
-    left_scroll->setObjectName(QStringLiteral("pluginsLeftScroll"));
-    left_scroll->setFrameShape(QFrame::NoFrame);
-    left_scroll->setWidgetResizable(true);
-    left_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    left_scroll->setFocusPolicy(Qt::NoFocus);
-    left_scroll->setMinimumWidth(kListWidth);
-    left_scroll->setMaximumWidth(kListWidth * 2);
-    auto* left = new QWidget(left_scroll);
-    left_scroll->setWidget(left);
-    auto* left_layout = new QVBoxLayout(left);
-    left_layout->setContentsMargins(0, 0, 0, 0);
-    left_layout->setSpacing(8);
+    // -- the body: the cards of all plugins, and behind each card the page
+    // with its details
+    pages_ = new QStackedWidget(this);
+    pages_->setObjectName(QStringLiteral("pluginsPages"));
+    overview_ = new QWidget(pages_);
+    auto* overview = new QVBoxLayout(overview_);
+    overview->setContentsMargins(0, 0, 0, 0);
+    overview->setSpacing(0);
 
-    filter_ = new QLineEdit(left);
-    filter_->setObjectName(QStringLiteral("pluginsFilter"));
-    filter_->setPlaceholderText(
-        QCoreApplication::translate("PluginsDialog", "Filter plugins"));
-    filter_->setAccessibleName(
-        QCoreApplication::translate("PluginsDialog", "Filter plugins"));
-    filter_->setClearButtonEnabled(true);
-    left_layout->addWidget(filter_);
-
-    list_ = new QListWidget(left);
+    auto* cards = new PluginCards(overview_);
+    list_ = cards;
     list_->setObjectName(QStringLiteral("pluginsList"));
     list_->setAccessibleName(
         QCoreApplication::translate("PluginsDialog", "Installed plugins"));
-    list_->setSelectionMode(QAbstractItemView::SingleSelection);
-    list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    list_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    list_->setFocusPolicy(Qt::StrongFocus);
-    left_layout->addWidget(list_, 1);
+    overview->addWidget(list_, 1);
+    connect(cards, &PluginCards::card_opened, this,
+            [this](QListWidgetItem*) { show_details(true); });
 
-    empty_ = new QWidget(left);
+    empty_ = new QWidget(overview_);
     empty_->setObjectName(QStringLiteral("pluginsEmpty"));
     auto* empty_layout = new QVBoxLayout(empty_);
-    empty_layout->setContentsMargins(8, 16, 8, 16);
+    empty_layout->setContentsMargins(24, 20, 24, 16);
     empty_layout->setSpacing(8);
     empty_title_ =
         make_plain_label(QCoreApplication::translate(
@@ -348,23 +346,72 @@ void PluginsDialog::build()
             [this] { open_plugin_folder(); });
     empty_layout->addWidget(empty_button_, 0, Qt::AlignLeft);
     empty_layout->addStretch(1);
-    left_layout->addWidget(empty_, 1);
+    overview->addWidget(empty_, 1);
     empty_->hide();
 
+    auto* machine_row = new QWidget(overview_);
+    auto* machine_layout = new QHBoxLayout(machine_row);
+    machine_layout->setContentsMargins(24, 8, 24, 8);
+    machine_layout->setSpacing(4);
+    machine_line_ =
+        make_muted_label(QString(), machine_row, text_style::caption);
+    machine_line_->setObjectName(QStringLiteral("pluginsMachineLine"));
+    machine_line_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    machine_layout->addWidget(machine_line_, 1);
+    machine_copy_ = new CopyButton(machine_row);
+    machine_copy_->setObjectName(QStringLiteral("pluginsMachineCopy"));
+    connect(machine_copy_, &CopyButton::copied, this,
+            [this]
+            {
+                ToastManager::instance().show(
+                    this, QCoreApplication::translate("PluginsDialog",
+                                                      "Path copied."));
+            });
+    machine_layout->addWidget(machine_copy_, 0, Qt::AlignTop);
+    overview->addWidget(make_line());
+    overview->addWidget(machine_row);
+    pages_->addWidget(overview_);
+
+    details_ = new QWidget(pages_);
+    auto* details = new QVBoxLayout(details_);
+    details->setContentsMargins(24, 12, 24, 8);
+    details->setSpacing(8);
+    back_ =
+        make_button(QCoreApplication::translate("PluginsDialog", "All plugins"),
+                    "quiet", details_, QStringLiteral("pluginsBack"));
+    back_->setIcon(IconProvider::instance().icon(QStringLiteral("back"),
+                                                 colour_role::ink2, 16));
+    connect(back_, &QPushButton::clicked, this,
+            [this] { show_details(false); });
+    details->addWidget(back_, 0, Qt::AlignLeading);
+
+    detail_scroll_ = new QScrollArea(details_);
+    detail_scroll_->setObjectName(QStringLiteral("pluginsDetailScroll"));
+    detail_scroll_->setFrameShape(QFrame::NoFrame);
+    detail_scroll_->setWidgetResizable(true);
+    detail_scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    detail_scroll_->setFocusPolicy(Qt::StrongFocus);
+    detail_scroll_->setAccessibleName(
+        QCoreApplication::translate("PluginsDialog", "Plugin details"));
+    detail_ = new QWidget(detail_scroll_);
+    detail_scroll_->setWidget(detail_);
+    details->addWidget(detail_scroll_, 1);
+    pages_->addWidget(details_);
+    outer->addWidget(pages_, 1);
+
+    // -- footer
+    QHBoxLayout* footer_layout = nullptr;
+    QFrame* footer = make_dialog_footer(this, footer_layout);
     // Adding a plugin is what most people come here to do, so it is a button
-    // of its own. The three other things are rare, and share a menu. The two
-    // wrap onto a second line at large text.
-    auto* buttons_box = new QWidget(left);
-    auto* buttons = new FlowLayout(nullptr);
-    buttons_box->setLayout(buttons);
+    // of its own. The three other things are rare, and share a menu.
     add_ = make_button(
         QCoreApplication::translate("PluginsDialog", "Add a plugin..."),
-        nullptr, buttons_box, QStringLiteral("pluginsAdd"));
+        nullptr, footer, QStringLiteral("pluginsAdd"));
     connect(add_, &QPushButton::clicked, this, [this] { add_plugin(); });
-    buttons->addWidget(add_);
+    footer_layout->insertWidget(0, add_);
     more_ = make_button(
         QCoreApplication::translate("PluginsDialog", "More options"), nullptr,
-        buttons_box, QStringLiteral("pluginsMore"));
+        footer, QStringLiteral("pluginsMore"));
     auto* more_menu = new QMenu(more_);
     more_menu->setToolTipsVisible(true);
     import_action_ = more_menu->addAction(
@@ -383,53 +430,14 @@ void PluginsDialog::build()
     connect(check_action_, &QAction::triggered, this,
             [this] { check_again(); });
     more_->setMenu(more_menu);
-    buttons->addWidget(more_);
-    left_layout->addWidget(buttons_box);
+    footer_layout->insertWidget(1, more_);
 
-    auto* machine_row = new QWidget(left);
-    auto* machine_layout = new QHBoxLayout(machine_row);
-    machine_layout->setContentsMargins(0, 0, 0, 0);
-    machine_layout->setSpacing(4);
-    machine_line_ =
-        make_muted_label(QString(), machine_row, text_style::caption);
-    machine_line_->setObjectName(QStringLiteral("pluginsMachineLine"));
-    machine_line_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    machine_layout->addWidget(machine_line_, 1);
-    machine_copy_ = new CopyButton(machine_row);
-    machine_copy_->setObjectName(QStringLiteral("pluginsMachineCopy"));
-    connect(machine_copy_, &CopyButton::copied, this,
-            [this]
-            {
-                ToastManager::instance().show(
-                    this, QCoreApplication::translate("PluginsDialog",
-                                                      "Path copied."));
-            });
-    machine_layout->addWidget(machine_copy_, 0, Qt::AlignTop);
-    left_layout->addWidget(machine_row);
-    body->addWidget(left_scroll);
-
-    detail_scroll_ = new QScrollArea(this);
-    detail_scroll_->setObjectName(QStringLiteral("pluginsDetailScroll"));
-    detail_scroll_->setFrameShape(QFrame::NoFrame);
-    detail_scroll_->setWidgetResizable(true);
-    detail_scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    detail_scroll_->setFocusPolicy(Qt::StrongFocus);
-    detail_scroll_->setAccessibleName(
-        QCoreApplication::translate("PluginsDialog", "Plugin details"));
-    detail_ = new QWidget(detail_scroll_);
-    detail_scroll_->setWidget(detail_);
-    body->addWidget(detail_scroll_, 1);
-    outer->addLayout(body, 1);
-
-    // -- footer
-    QHBoxLayout* footer_layout = nullptr;
-    QFrame* footer = make_dialog_footer(this, footer_layout);
     remove_ = make_button(
         QCoreApplication::translate("PluginsDialog", "Remove plugin..."),
         "quiet", footer, QStringLiteral("pluginsRemove"));
     connect(remove_, &QPushButton::clicked, this,
             [this] { remove_selected(); });
-    footer_layout->insertWidget(0, remove_);
+    footer_layout->insertWidget(2, remove_);
     copy_ = make_button(
         QCoreApplication::translate("PluginsDialog", "Copy details"), "quiet",
         footer, QStringLiteral("pluginsCopyDetails"));
@@ -446,19 +454,45 @@ void PluginsDialog::build()
     connect(list_, &QListWidget::currentItemChanged, this,
             [this] { on_current_row_changed(); });
 
-    // Tab order: the list, then the detail, then the footer.
+    // Tab order: the page that is shown, then the footer.
     setTabOrder(filter_, list_);
-    setTabOrder(list_, add_);
+    setTabOrder(list_, machine_copy_);
+    setTabOrder(machine_copy_, back_);
+    setTabOrder(back_, detail_scroll_);
+    setTabOrder(detail_scroll_, add_);
     setTabOrder(add_, more_);
-    setTabOrder(more_, detail_scroll_);
-    setTabOrder(detail_scroll_, remove_);
+    setTabOrder(more_, remove_);
     setTabOrder(remove_, copy_);
     setTabOrder(copy_, close_);
 
+    show_details(false);
     // Initial focus is the list.
     list_->setFocus(Qt::OtherFocusReason);
     QTimer::singleShot(0, list_,
                        [this] { list_->setFocus(Qt::OtherFocusReason); });
+}
+
+void PluginsDialog::show_details(bool shown)
+{
+    const bool changed = (pages_->currentWidget() == details_) != shown;
+    pages_->setCurrentWidget(shown ? details_ : overview_);
+    // Each page has the buttons that act on what it shows.
+    filter_->setVisible(!shown);
+    add_->setVisible(!shown);
+    more_->setVisible(!shown);
+    remove_->setVisible(shown);
+    copy_->setVisible(shown);
+    if (!changed || !isVisible())
+        return;
+    if (shown)
+        back_->setFocus(Qt::OtherFocusReason);
+    else
+        list_->setFocus(Qt::OtherFocusReason);
+}
+
+bool PluginsDialog::details_shown() const
+{
+    return pages_->currentWidget() == details_;
 }
 
 // -- the data -----------------------------------------------------------------
@@ -565,10 +599,33 @@ void PluginsDialog::refresh_header(const plugin_snapshot& snapshot)
 namespace
 {
 
+/// A row of the list, or the heading of a theme, which has no plugin.
 struct ordered_row
 {
     const plugin_view* plugin = nullptr;
     bool copy = false;
+    plugin_theme theme = plugin_theme::other;
+};
+
+/// The name of a theme and what its plugins are for, beside their cards.
+class ThemeHeading final : public QWidget
+{
+public:
+    ThemeHeading(plugin_theme theme, QWidget* parent) : QWidget(parent)
+    {
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 2, 0, 0);
+        layout->setSpacing(2);
+        auto* name =
+            make_plain_label(theme_name(theme), this, text_style::heading);
+        name->setObjectName(QStringLiteral("pluginThemeName"));
+        layout->addWidget(name);
+        const QString summary = theme_summary(theme);
+        if (!summary.isEmpty())
+            layout->addWidget(make_muted_label(summary, this));
+        layout->addStretch(1);
+        setFocusPolicy(Qt::NoFocus);
+    }
 };
 
 std::vector<ordered_row> order_rows(const plugin_snapshot& snapshot)
@@ -607,12 +664,21 @@ std::vector<ordered_row> order_rows(const plugin_snapshot& snapshot)
                          return left->id < right->id;
                      });
     std::vector<ordered_row> rows;
-    for (const plugin_view* each : main)
+    for (const plugin_theme theme : plugin_themes())
     {
-        rows.push_back({each, false});
-        const auto range = copies.equal_range(each->id);
-        for (auto copy = range.first; copy != range.second; ++copy)
-            rows.push_back({copy->second, true});
+        bool named = false;
+        for (const plugin_view* each : main)
+        {
+            if (each->theme != theme)
+                continue;
+            if (!named)
+                rows.push_back({nullptr, false, theme});
+            named = true;
+            rows.push_back({each, false, theme});
+            const auto range = copies.equal_range(each->id);
+            for (auto copy = range.first; copy != range.second; ++copy)
+                rows.push_back({copy->second, true, theme});
+        }
     }
     return rows;
 }
@@ -622,6 +688,8 @@ std::vector<ordered_row> order_rows(const plugin_snapshot& snapshot)
 void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
 {
     const std::vector<ordered_row> rows = order_rows(snapshot);
+    const auto row_key = [this](const ordered_row& row)
+    { return row.plugin != nullptr ? key_of(*row.plugin) : QString(); };
 
     // The same rows in the same order: change them in place, so a switch that
     // has the focus keeps it.
@@ -629,9 +697,10 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     for (std::size_t index = 0; same && index < rows.size(); ++index)
     {
         const QListWidgetItem* item = list_->item(static_cast<int>(index));
-        same = item->data(Qt::UserRole).toString() ==
-                   key_of(*rows[index].plugin) &&
-               item->data(Qt::UserRole + 1).toBool() == rows[index].copy;
+        same = item->data(Qt::UserRole).toString() == row_key(rows[index]) &&
+               item->data(Qt::UserRole + 1).toBool() == rows[index].copy &&
+               item->data(Qt::UserRole + 2).toInt() ==
+                   static_cast<int>(rows[index].theme);
     }
 
     const QSignalBlocker blocker(list_);
@@ -643,8 +712,21 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
         for (const ordered_row& row : rows)
         {
             auto* item = new QListWidgetItem(list_);
-            item->setData(Qt::UserRole, key_of(*row.plugin));
+            item->setData(Qt::UserRole, row_key(row));
             item->setData(Qt::UserRole + 1, row.copy);
+            item->setData(Qt::UserRole + 2, static_cast<int>(row.theme));
+            if (row.plugin == nullptr)
+            {
+                // A heading is read, but cannot be chosen.
+                item->setFlags(Qt::NoItemFlags);
+                item->setData(Qt::AccessibleTextRole, theme_name(row.theme));
+                item->setData(Qt::AccessibleDescriptionRole,
+                              theme_summary(row.theme));
+                auto* heading = new ThemeHeading(row.theme, list_);
+                item->setSizeHint(heading->sizeHint());
+                list_->setItemWidget(item, heading);
+                continue;
+            }
             auto* widget = new Row(row.copy, list_);
             item->setSizeHint(widget->sizeHint());
             list_->setItemWidget(item, widget);
@@ -664,6 +746,8 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     }
     for (std::size_t index = 0; index < rows.size(); ++index)
     {
+        if (rows[index].plugin == nullptr)
+            continue;
         QListWidgetItem* item = list_->item(static_cast<int>(index));
         auto* widget = static_cast<Row*>(list_->itemWidget(item));
         if (item == nullptr || widget == nullptr)
@@ -683,7 +767,8 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     int target = -1;
     for (int index = 0; index < list_->count(); ++index)
     {
-        if (list_->item(index)->data(Qt::UserRole).toString() == selected_key_)
+        if (!selected_key_.isEmpty() &&
+            list_->item(index)->data(Qt::UserRole).toString() == selected_key_)
             target = index;
     }
     if (waiting_for_add_)
@@ -692,8 +777,9 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
         {
             const QString key =
                 list_->item(index)->data(Qt::UserRole).toString();
-            if (std::find(before_add_.begin(), before_add_.end(), key) ==
-                before_add_.end())
+            if (!key.isEmpty() &&
+                std::find(before_add_.begin(), before_add_.end(), key) ==
+                    before_add_.end())
             {
                 target = index;
                 waiting_for_add_ = false;
@@ -701,8 +787,20 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
             }
         }
     }
-    if (target < 0 && list_->count() > 0)
-        target = 0;
+    // The first one that needs attention, else the first plugin. The first
+    // item is the heading of its theme.
+    if (target < 0 && list_->count() > 1)
+    {
+        const auto attention =
+            std::find_if(rows.begin(), rows.end(),
+                         [](const ordered_row& row) {
+                             return row.plugin != nullptr &&
+                                    needs_attention(row.plugin->state);
+                         });
+        target = attention == rows.end()
+                     ? 1
+                     : static_cast<int>(attention - rows.begin());
+    }
     if (target >= 0)
     {
         list_->setCurrentRow(target);
@@ -715,39 +813,34 @@ void PluginsDialog::refresh_list(const plugin_snapshot& snapshot)
     apply_filter();
 }
 
+QListWidget* PluginsDialog::list() const noexcept
+{
+    return list_;
+}
+
 void PluginsDialog::refresh_row_sizes()
 {
-    if (rebuilding_)
-        return;
-    int rows_height = 0;
-    int shown = 0;
-    for (int index = 0; index < list_->count(); ++index)
-    {
-        QListWidgetItem* item = list_->item(index);
-        QWidget* widget = list_->itemWidget(item);
-        if (widget == nullptr)
-            continue;
-        const QSize hint(0, widget->sizeHint().height());
-        if (item->sizeHint() != hint)
-            item->setSizeHint(hint);
-        if (shown < 4)
-        {
-            rows_height += hint.height();
-            ++shown;
-        }
-    }
-    // Room for a few rows however large the text is.
-    list_->setMinimumHeight(rows_height + 2 * list_->frameWidth() + 4);
+    // The list asks each card for its height when it lays them out.
+    if (!rebuilding_)
+        list_->schedule_layout();
 }
 
 void PluginsDialog::apply_filter()
 {
     const QString needle = plain_text(filter_->text()).trimmed();
     int visible = 0;
+    QListWidgetItem* heading = nullptr;
     for (int index = 0; index < list_->count(); ++index)
     {
         QListWidgetItem* item = list_->item(index);
         const QString key = item->data(Qt::UserRole).toString();
+        if (key.isEmpty())
+        {
+            // Shown again by the first row under it that matches.
+            heading = item;
+            heading->setHidden(true);
+            continue;
+        }
         bool matches = needle.isEmpty();
         if (!matches && snapshot_)
         {
@@ -760,7 +853,11 @@ void PluginsDialog::apply_filter()
         }
         item->setHidden(!matches);
         if (matches)
+        {
             ++visible;
+            if (heading != nullptr)
+                heading->setHidden(false);
+        }
     }
     const bool looking = snapshot_ && snapshot_->looking;
     const bool none_installed = list_->count() == 0 && !looking;
@@ -842,7 +939,11 @@ QStringList PluginsDialog::row_keys() const
 {
     QStringList keys;
     for (int index = 0; index < list_->count(); ++index)
-        keys << list_->item(index)->data(Qt::UserRole).toString();
+    {
+        const QString key = list_->item(index)->data(Qt::UserRole).toString();
+        if (!key.isEmpty())
+            keys << key;
+    }
     return keys;
 }
 
@@ -857,6 +958,7 @@ bool PluginsDialog::select(const QString& plugin_id, const QString& folder)
         if (match)
         {
             list_->setCurrentRow(index);
+            show_details(true);
             return true;
         }
     }
@@ -1050,7 +1152,6 @@ void PluginsDialog::refresh_detail()
     }
 
     // Footer.
-    remove_->setVisible(true);
     QString remove_reason;
     bool can_remove = plugin != nullptr &&
                       plugin->state != plugin_state::not_installed &&
@@ -2133,9 +2234,8 @@ void PluginsDialog::add_plugin()
         return;
     clear_message();
     before_add_.clear();
-    for (int index = 0; index < list_->count(); ++index)
-        before_add_.push_back(
-            list_->item(index)->data(Qt::UserRole).toString());
+    for (const QString& key : row_keys())
+        before_add_.push_back(key);
     // The host looks first, and the person sees what it found before
     // anything is copied.
     pending_inspection_ = backend_.inspect_plugin(folder);
@@ -2391,6 +2491,13 @@ void PluginsDialog::keyPressEvent(QKeyEvent* event)
         event->accept();
         return;
     }
+    // Escape goes back to all plugins first, and then closes the page.
+    if (event->matches(QKeySequence::Cancel) && details_shown())
+    {
+        show_details(false);
+        event->accept();
+        return;
+    }
     QDialog::keyPressEvent(event);
 }
 
@@ -2400,11 +2507,15 @@ void PluginsDialog::move_focus_between_panes()
     const bool in_detail =
         focus != nullptr &&
         (detail_scroll_ == focus || detail_scroll_->isAncestorOf(focus));
-    if (in_detail)
+    if (in_detail || details_shown())
     {
+        show_details(false);
         list_->setFocus(Qt::TabFocusReason);
         return;
     }
+    if (selected() == nullptr)
+        return;
+    show_details(true);
     // The first control of the detail, else the detail itself, which scrolls.
     for (QWidget* child : detail_->findChildren<QWidget*>())
     {

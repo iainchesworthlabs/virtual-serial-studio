@@ -7,6 +7,7 @@
 // connection, and the ports of the Windows driver that a restart takes away.
 //
 
+#include "reconnector.hpp"
 #include "support/scripted_transport.hpp"
 #include "support/test_support.hpp"
 
@@ -16,11 +17,14 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/write.hpp>
+#include <boost/system/errc.hpp>
 
 #include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <filesystem>
+#include <fstream>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -490,22 +494,83 @@ TEST_CASE("reopen: a listener binds its address again")
     REQUIRE((*listener)->is_open());
 }
 
-TEST_CASE("reconnect: it is off unless asked for")
+TEST_CASE("reconnect: it is on from the start, and off when turned off")
 {
-    REQUIRE(!reconnect_policy{}.enabled);
-
     tcp_server server;
     studio app;
-    REQUIRE(!app.current_reconnect_policy().enabled);
+    REQUIRE(app.current_reconnect_policy().enabled);
     const auto port = app.attach_serial("remote", uri_of(server));
     REQUIRE(port);
     REQUIRE(wait_until([&] { return server.accepted() == 1; }, 5000ms));
+    server.drop();
+    REQUIRE(wait_until([&] { return server.accepted() == 2; }, 10000ms));
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
 
+    app.set_reconnect_policy(reconnect_policy{});
+    REQUIRE(!app.current_reconnect_policy().enabled);
     server.drop();
     REQUIRE(wait_for_state(*port, endpoint_state::closed));
     std::this_thread::sleep_for(400ms);
     REQUIRE((*port)->state() == endpoint_state::closed);
-    REQUIRE_EQ(server.accepted(), std::size_t{1});
+    REQUIRE_EQ(server.accepted(), std::size_t{2});
+}
+
+TEST_CASE("reconnect: a loss during the try that succeeded starts new tries")
+{
+    // The server accepts the connection and hangs up before the try that made
+    // it has returned, so the loss is reported while the port still counts as
+    // waiting.
+    constexpr endpoint_id id = 7;
+    std::atomic<int> tries{0};
+    std::promise<reconnector*> made;
+    std::shared_future<reconnector*> self(made.get_future());
+    reconnector retry(
+        [&](endpoint_id lost) -> result<void>
+        {
+            if (++tries == 1)
+                self.get()->lost(lost);
+            return {};
+        },
+        {}, [&](endpoint_id) { return tries.load() < 2; });
+    made.set_value(&retry);
+    retry.set_policy(quick_policy());
+    retry.allow(id);
+    retry.lost(id);
+    REQUIRE(wait_until([&] { return tries.load() == 2; }, 5000ms));
+    REQUIRE(wait_until([&] { return retry.pending() == 0; }, 5000ms));
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(tries.load(), 2);
+}
+
+TEST_CASE("apply: a server whose address is taken waits for it")
+{
+    auto holder = std::make_unique<tcp_server>();
+    config::document document;
+    config::port_entry listener;
+    listener.name = "shared";
+    listener.kind = "tcp";
+    listener.uri = "tcp-listen://127.0.0.1:" + std::to_string(holder->port());
+    document.ports.push_back(listener);
+
+    studio app;
+    log_watch watch(app);
+    app.set_reconnect_policy(quick_policy());
+    REQUIRE(app.apply(document));
+    const auto port = app.find("shared");
+    REQUIRE(port != nullptr);
+    REQUIRE(
+        wait_until([&] { return watch.saw("could not reconnect"); }, 5000ms));
+    REQUIRE(port->state() != endpoint_state::open);
+
+    holder.reset();
+    REQUIRE(wait_for_state(port, endpoint_state::open));
+    REQUIRE(!app.advertised_path(port->id()).empty());
+
+    // Two ports of one setup can never both have it, so that is an error.
+    listener.name = "second";
+    document.ports.push_back(listener);
+    studio other;
+    REQUIRE(!other.apply(document));
 }
 
 TEST_CASE("reconnect: a lost connection is opened again, and it says so")
@@ -824,6 +889,278 @@ TEST_CASE("reconnect: turning the policy off stops the tries that are waiting")
     std::this_thread::sleep_for(700ms);
     REQUIRE_EQ(server.accepted(), std::size_t{1});
     REQUIRE((*port)->state() == endpoint_state::closed);
+}
+
+TEST_CASE("unplugged device: it is known again by its identity")
+{
+    const auto device = [](const std::string& path, const std::string& identity)
+    {
+        serial_device_info made;
+        made.path = path;
+        made.identity = identity;
+        return made;
+    };
+    const auto wanted = remember_device(
+        {device("COM3", "usb:a"), device("COM4", "usb:b")}, "COM3");
+    REQUIRE(wanted.has_value());
+
+    // Back under its old name, back under another, and not back yet.
+    REQUIRE(find_device_again({device("COM3", "usb:a")}, *wanted) == "COM3");
+    REQUIRE(find_device_again({device("COM9", "usb:a")}, *wanted) == "COM9");
+    REQUIRE(!find_device_again({}, *wanted));
+    // Another adapter took the old name.
+    REQUIRE(!find_device_again({device("COM3", "usb:b")}, *wanted));
+    // Two that cannot be told apart, neither under the old name.
+    REQUIRE(!find_device_again(
+        {device("COM7", "usb:a"), device("COM8", "usb:a")}, *wanted));
+
+    // Alike from the start: only the old name will do.
+    const auto twin = remember_device(
+        {device("COM3", "usb:a"), device("COM4", "usb:a")}, "COM3");
+    REQUIRE(twin.has_value());
+    REQUIRE(!find_device_again({device("COM4", "usb:a")}, *twin));
+    REQUIRE(find_device_again({device("COM3", "usb:a")}, *twin) == "COM3");
+
+    // No identity: only the name is known.
+    const auto plain = remember_device({device("COM1", "")}, "COM1");
+    REQUIRE(plain.has_value());
+    REQUIRE(find_device_again({device("COM1", "")}, *plain) == "COM1");
+    REQUIRE(!find_device_again({device("COM2", "")}, *plain));
+
+    // Not a device, or a virtual one: nothing to wait for.
+    REQUIRE(!remember_device({device("COM3", "usb:a")}, "/dev/pts/4"));
+    auto made_up = device("COM5", "usb:c");
+    made_up.virtual_device = true;
+    REQUIRE(!remember_device({made_up}, "COM5"));
+}
+
+TEST_CASE("unplugged device: the identity of a USB adapter")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "vss-usb-identity-test";
+    fs::remove_all(root);
+    const fs::path adapter = root / "1-2.3";
+    const fs::path port = adapter / "interface" / "ttyUSB0";
+    fs::create_directories(port);
+    const auto put = [](const fs::path& file, const std::string& text)
+    { std::ofstream(file) << text << '\n'; };
+    put(adapter / "interface" / "bInterfaceNumber", "00");
+    put(port / "port_number", "1");
+
+    // Not a USB device: nothing above it says so.
+    REQUIRE_EQ(usb_identity(port), std::string());
+
+    put(adapter / "idVendor", "0403");
+    put(adapter / "idProduct", "6001");
+    REQUIRE_EQ(usb_identity(port), std::string("usb:0403:6001@1-2.3:00:1"));
+    put(adapter / "serial", "A50285BI");
+    REQUIRE_EQ(usb_identity(port), std::string("usb:0403:6001:A50285BI:00:1"));
+
+    fs::remove_all(root);
+    REQUIRE_EQ(usb_identity(port), std::string());
+}
+
+namespace
+{
+
+/// Serial devices a test plugs in and unplugs.
+class device_bench
+{
+public:
+    studio_options options()
+    {
+        studio_options made;
+        made.device_wait_step = 20ms;
+        made.list_devices = [this]
+        {
+            std::lock_guard lock(mutex_);
+            return devices_;
+        };
+        made.make_transport = [this](const transport::executor_type& executor,
+                                     const std::string& uri,
+                                     const serial_settings* settings,
+                                     error_code&)
+        {
+            auto port = std::make_shared<vss_test_support::scripted_transport>(
+                executor);
+            std::lock_guard lock(mutex_);
+            opened_.push_back(uri);
+            speeds_.push_back(settings != nullptr ? settings->baud_rate : 0);
+            last_ = port;
+            return port;
+        };
+        return made;
+    }
+
+    void plug(const std::string& path, const std::string& identity)
+    {
+        serial_device_info device;
+        device.path = path;
+        device.identity = identity;
+        std::lock_guard lock(mutex_);
+        devices_.push_back(device);
+    }
+
+    /// Takes every device away, and ends the read on the last opened port with
+    /// `how`: an input/output error on Linux.
+    void
+    unplug(boost::system::error_code how = boost::system::errc::make_error_code(
+               boost::system::errc::io_error))
+    {
+        std::shared_ptr<vss_test_support::scripted_transport> port;
+        {
+            std::lock_guard lock(mutex_);
+            devices_.clear();
+            port = last_;
+        }
+        REQUIRE(wait_until([&] { return port->fail_read(how); }, 5000ms));
+    }
+
+    std::vector<std::string> opened() const
+    {
+        std::lock_guard lock(mutex_);
+        return opened_;
+    }
+
+    std::vector<unsigned> speeds() const
+    {
+        std::lock_guard lock(mutex_);
+        return speeds_;
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::vector<serial_device_info> devices_;
+    std::vector<std::string> opened_;
+    std::vector<unsigned> speeds_;
+    std::shared_ptr<vss_test_support::scripted_transport> last_;
+};
+
+} // namespace
+
+TEST_CASE("unplugged device: its port opens again under the new name")
+{
+    device_bench bench;
+    bench.plug("/dev/ttyUSB0", "usb:a");
+    studio app(bench.options());
+    log_watch watch(app);
+    app.set_device_reconnect(true);
+
+    serial_settings settings;
+    settings.baud_rate = 57600;
+    const auto port = app.attach_serial(
+        "device", "serial:///dev/ttyUSB0?exclusive=1", settings);
+    REQUIRE(port);
+    const endpoint_id id = (*port)->id();
+    const auto terminal =
+        app.create_virtual_port("terminal", virtual_port_kind::loopback);
+    REQUIRE(terminal);
+    REQUIRE(app.connect("device", "terminal"));
+
+    bench.unplug();
+    REQUIRE(wait_for_state(*port, endpoint_state::failed));
+    REQUIRE(wait_until(
+        [&]
+        {
+            const auto status = app.connection(id);
+            return status && status->retrying && status->attempts > 1;
+        },
+        5000ms));
+    REQUIRE(watch.saw("waiting for it to come back"));
+    // The tries themselves are not announced.
+    REQUIRE(!watch.saw("could not reconnect"));
+
+    // Another adapter that takes the name is left alone.
+    bench.plug("/dev/ttyUSB0", "usb:b");
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(bench.opened().size(), std::size_t{1});
+
+    bench.plug("/dev/ttyUSB1", "usb:a");
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
+    REQUIRE_EQ(bench.opened().back(),
+               std::string("serial:///dev/ttyUSB1?exclusive=1"));
+    REQUIRE_EQ(bench.speeds().back(), 57600U);
+    REQUIRE(wait_until([&] { return watch.saw("came back as /dev/ttyUSB1"); },
+                       5000ms));
+    REQUIRE_EQ(app.link_infos().size(), std::size_t{1});
+    REQUIRE(wait_until(
+        [&]
+        {
+            const auto status = app.connection(id);
+            return status && !status->retrying &&
+                   status->uri == "serial:///dev/ttyUSB1?exclusive=1";
+        },
+        5000ms));
+
+    // And again, from the new name.
+    bench.unplug();
+    REQUIRE(wait_for_state(*port, endpoint_state::failed));
+    bench.plug("/dev/ttyUSB0", "usb:a");
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
+    REQUIRE_EQ(bench.opened().back(),
+               std::string("serial:///dev/ttyUSB0?exclusive=1"));
+}
+
+TEST_CASE("unplugged device: a read that the system aborts is noticed")
+{
+    device_bench bench;
+    bench.plug("COM50", "usb:a");
+    studio app(bench.options());
+    app.set_device_reconnect(true);
+    const auto port = app.attach_serial("device", "serial://COM50");
+    REQUIRE(port);
+
+    bench.unplug(boost::asio::error::operation_aborted);
+    REQUIRE(wait_for_state(*port, endpoint_state::failed));
+    bench.plug("COM50", "usb:a");
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
+    REQUIRE_EQ(bench.opened().size(), std::size_t{2});
+}
+
+TEST_CASE("unplugged device: off, stopped or removed, nothing opens it")
+{
+    device_bench bench;
+    bench.plug("/dev/ttyUSB0", "usb:a");
+    studio app(bench.options());
+    const auto port = app.attach_serial("device", "serial:///dev/ttyUSB0");
+    REQUIRE(port);
+    const endpoint_id id = (*port)->id();
+
+    // Off, as it is unless asked for.
+    bench.unplug();
+    REQUIRE(wait_for_state(*port, endpoint_state::failed));
+    bench.plug("/dev/ttyUSB0", "usb:a");
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(bench.opened().size(), std::size_t{1});
+
+    // Turned on with the device back: the port that is down opens.
+    app.set_device_reconnect(true);
+    REQUIRE(wait_for_state(*port, endpoint_state::open));
+
+    // Stopped by the user while it waits.
+    bench.unplug();
+    REQUIRE(wait_for_state(*port, endpoint_state::failed));
+    REQUIRE(app.stop_port(id));
+    bench.plug("/dev/ttyUSB1", "usb:a");
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(bench.opened().size(), std::size_t{2});
+
+    // Start finds the device under its new name, and watches it again.
+    REQUIRE(app.start_port(id));
+    REQUIRE_EQ(bench.opened().back(), std::string("serial:///dev/ttyUSB1"));
+    bench.unplug();
+    REQUIRE(wait_until([&] { return app.connection(id)->retrying; }, 5000ms));
+
+    // Turning a policy for network clients off does not end the wait.
+    app.set_reconnect_policy(reconnect_policy{});
+    const auto still = app.connection(id);
+    REQUIRE(still.has_value());
+    REQUIRE(still->retrying);
+
+    REQUIRE(app.remove_port(id));
+    bench.plug("/dev/ttyUSB1", "usb:a");
+    std::this_thread::sleep_for(200ms);
+    REQUIRE_EQ(bench.opened().size(), std::size_t{3});
 }
 
 TEST_CASE("lost ports: a studio without the Windows driver has none")
@@ -1162,4 +1499,74 @@ TEST_CASE("pause_port and resume_port: a device is closed before it is "
     REQUIRE(app.start_port(id));
     REQUIRE_EQ(device.denied(), 0);
     REQUIRE((*port)->is_open());
+}
+
+TEST_CASE("snapshot: wiring, notes and a pause survive the file")
+{
+    const auto made = [](studio& app)
+    {
+        REQUIRE(app.create_virtual_port("a", virtual_port_kind::loopback));
+        REQUIRE(app.create_virtual_port("b", virtual_port_kind::loopback));
+        const auto link = app.connect("a", "b");
+        REQUIRE(link);
+        modem_wiring wiring;
+        wiring.dtr_to_ri = true;
+        REQUIRE(app.engine().set_link_wiring(*link, wiring));
+        config::window_notes notes;
+        notes.diagram = {{"a", 10, 20}, {"gone", 1, 1}, {"b", 300, 20}};
+        notes.jobs = {{"a", "Bench", true, false}};
+        REQUIRE(app.set_window_notes(notes));
+        return wiring;
+    };
+    studio first;
+    const auto wiring = made(first);
+
+    // An entry for no port is left out, and names follow a rename.
+    REQUIRE_EQ(first.window_notes().diagram.size(), std::size_t{2});
+    REQUIRE(first.rename_port(first.find("b")->id(), "c"));
+    const auto saved = first.snapshot();
+    REQUIRE((saved.window.diagram[1] == config::diagram_place{"c", 300, 20}));
+    REQUIRE(saved.links[0].wiring == wiring);
+    REQUIRE(!config::validate(saved));
+
+    // A value the file could not hold is refused.
+    config::window_notes wild;
+    wild.diagram = {{"a", 2'000'000, 0}};
+    REQUIRE(!first.set_window_notes(wild));
+
+    studio second;
+    REQUIRE(second.replace(saved));
+    REQUIRE(second.snapshot() == saved);
+    REQUIRE(second.link_infos()[0].options.wiring == wiring);
+    // Only the notes differ: the ports and the link stay.
+    auto moved = saved;
+    moved.window.diagram[0].x = 50;
+    const auto id = second.find("a")->id();
+    REQUIRE(second.replace(moved));
+    REQUIRE_EQ(second.find("a")->id(), id);
+    REQUIRE_EQ(second.window_notes().diagram[0].x, 50);
+
+    // Added to ports with the same names, the notes go to the new ones.
+    REQUIRE(second.apply(saved));
+    REQUIRE((second.window_notes().diagram[2] ==
+             config::diagram_place{"a-2", 10, 20}));
+
+    REQUIRE(second.remove_port("a"));
+    REQUIRE_EQ(second.window_notes().diagram.size(), std::size_t{3});
+}
+
+TEST_CASE("pause_port: a setup that replaces another opens its port paused")
+{
+    tcp_server server;
+    studio first;
+    const auto port = first.attach_serial("remote", uri_of(server));
+    REQUIRE(port);
+    REQUIRE(first.pause_port((*port)->id()));
+    const auto saved = first.snapshot();
+    REQUIRE(saved.ports[0].paused);
+
+    studio second;
+    REQUIRE(second.replace(saved));
+    REQUIRE(second.port_paused(second.find("remote")->id()).value_or(false));
+    REQUIRE(second.snapshot() == saved);
 }

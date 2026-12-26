@@ -225,7 +225,11 @@ bool FixtureBehaviours::set_echo(vss::endpoint_id id, bool on)
     const auto result = backend_.set_echo(id, on);
     if (!result)
     {
-        Q_EMIT error_message(error_text(result.error()));
+        Q_EMIT error_message(
+            backend_.port_script(id).isEmpty()
+                ? error_text(result.error())
+                : tr("A script answers on this port. Remove the script, then "
+                     "turn the echo on."));
         return false;
     }
     Q_EMIT changed(id);

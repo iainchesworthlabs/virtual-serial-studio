@@ -19,6 +19,8 @@ QMainWindow { background: %ground%; color: %ink%; }
 QMainWindow::separator { background: %ground%; width: 8px; height: 8px; }
 QDialog { background: %panel%; color: %ink%; }
 QDialog[surface="ground"] { background: %ground%; }
+QDialog[surface="sunken"] { background: %sunken%; }
+QFrame[divider="true"] { background: %line%; border: 0; }
 QWidget:disabled { color: %disabledText%; }
 QToolTip { background: %toastBg%; color: %toastText%; border: 0; border-radius: 6px; padding: 6px 10px; }
 QLabel[muted="true"] { color: %ink3%; }
@@ -32,11 +34,12 @@ QMenuBar::item { padding: 5px 10px; border-radius: %radius.control%; background:
 QMenuBar::item:selected { background: %fill%; color: %ink%; }
 QMenuBar::item:pressed { background: %fillHover%; color: %ink%; }
 QMenu { background: %panel%; color: %ink%; border: 1px solid %line2%; border-radius: %radius.group%; padding: 6px; }
-QMenu::item { padding: 6px 28px 6px 10px; border-radius: 6px; color: %ink%; }
+QMenu::item { padding: 6px 28px 6px 32px; border-radius: 6px; color: %ink%; }
 QMenu::item:selected { background: %fill%; color: %ink%; }
 QMenu::item:disabled { color: %disabledText%; }
 QMenu::separator { height: 1px; background: %line%; margin: 4px 6px; }
-QMenu::indicator { width: 16px; height: 16px; padding-left: 4px; }
+QMenu::indicator { width: 16px; height: 16px; left: 8px; }
+QMenu::indicator:checked { image: url(:/indicators/tick-%theme%.svg); }
 QToolBar { background: %ground%; border: 0; spacing: 2px; padding: 4px 8px; }
 QToolBar::separator { background: %line2%; width: 1px; margin: 8px 6px; }
 QToolButton { min-width: 24px; min-height: 28px; padding: 0 8px; border: 0; border-radius: %radius.control%; background: transparent; color: %ink2%; }
@@ -71,35 +74,41 @@ QPushButton[role="quiet"] { background: transparent; color: %accentText%; }
 QPushButton[role="quiet"]:hover { background: %accentSoft%; }
 QPushButton[role="quiet"]:pressed { background: %accentSoft%; }
 QPushButton[role="quiet"]:disabled { background: transparent; }
+QPushButton[role="outline"] { background: %panel%; color: %ink%; border: 1px solid %control%; }
+QPushButton[role="outline"]:hover, QPushButton[role="outline"]:pressed { background: %hover%; }
 QPushButton[role="danger"] { background: %badSoft%; color: %bad%; }
 QPushButton[role="danger"]:hover, QPushButton[role="danger"]:pressed { background: %bad%; color: %onDanger%; }
 QPushButton[size="small"] { min-height: 28px; padding: 0 10px; }
+QPushButton[inline="true"] { min-height: 24px; padding: 0 4px; }
+QPushButton[compact="true"] { min-height: 28px; padding: 0 10px; }
+QPushButton[link="true"] { min-height: 24px; min-width: 0; padding: 0; background: transparent; color: %accentText%; }
+QPushButton[link="true"]:hover, QPushButton[link="true"]:pressed { background: transparent; text-decoration: underline; }
 QPushButton[size="icon"] { min-height: 28px; min-width: 28px; padding: 0; }
 
 /* fields: the only outlined controls */
-QLineEdit, QSpinBox, QComboBox, QPlainTextEdit, QTextEdit { min-height: 30px; padding: 0 10px; border: 1px solid %line2%; border-radius: %radius.control%; background: %panel%; color: %ink%; selection-background-color: %accent%; selection-color: %onAccent%; }
+QLineEdit, QAbstractSpinBox, QComboBox, QPlainTextEdit, QTextEdit { min-height: 30px; padding: 0 10px; border: 1px solid %line2%; border-radius: %radius.control%; background: %panel%; color: %ink%; selection-background-color: %accent%; selection-color: %onAccent%; }
 QPlainTextEdit, QTextEdit { padding: 6px 10px; }
 QLineEdit:read-only { background: %sunken%; }
 QLineEdit QToolButton { min-width: 24px; min-height: 24px; padding: 0; border: 0; background: transparent; }
 QComboBox::drop-down { border: 0; width: 28px; subcontrol-origin: padding; subcontrol-position: center right; }
 QComboBox::down-arrow { image: url(:/indicators/chevron-down-%theme%.svg); width: 16px; height: 16px; }
-QSpinBox { padding-right: 24px; }
+QAbstractSpinBox { padding-right: 24px; }
 /* The line edit inside a spin box or an editable combo box is only the text area: no border, fill or height of its own. FocusRingStyle lets these rules reach it. */
 QAbstractSpinBox > QLineEdit, QComboBox > QLineEdit { border: 0; border-radius: 0; background: transparent; margin: 0; min-height: 0; }
 /* A spin box places its edit from its own left edge, ignoring its border and padding, so the edit carries the 1px border and 10px padding that a line edit has. */
 QAbstractSpinBox > QLineEdit { padding: 0 11px; }
 QComboBox > QLineEdit { padding: 0; }
-QSpinBox::up-button, QSpinBox::down-button { width: 22px; border: 0; background: transparent; subcontrol-origin: border; }
-QSpinBox::up-button { subcontrol-position: top right; }
-QSpinBox::down-button { subcontrol-position: bottom right; }
-QSpinBox::up-button:hover, QSpinBox::down-button:hover { background: %hover%; }
-QSpinBox::up-arrow { image: url(:/indicators/chevron-up-%theme%.svg); width: 12px; height: 12px; }
-QSpinBox::down-arrow { image: url(:/indicators/chevron-down-%theme%.svg); width: 12px; height: 12px; }
-QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QPlainTextEdit:hover, QTextEdit:hover { border-color: %control%; }
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus { border-color: %accent%; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 22px; border: 0; background: transparent; subcontrol-origin: border; }
+QAbstractSpinBox::up-button { subcontrol-position: top right; }
+QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: %hover%; }
+QAbstractSpinBox::up-arrow { image: url(:/indicators/chevron-up-%theme%.svg); width: 12px; height: 12px; }
+QAbstractSpinBox::down-arrow { image: url(:/indicators/chevron-down-%theme%.svg); width: 12px; height: 12px; }
+QLineEdit:hover, QComboBox:hover, QAbstractSpinBox:hover, QPlainTextEdit:hover, QTextEdit:hover { border-color: %control%; }
+QLineEdit:focus, QComboBox:focus, QAbstractSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus { border-color: %accent%; }
 QComboBox QAbstractItemView { background: %panel%; color: %ink%; border: 1px solid %line2%; border-radius: %radius.group%; padding: 4px; outline: 0; selection-background-color: %fill%; selection-color: %ink%; }
-QLineEdit[invalid="true"], QComboBox[invalid="true"], QSpinBox[invalid="true"] { border: 2px solid %bad%; }
-QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled { background: %sunken%; border-color: %line%; color: %disabledText%; }
+QLineEdit[invalid="true"], QComboBox[invalid="true"], QAbstractSpinBox[invalid="true"] { border: 2px solid %bad%; }
+QLineEdit:disabled, QComboBox:disabled, QAbstractSpinBox:disabled { background: %sunken%; border-color: %line%; color: %disabledText%; }
 QLineEdit[search="true"] { border-radius: 16px; padding-left: 4px; }
 /* The padding is the room the focus ring and its gap need (the smallest spacing step), so the ring clears the indicator and the label. The minimum size is the 24px target less that padding. */
 QCheckBox, QRadioButton { spacing: 8px; padding: %space.0%; min-width: 16px; min-height: 16px; }
@@ -154,6 +163,8 @@ QTabWidget#aboutTabs::tab-bar { left: 22px; }
 QTabBar { background: transparent; }
 QTabBar::tab { padding: 0 12px; min-height: 28px; margin: 2px; border: 0; border-radius: %radius.control%; background: transparent; color: %ink2%; }
 QTabBar::tab:selected { background: %fill%; color: %ink%; font-weight: 600; }
+/* The selected tab of a row of panes is part of the pane it opens. */
+QMainWindow > QTabBar::tab:selected { background: %panel%; }
 QTabBar::tab:hover:!selected { background: %hover%; color: %ink%; }
 /* A tab bar takes keyboard focus only (Tab), so :focus is keyboard focus here. The padding and minimum height shrink by the border width so the tab keeps its size. */
 QTabBar::tab:focus { border: 2px solid %focus%; padding: 0 10px; min-height: 24px; }
@@ -165,6 +176,14 @@ QDockWidget::close-button:pressed, QDockWidget::float-button:pressed { backgroun
 QSplitter::handle { background: transparent; }
 
 /* panes, groups, cards, notes, code, toast: QFrame with dynamic properties */
+/* A shaded side of a window: a list of parts beside what is in them. */
+QFrame[side="true"] { background: %sunken%; border: 0; }
+QFrame[side="true"] QListView { background: transparent; }
+QFrame[surface="sunken"] { background: %sunken%; border: 0; border-radius: %radius.group%; }
+QTableView#panelTable::item { border-bottom: 1px solid %line%; padding: 0 9px; }
+/* The cards of the Plugins page have their own margins. */
+QListView#pluginsList::item { padding: 0; }
+QListView#pluginsList::item:hover { background: transparent; }
 QFrame[pane="true"] { background: %panel%; border: 1px solid %line%; border-radius: %radius.pane%; }
 QFrame[paneHeader="true"] { background: transparent; border: 0; }
 QFrame[group="true"] { background: %sunken%; border: 1px solid %line%; border-radius: %radius.group%; }

@@ -51,8 +51,13 @@ public:
 
     QLabel* title_label() const noexcept { return title_; }
 
+protected:
+    bool event(QEvent* event) override;
+
 private:
     void apply_theme();
+    /// A header with nothing to show takes no room.
+    void refresh_height();
 
     QHBoxLayout* layout_ = nullptr;
     QWidget* fill_ = nullptr;

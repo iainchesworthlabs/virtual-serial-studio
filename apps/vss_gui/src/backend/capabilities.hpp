@@ -42,9 +42,16 @@ struct capabilities
     /// with "Not available in this build" and nothing simulates it.  The byte
     /// generator is not gated: it is plain sends on a timer in the GUI.
     bool fixture_echo = false;
+    /// A port can answer by itself with a script, which the setup keeps.  A
+    /// backend without it leaves this false, and "Answer with a script..." is
+    /// disabled with "Not available in this build".
+    bool port_scripts = false;
     /// Per-line wiring matrix.  False: the engine only has a boolean
     /// null-modem crossing.
     bool line_matrix = false;
+    /// A real device can run at the speed and framing that the program on the
+    /// other side of its link sets (`serial_settings::follow_program`).
+    bool follow_program = false;
     /// Choose the COM number of a port of the Windows driver, when it is made
     /// and afterwards.  False where there is no such driver.
     bool com_numbers = false;
@@ -166,6 +173,10 @@ struct capabilities
     /// after they agree (Linux with pkexec installed).  False elsewhere; the
     /// dialog then only explains and shows the command.
     bool serial_group_step = false;
+    /// The ports run in the background agent and not in this process
+    /// (`ui/portsInAgent`).  Plugins, debug access and the benchmark need them
+    /// in this process, so they are off and say why.
+    bool background_agent = false;
     /// Read, import and remove licence files (`StudioBackend::licence`). A
     /// backend without it is the Community edition: the Licence page says so
     /// and shows Import disabled with "Not available in this build".

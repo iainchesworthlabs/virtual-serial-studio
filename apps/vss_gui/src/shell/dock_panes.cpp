@@ -11,6 +11,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDockWidget>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -64,6 +65,13 @@ Qt::Orientation orientation_of(drop_zone zone)
 bool is_open(const QDockWidget* dock)
 {
     return dock != nullptr && !dock->isHidden();
+}
+
+/// The name of a pane without what its tab adds, such as "1 finding".
+QString pane_name(const QDockWidget* dock)
+{
+    const QString name = dock->property("paneName").toString();
+    return name.isEmpty() ? dock->windowTitle() : name;
 }
 
 } // namespace
@@ -131,7 +139,7 @@ void DockTitleBar::apply_theme()
     const Theme& theme = Theme::instance();
     // The 24 px floor is the minimum target; the buttons are the small size.
     const int button = theme.metric(QStringLiteral("buttonSmall"));
-    setFixedHeight(button + theme.space(0));
+    setFixedHeight(tabbed_ ? 0 : button + theme.space(0));
     for (QToolButton* tool : {menu_button_, close_button_})
         tool->setFixedSize(button, button);
     menu_button_->setIcon(
@@ -145,6 +153,18 @@ void DockTitleBar::apply_theme()
     palette.setColor(QPalette::WindowText, theme.colour(colour_role::ink2));
     title_->setPalette(palette);
     update();
+}
+
+void DockTitleBar::set_tabbed(bool tabbed)
+{
+    if (tabbed_ == tabbed)
+        return;
+    tabbed_ = tabbed;
+    menu_button_->setVisible(!tabbed);
+    close_button_->setVisible(!tabbed);
+    title_->setVisible(!tabbed);
+    apply_theme();
+    updateGeometry();
 }
 
 void DockTitleBar::changeEvent(QEvent* event)
@@ -403,6 +423,11 @@ void DockPanes::manage(QDockWidget* dock)
     connect(bar, &DockTitleBar::close_requested, this,
             [this, dock] { close_pane(dock); });
     dock->setTitleBarWidget(bar);
+    for (const auto change :
+         {&QDockWidget::visibilityChanged, &QDockWidget::topLevelChanged})
+        connect(dock, change, this, [this] { refresh_title_bars(); });
+    connect(dock, &QDockWidget::dockLocationChanged, this,
+            [this] { refresh_title_bars(); });
     connect(bar, &DockTitleBar::menu_requested, this,
             [this, dock](QMenu* menu) { fill_menu(dock, menu); });
     connect(bar, &DockTitleBar::drag_started, this,
@@ -450,8 +475,8 @@ void DockPanes::fill_menu(QDockWidget* dock, QMenu* menu)
         if (!any)
             menu->addSeparator();
         any = true;
-        QMenu* sub = menu->addMenu(tr("Beside %1").arg(other->windowTitle()));
-        QAction* tab = sub->addAction(tr("Tab with %1").arg(other->windowTitle()));
+        QMenu* sub = menu->addMenu(tr("Beside %1").arg(pane_name(other)));
+        QAction* tab = sub->addAction(tr("Tab with %1").arg(pane_name(other)));
         connect(tab, &QAction::triggered, dock,
                 [this, dock, other] { tab_with(dock, other); });
         sub->addSeparator();
@@ -465,7 +490,7 @@ void DockPanes::fill_menu(QDockWidget* dock, QMenu* menu)
                      {tr("Below %1"), drop_zone::bottom}};
         for (const auto& side : sides)
         {
-            QAction* action = sub->addAction(side.text.arg(other->windowTitle()));
+            QAction* action = sub->addAction(side.text.arg(pane_name(other)));
             const auto zone = side.zone;
             connect(action, &QAction::triggered, dock,
                     [this, dock, other, zone]
@@ -697,6 +722,56 @@ void DockPanes::split_beside(QDockWidget* dock, QDockWidget* target,
     Q_EMIT layout_changed();
 }
 
+void DockPanes::refresh_title_bars()
+{
+    if (title_bars_due_)
+        return;
+    title_bars_due_ = true;
+    QTimer::singleShot(0, this, [this] { update_title_bars(); });
+}
+
+// A pane in a row of tabs has its name on the tab, so it needs no title bar.
+// The menu of the bar opens from the tab.
+void DockPanes::update_title_bars()
+{
+    title_bars_due_ = false;
+    for (const auto& dock : docks_)
+    {
+        if (dock == nullptr)
+            continue;
+        auto* bar = qobject_cast<DockTitleBar*>(dock->titleBarWidget());
+        if (bar == nullptr)
+            continue;
+        const QList<QDockWidget*> group = window_->tabifiedDockWidgets(dock);
+        bar->set_tabbed(!dock->isFloating() &&
+                        std::any_of(group.begin(), group.end(),
+                                    [](const QDockWidget* other)
+                                    { return is_open(other); }));
+    }
+}
+
+void DockPanes::open_tab_menu(QTabBar* bar, int index, const QPoint& global)
+{
+    if (index < 0)
+        return;
+    const quintptr id = bar->tabData(index).value<quintptr>();
+    for (const auto& dock : docks_)
+    {
+        if (dock == nullptr || reinterpret_cast<quintptr>(dock.data()) != id)
+            continue;
+        auto* menu = new QMenu(bar);
+        menu->setObjectName(QStringLiteral("dockTabMenu"));
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        menu->setAccessibleName(tr("%1 pane menu").arg(pane_name(dock)));
+        fill_menu(dock, menu);
+        menu->addSeparator();
+        QDockWidget* const pane = dock;
+        menu->addAction(tr("Close"), pane, [this, pane] { close_pane(pane); });
+        menu->popup(global);
+        return;
+    }
+}
+
 void DockPanes::refresh_tab_bars()
 {
     // Taking a tab group apart can leave Qt's old tab bar showing over the
@@ -706,6 +781,7 @@ void DockPanes::refresh_tab_bars()
 
 void DockPanes::hide_stale_tab_bars()
 {
+    refresh_title_bars();
     // The tab groups that exist now, each as its sorted list of titles.
     QList<QStringList> groups;
     for (QDockWidget* dock : window_->findChildren<QDockWidget*>())
@@ -747,6 +823,18 @@ bool DockPanes::tab_bar_event(QTabBar* bar, QEvent* event)
 {
     switch (event->type())
     {
+    case QEvent::ContextMenu:
+    {
+        const auto* context = static_cast<QContextMenuEvent*>(event);
+        const bool keyboard = context->reason() == QContextMenuEvent::Keyboard;
+        const int index =
+            keyboard ? bar->currentIndex() : bar->tabAt(context->pos());
+        open_tab_menu(bar, index,
+                      keyboard && index >= 0
+                          ? bar->mapToGlobal(bar->tabRect(index).bottomLeft())
+                          : context->globalPos());
+        return true;
+    }
     case QEvent::MouseButtonPress:
     {
         auto* mouse = static_cast<QMouseEvent*>(event);
@@ -809,7 +897,7 @@ bool DockPanes::eventFilter(QObject* watched, QEvent* event)
         bar != nullptr && bar->parent() == window_)
     {
         const auto type = event->type();
-        if (type == QEvent::MouseButtonPress ||
+        if (type == QEvent::ContextMenu || type == QEvent::MouseButtonPress ||
             type == QEvent::MouseMove || type == QEvent::MouseButtonRelease)
         {
             if (tab_bar_event(bar, event))

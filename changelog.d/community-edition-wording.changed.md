@@ -1,0 +1,1 @@
+**The Licence page describes the Community edition in the words of the website.** With no licence, **Help, Licence...** now says that Community is the whole application and that it is free. Before, it called Community free software for capturing, monitoring and sharing serial ports.

@@ -58,6 +58,11 @@ struct language_choice
 [[nodiscard]] QTranslator* make_catalogue_translator(const QString& path,
                                                      QObject* parent);
 
+/// English has no catalogue: the source texts are English. This gives a source
+/// text with a number, such as "%n port(s)", the form that fits the number.
+/// The translator is owned by `parent`.
+[[nodiscard]] QTranslator* make_english_translator(QObject* parent);
+
 /// A source text as the pseudo-language shows it: every letter accented, 30
 /// percent longer, in brackets so a clipped end is easy to see. Placeholders
 /// (`%1`, `%n`, `%L1`), markup in `<...>` and the `&` of a mnemonic stay as

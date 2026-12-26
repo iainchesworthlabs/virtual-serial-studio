@@ -6,6 +6,8 @@
 
 #include "backend/service_mapping.hpp"
 
+#include "backend/canvas_edit.hpp"
+
 #include "backend/plugin_mapping.hpp"
 
 #include <vss/core/profile.hpp>
@@ -221,7 +223,7 @@ bool names_places(const plug::parameter& setting)
 }
 
 /// A setting as the form draws it, or nothing for a kind the form cannot draw
-/// (a duration or a secret).
+/// (a secret).
 std::optional<plugin_setting_view>
 setting_view_of(const plug::parameter& setting)
 {
@@ -304,6 +306,21 @@ setting_view_of(const plug::parameter& setting)
                                : plugin_path_access::read;
         break;
     case plug::parameter_type::duration:
+    {
+        // The manifest's nanoseconds, shown in milliseconds to three places.
+        constexpr double kPerMillisecond = 1.0e6;
+        view.type = plugin_setting_type::duration;
+        view.default_number =
+            number_of(setting.default_value).value_or(0) / kPerMillisecond;
+        view.has_minimum = true;
+        view.minimum = number_of(setting.min).value_or(0) / kPerMillisecond;
+        if (const auto high = number_of(setting.max))
+        {
+            view.has_maximum = true;
+            view.maximum = *high / kPerMillisecond;
+        }
+        break;
+    }
     case plug::parameter_type::secret:
         return std::nullopt;
     }
@@ -311,11 +328,11 @@ setting_view_of(const plug::parameter& setting)
 }
 
 /// A setting that has no default and may be left out, as the sheet of a
-/// fixture type draws it, or nothing when the form cannot draw it that way.
-/// The form can leave a file or folder, text, bytes, a port, a link or a place empty,
-/// and then sends no value for it. A check box, a number or a choice always
-/// holds a value, so drawn here it would send one the person never chose, and
-/// a duration or a secret is not drawn at all.
+/// fixture type or "Decode as..." draws it, or nothing when the form cannot
+/// draw it that way. The form can leave a file or folder, text, bytes, a port,
+/// a link or a place empty, and then sends no value for it. A check box, a
+/// number, a duration or a choice always holds a value, so drawn here it would
+/// send one the person never chose, and a secret is not drawn at all.
 std::optional<plugin_setting_view>
 optional_setting_view_of(const plug::parameter& setting)
 {
@@ -487,9 +504,11 @@ plugin_panel_list panel_list_of(const plug::panel_list& each)
     made.selected = from_std(each.selected);
     made.empty_text = from_std(each.empty);
     for (const plug::panel_column& column : each.columns)
-        made.columns.push_back({from_std(column.id), from_std(column.label)});
+        made.columns.push_back(
+            {from_std(column.id), from_std(column.label), column.number});
     for (const plug::panel_row& row : each.rows)
-        made.rows.push_back({from_std(row.id), list_of(row.cells)});
+        made.rows.push_back(
+            {from_std(row.id), list_of(row.cells), row.attention});
     return made;
 }
 
@@ -501,6 +520,7 @@ plugin_panel_note note_of(const plug::panel_note& each)
     made.group = from_std(each.group);
     made.text = from_std(each.text);
     made.mono = each.mono;
+    made.finding = each.finding;
     return made;
 }
 
@@ -551,6 +571,7 @@ plugin_panel_view panel_view_of(const plug::panel_view& view)
 {
     plugin_panel_view out;
     out.status = from_std(view.status);
+    out.badge = from_std(view.badge);
     out.activity = activity_of(view.activity);
     if (view.progress.has_value())
     {
@@ -569,8 +590,42 @@ plugin_panel_view panel_view_of(const plug::panel_view& view)
     return out;
 }
 
+/// What the plugin is for: what its manifest says, or else what it adds.
+plugin_theme theme_of(const plug::manifest& declared)
+{
+    switch (declared.theme)
+    {
+    case plug::plugin_theme::decode:
+        return plugin_theme::decode;
+    case plug::plugin_theme::analyse:
+        return plugin_theme::analyse;
+    case plug::plugin_theme::record:
+        return plugin_theme::record;
+    case plug::plugin_theme::simulate:
+        return plugin_theme::simulate;
+    case plug::plugin_theme::remote:
+        return plugin_theme::remote;
+    case plug::plugin_theme::none:
+        break;
+    }
+    const auto adds = [&declared](plug::extension_kind kind)
+    {
+        return std::any_of(declared.extension_points.begin(),
+                           declared.extension_points.end(),
+                           [kind](const plug::extension_point& each)
+                           { return each.kind == kind; });
+    };
+    if (adds(plug::extension_kind::decoder))
+        return plugin_theme::decode;
+    if (adds(plug::extension_kind::fixture) ||
+        adds(plug::extension_kind::generator))
+        return plugin_theme::simulate;
+    return plugin_theme::other;
+}
+
 void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
 {
+    view.theme = theme_of(declared);
     for (const plug::panel_spec& each : declared.panels)
     {
         plugin_panel_decl panel;
@@ -591,6 +646,7 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         view.panels.push_back(std::move(panel));
     }
     view.description = from_std(declared.description);
+    view.summary = from_std(declared.summary);
     if (declared.not_after.has_value())
         view.expires = date_of(*declared.not_after);
     bool in_line = false;
@@ -616,22 +672,23 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
             if (!std::holds_alternative<std::monostate>(setting.default_value))
             {
                 // A setting with a default is not asked for, but the sheet
-                // of a fixture type lets the person change it.
+                // of a fixture type and "Decode as..." let the person
+                // change it.
                 if (auto shown = setting_view_of(setting))
                     addition.options.push_back(std::move(*shown));
                 continue;
             }
             // A setting that may be left out is not asked for, and is not a
             // reason the point cannot be started. The sheet of a fixture type
-            // offers it as an optional field, so that the person can give it
-            // (the scenario file of the Advanced fixture, for one). It is
-            // offered for no other kind of point: a decoder, a modifier, a
-            // generator and an adapter have no sheet that draws their
-            // settings, so an optional setting such as the trigger rules file
-            // of the Protocol decoding plugin stays out of sight.
+            // and "Decode as..." offer it as an optional field, so that the
+            // person can give it (the scenario file of the Advanced fixture
+            // or the trigger rules file of a decoder). It is offered for no
+            // other kind of point: a modifier, a generator and an adapter
+            // have no form that draws their settings.
             if (!setting.required)
             {
-                if (point.kind == plug::extension_kind::fixture)
+                if (point.kind == plug::extension_kind::fixture ||
+                    point.kind == plug::extension_kind::decoder)
                 {
                     if (auto shown = optional_setting_view_of(setting))
                         addition.options.push_back(std::move(*shown));
@@ -678,6 +735,7 @@ void fill_from_manifest(plugin_view& view, const plug::manifest& declared)
         }
         addition.description =
             from_std(std::string(point.description.best("")));
+        addition.summary = from_std(std::string(point.summary.best("")));
         view.adds.push_back(addition);
         if (point.timing.type == plug::timing_class::in_line)
         {
@@ -993,6 +1051,8 @@ plugin_snapshot map_service_snapshot(const host::service_snapshot& snapshot,
                 for (const std::string& place :
                      place_names_of(each.spec.params, declared_settings))
                     made.places << from_std(place);
+                made.values =
+                    instance_values_from_params(from_std(each.spec.params));
                 if (!alive)
                 {
                     made.state = plugin_instance_state::not_running;
@@ -1317,6 +1377,9 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
     auto out = std::make_shared<plugin_found>();
     if (!window.frames || !window.triggers)
         return out;
+    // Both numbers start at 1 and count each thing that was found.
+    out->messages = window.frames->next_sequence - 1;
+    out->problems = window.triggers->next_sequence - 1;
     constexpr std::size_t kRows = 300;
     // The windows are in arrival order and hold thousands of items: only the
     // newest of each can be among the newest rows, so only those are made.
@@ -1391,6 +1454,9 @@ plugin_found_ptr map_decode_snapshot(const host::decode_snapshot& window)
         }
         out->rows.push_back(std::move(row));
     }
+    // Frames that came in one read can have the same time.  The later one is
+    // the newer one, and what was found in a frame comes after it.
+    std::reverse(out->rows.begin(), out->rows.end());
     std::stable_sort(out->rows.begin(), out->rows.end(),
                      [](const plugin_found_row& a, const plugin_found_row& b)
                      { return a.time_ns > b.time_ns; });

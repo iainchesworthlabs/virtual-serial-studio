@@ -20,6 +20,7 @@
 #include "backend/plugin_view.hpp"
 
 #include "backend/view_types.hpp"
+#include "widgets/port_menu.hpp"
 
 #include <vss/config/document.hpp>
 
@@ -72,11 +73,20 @@ struct decoder_choice
     QString plugin_name;
     QString type_id;
     QString type_name;
+    /// The plugin's own words on what the decoder reads, and a few of them for
+    /// a menu. Either may be empty.
+    QString description;
+    QString summary;
+    /// What can be set for it, the settings that must be given first. The
+    /// setting that names the place to read is not one of them.
+    std::vector<plugin_setting_view> settings;
     /// The id of the setting that names the place to read, or empty.
     QString place_setting;
     /// That setting names several places, so its value is a list that
     /// `plugin_list_value` writes, here with the one place.
     bool place_multiple = false;
+    /// The plugin is signed by its publisher as an official one.
+    bool official = false;
     /// It can be started from "Decode as...". When not, `reason` says why.
     bool usable = false;
     QString reason;
@@ -85,9 +95,13 @@ struct decoder_choice
 /// The decoder types of the plugins that are on, ordered by plugin name and
 /// then type name. A plugin that is off or cannot be switched on has none, as
 /// for the toolbox; one that is on and cannot be used now is listed with the
-/// reason. A decoder with a setting other than the place to read is listed
-/// as one to set up in Plugins.
+/// reason. The tools of an `analyse` plugin are not protocols and are not
+/// here: they are switched on and off instead.
 std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot);
+
+/// The name of a decoder for the list of those used before: the plugin's id
+/// and the decoder's, with a stroke between them.
+QString decoder_key(const decoder_choice& choice);
 
 /// Whether "Decode as..." can be offered, for the port menu and the
 /// Inspector alike.
@@ -110,18 +124,132 @@ struct decoder_in_use
 {
     QString plugin_id;
     QString plugin_name;
+    /// The id of the decoder's extension point.
+    QString type_id;
     /// The decoder's own name, as the plugin declares it.
     QString type_name;
+    /// The settings it runs with (`plugin_instance_view::values`).
+    QMap<QString, QString> values;
     /// Studio's number for the instance.
     quint64 instance = 0;
     plugin_instance_state state = plugin_instance_state::not_running;
+    /// The decoder has settings that a person can change.
+    bool has_settings = false;
 };
 
-/// The decoder instances whose settings name `place`, in the order the host
+/// The decoder instances whose settings name `place`, without the tools of
+/// `analyse` plugins (`analysis_tools_for`), in the order the host
 /// lists them: those of the first plugin first. A place nothing reads has
 /// none.
 std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
                                              const QString& place);
+
+/// The decoder types as "Decode as..." offers them for `place`. A decoder that
+/// reads the place already cannot be started there again: a second one would
+/// find the same frames, and the Monitor would show each of them twice. It is
+/// listed as not usable, with that as the reason, and so is one that reads as
+/// many places as its plugin allows. Another decoder can read the place
+/// beside it. For "Change...", `replaced_plugin` and `replaced_instance`
+/// name the instance that goes, which does not count.
+std::vector<decoder_choice>
+decoder_choices_for(const plugin_snapshot& snapshot, const QString& place,
+                    const QString& replaced_plugin = {},
+                    quint64 replaced_instance = 0);
+
+// -- tools that look at a whole port or link ----------------------------------
+
+/// A tool of an `analyse` plugin, such as Bus health, on one port or link. It
+/// is not a protocol: it is switched on and off, in its panel, in the
+/// Inspector and in the menu of the port.
+struct analysis_tool
+{
+    /// The decoder that the switch starts. `usable` and `reason` say whether
+    /// it can be switched now.
+    decoder_choice choice;
+    /// The panel that shows what it found, or empty.
+    QString panel_id;
+    /// The settings it runs with, when it is on.
+    QMap<QString, QString> values;
+    /// Studio's number for the instance, when it is on.
+    quint64 instance = 0;
+    plugin_instance_state state = plugin_instance_state::not_running;
+    bool on = false;
+};
+
+/// Every tool of the plugins that are on, by plugin name, as it is for
+/// `place`.
+std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
+                                              const QString& place);
+
+/// The tool that finds out what a protocol is, Protocol detective, when it can
+/// be used for `place`.
+std::optional<analysis_tool>
+unknown_protocol_tool(const plugin_snapshot& snapshot, const QString& place);
+
+/// What a tool is for, in a few words.
+QString tool_purpose(const decoder_choice& tool);
+/// What the panel of a tool concludes about the one place it is on for, or
+/// empty. A tool that is on for more places says it in its panel only, because
+/// the panel shows one of them.
+QString tool_finding(const plugin_snapshot& snapshot,
+                     const analysis_tool& tool);
+
+/// The themes in the order that they are listed in, `other` last.
+const std::vector<plugin_theme>& plugin_themes();
+/// "Decode", "Analyse", "Record and replay" and so on.
+QString theme_name(plugin_theme theme);
+/// What the plugins of a theme are for, in a few words.
+QString theme_summary(plugin_theme theme);
+
+/// Something feeds the panels of the plugin: one of its parts is in the setup
+/// or was started by a panel. The panels of a plugin that adds no parts are
+/// always fed.
+bool panel_in_use(const plugin_view& plugin);
+
+/// An entry that the panel of a plugin has for a port or a link, with what the
+/// plugin is for.
+struct place_panel_entry
+{
+    panel_menu_entry entry;
+    plugin_theme theme = plugin_theme::other;
+};
+
+/// The entries of the panels of the plugins that can be used, in the order of
+/// the plugins, that fit a port or a link. The panels of an `analyse` plugin
+/// have none for a port, where its tools are switched (`analysis_tools_for`).
+/// The panels of a decoder have entries only where the plugin decodes `place`;
+/// with an empty place they are all here.
+std::vector<place_panel_entry>
+panel_entries_for(const plugin_snapshot& snapshot, bool for_link,
+                  const QString& place);
+
+/// A decoder or a tool that runs, with what can be set for it.
+struct decoder_to_change
+{
+    decoder_choice choice;
+    QMap<QString, QString> values;
+};
+std::optional<decoder_to_change> find_decoder(const plugin_snapshot& snapshot,
+                                              const QString& plugin_id,
+                                              const QString& type_id,
+                                              quint64 instance);
+
+/// What to set for a decoder on `place` from what is known of it: a choice
+/// that has the id of a decoder which reads the place already, such as the
+/// protocol of Bus health, starts on that one.
+QMap<QString, QString>
+suggested_values(const std::vector<plugin_setting_view>& settings,
+                 const plugin_snapshot& snapshot, const QString& place);
+
+/// Asks the plugin for the decoder `choice` on `place` with these settings.
+void start_decoder(PluginBackend& host, const decoder_choice& choice,
+                   const QString& place, QMap<QString, QString> values);
+
+/// Switches a tool on or off for `place`. It is kept in the setup, as a
+/// decoder is. Nothing happens when it is that way already.
+void switch_analysis(PluginBackend& host, const plugin_snapshot& snapshot,
+                     const QString& plugin_id, const QString& type_id,
+                     const QString& place, bool on);
 
 // -- the canvas: placing a plugin's fixture type ------------------------------
 

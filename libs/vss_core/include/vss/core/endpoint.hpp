@@ -9,12 +9,14 @@
 
 #include <vss/core/control_lines.hpp>
 #include <vss/core/event.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/serial_settings.hpp>
 #include <vss/core/stats.hpp>
 #include <vss/core/transport.hpp>
 #include <vss/core/types.hpp>
 
 #include <boost/asio/any_io_executor.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/asio/strand.hpp>
 
 #include <atomic>
@@ -173,6 +175,10 @@ public:
     /// or a failed write ahead of it).
     void write(bytes_view data, write_handler handler = {});
     void write(byte_buffer data, write_handler handler = {});
+    /// As #write, for bytes that may have a ninth bit.  A transport that
+    /// cannot show the bit (#transport::carries_ninth_bit) gets the bytes
+    /// alone.
+    void write_data(owned_data data, write_handler handler = {});
 
     /// Writes and waits, bounded by `timeout`.  For tools and tests.
     result<std::size_t> write_sync(bytes_view data,
@@ -226,6 +232,26 @@ public:
     /// Gives the transport the format of the program on the far side of a
     /// link (#transport::apply_peer_format).
     void set_peer_format(const line_format& format);
+    /// #transport::follows_peer_format of the transport there is now.
+    bool follows_format() const;
+    /// The same as #set_peer_format on the endpoint's strand, so in order with
+    /// the writes.
+    void follow_format(const line_format& format);
+    /// #transport::program_lines of the transport there is now.
+    std::optional<control_lines> program_lines() const;
+    /// Sets DTR and RTS to those of the one program that uses this device, on
+    /// the endpoint's strand.  Without a program both go high again, as a
+    /// device is opened.  It does nothing until `program` changes, so a line
+    /// that was set by hand stays until then.
+    void follow_lines(const std::optional<control_lines>& program);
+    /// The lines that go through a link's wiring to the ports on the other
+    /// side.  A device that follows its program shows DTR and RTS high: the
+    /// ones it has are the program's own, and would come back to it as CTS
+    /// and DSR.
+    control_lines lines_for_peers() const;
+    /// True the first time since the device last followed a program, so the
+    /// log says once that it does not (#hub::route_program_lines).
+    bool first_unfollowed_lines();
 
     /// Puts `stage` where it is shown every chunk the endpoint reads and
     /// every chunk the hub writes into it (see #read_stage), in place of the
@@ -243,6 +269,7 @@ private:
     struct pending_write
     {
         std::shared_ptr<byte_buffer> data;
+        ninth_bit ninth = ninth_bit::unknown;
         std::size_t offset = 0;
         write_handler handler;
         /// Set for a break: `data` is empty and the item is shown to the
@@ -290,6 +317,13 @@ private:
     /// Passes the format of the transport's program on to the linked endpoints
     /// when it has changed (on the strand only).
     void forward_format();
+    /// The same for the DTR and RTS of the transport's program.
+    void forward_program_lines();
+    /// What #follow_lines does, on the strand.
+    void apply_program_lines(const std::optional<control_lines>& program);
+    /// Moves DTR and RTS of the device to #followed_lines_, on the strand.
+    void move_program_lines();
+    control_lines for_peers(control_lines lines) const;
     /// A break read from the transport, or made by #receive_break, on the
     /// strand.  \p generation is that of the transport that reported it.
     void on_break_read(std::uint64_t generation, const line_break& item);
@@ -314,7 +348,13 @@ private:
     void emit(error_code ec, std::string message,
               event_kind kind = event_kind::error);
     void emit_data(data_direction direction,
-                   std::shared_ptr<const byte_buffer> data, time_point when);
+                   std::shared_ptr<const byte_buffer> data, ninth_bit ninth,
+                   time_point when);
+    /// Bytes with a ninth bit go to a transport that cannot show it (on the
+    /// strand only).  Says so once in the log, and only when the bit changes
+    /// from one write to the next: a program that keeps mark parity for good
+    /// uses it as a setting and loses nothing.
+    void note_ninth_bit_lost(ninth_bit ninth);
     void emit_lines();
 
     hub& owner_;
@@ -353,6 +393,15 @@ private:
     /// The format last passed on to the endpoints this one is linked to (on
     /// the strand only).
     std::optional<line_format> forwarded_format_;
+    /// The program's lines last passed on, and as a device the ones last
+    /// followed (both on the strand only).
+    std::optional<control_lines> forwarded_lines_;
+    std::optional<control_lines> followed_lines_;
+    /// Runs while DTR and RTS wait for each other (see #apply_program_lines),
+    /// on the strand only.
+    boost::asio::steady_timer lines_wait_;
+    bool lines_waiting_ = false;
+    std::atomic<bool> unfollowed_logged_{false};
     time_point line_error_logged_{};
     std::uint64_t line_errors_unlogged_ = 0;
     /// Read and written on the strand only, so a read costs one test of it.
@@ -367,6 +416,10 @@ private:
     /// The log has said that writes are being dropped for want of a program,
     /// and none has gone to the transport since (on the strand only).
     bool discard_logged_ = false;
+    /// The last ninth bit that a write lost, and whether the log has said so
+    /// (on the strand only).
+    ninth_bit ninth_lost_ = ninth_bit::unknown;
+    bool ninth_lost_logged_ = false;
     bool writing_ = false;
     std::atomic<bool> running_{false};
     std::atomic<endpoint_state> state_{endpoint_state::created};
@@ -374,6 +427,12 @@ private:
     mutable std::mutex stats_mutex_;
     endpoint_stats stats_;
 
+    /// Held while the lines go to the transport or come from it, so that
+    /// `lines_` and the transport's lines change together: a refresh in the
+    /// middle of #set_peer_inputs would put the old inputs back in `lines_`,
+    /// and the next change to them would be taken for no change.  Taken before
+    /// `lines_mutex_`, and never held while the hub routes the lines.
+    std::mutex line_update_mutex_;
     mutable std::mutex lines_mutex_;
     control_lines lines_;
 };

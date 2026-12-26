@@ -10,6 +10,7 @@
 #include <vss/core/control_lines.hpp>
 #include <vss/core/error.hpp>
 #include <vss/core/line_break.hpp>
+#include <vss/core/ninth_bit.hpp>
 #include <vss/core/serial_settings.hpp>
 
 #include <boost/asio/any_io_executor.hpp>
@@ -108,6 +109,21 @@ public:
     /// Most transports have no use for it and ignore it.
     virtual void apply_peer_format(const line_format& /*format*/) {}
 
+    /// DTR and RTS as the program on the other side of this transport has set
+    /// them, when the transport can tell.  Empty when it cannot, or while no
+    /// program is there.  May be called from any thread.
+    virtual std::optional<control_lines> program_lines() const
+    {
+        return std::nullopt;
+    }
+
+    /// True for a transport whose device takes its baud rate, its framing and
+    /// its DTR and RTS from one program: a real serial port with
+    /// `serial_settings::follow_program`. It is told only what the one port
+    /// that can write to it reports (see #hub::settle_formats), on its
+    /// endpoint's strand and before the bytes that follow the change.
+    virtual bool follows_peer_format() const noexcept { return false; }
+
     /// How many remote clients are connected, for a transport that waits for
     /// them (a listener).  Empty for every other kind, so "none connected" and
     /// "not a listener" stay different answers.  May be called from any thread.
@@ -153,6 +169,28 @@ public:
     virtual std::optional<time_point> read_stamp() const noexcept
     {
         return std::nullopt;
+    }
+
+    /// The ninth bit of the bytes of the read that just completed, when the
+    /// transport knows it.  The endpoint asks once, in the task that carries
+    /// the completion, as it does for #read_stamp.
+    virtual ninth_bit read_ninth_bit() const noexcept
+    {
+        return ninth_bit::unknown;
+    }
+
+    /// True when the transport can show the ninth bit of what is written to
+    /// the program or device on its far side.  Without it the bytes go alone,
+    /// and the endpoint says so once in the log.  A transport that can
+    /// overrides this and #async_write_ninth together.
+    virtual bool carries_ninth_bit() const noexcept { return false; }
+
+    /// As #async_write_some, for bytes whose ninth bit is `ninth`, which is
+    /// known.  Called only when #carries_ninth_bit is true.
+    virtual void async_write_ninth(boost::asio::const_buffer buffer,
+                                   ninth_bit /*ninth*/, io_handler handler)
+    {
+        async_write_some(buffer, std::move(handler));
     }
 
     /// True while nothing is attached to take what is written: no program has

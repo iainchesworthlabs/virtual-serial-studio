@@ -1,0 +1,1 @@
+**Decode as... no longer starts the same decoder twice on a port.** Each time you chose a decoder that already read the port, Studio started one more, and the Monitor showed every frame once for each of them. **Decode as...** now lists that decoder as disabled and says that the port is already decoded with it. A different decoder can still read the same port.

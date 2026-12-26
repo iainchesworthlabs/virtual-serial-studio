@@ -1,0 +1,1 @@
+**A page about nine more Pro plugins.** The product site says what the nine Pro plugins that are planned for Pro 1.0.0 do, and what they do not do. The pages also say that the DMX512, MIDI, NMEA 0183 and LIN decoders move from Protocol decoding and triggers to three of the new plugins in that release.

@@ -25,6 +25,7 @@ enum class port_menu_action
     toggle_repeat,
     open_monitor,
     decode_as,
+    edit_script,
     toggle_generator,
     toggle_echo
 };
@@ -43,6 +44,24 @@ struct panel_menu_entry
     QString plugin_name;
 };
 
+/// A tool that looks at the whole traffic of a port, such as Bus health, in
+/// the "Analyse" menu of the port. It has a check mark while it is on.
+struct port_menu_tool
+{
+    QString plugin_id;
+    QString type_id;
+    /// The panel that shows what it found, or empty.
+    QString panel_id;
+    /// The tool's name, as plain text.
+    QString name;
+    /// Why it cannot be switched on now, or empty.
+    QString reason;
+    /// The second line of the entry: what it found while it is on, and else
+    /// what it is for.
+    QString line;
+    bool on = false;
+};
+
 /// What decides which of those actions a port's menu shows and how they read.
 /// The window fills it in; the Ports list and the Topology only draw it.
 struct port_menu_state
@@ -59,6 +78,9 @@ struct port_menu_state
     bool echoing = false;
     /// The build can echo (`Capabilities::fixture_echo`).
     bool echo_available = false;
+    /// The build can answer with a script (`Capabilities::port_scripts`); an
+    /// Advanced entry of every port.
+    bool script_available = false;
     /// "Decode as..." is shown (Advanced): a plugin with a decoder is
     /// installed and on, or was and cannot be used now.
     bool decode_shown = false;
@@ -66,6 +88,14 @@ struct port_menu_state
     /// tooltip.
     bool decode_enabled = false;
     QString decode_reason;
+    /// The protocol the port is decoded as now, or empty. The entry then has
+    /// a check mark and says it.
+    QString decoded_as;
+    /// The tools of "Analyse" (Advanced), and what is called with the one
+    /// that was chosen: `open` asks for its panel, and otherwise it is
+    /// switched the other way.
+    std::vector<port_menu_tool> tools;
+    std::function<void(const port_menu_tool&, bool open)> tool_chosen;
     /// The entries of the panels of plugins that may be used on a port, in
     /// the order they are shown. Only in Advanced, as the panels are.
     std::vector<panel_menu_entry> panel_entries;
@@ -74,8 +104,8 @@ struct port_menu_state
     std::function<void(const panel_menu_entry&)> panel_chosen;
 };
 
-/// The labels `add_port_menu_actions` adds, in order.  One place for the
-/// strings; the translation context is "PortMenu".
+/// The labels `add_port_menu_actions` adds to the menu itself, in order.  One
+/// place for the strings; the translation context is "PortMenu".
 QStringList port_menu_labels(const port_menu_state& state);
 
 /// Adds `entries` to `menu` and calls `chosen` with the one that is picked.
@@ -83,10 +113,11 @@ void add_panel_menu_entries(
     QMenu* menu, QObject* context, const std::vector<panel_menu_entry>& entries,
     const std::function<void(const panel_menu_entry&)>& chosen);
 
-/// Adds Send bytes, Start or Stop repeat (Advanced), Open in monitor, and for a
-/// fixture Start or Stop generator and Echo.  `trigger` receives the action
-/// chosen.  Echo is disabled with "Not available in this build" when the build
-/// cannot do it.
+/// Adds Send bytes, Start or Stop repeat (Advanced), Open in monitor, Decode
+/// as, the menu "Analyse", Answer with a script, and for a fixture the menu
+/// "Simulate" with the script, Start or Stop generator and Echo.  `trigger`
+/// receives the action chosen.  Echo is disabled with "Not available in this
+/// build" when the build cannot do it.
 void add_port_menu_actions(QMenu* menu, QObject* context,
                            const port_menu_state& state,
                            std::function<void(port_menu_action)> trigger);

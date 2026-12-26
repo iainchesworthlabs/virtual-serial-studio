@@ -370,6 +370,7 @@ void FakePluginBackend::add_instance(const QString& plugin_id,
         for (auto value = values.constBegin(); value != values.constEnd();
              ++value)
             made.places << value.value();
+        made.values = values;
         made.state = plugin.state == plugin_state::available
                          ? plugin_instance_state::running
                          : plugin_instance_state::not_running;

@@ -182,21 +182,37 @@ void CanvasController::select_names(const QStringList& names)
 }
 
 void CanvasController::push_created(const QString& text,
-                                    const QStringList& created)
+                                    const QStringList& created,
+                                    const QVector<vss::link_id>& links)
 {
     // Undo takes the new ports away (their links go with them); redo makes
     // them again from what undo saw, by name.  A port a plugin stands at goes
     // further than that: undo takes the instance back as well, the way
     // Plugins does, and redo asks the plugin for one again.
     auto saved = std::make_shared<removal>();
+    // The links are kept by the names of their ports, because redo makes them
+    // with new ids.
+    QVector<link_recipe> recipes;
+    const auto ports = backend_.ports();
+    for (const vss::link_id id : links)
+    {
+        if (const auto link = backend_.link(id))
+            recipes.append(recipe_of(ports, *link));
+    }
     undo_.push(
         {text,
-         [this, created, saved]
+         [this, created, recipes, saved]
          {
              return batch(
                  [&]
                  {
-                     *saved = describe_removal(backend_, ids_of(created), {});
+                     QVector<vss::link_id> made;
+                     for (const link_recipe& recipe : recipes)
+                     {
+                         if (const auto link = find_link(backend_, recipe))
+                             made.append(link->id);
+                     }
+                     *saved = describe_removal(backend_, ids_of(created), made);
                      if (saved->ports.size() != created.size())
                          return false;
                      // The instance was asked for with the port's name, so
@@ -382,7 +398,7 @@ bool CanvasController::add_item(canvas_item item, std::optional<QPointF> at)
             }
             place_plugin_instances(request, made->created);
             push_created(tr("Add %1").arg(topology::item_label(item).toLower()),
-                         made->created);
+                         made->created, made->links);
             select_names(made->created);
             Q_EMIT message(
                 tr("Added %1.").arg(made->created.join(QStringLiteral(", "))));
@@ -462,7 +478,7 @@ bool CanvasController::add_request(const bundle_request& request,
     }
     place_plugin_instances(request, made->created);
     push_created(tr("Add %1").arg(topology::item_label(request.item).toLower()),
-                 made->created);
+                 made->created, made->links);
     select_names(made->created);
     return true;
 }
@@ -685,6 +701,7 @@ bool CanvasController::wire_new(vss::endpoint_id from, slot_kind kind,
     request = default_request(request.item, backend_.ports(), 1);
 
     QStringList created;
+    QVector<vss::link_id> links;
     const bool ok = batch(
         [&]
         {
@@ -692,6 +709,7 @@ bool CanvasController::wire_new(vss::endpoint_id from, slot_kind kind,
             if (!made || made->created.isEmpty())
                 return false;
             created = made->created;
+            links = made->links;
             const auto ids = ids_of(created);
             if (ids.isEmpty())
                 return false;
@@ -702,6 +720,7 @@ bool CanvasController::wire_new(vss::endpoint_id from, slot_kind kind,
                     backend_, describe_removal(backend_, ids, {})));
                 return false;
             }
+            links.append(*linked);
             if (at && view_ != nullptr)
                 view_->place_next_at(*at);
             return true;
@@ -712,7 +731,7 @@ bool CanvasController::wire_new(vss::endpoint_id from, slot_kind kind,
         return false;
     }
     push_created(tr("Add %1").arg(topology::item_label(request.item).toLower()),
-                 created);
+                 created, links);
     select_names(created);
     return true;
 }
@@ -744,7 +763,7 @@ bool CanvasController::duplicate(const QVector<vss::endpoint_id>& ports)
                 : tr("Could not duplicate: %1").arg(error_text(made.error())));
         return false;
     }
-    push_created(tr("Duplicate"), made->created);
+    push_created(tr("Duplicate"), made->created, made->links);
     select_names(made->created);
     Q_EMIT message(
         tr("Added %1.").arg(made->created.join(QStringLiteral(", "))));
@@ -786,7 +805,8 @@ bool CanvasController::remove(const QVector<vss::endpoint_id>& ports,
         return false;
     const removal what = describe_removal(backend_, ports, links);
     // One port with no links goes at once; anything more is confirmed.
-    const bool lone = what.ports.size() == 1 && what.links.isEmpty();
+    const bool lone = what.ports.size() == 1 && what.links.isEmpty() &&
+                      what.departures.isEmpty();
     if (!lone)
     {
         const QString subject = describe(ports, links);

@@ -147,7 +147,10 @@ private:
         return function();
     }
 
-    void push_created(const QString& text, const QStringList& created);
+    /// Records the ports and links a step made.  Undo takes the links away
+    /// whole, even when ports that were there before could carry them on.
+    void push_created(const QString& text, const QStringList& created,
+                      const QVector<vss::link_id>& links);
     /// The fixture types of plugins that can be placed now, or empty without
     /// `capabilities::plugin_fixtures`.
     std::vector<plugin_fixture_choice> placeable_fixture_types() const;

@@ -179,6 +179,9 @@ int FlowLayout::lay_out(const QRect& rect, bool test_only) const
     int line_height = 0;
     for (QLayoutItem* item : items_)
     {
+        // A hidden widget takes no room.
+        if (item->isEmpty())
+            continue;
         const QSize hint = item->sizeHint();
         if (x + hint.width() > inside.right() + 1 && line_height > 0)
         {

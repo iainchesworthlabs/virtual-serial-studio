@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "name": "s",
+    "ports": [
+        {
+            "name": "p",
+            "script": "device.json"
+        }
+    ]
+}

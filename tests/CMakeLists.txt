@@ -7,6 +7,7 @@ set(VSS_UNIT_TEST_SOURCES
   framework/main.cpp
   unit/test_agent_proto.cpp
   unit/test_agent_server.cpp
+  unit/test_remote_studio.cpp
   unit/test_bus_line.cpp
   unit/test_bytes.cpp
   unit/test_control_audit.cpp
@@ -31,8 +32,10 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_endpoint.cpp
   unit/test_endpoint_reopen.cpp
   unit/test_endpoint_status.cpp
+  unit/test_follow_format.cpp
   unit/test_error_and_log.cpp
   unit/test_hub_break.cpp
+  unit/test_hub_ninth_bit.cpp
   unit/test_hub_bus.cpp
   unit/test_hub_events.cpp
   unit/test_hub_half_duplex.cpp
@@ -194,7 +197,8 @@ endif()
 # `vss_cli control ...` run in the test's own process, against a gateway of the
 # test's own, and what it leaves on disk read back as another program would.
 if(TARGET vss_cli_control)
-  list(APPEND VSS_UNIT_TEST_SOURCES unit/test_control_cli_out.cpp)
+  list(APPEND VSS_UNIT_TEST_SOURCES unit/test_control_cli_out.cpp
+    unit/test_cli_mcp.cpp)
   if(WIN32)
     list(APPEND VSS_UNIT_TEST_SOURCES
       unit/platform/windows/test_control_cli_out_windows.cpp)
@@ -219,6 +223,8 @@ target_include_directories(vss_unit_tests PRIVATE
   ${PROJECT_SOURCE_DIR}/libs/vss_control/src
   # tx_order.hpp of the ports library, for the test of the break and write marks.
   ${PROJECT_SOURCE_DIR}/libs/vss_ports/src
+  # reconnector.hpp of the studio library, for a loss at a chosen moment.
+  ${PROJECT_SOURCE_DIR}/libs/vss_studio/src
   # replay_inputs.hpp and perf_common.hpp, which test_tool_paths.cpp exercises.
   ${CMAKE_CURRENT_SOURCE_DIR}/fuzz
   ${PROJECT_SOURCE_DIR}/perf)

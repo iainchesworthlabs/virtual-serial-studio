@@ -32,7 +32,7 @@ abstraction that lets the transport be replaced.
 | Watch traffic without disturbing it | One-way `monitor` links and a bounded traffic ring buffer |
 | Put several programs on one multi-drop line | A `bus` link: each port hears every other and never itself, with a `join` to a listen-only tap |
 | Record traffic with exact times | `vss_cli capture` and the monitor's **Export capture** write every byte as `.cap`, CSV or JSON Lines |
-| Script a device | `vss_cli respond` makes a port answer from a JSON script of rules, and the serial library's mock backend is exposed as an endpoint (**Ports, Mock fixture**) |
+| Script a device | `vss_cli respond` makes a port answer from a JSON script of rules, a setup can hold the script of a port, and the serial library's mock backend is exposed as an endpoint (**Ports, Mock fixture**) |
 | Run a plugin | **Tools, Plugins...** decides about and switches on an installed plugin, and `vss_cli plugin run <id>` runs one. A plugin is a program of its own, in a sandbox on Windows and without one on Linux and macOS. Three official Pro plugins are in the private Pro release 1.0.0-beta.6 (see [docs/plugins.md](docs/plugins.md)) |
 | Save and reload a topology | Validated JSON documents, opened by the GUI and by `vss_cli run` |
 | Measure the data path | `vss_cli bench` and a CI performance suite with enforced floors |
@@ -44,7 +44,7 @@ abstraction that lets the transport be replaced.
 - [docs/architecture.md](docs/architecture.md) — how the libraries, hub and transports fit together.
 - [docs/scenarios.md](docs/scenarios.md) — worked recipes for share, join, bridge and loopback.
 - [docs/control-how-to.md](docs/control-how-to.md) — drive ports from the command line or a Python test script: make ports, send and wait for bytes, keep a JUnit report.
-- [docs/agent.md](docs/agent.md) and [docs/remote-control.md](docs/remote-control.md) — the per-user agent and the control gateway, both first slices that are built from source and not installed.
+- [docs/agent.md](docs/agent.md) and [docs/remote-control.md](docs/remote-control.md) — the per-user agent and the control gateway, both first slices that you start by hand.
 - [docs/plugins.md](docs/plugins.md), [docs/plugin-api-reference.md](docs/plugin-api-reference.md), [docs/licensing.md](docs/licensing.md), [docs/editions.md](docs/editions.md) and [docs/response-timing.md](docs/response-timing.md) — the designs for plugins and their API, licence files, the editions and response timing rules. Studio runs plugins (the Plugins page and `vss_cli plugin run`). The three official plugins are in the Pro release 1.0.0-beta.6, and a licence is what lets them run. Nothing in the window or the command line uses the response timing rules.
 - [docs/profiling.md](docs/profiling.md) — Tracy zones and how to capture a trace.
 - [docs/posix-virtual-ports.md](docs/posix-virtual-ports.md) — stable virtual ports on Linux and macOS.
@@ -117,14 +117,14 @@ vss_cli control port create a      # make a port and print its id; `port remove 
 vss_cli control port show p_1       # one port; `control links` lists the links, `link show <id>` shows one (scope monitor), `control ping` asks whether the gateway answers (no scope)
 vss_cli control send p_1 --hex=00ff0a   # send bytes to a port, two hex digits for each byte (scope control.data)
 vss_cli control expect p_2 --pattern=4f4b0d0a --send-to=p_1 --send=6f6b0d0a   # wait for bytes on a port, and send some once listening (scope monitor.data; control.data to send)
+vss_cli mcp                         # let an assistant that speaks MCP list the agent's ports and watch their bytes; `--allow-changes` adds the tools that send and change
 vss_cli control run begin smoke     # open a named run; every `expect` of this user is noted (`--label=<text>` names it); `run record <name> --outcome=passed`, `run end`, `run report --out=smoke.xml` for the JUnit XML (scope monitor)
 ```
 
 Run `vss_cli --help` for the full list.
 
-The installers and packages carry `vss_gui` and `vss_cli` only. `vss_agent`,
-`vss_gate` and `adapters/python`, which the last lines above use, are built from
-source (see [docs/building.md](docs/building.md)). The ports they make are
+The installers and packages also carry `vss_agent`, `vss_gate` and the wheel of
+`adapters/python`, which the last lines above use. The ports they make are
 in-process loopback ports. The control endpoint on the same computer, the
 Python client and the JUnit report of a run are in the Community edition and
 need no licence.
@@ -289,7 +289,7 @@ apps/vss_agent       keeps ports running without the window (a first slice)
 apps/vss_gate        serves the control API to this user's programs (a first slice)
 apps/vss_license     reads, checks and issues licence files; the owner's tool, not installed
 apps/vss_gui         Qt 6 desktop application
-adapters/python      the Python client of the control gateway (in the source tree, not packaged)
+adapters/python      the Python client of the control gateway (packaged as a wheel)
 tests/               in-tree framework, unit and system suites
 perf/                performance suite and floors
 cmake/               dependency, warning, coverage and sanitizer helpers

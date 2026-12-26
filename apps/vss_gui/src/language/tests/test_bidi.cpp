@@ -97,7 +97,7 @@ TEST_CASE("bidi: the icons that show a direction are the ones that mirror")
 {
     using vss::gui::IconProvider;
     for (const char* name :
-         {"redirect", "split", "join", "share", "loopback", "run"})
+         {"redirect", "split", "join", "share", "loopback", "run", "back"})
         REQUIRE(
             IconProvider::mirrors_in_right_to_left(QString::fromLatin1(name)));
     for (const char* name : {"port", "pair", "connect", "open", "export",

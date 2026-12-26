@@ -23,6 +23,7 @@
 #include <QSet>
 #include <QString>
 
+#include <chrono>
 #include <functional>
 #include <vector>
 
@@ -37,10 +38,16 @@ class QThread;
 class QTimer;
 class QToolBar;
 
+namespace vss::gui::support
+{
+struct running_state;
+} // namespace vss::gui::support
+
 namespace vss::gui
 {
 
 class EventLogPanel;
+class PlotPanel;
 class InspectorPanel;
 class Launcher;
 class LicenceNotice;
@@ -64,6 +71,7 @@ class PaneHeader;
 class PortsPanel;
 class SendPanel;
 class StatusBar;
+class TabRowButton;
 class StudioTray;
 class TopologyJsonEditor;
 class UpdateNotice;
@@ -119,6 +127,14 @@ public:
     /// the second case the notification that says so, and the Start again
     /// banner behind it, are only there while Studio is.
     bool needed_in_background() const;
+
+    /// The background agent was to run the ports and could not be had, so they
+    /// run in this process: a banner says so, and why.
+    void show_agent_missing(const QString& reason);
+
+    /// The person quit Studio, or restarted it as administrator, while ports
+    /// ran: what runs them is to stop as well, wherever that is.
+    bool stops_ports() const { return stops_ports_; }
     /// True while a document is being applied to the engine on a worker
     /// thread (opening a setup, a template, or starting the ports again).
     bool applying() const noexcept { return apply_work_.busy(); }
@@ -139,11 +155,27 @@ public:
     /// says so in the status bar.
     void open_plugin_panel(const QString& plugin_id, const QString& panel_id);
     /// The entries that the panels of available plugins add to the menu of a
-    /// port or a link, in the order of the plugins. None in Simple mode.
-    std::vector<panel_menu_entry> panel_menu_entries(bool for_link) const;
+    /// port or a link, in the order of the plugins. None in Simple mode. With
+    /// `place`, the panels of a decoder plugin are left out unless the plugin
+    /// decodes that place.
+    std::vector<panel_menu_entry>
+    panel_menu_entries(bool for_link, const QString& place = {}) const;
     /// An entry of a port's or a link's menu was chosen: opens the panel and
     /// sends it the `place` event with the name of the place.
     void run_panel_place(const panel_menu_entry& entry, const QString& place);
+    /// A link as a place, by the names of its ends, as the plugin service
+    /// names it. Empty when there is no such link.
+    QString link_place(vss::link_id id) const;
+    /// What the menu of a port shows now, in the Ports list and on the
+    /// Topology.
+    port_menu_state port_menu_state_for(vss::endpoint_id id) const;
+    /// Switches a tool of "Analyse", such as Bus health, on or off for a port
+    /// or a link. Switched on, its panel is shown.
+    void switch_tool(const QString& plugin_id, const QString& type_id,
+                     const QString& place, bool on);
+    /// Shows the panel of a tool, for that port or link.
+    void open_tool(const QString& plugin_id, const QString& panel_id,
+                   const QString& place);
 
     /// The movable bottom panes (Monitor, Links, Log, Topology JSON and the
     /// panels of plugins).
@@ -202,8 +234,11 @@ private:
     void build_menus();
     void build_toolbar();
     void build_docks();
+    /// Makes the page of a pane as a child of the widget it is given.
+    using page_maker = std::function<QWidget*(QWidget* pane)>;
     QDockWidget* make_pane_dock(const QString& object_name,
-                                const QString& title, QWidget* page,
+                                const QString& title,
+                                const page_maker& make_page,
                                 PaneHeader** header);
     /// Makes and takes away the docks of plugin panels as the plugins that
     /// declare them become available or stop.
@@ -211,6 +246,16 @@ private:
     /// Tells the plugin that its panel is open or closed, as its View entry
     /// is checked or not.
     void sync_plugin_panel_open(const QString& key);
+    /// Whether a panel has a tab: the user opened it, or something feeds it
+    /// and the user has not closed it.
+    bool panel_wanted(const QString& key) const;
+    /// Something started or stopped feeding a panel. Returns whether its tab
+    /// came or went.
+    bool note_panel_use(const QString& key, bool used);
+    /// Checks the View entries of the panels that are to have a tab.
+    void show_wanted_panels();
+    /// Every panel by theme, with a check mark for those with a tab.
+    void fill_panels_menu(QMenu* menu);
     void build_central();
     void build_status();
 
@@ -229,6 +274,10 @@ private:
     void apply_compact();
     void update_toolbar_style();
     QString document_signature() const;
+    /// Keeps where the nodes of the diagram are with the setup.
+    void store_places(const QHash<vss::endpoint_id, QPoint>& places);
+    /// What the window keeps with the setup changed, and no port or link.
+    void on_notes_changed();
     void remove_selected_port();
     void copy_selected_port();
     void focus_inspector();
@@ -256,12 +305,16 @@ private:
     /// the decoder that port had is stopped when another is chosen.
     void show_decode(vss::endpoint_id id, const QString& replace_plugin = {},
                      quint64 replace_instance = 0);
+    /// "Settings..." of a decoder or a tool that runs: asks for them and
+    /// starts it again with the answer.
+    void change_decoder_settings(const QString& plugin_id,
+                                 const QString& type_id, const QString& place,
+                                 quint64 instance);
     /// "Decoded traffic": what every running decoder has found.
     void show_decoded();
     /// "Remote computer": watch or control the other computer of a seat
     /// through the Remote plugin.
     void show_remote();
-    port_menu_state port_menu_state_for(vss::endpoint_id id) const;
     void run_port_action(vss::endpoint_id id, port_menu_action action);
     void run_job(const QString& job);
     void placeholder(const QString& what);
@@ -283,8 +336,12 @@ private:
     void add_program_port();
     vss::link_id share_link_of_selection() const;
     void show_rename(vss::endpoint_id id);
+    /// The script that answers on a port, from the port's menu.
+    void show_script(vss::endpoint_id id);
     /// Stops or starts a port that was made from an address.
     void set_port_running(vss::endpoint_id id, bool run);
+    /// Tries the connection of a network client now, not at its next try.
+    void connect_again(vss::endpoint_id id);
     void set_port_paused(vss::endpoint_id id, bool pause);
     void show_com_number(vss::endpoint_id id);
     void show_release_port(vss::endpoint_id id);
@@ -354,6 +411,8 @@ private:
 
     void new_document();
     void open_document();
+    /// Asks for a capture file and shows it in a window of its own.
+    void open_capture();
     void open_path(const QString& path);
     /// Puts `document` into the engine on a worker thread, with the window
     /// locked and a progress bar showing, then runs `finished` on the GUI
@@ -401,6 +460,11 @@ private:
     /// Starts the running setup in `running_path_`.  `automatic` is the start
     /// after a restart; otherwise the user chose Start again.
     void start_running_setup(bool automatic);
+    /// The ports of the running setup run already, in the background agent:
+    /// takes the facts about it that only the last window knew.
+    void take_running_setup(const support::running_state& state);
+    void on_engine_lost();
+    void on_engine_back(bool empty);
     void update_resume_banner();
     void update_tray();
     void show_background_notice();
@@ -427,6 +491,7 @@ private:
     QDockWidget* monitor_dock_ = nullptr;
     QDockWidget* links_dock_ = nullptr;
     QDockWidget* log_dock_ = nullptr;
+    QDockWidget* plot_dock_ = nullptr;
     QDockWidget* json_dock_ = nullptr;
     /// The Debug access tab beside Monitor, Log and Topology JSON.  Shown
     /// only while debug access is on.
@@ -446,6 +511,7 @@ private:
     PaneHeader* monitor_header_ = nullptr;
     QLineEdit* search_ = nullptr;
     StatusBar* status_ = nullptr;
+    TabRowButton* tab_panels_ = nullptr;
     PortsPanel* ports_panel_ = nullptr;
     InspectorPanel* inspector_panel_ = nullptr;
     SendPanel* send_panel_ = nullptr;
@@ -453,6 +519,7 @@ private:
     MonitorPanel* monitor_panel_ = nullptr;
     OwnerBar* owner_bar_ = nullptr;
     NoteBanner* lost_banner_ = nullptr;
+    NoteBanner* agent_banner_ = nullptr;
     LicenceNotice* licence_notice_ = nullptr;
     PluginNotice* plugin_notice_ = nullptr;
     support::PluginPromptQueue* plugin_prompts_ = nullptr;
@@ -465,11 +532,13 @@ private:
     updates::UpdateService* update_service_ = nullptr;
     QThread* recreate_thread_ = nullptr;
     EventLogPanel* event_log_ = nullptr;
+    PlotPanel* plot_ = nullptr;
     TopologyJsonEditor* json_editor_ = nullptr;
     QAction* advanced_action_ = nullptr;
     QAction* monitor_action_ = nullptr;
     QAction* links_action_ = nullptr;
     QAction* log_action_ = nullptr;
+    QAction* plot_action_ = nullptr;
     QAction* json_action_ = nullptr;
     QAction* ports_action_ = nullptr;
     QAction* inspector_action_ = nullptr;
@@ -492,6 +561,14 @@ private:
     /// can run is open: a panel shows when its plugin loads. The set keeps the
     /// panels of plugins that are not here now, for when they come back.
     QSet<QString> closed_panels_;
+    /// The panels the user opened while nothing feeds them, which are kept
+    /// open, also after Studio starts again.
+    QSet<QString> opened_panels_;
+    /// The panels that something feeds now (`support::panel_in_use`).
+    QSet<QString> used_panels_;
+    /// The opened panels that are open only for now: opened together with a
+    /// tool that starts, or looked at when the last tool stopped.
+    QSet<QString> expected_panels_;
     /// The panels that were told they are open.
     QSet<QString> plugin_panels_told_open_;
     QMenu* panes_menu_ = nullptr;
@@ -522,8 +599,15 @@ private:
 
     bool background_ = false;
     bool quitting_ = false;
+    bool stops_ports_ = false;
     bool was_lost_ = false;
     bool restore_failed_ = false;
+    /// The agent that ran the ports has gone.  Until they run again, or could
+    /// not, the setup that ran is not written over.
+    bool engine_away_ = false;
+    /// When the agent went, lately: one that keeps going is not given the
+    /// same ports again and again.
+    std::vector<std::chrono::steady_clock::time_point> engine_losses_;
     QString running_path_;
     QByteArray running_written_;
     QTimer* running_save_ = nullptr;

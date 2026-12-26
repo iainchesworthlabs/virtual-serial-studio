@@ -6,6 +6,8 @@
 
 #include <vss/agent/proto/error.hpp>
 
+#include <boost/asio/error.hpp>
+
 #include <string>
 #include <utility>
 
@@ -96,6 +98,16 @@ error_code from_wire(const wire_error& error)
         return {error.value, boost::system::system_category()};
     if (error.category == boost::system::generic_category().name())
         return {error.value, boost::system::generic_category()};
+    // The networking errors, which both ends know by the same numbers: a
+    // window explains a refused connection by its code.
+    for (const boost::system::error_category* const known :
+         {&boost::asio::error::get_misc_category(),
+          &boost::asio::error::get_addrinfo_category(),
+          &boost::asio::error::get_netdb_category()})
+    {
+        if (error.category == known->name())
+            return {error.value, *known};
+    }
     return vss::make_error_code(errc::io_error);
 }
 

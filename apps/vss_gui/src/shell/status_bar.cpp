@@ -15,6 +15,7 @@
 #include "support/update_text.hpp"
 #include "theme/focus_ring_style.hpp"
 #include "updates/update_service.hpp"
+#include "widgets/common.hpp"
 
 #include <vss/core/profile.hpp>
 
@@ -163,6 +164,17 @@ StatusBar::StatusBar(StudioBackend& backend, QWidget* parent)
             this, [this] { update_debug_access(); });
     update_debug_access();
 
+    // The panels of plugins, under the row of tabs: a panel has a tab only
+    // while something feeds it, and this opens the others.
+    panels_ = new QPushButton(tr("Panels"), this);
+    panels_->setObjectName(QStringLiteral("panelsButton"));
+    panels_->setAccessibleName(tr("Panels of plugins"));
+    panels_->setToolTip(tr("Open or close the panels of plugins."));
+    panels_->setProperty("inline", true);
+    set_role(panels_, "quiet");
+    panels_->hide();
+    addPermanentWidget(panels_, 0);
+
     readiness_ =
         new StatusChip(tr("Setup ready"), StatusChip::kind::healthy, this);
     addPermanentWidget(readiness_, 0);
@@ -220,7 +232,25 @@ void StatusBar::set_advanced(bool advanced)
     dropped_->setVisible(advanced &&
                          dropped_->get_kind() == StatusChip::kind::waiting &&
                          !dropped_->text().isEmpty());
+    show_panels_button();
     refresh();
+}
+
+void StatusBar::set_has_panels(bool has)
+{
+    has_panels_ = has;
+    show_panels_button();
+}
+
+void StatusBar::set_panels_elsewhere(bool elsewhere)
+{
+    panels_elsewhere_ = elsewhere;
+    show_panels_button();
+}
+
+void StatusBar::show_panels_button()
+{
+    panels_->setVisible(advanced_ && has_panels_ && !panels_elsewhere_);
 }
 
 SegmentedControl* StatusBar::release_level_switch(QWidget* parent)

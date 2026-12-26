@@ -88,7 +88,8 @@ FlowDialog::FlowDialog(const QString& title, const QString& subtitle,
     scroll_->setWidget(body_);
     content_layout_->addWidget(scroll_, 1);
 
-    auto* footer = new QFrame(this);
+    footer_ = new QFrame(this);
+    QFrame* const footer = footer_;
     footer->setObjectName(QStringLiteral("dialogFooter"));
     footer->setAttribute(Qt::WA_StyledBackground);
     footer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
@@ -99,29 +100,13 @@ FlowDialog::FlowDialog(const QString& title, const QString& subtitle,
     outer->addWidget(footer);
 
     connect(&Theme::instance(), &Theme::theme_changed, this,
-            [this, footer]
+            [this]
             {
                 apply_theme();
-                footer->setStyleSheet(
-                    QStringLiteral("QFrame#dialogFooter { background: %1; "
-                                   "border-top: 1px solid %2; }")
-                        .arg(Theme::instance()
-                                 .colour(colour_role::sunken)
-                                 .name(QColor::HexRgb),
-                             Theme::instance()
-                                 .colour(colour_role::line)
-                                 .name(QColor::HexRgb)));
+                style_footer();
             });
     apply_theme();
-    footer->setStyleSheet(
-        QStringLiteral(
-            "QFrame#dialogFooter { background: %1; border-top: 1px solid %2; }")
-            .arg(Theme::instance()
-                     .colour(colour_role::sunken)
-                     .name(QColor::HexRgb),
-                 Theme::instance()
-                     .colour(colour_role::line)
-                     .name(QColor::HexRgb)));
+    style_footer();
 
     // Enter runs the primary action from any field.  The shortcut belongs to
     // this window, so it does not fire through an open ErrorDialog.
@@ -136,6 +121,72 @@ FlowDialog::FlowDialog(const QString& title, const QString& subtitle,
                         primary_->click();
                 });
     }
+}
+
+void FlowDialog::style_footer()
+{
+    const Theme& theme = Theme::instance();
+    footer_->setStyleSheet(
+        QStringLiteral(
+            "QFrame#dialogFooter { background: %1; border-top: 1px solid %2; }")
+            .arg(
+                theme
+                    .colour(columns_ ? colour_role::panel : colour_role::sunken)
+                    .name(QColor::HexRgb),
+                theme.colour(colour_role::line).name(QColor::HexRgb)));
+}
+
+void FlowDialog::use_columns(const QString& note)
+{
+    columns_ = true;
+    style_footer();
+    content_layout_->setContentsMargins(0, 0, 0, 0);
+    content_layout_->setSpacing(0);
+    body_layout_->setContentsMargins(0, 0, 0, 0);
+    footer_layout_->setContentsMargins(24, 14, 24, 14);
+
+    auto* head = new QWidget(this);
+    auto* lines = new QVBoxLayout(head);
+    lines->setContentsMargins(24, 20, 24, 14);
+    lines->setSpacing(4);
+    auto* first = new QHBoxLayout();
+    first->setSpacing(16);
+    content_layout_->removeWidget(title_);
+    content_layout_->removeWidget(subtitle_);
+    first->addWidget(title_, 1);
+    if (!note.isEmpty())
+    {
+        auto* side = new QLabel(note, head);
+        side->setObjectName(QStringLiteral("flowNote"));
+        side->setTextFormat(Qt::PlainText);
+        side->setFont(Theme::instance().font(text_style::body));
+        side->setProperty("muted", true);
+        first->addWidget(side, 0, Qt::AlignVCenter);
+    }
+    lines->addLayout(first);
+    lines->addWidget(subtitle_);
+    content_layout_->insertWidget(0, head);
+    auto* line = new QFrame(this);
+    line->setProperty("divider", true);
+    line->setFixedHeight(1);
+    content_layout_->insertWidget(1, line);
+}
+
+void FlowDialog::set_footer_text(const QString& text)
+{
+    if (footer_text_ == nullptr)
+    {
+        footer_text_ = new QLabel(footer_);
+        footer_text_->setObjectName(QStringLiteral("flowFooterText"));
+        footer_text_->setTextFormat(Qt::PlainText);
+        footer_text_->setFont(Theme::instance().font(text_style::body));
+        footer_text_->setProperty("muted", true);
+        footer_text_->setMinimumWidth(0);
+        footer_text_->setSizePolicy(QSizePolicy::Ignored,
+                                    QSizePolicy::Preferred);
+        footer_layout_->insertWidget(0, footer_text_, 100);
+    }
+    footer_text_->setText(text);
 }
 
 QPushButton* FlowDialog::add_footer_button(const QString& text,

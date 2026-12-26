@@ -307,6 +307,9 @@ void require_usable(QWidget* widget, const char* what);
 QString describe(const QWidget* widget);
 
 void click(QWidget* widget, Qt::KeyboardModifiers mods = {});
+/// Clicks the tab of a pane that shares its place with others, as a person
+/// does to bring it to the front.
+void click_tab_of(Session& session, const QDockWidget* dock);
 void click_at(QWidget* widget, const QPoint& position,
               Qt::KeyboardModifiers mods = {});
 void double_click_at(QWidget* widget, const QPoint& position);

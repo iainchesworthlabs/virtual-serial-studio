@@ -292,6 +292,28 @@ void PortSettingsDialog::build()
     set_ink2(summary_);
     layout->addWidget(summary_);
 
+    // A device can take its speed from the program instead, an RFC 2217 client
+    // for example.
+    if (kind_ == settings_kind::device)
+    {
+        follow_ = new QCheckBox(
+            tr("Let the program that uses the device set its speed, DTR and "
+               "RTS"),
+            this);
+        follow_->setObjectName(QStringLiteral("portSettingsFollow"));
+        follow_->setAccessibleName(follow_->text());
+        auto* choice = new FormRow(
+            QString(), follow_,
+            tr("The device takes the baud rate, data bits, parity, stop "
+               "bits, DTR and RTS from the port it is linked to. An upload "
+               "tool can then restart an ESP32 or Arduino board. If more "
+               "than one port can write to it, it keeps the settings above."),
+            this);
+        layout->addWidget(choice);
+        if (!backend_.caps().follow_program)
+            degrade(follow_);
+    }
+
     // The ports linked to this one run at the same speed, so the settings can
     // go to all of them at once.  It starts on when they agree now, so the set
     // stays one line, and off when they differ, so nothing is changed that
@@ -409,6 +431,7 @@ vss::serial_settings PortSettingsDialog::settings() const
     out.write_timeout = std::chrono::milliseconds(write_timeout_->value());
     if (!before_.isEmpty())
         out.exclusive = before_.first().second.exclusive;
+    out.follow_program = follow_ != nullptr && follow_->isChecked();
     return out;
 }
 
@@ -426,6 +449,8 @@ void PortSettingsDialog::set_settings(const vss::serial_settings& settings)
     select_data(flow_, static_cast<int>(settings.flow_control));
     read_timeout_->setValue(static_cast<int>(settings.read_timeout.count()));
     write_timeout_->setValue(static_cast<int>(settings.write_timeout.count()));
+    if (follow_ != nullptr)
+        follow_->setChecked(settings.follow_program);
     update_summary();
 }
 
@@ -503,26 +528,35 @@ void PortSettingsDialog::apply()
     error_->hide();
 
     // The linked ports are listed in the undo step too.
-    QVector<vss::endpoint_id> targets = ports_;
+    QVector<QPair<vss::endpoint_id, vss::serial_settings>> targets;
+    for (const vss::endpoint_id id : ports_)
+        targets.append({id, value});
     if (whole_set_ != nullptr && whole_set_->isChecked())
     {
         for (const vss::endpoint_id id : set_members())
         {
-            targets.append(id);
+            // Who sets the speed is a choice of each port, so a linked port
+            // keeps its own.
+            vss::serial_settings linked = value;
+            linked.follow_program = false;
             if (const auto view = backend_.port(id))
+            {
                 before_.append({view->name, view->serial});
+                linked.follow_program = view->serial.follow_program;
+            }
+            targets.append({id, linked});
         }
     }
 
     // The worker calls the backend only and posts the outcome back; the
     // destructor joins it before the dialog goes.
     worker_ = std::thread(
-        [this, value, ports = targets]
+        [this, ports = targets]
         {
             vss::error_code error;
-            for (const vss::endpoint_id id : ports)
+            for (const auto& [id, wanted] : ports)
             {
-                if (const auto done = backend_.set_port_settings(id, value);
+                if (const auto done = backend_.set_port_settings(id, wanted);
                     !done)
                 {
                     error = done.error();

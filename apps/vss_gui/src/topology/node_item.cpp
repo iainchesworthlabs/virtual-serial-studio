@@ -88,13 +88,18 @@ node_measure measure(const node_data& data, bool compact,
     const qreal name_width = name_metrics.horizontalAdvance(data.name) +
                              badge_area(data, badge_font);
     const qreal detail_width = detail_metrics.horizontalAdvance(data.detail);
+    const QFontMetricsF note_metrics(badge_font);
+    const qreal decoding_width =
+        std::min(note_metrics.horizontalAdvance(data.decoding), 200.0);
     const qreal needed_width =
-        std::max(name_width, detail_width) + padding_x * 2.0 +
+        std::max({name_width, detail_width, decoding_width}) + padding_x * 2.0 +
         (compact || data.icon.isEmpty() ? 0.0 : kTileSpace);
 
     const qreal line_gap = 2.0;
-    const qreal needed_height = name_metrics.height() + line_gap +
-                                detail_metrics.height() + padding_y * 2.0;
+    const qreal needed_height =
+        name_metrics.height() + line_gap + detail_metrics.height() +
+        padding_y * 2.0 +
+        (data.decoding.isEmpty() ? 0.0 : line_gap + note_metrics.height());
 
     return {QSizeF(std::max(base.width(), needed_width),
                    std::max(base.height(), needed_height))};
@@ -106,7 +111,7 @@ void draw_chip(QPainter* painter, const QRectF& rect, const QString& text,
 {
     painter->setPen(QPen(edge, 1.0));
     painter->setBrush(fill);
-    painter->drawRoundedRect(rect, 4.0, 4.0);
+    painter->drawRoundedRect(rect, rect.height() / 2.0, rect.height() / 2.0);
     painter->setPen(text_colour);
     painter->setFont(font);
     painter->drawText(rect, Qt::AlignCenter, text);
@@ -392,7 +397,9 @@ void NodeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
     const qreal detail_height = detail_metrics.height();
     // The name and detail lines are centred as a block, but never closer to
     // the top than the padding.
-    const qreal content_height = name_height + 2.0 + detail_height;
+    const qreal content_height =
+        name_height + 2.0 + detail_height +
+        (data_.decoding.isEmpty() ? 0.0 : 2.0 + badge_metrics.height());
     const qreal content_top =
         std::max(padding_y, (body.height() - content_height) / 2.0);
 
@@ -479,6 +486,17 @@ void NodeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
     painter->drawText(QRectF(left_x, content_top + name_height + 2.0,
                              detail_width, detail_height),
                       Qt::AlignLeft | Qt::AlignVCenter, elided_detail);
+
+    // What decodes the port, in the colour of a link.
+    if (data_.decoding.isEmpty())
+        return;
+    painter->setFont(badge_font);
+    painter->setPen(theme.colour(colour_role::accentText));
+    painter->drawText(
+        QRectF(left_x, content_top + name_height + 4.0 + detail_height,
+               detail_width, badge_metrics.height()),
+        Qt::AlignLeft | Qt::AlignVCenter,
+        badge_metrics.elidedText(data_.decoding, Qt::ElideRight, detail_width));
 }
 
 void NodeItem::mousePressEvent(QGraphicsSceneMouseEvent* event)

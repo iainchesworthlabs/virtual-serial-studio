@@ -18,6 +18,7 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QPainter>
+#include <QStyle>
 #include <QStyledItemDelegate>
 
 #include <algorithm>
@@ -32,7 +33,7 @@ constexpr int kRole = Qt::UserRole + 1;
 /// A plugin tile carries the plugin's id and the type's id.
 constexpr int kPluginRole = Qt::UserRole + 2;
 constexpr int kTypeRole = Qt::UserRole + 3;
-constexpr int kTileWidth = 64;
+constexpr int kTileWidth = 72;
 constexpr int kTileHeight = 56;
 constexpr int kGroupHeight = 24;
 
@@ -247,7 +248,10 @@ Toolbox::Toolbox(QWidget* parent) : QListWidget(parent)
     setDragDropMode(QAbstractItemView::DragOnly);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setFrameShape(QFrame::NoFrame);
-    setFixedWidth(kTileWidth + 12);
+    // The scroll bar has its own room, so it does not cut the names.
+    setFixedWidth(
+        kTileWidth + 12 +
+        style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this));
     setProperty("surface", QStringLiteral("sunken"));
     setItemDelegate(new TileDelegate(this));
     // A long type name is cut in the middle, so both ends can be read.

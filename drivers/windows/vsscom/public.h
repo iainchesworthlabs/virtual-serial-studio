@@ -78,33 +78,38 @@ enum
         CTL_CODE(FILE_DEVICE_VSSCOM, 0x805, METHOD_BUFFERED, FILE_ANY_ACCESS)
 };
 
-// Gives the break marks and the write marks that the hub has not been given, and
-// takes them out of the driver. No input. Output: VSSCOM_HUB_MARKS, which the
-// buffer must have room for in full.
+// Gives the break marks and the write marks that the hub has not been given,
+// and takes them out of the driver. No input. Output: VSSCOM_HUB_MARKS, which
+// the buffer must have room for in full.
 //
 // The hub reads the bytes the application wrote as one stream, which loses two
 // things about the application's calls: where it called SetCommBreak and
-// ClearCommBreak among the bytes, and where each WriteFile began. The driver keeps
-// both. A mark is a time, the raw count of the performance counter at the call
-// (QpcFrequency counts a second), and an offset: how many bytes the application
-// had put into the transmit buffer before the call, counted from the start of the
-// hub handle. The hub counts the bytes it reads from 0 the same way, so a mark at
-// offset N falls between byte N-1 and byte N of what the hub read.
+// ClearCommBreak among the bytes, and where each WriteFile began. The driver
+// keeps both. A mark is a time, the raw count of the performance counter at the
+// call (QpcFrequency counts a second), and an offset: how many bytes the
+// application had put into the transmit buffer before the call, counted from
+// the start of the hub handle. The hub counts the bytes it reads from 0 the
+// same way, so a mark at offset N falls between byte N-1 and byte N of what the
+// hub read.
 //
 // A break mark is made by SET_BREAK_ON and ended by SET_BREAK_OFF, or by the
-// application closing the port or the handle being revoked, whichever comes first.
-// A break that has ended is given once. A break still held is given every time with
-// VSSCOM_BREAK_MARK_OPEN set, until it ends. Bytes the application wrote while a
-// break was held lie between OnOffset and OffOffset. A write mark is given once
-// the hub has read the first byte of that write; a write that waited for room has
-// the time of the call and the offset of the byte that went in first.
+// application closing the port or the handle being revoked, whichever comes
+// first. A break that has ended is given once. A break still held is given
+// every time with VSSCOM_BREAK_MARK_OPEN set, until it ends. Bytes the
+// application wrote while a break was held lie between OnOffset and OffOffset.
+// A write mark is given once the hub has read the first byte of that write; a
+// write that waited for room has the time and the parity of the call, and the
+// offset of the byte that went in first. A program sends a ninth data bit as
+// mark or space parity, which it changes between two writes, so the parity of
+// the call is the ninth bit of its bytes.
 //
-// The driver keeps 64 break marks and 256 write marks. A full set drops the oldest
-// and counts it: BreaksDropped (a break that was not given) and WritesMerged (a
-// write whose bytes now belong to the one before). The counts start again from 0
-// after each call. The hub reads the marks after a read of the bytes and before it
-// waits for the next change; a mark is stored before any byte after it, so a read
-// made after the bytes cannot miss the marks of those bytes.
+// The driver keeps 64 break marks and 256 write marks. A full set drops the
+// oldest and counts it: BreaksDropped (a break that was not given) and
+// WritesMerged (a write whose bytes now belong to the one before). The counts
+// start again from 0 after each call. The hub reads the marks after a read of
+// the bytes and before it waits for the next change; a mark is stored before
+// any byte after it, so a read made after the bytes cannot miss the marks of
+// those bytes.
 enum
 {
     IOCTL_VSSCOM_HUB_READ_BREAKS =
@@ -133,6 +138,8 @@ typedef struct _VSSCOM_WRITE_MARK
 {
     ULONGLONG Time;   // performance counter when the application called WriteFile
     ULONGLONG Offset; // bytes written before the first byte of this call
+    ULONG Parity; // in force at the call, as in VSSCOM_HUB_STATE (version 6)
+    ULONG Reserved;
 } VSSCOM_WRITE_MARK, *PVSSCOM_WRITE_MARK;
 
 typedef struct _VSSCOM_HUB_MARKS
@@ -173,12 +180,13 @@ typedef struct _VSSCOM_HUB_LINE_ERROR
     ULONG Byte;    // 0 to 255
 } VSSCOM_HUB_LINE_ERROR, *PVSSCOM_HUB_LINE_ERROR;
 
-// 2 added the hub end. 3 added AppProcessId to the hub state, the revoke request
-// and the effect of the DTR and RTS settings of SET_HANDFLOW. 4 added the line
-// error request, the error bits of IOCTL_SERIAL_GET_COMMSTATUS, EV_ERR, EV_BREAK
-// and EV_RXFLAG, and the abort-on-error setting. 5 added BreakCount to the hub
-// state and IOCTL_VSSCOM_HUB_READ_BREAKS, which gives the break and write marks.
-#define VSSCOM_VERSION 5
+// 2 added the hub end. 3 added AppProcessId to the hub state, the revoke
+// request and the effect of the DTR and RTS settings of SET_HANDFLOW. 4 added
+// the line error request, the error bits of IOCTL_SERIAL_GET_COMMSTATUS,
+// EV_ERR, EV_BREAK and EV_RXFLAG, and the abort-on-error setting. 5 added
+// BreakCount to the hub state and IOCTL_VSSCOM_HUB_READ_BREAKS, which gives the
+// break and write marks. 6 added Parity to the write marks.
+#define VSSCOM_VERSION 6
 
 typedef struct _VSSCOM_VERSION_INFO
 {

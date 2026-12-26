@@ -1,0 +1,1 @@
+**Tools such as Bus health have a switch:** a plugin that looks at a whole line is no longer in **Decode as...**. Switch it on or off in its panel, or under **Analyse** in the menu of a port. It starts with the protocol that the port is decoded as.

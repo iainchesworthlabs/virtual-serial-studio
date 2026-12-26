@@ -221,7 +221,7 @@ struct rig
     {
         capture_place place;
         place.settings = "115200 8N1";
-        if (name == port_name)
+        if (name == port_name && port_listed)
         {
             place.tap.endpoints = {serial.endpoint->id()};
         }
@@ -385,6 +385,8 @@ struct rig
 
     std::size_t refused() const { return state().refused; }
 
+    /// False while the port of the decoder is not in the setup yet.
+    bool port_listed = true;
     boost::asio::io_context io{};
     std::shared_ptr<vss::hub> hub;
     mock_endpoint serial;
@@ -452,6 +454,27 @@ TEST_CASE("plugin decoder: without traffic.tap the decoder is not started")
     const decoder_state state = fixture.state();
     REQUIRE(!state.known);
     REQUIRE(!state.reason.empty());
+}
+
+TEST_CASE("plugin decoder: a decoder that was made before its port starts "
+          "when the port is there")
+{
+    rig fixture;
+    fixture.port_listed = false;
+    fixture.places = {std::string(port_name)};
+    fixture.bound = true;
+    fixture.run_instance(first_instance, extension_kind::decoder, "modbus");
+    fixture.handler->refresh();
+    REQUIRE(fixture.requests.empty());
+    REQUIRE(!fixture.state().reason.empty());
+
+    // The ports of the setup changed.
+    fixture.port_listed = true;
+    fixture.handler->instances_changed();
+    REQUIRE_EQ(fixture.requests.size(), std::size_t{1});
+    fixture.answer_request(0, ok_reply());
+    fixture.pump();
+    REQUIRE(fixture.state().running);
 }
 
 TEST_CASE("plugin decoder: without traffic.tap a frame and a trigger are "

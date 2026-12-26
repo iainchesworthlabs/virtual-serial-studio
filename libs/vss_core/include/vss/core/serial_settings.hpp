@@ -53,6 +53,13 @@ struct serial_settings
     std::chrono::milliseconds read_timeout{0};
     std::chrono::milliseconds write_timeout{0};
     bool exclusive = false;
+    /// For a real serial port: run at the baud rate and framing that the
+    /// program on the other side of its link sets, an RFC 2217 client for
+    /// example, instead of the ones above.  They stay what the port opens
+    /// with, and what it keeps while no program has set any or while more
+    /// than one port can write to it.  The device's DTR and RTS follow the ones
+    /// that program sets in the same way, and are high while there is none.
+    bool follow_program = false;
 
     /// Bytes on the wire per second, including start, parity and stop bits.
     double characters_per_second() const noexcept;

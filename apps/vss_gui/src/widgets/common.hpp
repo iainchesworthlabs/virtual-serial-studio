@@ -10,6 +10,7 @@
 #include "theme/theme.hpp"
 
 #include <QAccessible>
+#include <QFont>
 #include <QLabel>
 #include <QStyle>
 #include <QWidget>
@@ -24,9 +25,20 @@ inline void repaint_on_theme_change(QWidget* widget)
                      [widget] { widget->update(); });
 }
 
+/// The font with the weight of a heading.
+inline QFont semibold(QFont font)
+{
+    font.setWeight(QFont::DemiBold);
+    return font;
+}
+
 inline void polish(QWidget* widget)
 {
     if (widget == nullptr || widget->style() == nullptr)
+        return;
+    // Qt styles a widget once, before it is first measured or shown. Until
+    // then there is nothing to do again.
+    if (!widget->testAttribute(Qt::WA_WState_Polished))
         return;
     widget->style()->unpolish(widget);
     widget->style()->polish(widget);

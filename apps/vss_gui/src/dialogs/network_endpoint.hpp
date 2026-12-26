@@ -16,6 +16,7 @@
 #include <optional>
 #include <vector>
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -111,6 +112,9 @@ public:
     /// The speed and framing a real device is opened with.  Shown only while
     /// a real device is the port to share.
     DeviceSettingsCard* device_settings() const { return device_card_; }
+    /// "Let the program that connects set the speed, DTR and RTS of the
+    /// device", for an RFC 2217 server in front of a real device.
+    QCheckBox* follow_check() const { return follow_check_; }
 
     QPushButton* primary_button() const { return primary_; }
     /// "Create anyway and keep trying", shown when a client was refused.
@@ -134,6 +138,8 @@ private:
     bool show_create_error(const vss::error_code& error, int port_number);
     QString build_fields_uri() const;
     QString effective_uri() const;
+    /// The real device is to run at the speed a client sets.
+    bool follows_program() const;
     bool validate(QString& error) const;
     QString device_label(const device_view& device) const;
     /// The speed in the label of each real device follows the settings card.
@@ -157,6 +163,7 @@ private:
     QComboBox* device_combo_ = nullptr;
     FormRow* device_row_ = nullptr;
     DeviceSettingsCard* device_card_ = nullptr;
+    QCheckBox* follow_check_ = nullptr;
     SegmentedControl* transport_control_ = nullptr;
     QWidget* role_row_ = nullptr;
     QRadioButton* server_radio_ = nullptr;

@@ -528,7 +528,7 @@ void vsscom_marks_reset(vsscom_marks* marks)
 }
 
 void vsscom_marks_stored(vsscom_marks* marks, vsscom_u32 count, vsscom_u64 now,
-                         vsscom_bool first)
+                         vsscom_u32 parity, vsscom_bool first)
 {
     if (count == 0)
         return;
@@ -545,6 +545,8 @@ void vsscom_marks_stored(vsscom_marks* marks, vsscom_u32 count, vsscom_u64 now,
         record = write_at(marks, marks->write_count);
         record->time = now;
         record->offset = marks->written;
+        record->parity = parity;
+        record->reserved = 0;
         marks->write_count++;
     }
     marks->written += count;

@@ -7,7 +7,8 @@
 if(VSS_BUILD_TESTS)
   add_executable(vss_gui_advanced_tests
     main.cpp
-    test_advanced.cpp)
+    test_advanced.cpp
+    test_plot.cpp)
 
   target_include_directories(vss_gui_advanced_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/tests/framework)

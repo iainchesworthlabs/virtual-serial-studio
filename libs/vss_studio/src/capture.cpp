@@ -496,6 +496,8 @@ void capture_writer::write(const capture_record& record)
         {
             row["bytes"] = static_cast<std::int64_t>(record.data.size());
             row["hex"] = hex_of(record.data);
+            if (record.ninth != ninth_bit::unknown)
+                row["ninth_bit"] = record.ninth == ninth_bit::set ? 1 : 0;
         }
         out_ << json::serialize(row) << '\n';
         break;
@@ -798,6 +800,8 @@ void read_jsonl_line(std::string_view line, capture_file& file)
         port != nullptr && port->is_string())
         record.port = std::string(port->as_string().c_str());
     record.data = *bytes;
+    if (const auto ninth = json_integer(object.if_contains("ninth_bit")))
+        record.ninth = *ninth != 0 ? ninth_bit::set : ninth_bit::clear;
     if (!record.data.empty())
         file.records.push_back(std::move(record));
 }
@@ -950,6 +954,7 @@ struct capture_session::state
         record.port = event.name;
         record.direction = event.direction;
         record.data = *event.data;
+        record.ninth = event.ninth;
         writer->write(record);
     }
 

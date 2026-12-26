@@ -9,7 +9,9 @@
 #include "language/bidi.hpp"
 #include "support/plugin_text.hpp"
 
+#include "panes/highlight_dialog.hpp"
 #include "panes/monitor_cell_delegate.hpp"
+#include "panes/monitor_highlight.hpp"
 #include "panes/monitor_model.hpp"
 #include "panes/port_model.hpp"
 #include "panes/ports_panel.hpp"
@@ -24,6 +26,7 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -39,6 +42,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -58,6 +62,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace vss::gui
@@ -71,6 +76,28 @@ static_assert(MonitorPanel::kMinimumColumnWidth ==
 /// A port name longer than this is not measured further when the Port column
 /// is sized; the cell shows the rest cut with an ellipsis.
 constexpr int kLongestPortName = 24;
+
+QKeySequence bookmark_key()
+{
+    return QKeySequence(Qt::CTRL | Qt::Key_B);
+}
+
+QKeySequence next_bookmark_key()
+{
+    return QKeySequence(Qt::Key_F3);
+}
+
+QKeySequence previous_bookmark_key()
+{
+    return QKeySequence(Qt::SHIFT | Qt::Key_F3);
+}
+
+/// The columns the user can resize. Preview takes the space that is left.
+constexpr bool is_sized_column(int column)
+{
+    return column >= 0 && column < MonitorModel::column_count &&
+           column != MonitorModel::preview_column;
+}
 
 /// Sets a flag for as long as it lives and puts it back as it was, so the
 /// scopes may nest.
@@ -186,9 +213,13 @@ public:
         const Theme& theme = Theme::instance();
         const bool selected = (option.state & QStyle::State_Selected) != 0;
         painter->save();
+        // A highlight colours the whole row, this cell too.
+        const QVariant row_colour = index.data(MonitorModel::row_colour_role);
         painter->fillRect(option.rect,
                           selected ? theme.colour(colour_role::accentSoft)
-                                   : theme.colour(colour_role::panel));
+                          : row_colour.isValid()
+                              ? row_colour.value<QColor>()
+                              : theme.colour(colour_role::panel));
         const auto direction = static_cast<traffic_direction>(
             index.data(MonitorModel::direction_role).toInt());
         const QString text = index.data(Qt::DisplayRole).toString();
@@ -281,7 +312,10 @@ void MonitorPanel::build()
     tabs_->setAccessibleName(tr("Monitor tabs"));
     root->addWidget(tabs_);
 
+    // The page is a tab before it is filled, because a move into the tab widget
+    // styles every widget of the page again.
     monitor_page_ = new QWidget(tabs_);
+    tabs_->addTab(monitor_page_, tr("Monitor"));
     auto* page_layout = new QVBoxLayout(monitor_page_);
     page_layout->setContentsMargins(0, 0, 0, 0);
     page_layout->setSpacing(0);
@@ -331,13 +365,25 @@ void MonitorPanel::build()
     page_layout_ = page_layout;
     advanced_bar_->installEventFilter(this);
     port_filter_ = make_port_filter(tr("Filter by port"), advanced_bar_);
-    rx_ = new QCheckBox(tr("RX"), advanced_bar_);
-    tx_ = new QCheckBox(tr("TX"), advanced_bar_);
-    drop_ = new QCheckBox(tr("Dropped"), advanced_bar_);
+    // One button for the directions keeps the bar short enough to show every
+    // control in full.
+    directions_ = new QPushButton(tr("Show"), advanced_bar_);
+    directions_->setProperty("size", QStringLiteral("small"));
+    directions_->setAccessibleDescription(
+        tr("The directions shown: RX, TX and Dropped."));
+    directions_->setToolTip(directions_->accessibleDescription());
+    polish(directions_);
+    auto* directions_menu = new QMenu(directions_);
+    rx_ = directions_menu->addAction(tr("RX"));
+    tx_ = directions_menu->addAction(tr("TX"));
+    drop_ = directions_menu->addAction(tr("Dropped"));
     // Every direction starts shown, so the table is unfiltered at first.
-    rx_->setChecked(true);
-    tx_->setChecked(true);
-    drop_->setChecked(true);
+    for (QAction* each : {rx_, tx_, drop_})
+    {
+        each->setCheckable(true);
+        each->setChecked(true);
+    }
+    directions_->setMenu(directions_menu);
     search_ = make_search_field(tr("Search payload"), advanced_bar_);
     mode_ = new SegmentedControl(advanced_bar_);
     mode_->set_compact(true);
@@ -346,41 +392,50 @@ void MonitorPanel::build()
     mode_->add_item(tr("Hex"), 1);
     mode_->add_item(tr("Decoded"), 2);
     mode_->set_item_visible(2, false);
+    marks_ = new QPushButton(tr("Marks"), advanced_bar_);
+    marks_->setProperty("size", QStringLiteral("small"));
+    marks_->setAccessibleDescription(
+        tr("Bookmarks, and rules that colour the rows."));
+    marks_->setToolTip(marks_->accessibleDescription());
+    polish(marks_);
     pause_ = new QPushButton(tr("Pause"), advanced_bar_);
     pause_->setIcon(IconProvider::instance().icon(QStringLiteral("pause"),
                                                   colour_role::ink, 16));
     pause_->setProperty("size", QStringLiteral("small"));
     polish(pause_);
-    auto* advanced_clear = new QPushButton(tr("Clear"), advanced_bar_);
-    advanced_clear->setProperty("size", QStringLiteral("small"));
-    polish(advanced_clear);
+    advanced_clear_ = new QPushButton(tr("Clear"), advanced_bar_);
+    advanced_clear_->setProperty("size", QStringLiteral("small"));
+    polish(advanced_clear_);
     advanced_follow_ = new QCheckBox(tr("Follow"), advanced_bar_);
     advanced_follow_->setChecked(true);
     export_ = new QPushButton(tr("Export"), advanced_bar_);
     export_->setProperty("size", QStringLiteral("small"));
     polish(export_);
-    // Export saves the visible rows as text; Export capture writes the traffic
-    // with every byte and its exact time to a capture file.
-    export_capture_ = new QPushButton(tr("Export capture"), advanced_bar_);
-    export_capture_->setProperty("size", QStringLiteral("small"));
-    export_capture_->setAccessibleName(tr("Export capture"));
-    export_capture_->setAccessibleDescription(
+    // Two kinds of file from one button, which keeps the bar short enough for
+    // the window's smallest width.
+    export_->setAccessibleDescription(
+        tr("Save the rows shown as text, or as a capture file."));
+    export_->setToolTip(export_->accessibleDescription());
+    auto* export_menu = new QMenu(export_);
+    export_menu->setToolTipsVisible(true);
+    connect(export_menu->addAction(tr("Export as text...")),
+            &QAction::triggered, this, [this] { export_visible(); });
+    QAction* capture = export_menu->addAction(tr("Export capture..."));
+    capture->setToolTip(
         tr("Save the traffic shown with every byte and its exact time to a "
            "capture file."));
-    export_capture_->setToolTip(export_capture_->accessibleDescription());
-    polish(export_capture_);
+    connect(capture, &QAction::triggered, this, [this] { export_capture(); });
+    export_->setMenu(export_menu);
     advanced_layout->addWidget(port_filter_);
-    advanced_layout->addWidget(rx_);
-    advanced_layout->addWidget(tx_);
-    advanced_layout->addWidget(drop_);
+    advanced_layout->addWidget(directions_);
     advanced_layout->addWidget(search_);
     advanced_layout->addWidget(mode_);
+    advanced_layout->addWidget(marks_);
     advanced_layout->addStretch(1);
     advanced_layout->addWidget(pause_);
-    advanced_layout->addWidget(advanced_clear);
+    advanced_layout->addWidget(advanced_clear_);
     advanced_layout->addWidget(advanced_follow_);
     advanced_layout->addWidget(export_);
-    advanced_layout->addWidget(export_capture_);
     advanced_bar_->setVisible(false);
     page_layout->addWidget(advanced_bar_);
 
@@ -418,10 +473,17 @@ void MonitorPanel::build()
     header->setSectionsMovable(false);
     header->setMinimumSectionSize(kMinimumColumnWidth);
     header->setStretchLastSection(true);
-    for (int column = 0; column < 4; ++column)
-        header->setSectionResizeMode(column, QHeaderView::Interactive);
-    header->setSectionResizeMode(4, QHeaderView::Stretch);
-    measure_model_ = new QStandardItemModel(1, 5, this);
+    for (int column = 0; column < MonitorModel::column_count; ++column)
+    {
+        header->setSectionResizeMode(column, is_sized_column(column)
+                                                 ? QHeaderView::Interactive
+                                                 : QHeaderView::Stretch);
+    }
+    // Gap is read with Time, so it is shown beside it. Its number in the model
+    // comes last, which leaves the numbers of the other columns as they were.
+    header->moveSection(header->visualIndex(MonitorModel::gap_column), 1);
+    measure_model_ =
+        new QStandardItemModel(1, MonitorModel::column_count, this);
     cell_delegate_ = new MonitorCellDelegate(4, &cell_style_, table_);
     table_->setItemDelegate(cell_delegate_);
     table_->setItemDelegateForColumn(
@@ -438,7 +500,7 @@ void MonitorPanel::build()
     connect(header, &QHeaderView::sectionResized, this,
             [this](int column, int, int width)
             {
-                if (applying_widths_ || column < 0 || column >= 4)
+                if (applying_widths_ || width == 0 || !is_sized_column(column))
                     return;
                 user_widths_[static_cast<std::size_t>(column)] =
                     static_cast<double>(width) / zero_width();
@@ -467,7 +529,6 @@ void MonitorPanel::build()
     content_->addWidget(table_);
     content_->addWidget(empty_);
     page_layout->addWidget(content_, 1);
-    tabs_->addTab(monitor_page_, tr("Monitor"));
 
     // The log tab keeps only the newest 10,000 lines so it cannot grow without
     // bound.
@@ -508,12 +569,45 @@ void MonitorPanel::build()
                     search_->setFocus();
             });
 
+    // Bookmarks and highlights: the Marks menu, the same menu on a row, and
+    // keys while the table has the focus.
+    auto* marks_menu = new QMenu(marks_);
+    connect(marks_menu, &QMenu::aboutToShow, this,
+            [this, marks_menu] { fill_marks_menu(*marks_menu); });
+    marks_->setMenu(marks_menu);
+    table_->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(table_, &QWidget::customContextMenuRequested, this,
+            [this](const QPoint& position)
+            {
+                if (!advanced_)
+                    return;
+                QMenu menu(table_);
+                fill_marks_menu(menu);
+                menu.exec(table_->viewport()->mapToGlobal(position));
+            });
+    const auto add_mark_key = [this](const QKeySequence& key, auto action)
+    {
+        auto* shortcut = new QShortcut(key, table_);
+        shortcut->setContext(Qt::WidgetShortcut);
+        connect(shortcut, &QShortcut::activated, this,
+                [this, action]
+                {
+                    if (advanced_)
+                        action();
+                });
+    };
+    add_mark_key(bookmark_key(), [this] { toggle_bookmark(); });
+    add_mark_key(next_bookmark_key(), [this] { go_to_bookmark(true); });
+    add_mark_key(previous_bookmark_key(), [this] { go_to_bookmark(false); });
+    table_->horizontalHeader()->setSectionHidden(MonitorModel::gap_column,
+                                                 !advanced_);
+
     // Toolbar wiring. Both toolbars drive the same state: pause, clear and
     // follow are shared, so either bar can be used.
     connect(pause_, &QPushButton::clicked, this, [this] { toggle_pause(); });
     connect(simple_pause_, &QPushButton::clicked, this,
             [this] { toggle_pause(); });
-    connect(advanced_clear, &QPushButton::clicked, this,
+    connect(advanced_clear_, &QPushButton::clicked, this,
             [this]
             {
                 model_->clear();
@@ -529,9 +623,6 @@ void MonitorPanel::build()
                 update_actions();
                 update_empty();
             });
-    connect(export_, &QPushButton::clicked, this, [this] { export_visible(); });
-    connect(export_capture_, &QPushButton::clicked, this,
-            [this] { export_capture(); });
     // The Hex checkbox and the ASCII/Hex selector show one setting. Each
     // handler blocks the other's signals so they do not call each other back.
     connect(hex_, &QCheckBox::toggled, this,
@@ -562,8 +653,8 @@ void MonitorPanel::build()
     // Any change to a filter control re-applies all the filters together.
     connect(port_filter_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int) { update_filters(); });
-    for (QCheckBox* box : {rx_, tx_, drop_})
-        connect(box, &QCheckBox::toggled, this,
+    for (QAction* each : {rx_, tx_, drop_})
+        connect(each, &QAction::toggled, this,
                 [this](bool) { update_filters(); });
     connect(search_, &QLineEdit::textChanged, this,
             [this](const QString&) { update_filters(); });
@@ -623,6 +714,13 @@ void MonitorPanel::set_advanced(bool advanced)
     simple_bar_->setVisible(!advanced);
     advanced_bar_->setVisible(advanced);
     place_controls();
+    // The gaps and the highlights are for reading a protocol. Simple mode has
+    // no control for them, so it shows neither.
+    table_->horizontalHeader()->setSectionHidden(MonitorModel::gap_column,
+                                                 !advanced);
+    apply_column_widths();
+    model_->set_highlights(advanced ? load_highlight_rules()
+                                    : std::vector<highlight_rule>{});
     tabs_->setTabVisible(1, advanced && show_advanced_tabs_);
     tabs_->setTabVisible(2, advanced && show_advanced_tabs_);
     tabs_->tabBar()->setVisible(advanced && show_advanced_tabs_);
@@ -713,7 +811,7 @@ bool MonitorPanel::eventFilter(QObject* watched, QEvent* event)
             break;
         }
         if (key->modifiers() == (Qt::ControlModifier | Qt::AltModifier) &&
-            column < 4)
+            is_sized_column(column))
         {
             if (key->key() == Qt::Key_Left)
             {
@@ -773,7 +871,8 @@ void MonitorPanel::changeEvent(QEvent* event)
         event->type() == QEvent::LanguageChange)
     {
         if (event->type() == QEvent::LanguageChange && model_ != nullptr)
-            Q_EMIT model_->headerDataChanged(Qt::Horizontal, 0, 4);
+            Q_EMIT model_->headerDataChanged(Qt::Horizontal, 0,
+                                             MonitorModel::column_count - 1);
         apply_metrics();
     }
 }
@@ -847,9 +946,9 @@ void MonitorPanel::apply_column_widths()
     // delegate, which knows the font, the padding and the room the style keeps
     // beside the text, so the cell never has to cut the text.
     QString longest_port;
-    for (const auto& port : backend_.ports())
+    for (const auto& [id, port_name] : shown_ports())
     {
-        const QString name = port.name.left(kLongestPortName);
+        const QString name = port_name.left(kLongestPortName);
         if (caption_metrics.horizontalAdvance(name) >
             caption_metrics.horizontalAdvance(longest_port))
             longest_port = name;
@@ -862,14 +961,21 @@ void MonitorPanel::apply_column_widths()
             cell_style_.tag_size(widest_tag).width())
             widest_tag = word;
     }
-    const std::array<int, 4> content = {
+    const std::array<int, MonitorModel::column_count> content = {
         cell_width(0, QStringLiteral("00:00:00.000")),
-        cell_width(1, longest_port), cell_width(2, widest_tag),
-        cell_width(3, QLocale().toString(9999999))};
+        cell_width(1, longest_port),
+        cell_width(2, widest_tag),
+        cell_width(3, QLocale().toString(9999999)),
+        0,
+        cell_width(MonitorModel::gap_column,
+                   MonitorModel::tr("%1 ms").arg(
+                       QLocale().toString(9999.999, 'f', 3)))};
 
     applying_widths_ = true;
-    for (int column = 0; column < 4; ++column)
+    for (int column = 0; column < MonitorModel::column_count; ++column)
     {
+        if (!is_sized_column(column) || header->isSectionHidden(column))
+            continue;
         const auto index = static_cast<std::size_t>(column);
         // The heading always fits, in the font and language in use.
         const int heading = header->sectionSizeHint(column);
@@ -903,9 +1009,14 @@ void MonitorPanel::restore_column_widths()
         QSettings()
             .value(QStringLiteral("ui/monitorColumnWidths"))
             .toStringList();
-    if (saved.size() != static_cast<qsizetype>(user_widths_.size()))
+    // Versions before the Gap column kept four widths, of the same first four
+    // columns.
+    constexpr qsizetype kWidthsBeforeGap = 4;
+    if (saved.size() != static_cast<qsizetype>(user_widths_.size()) &&
+        saved.size() != kWidthsBeforeGap)
         return;
-    for (std::size_t column = 0; column < user_widths_.size(); ++column)
+    for (std::size_t column = 0;
+         column < static_cast<std::size_t>(saved.size()); ++column)
     {
         bool ok = false;
         const double width =
@@ -942,7 +1053,7 @@ void MonitorPanel::resize_column_by_key(int column, int delta)
 
 void MonitorPanel::fit_column_by_key(int column)
 {
-    if (column < 0 || column >= 4)
+    if (!is_sized_column(column))
         return;
     user_widths_[static_cast<std::size_t>(column)] = 0.0;
     apply_column_widths();
@@ -980,14 +1091,50 @@ bool MonitorPanel::show_only_port(vss::endpoint_id id)
     return true;
 }
 
+void MonitorPanel::show_capture(const vss::capture_file& capture)
+{
+    // Nothing of the running setup belongs among the rows of a file.
+    QObject::disconnect(&backend_, nullptr, this, nullptr);
+    commit_timer_->stop();
+    reads_capture_ = true;
+    set_show_advanced_tabs(false);
+    set_advanced(true);
+    set_follow(false);
+    for (QWidget* control : std::initializer_list<QWidget*>{
+             pause_, advanced_clear_, advanced_follow_})
+        control->setVisible(false);
+    drop_->setVisible(false);
+    model_->load_capture(capture);
+    refresh_ports();
+    table_->scrollToTop();
+}
+
+std::vector<std::pair<vss::endpoint_id, QString>>
+MonitorPanel::shown_ports() const
+{
+    std::vector<std::pair<vss::endpoint_id, QString>> ports;
+    if (reads_capture_)
+    {
+        for (const auto& [id, name] : model_->capture_ports())
+            ports.emplace_back(id, MonitorModel::port_text(name));
+    }
+    else
+    {
+        for (const auto& port : backend_.ports())
+            ports.emplace_back(port.id, port.name);
+    }
+    return ports;
+}
+
 void MonitorPanel::refresh_ports()
 {
+    const auto ports = shown_ports();
     QStringList signature;
-    for (const auto& port : backend_.ports())
+    for (const auto& [id, name] : ports)
     {
         signature << QStringLiteral("%1|%2")
-                         .arg(static_cast<qulonglong>(port.id))
-                         .arg(port.name);
+                         .arg(static_cast<qulonglong>(id))
+                         .arg(name);
     }
     if (signature == port_signature_)
         return;
@@ -997,11 +1144,9 @@ void MonitorPanel::refresh_ports()
     if (port_filter_ != nullptr)
     {
         std::vector<std::pair<QString, QVariant>> choices;
-        for (const auto& port : backend_.ports())
-        {
-            choices.emplace_back(port.name,
-                                 QVariant::fromValue<qulonglong>(port.id));
-        }
+        choices.reserve(ports.size());
+        for (const auto& [id, name] : ports)
+            choices.emplace_back(name, QVariant::fromValue<qulonglong>(id));
         // The choice stays when its port is still there.
         fill_filter_choices(port_filter_, tr("All ports"),
                             QVariant::fromValue<qulonglong>(0), choices);
@@ -1078,8 +1223,6 @@ void MonitorPanel::commit_rows()
     const bool any_rows = model_->rowCount() > 0;
     if (export_ != nullptr)
         export_->setEnabled(any_rows);
-    if (export_capture_ != nullptr)
-        export_capture_->setEnabled(any_rows);
     update_empty();
     follow_if_enabled();
 }
@@ -1094,6 +1237,13 @@ void MonitorPanel::update_filters()
                                 port_filter_->currentData().toULongLong());
     if (advanced_)
     {
+        // A filter in a closed menu is easy to forget, so the button says it.
+        const auto left_out = std::ranges::count_if(
+            std::array{rx_, tx_, drop_},
+            [](const QAction* each) { return !each->isChecked(); });
+        directions_->setText(left_out == 0 ? tr("Show")
+                                           : tr("Show, %n hidden", nullptr,
+                                                static_cast<int>(left_out)));
         model_->set_filters(port, rx_->isChecked(), tx_->isChecked(),
                             drop_->isChecked(), search_->text());
     }
@@ -1122,8 +1272,6 @@ void MonitorPanel::update_actions()
     }
     if (export_ != nullptr)
         export_->setEnabled(model_->rowCount() > 0);
-    if (export_capture_ != nullptr)
-        export_capture_->setEnabled(model_->rowCount() > 0);
     if (hex_ != nullptr && hex_->isChecked() != model_->hex())
     {
         const QSignalBlocker blocker(hex_);
@@ -1302,9 +1450,10 @@ void MonitorPanel::update_empty()
             ? static_cast<vss::endpoint_id>(
                   port_filter_->currentData().toULongLong())
             : 0;
-    const auto chosen_port = chosen != 0 && search_->text().isEmpty()
-                                 ? backend_.port(chosen)
-                                 : std::optional<port_view>{};
+    const auto chosen_port =
+        !reads_capture_ && chosen != 0 && search_->text().isEmpty()
+            ? backend_.port(chosen)
+            : std::optional<port_view>{};
     if (chosen_port)
     {
         QString text = tr("No traffic on %1 yet. %2.")
@@ -1318,6 +1467,10 @@ void MonitorPanel::update_empty()
     else if (model_->total_rows() > 0)
     {
         empty_->setText(tr("No traffic matches these filters."));
+    }
+    else if (reads_capture_)
+    {
+        empty_->setText(tr("There is no traffic in this file."));
     }
     else
     {
@@ -1400,6 +1553,76 @@ void MonitorPanel::toggle_pause()
     commit_rows();
     model_->set_paused(!model_->paused());
     update_actions();
+}
+
+void MonitorPanel::fill_marks_menu(QMenu& menu)
+{
+    menu.clear();
+    const int current = table_->currentIndex().row();
+    const auto add =
+        [this, &menu](const QString& text, const QKeySequence& key, auto action)
+    {
+        QAction* made = menu.addAction(text);
+        // Shown here, and handled by the table's own shortcut.
+        made->setShortcut(key);
+        made->setShortcutContext(Qt::WidgetShortcut);
+        connect(made, &QAction::triggered, this, action);
+        return made;
+    };
+    add(model_->bookmarked(current) ? tr("Remove bookmark")
+                                    : tr("Bookmark this row"),
+        bookmark_key(), [this] { toggle_bookmark(); })
+        ->setEnabled(current >= 0);
+    const bool any = model_->find_bookmark(-1, true) >= 0;
+    add(tr("Next bookmark"), next_bookmark_key(),
+        [this] { go_to_bookmark(true); })
+        ->setEnabled(any);
+    add(tr("Previous bookmark"), previous_bookmark_key(),
+        [this] { go_to_bookmark(false); })
+        ->setEnabled(any);
+    add(tr("Remove all bookmarks"), {}, [this] { model_->clear_bookmarks(); })
+        ->setEnabled(any);
+    menu.addSeparator();
+    add(tr("Highlight rules..."), {}, [this] { edit_highlights(); });
+}
+
+void MonitorPanel::toggle_bookmark()
+{
+    const int row = table_->currentIndex().row();
+    if (row < 0)
+    {
+        Q_EMIT status_message(tr("Choose a row to bookmark."));
+        return;
+    }
+    model_->toggle_bookmark(row);
+    Q_EMIT status_message(model_->bookmarked(row) ? tr("Bookmark added.")
+                                                  : tr("Bookmark removed."));
+}
+
+void MonitorPanel::go_to_bookmark(bool forward)
+{
+    const int row =
+        model_->find_bookmark(table_->currentIndex().row(), forward);
+    if (row < 0)
+    {
+        Q_EMIT status_message(tr("No row shown has a bookmark."));
+        return;
+    }
+    // Follow would take the view back to the newest row.
+    set_follow(false);
+    const QModelIndex found =
+        model_->index(row, std::max(table_->currentIndex().column(), 0));
+    table_->setCurrentIndex(found);
+    table_->scrollTo(found, QAbstractItemView::PositionAtCenter);
+}
+
+void MonitorPanel::edit_highlights()
+{
+    HighlightDialog dialog(load_highlight_rules(), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    save_highlight_rules(dialog.rules());
+    model_->set_highlights(dialog.rules());
 }
 
 void MonitorPanel::export_visible()

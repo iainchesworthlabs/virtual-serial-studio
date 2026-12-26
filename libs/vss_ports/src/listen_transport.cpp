@@ -625,6 +625,12 @@ public:
         return control_lines::from_bits(inputs_.bits | outputs_.bits);
     }
 
+    std::optional<control_lines> program_lines() const
+    {
+        std::lock_guard lock(lines_mutex_);
+        return program_lines_;
+    }
+
     /// The speed and framing of the port: what the last client set, or what
     /// was chosen for the port when none has.  Empty for a role with none.
     std::optional<line_format> format() const
@@ -957,6 +963,23 @@ private:
                      {control_line::dtr, control_line::rts,
                       control_line::break_signal})
                     outputs_.set(line, driven.test(line));
+                // Only the lines that this client commanded move.  One that
+                // connects beside another must not turn on what that one, or
+                // one that left, had turned off.  Nobody has moved a line of
+                // a port that has no program lines, so both are high there.
+                if (fed.commanded != control_lines{})
+                {
+                    if (!program_lines_)
+                    {
+                        program_lines_.emplace();
+                        program_lines_->set(control_line::dtr, true);
+                        program_lines_->set(control_line::rts, true);
+                    }
+                    for (const control_line line :
+                         {control_line::dtr, control_line::rts})
+                        if (fed.commanded.test(line))
+                            program_lines_->set(line, driven.test(line));
+                }
             }
             // The endpoint learns of the change through a read that returns
             // no bytes; see deliver().
@@ -1125,8 +1148,25 @@ private:
         // The one that held the hub's write back may have been this one, or
         // the last.
         release_held();
-        if (ended_break)
+        if (forget_program_lines() || ended_break)
             deliver();
+    }
+
+    /// With no client left nobody holds DTR and RTS.  True when that is news
+    /// for the endpoint, which learns of it as it does of a change of lines.
+    bool forget_program_lines()
+    {
+        if (!clients_.empty())
+            return false;
+        {
+            std::lock_guard lock(lines_mutex_);
+            if (!program_lines_)
+                return false;
+            program_lines_.reset();
+        }
+        std::lock_guard lock(read_mutex_);
+        lines_dirty_ = true;
+        return true;
     }
 
     /// Completes the hub's write that is waiting for the clients, when they
@@ -1439,6 +1479,8 @@ private:
     mutable std::mutex lines_mutex_;
     control_lines inputs_;
     control_lines outputs_;
+    /// What #program_lines gives.
+    std::optional<control_lines> program_lines_;
 
     /// The speed and framing of the RFC 2217 role (see #format).
     mutable std::mutex format_mutex_;
@@ -1556,6 +1598,11 @@ void listen_transport::set_control_line(control_line line, bool value)
 control_lines listen_transport::lines() const
 {
     return state_->lines();
+}
+
+std::optional<control_lines> listen_transport::program_lines() const
+{
+    return state_->program_lines();
 }
 
 std::uint16_t listen_transport::local_port() const noexcept

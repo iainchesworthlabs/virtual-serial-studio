@@ -9,10 +9,16 @@ add_library(vss_gui_panes STATIC
   fixture_panel.cpp
   fixture_panel.hpp
   format.hpp
+  capture_window.cpp
+  capture_window.hpp
+  highlight_dialog.cpp
+  highlight_dialog.hpp
   inspector_panel.cpp
   inspector_panel.hpp
   monitor_cell_delegate.cpp
   monitor_cell_delegate.hpp
+  monitor_highlight.cpp
+  monitor_highlight.hpp
   monitor_model.cpp
   monitor_model.hpp
   monitor_panel.cpp
@@ -24,8 +30,12 @@ add_library(vss_gui_panes STATIC
   ports_panel.cpp
   ports_panel.hpp
   selection_service.hpp
+  send_payload.cpp
+  send_payload.hpp
   send_panel.cpp
-  send_panel.hpp)
+  send_panel.hpp
+  traffic_strip.cpp
+  traffic_strip.hpp)
 
 target_include_directories(vss_gui_panes PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(vss_gui_panes PUBLIC

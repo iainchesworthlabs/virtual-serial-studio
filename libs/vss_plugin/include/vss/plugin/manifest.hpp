@@ -46,6 +46,8 @@ inline constexpr std::size_t max_manifest_depth = 8;
 inline constexpr std::size_t max_id_length = 128;
 inline constexpr std::size_t max_name_length = 100;
 inline constexpr std::size_t max_description_length = 1000;
+/// A `summary` is one short line, beside a switch or in a menu.
+inline constexpr std::size_t max_summary_length = 80;
 inline constexpr std::size_t max_reason_length = 200;
 inline constexpr std::size_t max_help_length = 500;
 inline constexpr std::size_t max_url_length = 256;
@@ -347,6 +349,8 @@ struct extension_point
     std::string id;
     localized_text name;
     localized_text description;
+    /// What it does in a few words, or empty.
+    localized_text summary;
     timing_spec timing;
     std::uint32_t max_instances = default_instances;
     std::vector<parameter> parameters;
@@ -416,6 +420,28 @@ struct file_entry
     friend bool operator==(const file_entry&, const file_entry&) = default;
 };
 
+/// What the plugin is for, which is where Studio shows it.  A plugin that says
+/// nothing is placed by what it provides.
+enum class plugin_theme
+{
+    /// Not said.
+    none,
+    /// Reads the traffic as the messages of a protocol.
+    decode,
+    /// Looks at a whole port or link.  Its decoders are tools that are switched
+    /// on and off and are not offered as protocols.
+    analyse,
+    /// Records traffic and plays it back.
+    record,
+    /// Stands in for a device.
+    simulate,
+    /// Works with Studio on another computer.
+    remote
+};
+
+/// The name a manifest uses, such as `analyse`; empty for `none`.
+std::string_view to_string(plugin_theme value) noexcept;
+
 /// A manifest that was read and found to be inside every limit.
 struct manifest
 {
@@ -424,8 +450,11 @@ struct manifest
     plugin_version version;
     plugin_author author;
     std::string description;
+    /// What the plugin does in a few words, or empty.
+    std::string summary;
     /// An SPDX expression or a name; shown, never interpreted.
     std::string license;
+    plugin_theme theme = plugin_theme::none;
     std::optional<std::chrono::year_month_day> not_after;
     std::optional<std::chrono::year_month_day> released;
     plugin_needs needs;

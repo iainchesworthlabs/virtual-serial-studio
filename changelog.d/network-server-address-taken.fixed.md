@@ -1,0 +1,1 @@
+**A setup opens when the address of one of its servers is taken.** One server port whose address another program had stopped the whole setup from opening. The rest of the setup now opens, and the server tries its address again until it is free.

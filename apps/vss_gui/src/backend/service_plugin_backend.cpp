@@ -1507,6 +1507,20 @@ void ServicePluginBackend::add_instance(const QString& plugin_id,
                     return;
                 }
             }
+            // A decoder with the same settings finds the same frames in the
+            // same place: a second one only shows each of them twice.
+            if (spec.kind == plug::extension_kind::decoder &&
+                std::any_of(kept.list.begin(), kept.list.end(),
+                            [&spec](const host::instance_spec& each)
+                            {
+                                return each.kind == spec.kind &&
+                                       each.type == spec.type &&
+                                       each.params == spec.params;
+                            }))
+            {
+                --kept.next;
+                return;
+            }
             kept.list.push_back(std::move(spec));
             save_instances();
             service_->set_instances(id, kept.list);

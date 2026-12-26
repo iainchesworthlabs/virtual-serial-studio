@@ -592,3 +592,31 @@ TEST_CASE("panel view: the names that to_string gives")
     REQUIRE_EQ(to_string(panel_action_role::danger), std::string_view("danger"));
     REQUIRE_EQ(to_string(panel_ask_type::path), std::string_view("path"));
 }
+
+TEST_CASE("panel view: a badge, a finding, a row to look at and a column of "
+          "numbers")
+{
+    const std::string text =
+        R"({"status":"4 devices","badge":"1 finding",)"
+        R"("lists":[{"id":"l","label":"L",)"
+        R"("columns":[{"id":"a","label":"A"},)"
+        R"({"id":"b","label":"B","number":true}],)"
+        R"("rows":[{"id":"1","cells":["x","1"]},)"
+        R"({"id":"2","cells":["y","2"],"attention":true}]}],)"
+        R"("notes":[{"id":"n","label":"Look at y","text":"It is late.",)"
+        R"("finding":true}]})";
+    const panel_view view = accepted(text);
+    REQUIRE_EQ(view.badge, std::string("1 finding"));
+    REQUIRE(!view.lists[0].columns[0].number);
+    REQUIRE(view.lists[0].columns[1].number);
+    REQUIRE(!view.lists[0].rows[0].attention);
+    REQUIRE(view.lists[0].rows[1].attention);
+    REQUIRE(view.notes[0].finding);
+    REQUIRE_EQ(to_json(view), text);
+
+    (void)accepted(R"({"badge":")" + repeated('b', max_panel_badge) + R"("})");
+    refused(R"({"badge":")" + repeated('b', max_panel_badge + 1) + R"("})",
+            "badge");
+    refused(R"({"notes":[{"id":"n","label":"N","text":"x","finding":1}]})",
+            "notes[0].finding: must be true or false");
+}

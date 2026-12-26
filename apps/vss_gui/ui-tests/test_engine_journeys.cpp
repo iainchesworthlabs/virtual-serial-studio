@@ -75,7 +75,8 @@ QTableView* traffic(Session& s)
 
 void send_from_dock(Session& s, const QString& text)
 {
-    QWidget* dock = s.dock("sendDock");
+    QDockWidget* dock = s.dock("sendDock");
+    click_tab_of(s, dock);
     auto* input = qobject_cast<QLineEdit*>(
         accessible(dock, QStringLiteral("Bytes to send")));
     type_into(input, text);
@@ -211,8 +212,9 @@ TEST_CASE("engine: a repeat keeps the window responsive")
     const auto a = make(s, "Loopback", "a");
     const auto b = make(s, "Fixture", "b");
     ad::wire(s, a, b);
-    QWidget* dock = s.dock("sendDock");
+    QDockWidget* dock = s.dock("sendDock");
     ad::click_node(s, a);
+    click_tab_of(s, dock);
     auto* input = qobject_cast<QLineEdit*>(
         accessible(dock, QStringLiteral("Bytes to send")));
     type_into(input, QStringLiteral("tick"));

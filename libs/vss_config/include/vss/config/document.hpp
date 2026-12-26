@@ -26,6 +26,9 @@ constexpr std::size_t max_plugin_bindings = 16;
 /// JSON, and how deep they may nest.
 constexpr std::size_t max_binding_params_size = std::size_t{64} * 1024;
 constexpr std::size_t max_binding_params_depth = 8;
+/// The same limits for the script of a port.
+constexpr std::size_t max_port_script_size = std::size_t{1024} * 1024;
+constexpr std::size_t max_port_script_depth = 8;
 
 /// What a plugin provides at a port or a link, as a saved topology records
 /// it.  It is there so that a setup that is shared says which plugins it
@@ -98,6 +101,14 @@ struct port_entry
     /// it is the list `plugins`, left out when empty, so a port without
     /// plugins is written as before.
     std::vector<plugin_binding> plugins;
+    /// What makes the port answer by itself: the text of a script for
+    /// `vss::responder`, or empty for none.  In the file it is the object
+    /// `script`, left out when empty, so a port without one is written as
+    /// before.  This library checks that it is one JSON object inside
+    /// `max_port_script_size` and `max_port_script_depth`;
+    /// `vss::check_port_scripts` checks what it says.  After a read it is
+    /// compact JSON with the keys in the order of the file.
+    std::string script;
 
     friend bool operator==(const port_entry&, const port_entry&) = default;
 };
@@ -141,6 +152,13 @@ struct link_entry
     /// left out when it is `both`, so a file without it, which every file
     /// from before it was added is, means `both`.
     monitor_direction direction = monitor_direction::both;
+    /// Which control line drives which across the link.  In the file it is
+    /// the object `wiring` with the lists `dtr` and `rts`, each of the input
+    /// lines (`dsr`, `cts`, `dcd`, `ri`) that output drives on the other end.
+    /// Left out of the file when it is the null-modem cable, so a link
+    /// without it is written as before.  Only for a link that carries modem
+    /// lines (`emulate_modem_lines`).
+    modem_wiring wiring;
     /// What plugins provide on this link, at most `max_plugin_bindings`.
     /// The order of the list is the order `modifier` bindings are applied
     /// in.  In the file it is the list `plugins`, left out when empty.
@@ -149,6 +167,59 @@ struct link_entry
     friend bool operator==(const link_entry&, const link_entry&) = default;
 };
 
+/// Where the window draws a port on its diagram: the top left corner of the
+/// tile, in the units of the diagram.
+struct diagram_place
+{
+    std::string port;
+    int x = 0;
+    int y = 0;
+
+    friend bool operator==(const diagram_place&,
+                           const diagram_place&) = default;
+};
+
+/// What the user chose for one job in Simple mode.  A setup file can hold
+/// several jobs; `port` is one port of the job and says which it is.
+struct job_note
+{
+    std::string port;
+    /// The name the user gave the job, or empty for the one Studio makes.
+    /// Plain text as in `plugin_binding`, at most `max_job_name_size` bytes.
+    std::string name;
+    /// The job's page has a field to type in.
+    bool type_here = false;
+    /// The job's page shows the data.
+    bool show_data = false;
+
+    friend bool operator==(const job_note&, const job_note&) = default;
+};
+
+/// What only the window shows.  The engine keeps it for `studio::snapshot`
+/// and uses none of it.  In the file it is the object `window` with the lists
+/// `diagram` and `jobs`, each left out when empty, as is the object itself.
+/// An entry names a port of the setup, and no port twice in one list.
+struct window_notes
+{
+    /// The tiles, when the user has arranged them; empty when the diagram
+    /// lays itself out.
+    std::vector<diagram_place> diagram;
+    std::vector<job_note> jobs;
+
+    bool empty() const noexcept { return diagram.empty() && jobs.empty(); }
+    /// Leaves out what is said of a port.
+    void forget_port(std::string_view name);
+    /// Follows a port that has a new name.
+    void rename_port(std::string_view from, const std::string& to);
+
+    friend bool operator==(const window_notes&, const window_notes&) = default;
+};
+
+/// The furthest a tile may be from the origin, either way.
+constexpr int max_diagram_place = 1'000'000;
+/// The most bytes of a job's name.
+constexpr std::size_t max_job_name_size = 400;
+
 /// A complete saved topology.
 struct document
 {
@@ -156,9 +227,16 @@ struct document
     std::string description;
     std::vector<port_entry> ports;
     std::vector<link_entry> links;
+    window_notes window;
 
     friend bool operator==(const document&, const document&) = default;
 };
+
+/// The text of a port's script as `port_entry::script` holds it (compact), or
+/// indented as `to_json` writes it.  `errc::config_error` for text that is not
+/// one JSON object inside the limits.
+result<std::string> format_port_script(std::string_view text,
+                                       bool pretty = false);
 
 /// Serialises to a stable, human editable JSON shape.
 result<std::string> to_json(const document& value, bool pretty = true);

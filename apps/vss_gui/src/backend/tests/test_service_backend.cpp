@@ -772,6 +772,53 @@ TEST_CASE(
     REQUIRE(kept.find("triggers") == std::string::npos);
 }
 
+TEST_CASE("service backend: a decoder asked for again with the same settings "
+          "is not made twice, and one that reads another port is")
+{
+    QTemporaryDir dir;
+    const fs::path root = fs::path(dir.path().toStdWString());
+    const fs::path plugins = root / "plugins";
+    make_plugin(plugins, {},
+                R"(, { "name": "traffic.tap", "required": true, )"
+                R"("reason": "To read the traffic." })",
+                R"(, "timing": { "class": "async" }, "max_instances": 4)",
+                "1.2.0", {}, "decoder");
+    const QString id = QString::fromLatin1(kPluginId);
+    service_plugin_options options = options_for(root, plugins);
+    options.instances_file = root / "settings" / "instances.json";
+    ServicePluginBackend backend(std::move(options));
+    run_the_plugin(
+        backend, id,
+        {QStringLiteral("ports.read"), QStringLiteral("traffic.tap")});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* view = find_view(backend.snapshot(), id);
+            return view != nullptr && view->state == plugin_state::available &&
+                   !view->adds.empty();
+        },
+        60000));
+
+    for (const char* place : {"Alpha", "Alpha", "Beta"})
+        backend.add_instance(
+            id, QStringLiteral("pulse"),
+            {{QStringLiteral("place"), QString::fromLatin1(place)}});
+    REQUIRE(vss_test::wait_until(
+        [&]
+        {
+            const plugin_view* now = find_view(backend.snapshot(), id);
+            return now != nullptr && now->instances.size() == 2;
+        },
+        60000));
+    const plugin_view* now = find_view(backend.snapshot(), id);
+    REQUIRE(now != nullptr);
+    REQUIRE_EQ(now->instances.size(), std::size_t{2});
+    REQUIRE((now->instances[0].places == QStringList{QStringLiteral("Alpha")}));
+    REQUIRE((now->instances[1].places == QStringList{QStringLiteral("Beta")}));
+    REQUIRE_EQ(now->instances[1].number, quint64{2});
+    backend.shut_down();
+}
+
 TEST_CASE(
     "service backend: an instance of a point with a required port is made "
     "only when the port is given")

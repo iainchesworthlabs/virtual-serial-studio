@@ -13,9 +13,11 @@
 #include "advanced/export_command_dialog.hpp"
 #include "advanced/json_editor.hpp"
 #include "advanced/owner_bar.hpp"
+#include "advanced/plot_panel.hpp"
 #include "advanced/wiring_dialog.hpp"
 #include "backend/place_name.hpp"
 #include "backend/share_edit.hpp"
+#include "dialogs/common.hpp"
 #include "dialogs/connect_ports.hpp"
 #include "dialogs/network_endpoint.hpp"
 #include "dialogs/recent_files.hpp"
@@ -30,7 +32,9 @@
 #include "flows/port_ready_dialog.hpp"
 #include "flows/release_port_dialog.hpp"
 #include "flows/rename_dialog.hpp"
+#include "flows/script_dialog.hpp"
 #include "flows/watch_dialog.hpp"
+#include "panes/capture_window.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/inspector_panel.hpp"
 #include "panes/monitor_model.hpp"
@@ -49,6 +53,7 @@
 #include "shell/setup_group.hpp"
 #include "shell/status_bar.hpp"
 #include "shell/studio_tray.hpp"
+#include "shell/tab_row_button.hpp"
 #include "shell/undo_steps.hpp"
 #include "shell/update_notice.hpp"
 #include "simple/job_grid.hpp"
@@ -62,9 +67,9 @@
 #include "support/help_contents_dialog.hpp"
 #include "support/licence_dialog.hpp"
 #include "support/plugin_panel.hpp"
-#include "support/plugin_text.hpp"
 #include "support/plugin_parts.hpp"
 #include "support/plugin_prompts.hpp"
+#include "support/plugin_text.hpp"
 #include "support/plugins_dialog.hpp"
 #include "support/remote_dialog.hpp"
 #include "support/running_setup.hpp"
@@ -157,6 +162,10 @@ namespace
 {
 
 constexpr const char* kRecentFiles = "ui/recentFiles";
+/// The decoders that "Decode as..." started, the last one first, and how many
+/// of them are kept.
+constexpr const char* kDecodersUsed = "ui/decodersUsed";
+constexpr qsizetype kDecodersKept = 4;
 
 /// Whether two setups are the same: the same name, description and ports in
 /// the same order, and the same links in any order.  The engine writes links
@@ -353,6 +362,9 @@ void ShellWindow::build_actions()
             if (!recent.isEmpty())
                 open_path(recent.first());
         });
+    add(QStringLiteral("file.openCapture"), tr("Open capture..."),
+        tr("open capture recording traffic log monitor"), {}, {},
+        action_level::advanced, [this] { open_capture(); });
     add(QStringLiteral("file.templates"), tr("Setups and templates"),
         tr("template setup"), {}, {}, action_level::simple,
         [this] { open_templates(); });
@@ -606,6 +618,10 @@ void ShellWindow::build_actions()
         QStringLiteral("view.log"), tr("Log"), tr("events"), {}, {},
         action_level::advanced, [] {}, true);
     add(
+        QStringLiteral("view.plot"), tr("Plot"),
+        tr("chart graph numbers values telemetry"), {}, {},
+        action_level::advanced, [] {}, true);
+    add(
         QStringLiteral("view.json"), tr("Topology JSON"), tr("editor schema"),
         {}, {}, action_level::advanced, [] {}, true);
     add(
@@ -718,6 +734,7 @@ void ShellWindow::build_actions()
     send_action_ = registry_.action(QStringLiteral("view.send"));
     links_action_ = registry_.action(QStringLiteral("view.links"));
     log_action_ = registry_.action(QStringLiteral("view.log"));
+    plot_action_ = registry_.action(QStringLiteral("view.plot"));
     json_action_ = registry_.action(QStringLiteral("view.json"));
     if (QAction* toolbox = registry_.action(QStringLiteral("view.toolbox")))
     {
@@ -733,7 +750,10 @@ void ShellWindow::build_actions()
     if (QAction* plugins = registry_.action(QStringLiteral("tools.plugins"));
         plugins != nullptr && !backend_.caps().plugins)
     {
-        plugins->setToolTip(tr("Not available in this build"));
+        plugins->setToolTip(
+            backend_.caps().background_agent
+                ? tr("Not available while the background agent runs your ports")
+                : tr("Not available in this build"));
     }
     if (QAction* share = registry_.action(QStringLiteral("topology.share"));
         share != nullptr && !backend_.caps().share)
@@ -780,6 +800,7 @@ void ShellWindow::build_menus()
     add(file, QStringLiteral("file.new"));
     add(file, QStringLiteral("file.open"));
     add(file, QStringLiteral("file.recent"));
+    add(file, QStringLiteral("file.openCapture"));
     add(file, QStringLiteral("file.templates"));
     file->addSeparator();
     add(file, QStringLiteral("file.save"));
@@ -856,6 +877,7 @@ void ShellWindow::build_menus()
     add(panes, QStringLiteral("view.send"));
     add(panes, QStringLiteral("view.monitor"));
     add(panes, QStringLiteral("view.links"));
+    add(panes, QStringLiteral("view.plot"));
     add(panes, QStringLiteral("view.log"));
     add(panes, QStringLiteral("view.json"));
     // The panels of plugins go here, before the separator, as they appear.
@@ -981,6 +1003,12 @@ void ShellWindow::build_central()
                              [this] { recreate_lost_ports(); });
     lost_banner_->setVisible(false);
     body_layout->addWidget(lost_banner_);
+    agent_banner_ = new NoteBanner(NoteBanner::kind::warn, QString(), body);
+    agent_banner_->setObjectName(QStringLiteral("agentBanner"));
+    agent_banner_->set_action(tr("Dismiss"),
+                              [this] { agent_banner_->setVisible(false); });
+    agent_banner_->setVisible(false);
+    body_layout->addWidget(agent_banner_);
     // The licence notice sits below the "Recreate ports" banner.
     licence_notice_ = new LicenceNotice(backend_, body);
     connect(licence_notice_, &LicenceNotice::licence_requested, this,
@@ -1039,6 +1067,8 @@ void ShellWindow::build_central()
                 selection_.select_link(0);
                 selection_.select_port(port);
             });
+    connect(simple_page_, &simple::SimplePage::notes_changed, this,
+            [this] { on_notes_changed(); });
     connect(simple_page_, &simple::SimplePage::message, this,
             [this](const QString& text)
             {
@@ -1075,6 +1105,8 @@ void ShellWindow::build_central()
     topology_ = new topology::TopologyView(card);
     topology_->set_capabilities(backend_.caps());
     topology_->set_link_style(load_ui_settings().links);
+    connect(topology_, &topology::TopologyView::places_changed, this,
+            &ShellWindow::store_places);
     // Inset the diagram so its square view stays inside the pane's corners.
     // In Advanced mode the toolbox rail sits on the left of the canvas.
     auto* canvas_layout = new QHBoxLayout;
@@ -1211,7 +1243,8 @@ void ShellWindow::build_central()
 /// there are no float or close buttons; View shows and hides the panes and
 /// Reset layout puts them back.
 QDockWidget* ShellWindow::make_pane_dock(const QString& object_name,
-                                         const QString& title, QWidget* page,
+                                         const QString& title,
+                                         const page_maker& make_page,
                                          PaneHeader** header)
 {
     auto* dock = new QDockWidget(title, this);
@@ -1221,19 +1254,34 @@ QDockWidget* ShellWindow::make_pane_dock(const QString& object_name,
     dock->setTitleBarWidget(new QWidget(dock));
     auto* pane = new Pane(title, dock);
     pane->setObjectName(object_name + QStringLiteral("Pane"));
-    pane->set_body(page);
+    // The dock takes the pane while it is empty, and the page is made inside
+    // the pane. The dock lays out what it is given at once, and a page that is
+    // moved into its pane has every widget in it styled a second time: both
+    // are work for nothing before the window is shown.
+    dock->setWidget(pane);
+    pane->set_body(make_page(pane));
     if (header != nullptr)
         *header = pane->header();
-    dock->setWidget(pane);
     return dock;
 }
 
 void ShellWindow::build_docks()
 {
-    ports_panel_ = new PortsPanel(backend_, selection_, this);
-    inspector_panel_ = new InspectorPanel(backend_, this);
-    send_panel_ = new SendPanel(backend_, this);
-    monitor_panel_ = new MonitorPanel(backend_, this);
+    ports_dock_ = make_pane_dock(
+        QStringLiteral("portsDock"), tr("Ports"), [this](QWidget* pane)
+        { return ports_panel_ = new PortsPanel(backend_, selection_, pane); },
+        &ports_header_);
+    inspector_dock_ = make_pane_dock(
+        QStringLiteral("inspectorDock"), tr("Inspector"), [this](QWidget* pane)
+        { return inspector_panel_ = new InspectorPanel(backend_, pane); },
+        &inspector_header_);
+    send_dock_ = make_pane_dock(
+        QStringLiteral("sendDock"), tr("Send"), [this](QWidget* pane)
+        { return send_panel_ = new SendPanel(backend_, pane); }, &send_header_);
+    monitor_dock_ = make_pane_dock(
+        QStringLiteral("monitorDock"), tr("Monitor"), [this](QWidget* pane)
+        { return monitor_panel_ = new MonitorPanel(backend_, pane); },
+        &monitor_header_);
     {
         const ui_settings saved = load_ui_settings();
         monitor_panel_->set_history_rows(saved.monitor_rows);
@@ -1242,16 +1290,6 @@ void ShellWindow::build_docks()
     }
     behaviours_ = new FixtureBehaviours(backend_, this);
     inspector_panel_->set_behaviours(behaviours_);
-
-    ports_dock_ = make_pane_dock(QStringLiteral("portsDock"), tr("Ports"),
-                                 ports_panel_, &ports_header_);
-    inspector_dock_ =
-        make_pane_dock(QStringLiteral("inspectorDock"), tr("Inspector"),
-                       inspector_panel_, &inspector_header_);
-    send_dock_ = make_pane_dock(QStringLiteral("sendDock"), tr("Send"),
-                                send_panel_, &send_header_);
-    monitor_dock_ = make_pane_dock(QStringLiteral("monitorDock"), tr("Monitor"),
-                                   monitor_panel_, &monitor_header_);
 
     // The dock title bar already names each pane, so the pane headers do not
     // repeat it: Inspector and Send have nothing else in theirs and drop it,
@@ -1288,7 +1326,12 @@ void ShellWindow::build_docks()
     addDockWidget(Qt::LeftDockWidgetArea, ports_dock_);
     addDockWidget(Qt::RightDockWidgetArea, inspector_dock_);
     addDockWidget(Qt::RightDockWidgetArea, send_dock_);
-    splitDockWidget(inspector_dock_, send_dock_, Qt::Vertical);
+    // The Inspector has the full height, and Send is the tab beside it.
+    // The Inspector has the most to show, so its side goes down to the bottom
+    // of the window.
+    setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
+    tabifyDockWidget(inspector_dock_, send_dock_);
+    inspector_dock_->raise();
     addDockWidget(Qt::BottomDockWidgetArea, monitor_dock_);
 
     connect(ports_panel_, &PortsPanel::count_changed, this,
@@ -1305,26 +1348,13 @@ void ShellWindow::build_docks()
                                           { return port_menu_state_for(id); });
     topology_->set_menu_state_provider([this](vss::endpoint_id id)
                                        { return port_menu_state_for(id); });
-    topology_->set_link_panel_provider([this]
-                                       { return panel_menu_entries(true); });
+    topology_->set_link_panel_provider(
+        [this](vss::link_id id)
+        { return panel_menu_entries(true, link_place(id)); });
     connect(topology_, &topology::TopologyView::link_panel_requested, this,
             [this](const panel_menu_entry& entry, vss::link_id id)
             {
-                // A link is a place by the names of its ends, as the plugin
-                // service names it.
-                QString place;
-                for (const link_view& link : backend_.links())
-                {
-                    if (link.id != id)
-                        continue;
-                    place = link_place_name(
-                        link,
-                        [this](vss::endpoint_id port) -> QString
-                        {
-                            const auto found = backend_.port(port);
-                            return found ? found->name : QString();
-                        });
-                }
+                const QString place = link_place(id);
                 if (place.isEmpty())
                     return;
                 run_panel_place(entry, place);
@@ -1348,9 +1378,25 @@ void ShellWindow::build_docks()
             [this] { open_troubleshoot(); });
     connect(inspector_panel_, &InspectorPanel::advanced_tools_requested, this,
             [this] { open_wiring(); });
+    connect(inspector_panel_, &InspectorPanel::menu_requested, this,
+            [this](vss::endpoint_id id, const QPoint& global)
+            { ports_panel_->show_port_menu(id, global); });
+    connect(inspector_panel_, &InspectorPanel::port_requested, this,
+            [this](vss::endpoint_id id) { inspect_port(id); });
     connect(inspector_panel_, &InspectorPanel::run_requested, this,
             [this](vss::endpoint_id id, bool run)
             { set_port_running(id, run); });
+    connect(inspector_panel_, &InspectorPanel::send_requested, this,
+            [this](vss::endpoint_id id)
+            { run_port_action(id, port_menu_action::send_bytes); });
+    connect(inspector_panel_, &InspectorPanel::retry_requested, this,
+            [this](vss::endpoint_id id) { connect_again(id); });
+    connect(inspector_panel_, &InspectorPanel::problems_requested, this,
+            [this](vss::endpoint_id id)
+            {
+                open_in_monitor(id);
+                monitor_panel_->show_decoded_view();
+            });
     connect(inspector_panel_, &InspectorPanel::pause_requested, this,
             [this](vss::endpoint_id id, bool pause)
             { set_port_paused(id, pause); });
@@ -1455,7 +1501,6 @@ void ShellWindow::build_docks()
 
     // Advanced bottom tabs.  Log and Topology JSON are tabified with the
     // Monitor dock; WP3 owns the Monitor pane, this package owns these two.
-    event_log_ = new EventLogPanel(this);
     // The canvas went back to the processor after start-up.
     connect(&rendering::render_events::instance(),
             &rendering::render_events::fell_back, this,
@@ -1470,13 +1515,25 @@ void ShellWindow::build_docks()
     // The Log is a pane like the Monitor it is tabbed with: one title row,
     // with Clear on it, and the table straight under.
     PaneHeader* log_header = nullptr;
-    log_dock_ = make_pane_dock(QStringLiteral("logDock"), tr("Log"),
-                               event_log_, &log_header);
+    log_dock_ = make_pane_dock(
+        QStringLiteral("logDock"), tr("Log"), [this](QWidget* pane)
+        { return event_log_ = new EventLogPanel(pane); }, &log_header);
     event_log_->attach_header(log_header);
     log_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
 
-    json_editor_ = new TopologyJsonEditor(backend_, this);
+    // The Plot is a tab beside the Monitor, closed until it is asked for:
+    // while it is closed it reads no traffic.
+    PaneHeader* plot_header = nullptr;
+    plot_dock_ = make_pane_dock(
+        QStringLiteral("plotDock"), tr("Plot"), [this](QWidget* pane)
+        { return plot_ = new PlotPanel(backend_, pane); }, &plot_header);
+    plot_->attach_header(plot_header);
+    plot_dock_->setMinimumHeight(
+        Theme::instance().metric(QStringLiteral("layout.monitor.min")));
+
+    json_dock_ = new QDockWidget(tr("Topology JSON"), this);
+    json_editor_ = new TopologyJsonEditor(backend_, json_dock_);
     connect(json_editor_, &TopologyJsonEditor::message, this,
             [this](const QString& text)
             {
@@ -1485,7 +1542,6 @@ void ShellWindow::build_docks()
             });
     connect(json_editor_, &TopologyJsonEditor::applied, this,
             [this] { log_local(tr("Applied the topology JSON.")); });
-    json_dock_ = new QDockWidget(tr("Topology JSON"), this);
     json_dock_->setObjectName(QStringLiteral("jsonDock"));
     json_dock_->setAllowedAreas(Qt::AllDockWidgetAreas);
     json_dock_->setWidget(json_editor_);
@@ -1494,11 +1550,12 @@ void ShellWindow::build_docks()
 
     // The Debug access tab is the fourth of them, there only while debug
     // access is on.  It has no pane header: the tab names it.
-    debug_panel_ = new support::DebugAccessPanel(this);
     PaneHeader* debug_header = nullptr;
-    debug_dock_ =
-        make_pane_dock(QStringLiteral("debugAccessDock"), tr("Debug access"),
-                       debug_panel_, &debug_header);
+    debug_dock_ = make_pane_dock(
+        QStringLiteral("debugAccessDock"), tr("Debug access"),
+        [this](QWidget* pane)
+        { return debug_panel_ = new support::DebugAccessPanel(pane); },
+        &debug_header);
     debug_header->hide();
     debug_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
@@ -1510,22 +1567,25 @@ void ShellWindow::build_docks()
     connect(&debug_access, &support::DebugAccess::tab_requested, this,
             [this] { show_debug_tab(); });
 
+    addDockWidget(Qt::BottomDockWidgetArea, plot_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, log_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, json_dock_);
     addDockWidget(Qt::BottomDockWidgetArea, debug_dock_);
-    tabifyDockWidget(monitor_dock_, log_dock_);
+    tabifyDockWidget(monitor_dock_, plot_dock_);
+    tabifyDockWidget(plot_dock_, log_dock_);
     tabifyDockWidget(log_dock_, json_dock_);
     tabifyDockWidget(json_dock_, debug_dock_);
     debug_dock_->hide();
+    plot_dock_->hide();
     monitor_dock_->raise();
 
-    const auto wire_tab = [this](QAction* action, QDockWidget* dock)
+    const auto wire_tab = [this](QAction* action, QDockWidget* dock, bool open)
     {
         if (action == nullptr || dock == nullptr)
             return;
         {
             const QSignalBlocker blocker(action);
-            action->setChecked(true);
+            action->setChecked(open);
         }
         connect(action, &QAction::toggled, this,
                 [this, dock](bool shown)
@@ -1542,8 +1602,9 @@ void ShellWindow::build_docks()
                         dock->raise();
                 });
     };
-    wire_tab(log_action_, log_dock_);
-    wire_tab(json_action_, json_dock_);
+    wire_tab(plot_action_, plot_dock_, false);
+    wire_tab(log_action_, log_dock_, true);
+    wire_tab(json_action_, json_dock_, true);
 
     // The bottom panes can be dragged, tabbed, split and floated.
     dock_panes_ = new DockPanes(this);
@@ -1574,6 +1635,7 @@ void ShellWindow::build_docks()
     dock_panes_->manage(send_dock_);
     dock_panes_->manage(monitor_dock_);
     dock_panes_->manage(links_dock_);
+    dock_panes_->manage(plot_dock_);
     dock_panes_->manage(log_dock_);
     dock_panes_->manage(json_dock_);
     dock_panes_->manage(debug_dock_);
@@ -1614,6 +1676,22 @@ void ShellWindow::build_docks()
 void ShellWindow::build_status()
 {
     status_ = new StatusBar(backend_, this);
+    // The panels of plugins, under the row of tabs: a panel has a tab only
+    // while something feeds it, and this opens the others.
+    auto* panels_menu = new QMenu(status_->panels_button());
+    connect(panels_menu, &QMenu::aboutToShow, this,
+            [this, panels_menu] { fill_panels_menu(panels_menu); });
+    status_->panels_button()->setMenu(panels_menu);
+    // The same menu at the end of the row of tabs, where a new tab appears.
+    // The status bar has it only while the row has no room for it.
+    tab_panels_ = new TabRowButton(this, monitor_dock_);
+    tab_panels_->setText(status_->panels_button()->text());
+    tab_panels_->setObjectName(QStringLiteral("tabPanelsButton"));
+    tab_panels_->setAccessibleName(status_->panels_button()->accessibleName());
+    tab_panels_->setToolTip(status_->panels_button()->toolTip());
+    tab_panels_->setMenu(panels_menu);
+    connect(tab_panels_, &TabRowButton::shown_changed, status_,
+            [this](bool shown) { status_->set_panels_elsewhere(shown); });
     setStatusBar(status_);
     connect(status_, &StatusBar::level_requested, this,
             [this](bool advanced) { level_.set_advanced(advanced); });
@@ -1715,6 +1793,34 @@ void ShellWindow::connect_plugins()
     connect(inspector_panel_, &InspectorPanel::decode_requested, this,
             [this](vss::endpoint_id id, const QString& plugin_id,
                    quint64 instance) { show_decode(id, plugin_id, instance); });
+    connect(inspector_panel_, &InspectorPanel::decoder_settings_requested, this,
+            [this](vss::endpoint_id id, const QString& plugin_id,
+                   const QString& type_id, quint64 instance)
+            {
+                if (const auto port = backend_.port(id))
+                    change_decoder_settings(plugin_id, type_id, port->name,
+                                            instance);
+            });
+    connect(inspector_panel_, &InspectorPanel::tool_switched, this,
+            [this](vss::endpoint_id id, const QString& plugin_id,
+                   const QString& type_id, bool on)
+            {
+                if (const auto port = backend_.port(id))
+                    switch_tool(plugin_id, type_id, port->name, on);
+            });
+    connect(inspector_panel_, &InspectorPanel::tool_open_requested, this,
+            [this](vss::endpoint_id id, const QString& plugin_id,
+                   const QString& panel_id)
+            {
+                if (const auto port = backend_.port(id))
+                    open_tool(plugin_id, panel_id, port->name);
+            });
+    connect(inspector_panel_, &InspectorPanel::panel_entry_chosen, this,
+            [this](vss::endpoint_id id, const panel_menu_entry& entry)
+            {
+                if (const auto port = backend_.port(id))
+                    run_panel_place(entry, port->name);
+            });
     connect(inspector_panel_, &InspectorPanel::plugin_action_requested, this,
             [this](const QString& id, int action)
             { handle_part_action(id, action); });
@@ -1757,6 +1863,28 @@ void ShellWindow::update_plugin_surfaces()
         topology_->set_plugin_parts(parts);
     if (inspector_panel_ != nullptr)
         inspector_panel_->set_plugin_parts(parts);
+    // What decodes each port: its line in the list and on the canvas.
+    const bool can_decode = support::decode_availability_of(*snapshot).shown;
+    QHash<vss::endpoint_id, QString> decoding;
+    for (const port_view& port : backend_.ports())
+    {
+        QStringList names;
+        for (const support::decoder_in_use& each :
+             support::decoders_reading(*snapshot, port.name))
+            names << each.type_name;
+        for (const support::analysis_tool& each :
+             support::analysis_tools_for(*snapshot, port.name))
+        {
+            if (each.on)
+                names << each.choice.type_name;
+        }
+        if (!names.isEmpty())
+            decoding.insert(port.id, names.join(QStringLiteral(", ")));
+    }
+    if (topology_ != nullptr)
+        topology_->set_decoding(decoding);
+    if (ports_panel_ != nullptr)
+        ports_panel_->set_decoding(std::move(decoding), can_decode);
     // The plugins this setup uses, for the notice about one that stopped.
     QStringList used;
     for (const auto& part : parts)
@@ -1853,6 +1981,16 @@ void ShellWindow::connect_backend()
                 VSS_PROFILE_ZONE("gui.shell.batch_event_log");
                 if (event_log_ != nullptr)
                     event_log_->append(events);
+            });
+    connect(&backend_, &StudioBackend::batch_ready, this,
+            [this](const event_batch& events)
+            {
+                VSS_PROFILE_ZONE("gui.shell.batch_plot");
+                // Behind another tab it still records; a closed one does not.
+                if (plot_dock_->isHidden())
+                    plot_->skip_traffic(events);
+                else
+                    plot_->append(events);
             });
 }
 
@@ -1972,6 +2110,8 @@ QAction* ShellWindow::pane_action(const QDockWidget* dock) const
         return monitor_action_;
     if (dock == links_dock_)
         return links_action_;
+    if (dock == plot_dock_)
+        return plot_action_;
     if (dock == log_dock_)
         return log_action_;
     if (dock == json_dock_)
@@ -2021,7 +2161,7 @@ void ShellWindow::hide_all_docks()
     shell_hiding_docks_ = true;
     for (QDockWidget* dock :
          {ports_dock_, inspector_dock_, send_dock_, monitor_dock_, links_dock_,
-          log_dock_, json_dock_, debug_dock_})
+          plot_dock_, log_dock_, json_dock_, debug_dock_})
     {
         if (dock != nullptr)
             dock->hide();
@@ -2200,13 +2340,6 @@ void ShellWindow::update_dock_titles()
     const auto ports = backend_.ports();
     ports_dock_->setWindowTitle(
         tr("Ports %1").arg(static_cast<qulonglong>(ports.size())));
-    QString inspector = tr("Inspector");
-    if (selection_.port() != 0)
-    {
-        if (const auto port = backend_.port(selection_.port()))
-            inspector = tr("Inspector %1").arg(port->name);
-    }
-    inspector_dock_->setWindowTitle(inspector);
 }
 
 QString ShellWindow::document_signature() const
@@ -2232,7 +2365,9 @@ QString ShellWindow::document_signature() const
                                   serial.read_timeout.count()))
                               .arg(static_cast<qlonglong>(
                                   serial.write_timeout.count()))
-                              .arg(serial.exclusive ? 1 : 0));
+                              .arg(serial.exclusive ? 1 : 0) +
+                          (serial.follow_program ? QStringLiteral("/F")
+                                                 : QString()));
     }
     for (const auto& link : backend_.links())
     {
@@ -2267,7 +2402,31 @@ QString ShellWindow::document_signature() const
                                        ? QString::fromStdString(vss::to_text(
                                              *options.wire_timing.framing))
                                        : QString()));
+        const vss::modem_wiring& wires = options.wiring;
+        if (wires != vss::modem_wiring{})
+        {
+            QString drawn =
+                QStringLiteral("W%1:").arg(static_cast<qulonglong>(link.id));
+            for (const bool wire :
+                 {wires.dtr_to_dsr, wires.dtr_to_cts, wires.dtr_to_dcd,
+                  wires.dtr_to_ri, wires.rts_to_dsr, wires.rts_to_cts,
+                  wires.rts_to_dcd, wires.rts_to_ri})
+                drawn += QLatin1Char(wire ? '1' : '0');
+            parts << drawn;
+        }
     }
+    const auto notes = backend_.window_notes();
+    for (const auto& place : notes.diagram)
+        parts << QStringLiteral("D%1:%2:%3")
+                     .arg(QString::fromStdString(place.port))
+                     .arg(place.x)
+                     .arg(place.y);
+    for (const auto& job : notes.jobs)
+        parts << QStringLiteral("J%1:%2:%3:%4")
+                     .arg(QString::fromStdString(job.port),
+                          QString::fromStdString(job.name))
+                     .arg(job.type_here ? 1 : 0)
+                     .arg(job.show_data ? 1 : 0);
     parts.sort();
     return parts.join(QLatin1Char('|'));
 }
@@ -2315,21 +2474,17 @@ void ShellWindow::apply_compact()
     compact_ = compact;
     VSS_PROFILE_ZONE("gui.shell.apply_compact");
 
+    // In a small window the controls of the Monitor need the whole width.
+    setCorner(Qt::BottomRightCorner,
+              compact ? Qt::BottomDockWidgetArea : Qt::RightDockWidgetArea);
     update_toolbar_style();
-    // A pane the user has moved is not put back by a window size change.
-    if (!layout_customised_)
+    // Two short panes do not fit above each other in a small window. A pane
+    // the user has moved is not put back by a window size change.
+    if (compact && !layout_customised_ &&
+        !tabifiedDockWidgets(inspector_dock_).contains(send_dock_))
     {
-        const bool tabbed =
-            tabifiedDockWidgets(inspector_dock_).contains(send_dock_);
-        if (compact && !tabbed)
-        {
-            tabifyDockWidget(inspector_dock_, send_dock_);
-            inspector_dock_->raise();
-        }
-        else if (!compact && tabbed)
-        {
-            splitDockWidget(inspector_dock_, send_dock_, Qt::Vertical);
-        }
+        tabifyDockWidget(inspector_dock_, send_dock_);
+        inspector_dock_->raise();
     }
     if (ports_panel_ != nullptr)
         ports_panel_->set_compact(compact_);
@@ -2678,6 +2833,7 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
     VSS_PROFILE_ZONE("gui.shell.port_menu_state");
     port_menu_state state;
     state.advanced = level_.advanced();
+    state.script_available = backend_.caps().port_scripts;
     state.repeating = send_panel_ != nullptr && send_panel_->repeating() &&
                       send_panel_->repeat_port() == id;
     if (behaviours_ != nullptr && behaviours_->is_fixture(id))
@@ -2702,10 +2858,51 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
                 state.decode_shown = available.shown;
                 state.decode_enabled = available.enabled;
                 state.decode_reason = available.reason;
+                const auto port = backend_.port(id);
+                const QString name = port ? port->name : QString();
+                QStringList decoded;
+                for (const support::decoder_in_use& each :
+                     support::decoders_reading(*snapshot, name))
+                    decoded << each.type_name;
+                state.decoded_as = decoded.join(QStringLiteral(", "));
+                for (const support::analysis_tool& each :
+                     support::analysis_tools_for(*snapshot, name))
+                {
+                    port_menu_tool tool;
+                    tool.plugin_id = each.choice.plugin_id;
+                    tool.type_id = each.choice.type_id;
+                    tool.panel_id = each.panel_id;
+                    tool.name = each.choice.type_name;
+                    tool.reason = each.choice.reason;
+                    tool.on = each.on;
+                    if (each.on)
+                        tool.line = support::tool_finding(*snapshot, each);
+                    if (tool.line.isEmpty())
+                        tool.line = support::tool_purpose(each.choice);
+                    state.tools.push_back(std::move(tool));
+                }
             }
         }
+        if (!state.tools.empty())
+        {
+            ShellWindow* const self = const_cast<ShellWindow*>(this);
+            state.tool_chosen =
+                [self, id](const port_menu_tool& tool, bool open)
+            {
+                const auto port = self->backend_.port(id);
+                if (!port)
+                    return;
+                if (open)
+                    self->open_tool(tool.plugin_id, tool.panel_id, port->name);
+                else
+                    self->switch_tool(tool.plugin_id, tool.type_id, port->name,
+                                      !tool.on);
+            };
+        }
         // The entries that the panels of plugins add for a port.
-        state.panel_entries = panel_menu_entries(false);
+        const auto here = backend_.port(id);
+        state.panel_entries =
+            panel_menu_entries(false, here ? here->name : QString());
         if (!state.panel_entries.empty())
         {
             // The menu is made from a const question, and the entry acts on
@@ -2722,8 +2919,24 @@ port_menu_state ShellWindow::port_menu_state_for(vss::endpoint_id id) const
     return state;
 }
 
+QString ShellWindow::link_place(vss::link_id id) const
+{
+    for (const link_view& link : backend_.links())
+    {
+        if (link.id != id)
+            continue;
+        return link_place_name(link,
+                               [this](vss::endpoint_id port) -> QString
+                               {
+                                   const auto found = backend_.port(port);
+                                   return found ? found->name : QString();
+                               });
+    }
+    return {};
+}
+
 std::vector<panel_menu_entry>
-ShellWindow::panel_menu_entries(bool for_link) const
+ShellWindow::panel_menu_entries(bool for_link, const QString& place) const
 {
     std::vector<panel_menu_entry> out;
     if (!level_.advanced())
@@ -2734,30 +2947,9 @@ ShellWindow::panel_menu_entries(bool for_link) const
     const plugin_snapshot_ptr snapshot = host->snapshot();
     if (!snapshot)
         return out;
-    for (const plugin_view& plugin : snapshot->plugins)
-    {
-        if (plugin.state != plugin_state::available)
-            continue;
-        for (const plugin_panel_decl& panel : plugin.panels)
-        {
-            for (const plugin_place_action& each : panel.place_actions)
-            {
-                const bool fits =
-                    each.kinds == plugin_place_kind::any ||
-                    each.kinds == (for_link ? plugin_place_kind::link
-                                            : plugin_place_kind::port);
-                if (!fits)
-                    continue;
-                panel_menu_entry entry;
-                entry.plugin_id = plugin.id;
-                entry.panel_id = panel.id;
-                entry.action_id = each.id;
-                entry.label = support::plain_text(each.label);
-                entry.plugin_name = support::plain_text(plugin.name);
-                out.push_back(std::move(entry));
-            }
-        }
-    }
+    for (support::place_panel_entry& each :
+         support::panel_entries_for(*snapshot, for_link, place))
+        out.push_back(std::move(each.entry));
     return out;
 }
 
@@ -2771,9 +2963,96 @@ void ShellWindow::run_panel_place(const panel_menu_entry& entry,
     // The panel is open now, so the plugin has been told so before this event.
     if (plugin_panel_dock(entry.plugin_id, entry.panel_id) == nullptr)
         return;
+    support::PluginPanel* page =
+        plugin_panel_page(entry.plugin_id, entry.panel_id);
+    if (page != nullptr && page->show_tool_place(place))
+        return;
     host->panel_event(entry.plugin_id, entry.panel_id,
                       plugin_panel_event_kind::place, entry.action_id,
                       QJsonArray{place}, {});
+}
+
+namespace
+{
+
+/// What names a panel in the lists of the window and in the settings.
+QString panel_key(const QString& plugin_id, const QString& panel_id)
+{
+    return plugin_id + QLatin1Char('/') + panel_id;
+}
+
+} // namespace
+
+void ShellWindow::switch_tool(const QString& plugin_id, const QString& type_id,
+                              const QString& place, bool on)
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    const plugin_snapshot_ptr snapshot = host->snapshot();
+    if (!snapshot)
+        return;
+    for (const support::analysis_tool& each :
+         support::analysis_tools_for(*snapshot, place))
+    {
+        if (each.choice.plugin_id != plugin_id ||
+            each.choice.type_id != type_id || each.on == on)
+            continue;
+        support::switch_analysis(*host, *snapshot, plugin_id, type_id, place,
+                                 on);
+        if (on)
+        {
+            // The tab stays for as long as the tool is on.
+            const QString key = panel_key(plugin_id, each.panel_id);
+            if (!each.panel_id.isEmpty() && !used_panels_.contains(key))
+                expected_panels_.insert(key);
+            open_tool(plugin_id, each.panel_id, place);
+        }
+        status_->showMessage(
+            on ? tr("%1 is on for %2.").arg(each.choice.type_name, place)
+               : tr("%1 is off for %2.").arg(each.choice.type_name, place),
+            5000);
+        return;
+    }
+}
+
+void ShellWindow::open_tool(const QString& plugin_id, const QString& panel_id,
+                            const QString& place)
+{
+    if (panel_id.isEmpty())
+        return;
+    open_plugin_panel(plugin_id, panel_id);
+    if (support::PluginPanel* page = plugin_panel_page(plugin_id, panel_id))
+        page->show_tool_place(place);
+}
+
+void ShellWindow::change_decoder_settings(const QString& plugin_id,
+                                          const QString& type_id,
+                                          const QString& place,
+                                          quint64 instance)
+{
+    PluginBackend* host = backend_.plugin_backend();
+    if (host == nullptr)
+        return;
+    const plugin_snapshot_ptr snapshot = host->snapshot();
+    if (!snapshot)
+        return;
+    const std::optional<support::decoder_to_change> found =
+        support::find_decoder(*snapshot, plugin_id, type_id, instance);
+    if (!found || found->choice.settings.empty())
+        return;
+    DecoderSettingsDialog dialog(found->choice.type_name, place,
+                                 found->choice.settings, found->values,
+                                 host->place_names(), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    // The engine has no way to change a setting of a decoder that runs, so it
+    // starts again.
+    host->remove_instance(plugin_id, instance);
+    support::start_decoder(*host, found->choice, place, dialog.values());
+    status_->showMessage(tr("%1 started again on %2 with the new settings.")
+                             .arg(found->choice.type_name, place),
+                         5000);
 }
 
 void ShellWindow::open_in_monitor(vss::endpoint_id id)
@@ -2802,20 +3081,56 @@ void ShellWindow::show_decode(vss::endpoint_id id,
     const plugin_snapshot_ptr snapshot = host->snapshot();
     if (!snapshot)
         return;
-    DecodeDialog dialog(port->name, support::decoder_choices(*snapshot), this);
-    if (dialog.exec() != QDialog::Accepted || dialog.chosen() == nullptr)
+    decode_question question;
+    question.place = port->name;
+    if (port->kind == vss::endpoint_kind::physical ||
+        port->kind == vss::endpoint_kind::rfc2217)
+        question.line = serial_short_label(port->serial);
+    question.choices = support::decoder_choices_for(
+        *snapshot, port->name, replace_plugin, replace_instance);
+    question.places = host->place_names();
+    QSettings settings;
+    question.used_before =
+        settings.value(QLatin1String(kDecodersUsed)).toStringList();
+    for (const support::decoder_in_use& each :
+         support::decoders_reading(*snapshot, port->name))
+    {
+        if (replace_instance == 0 || each.plugin_id != replace_plugin ||
+            each.instance != replace_instance)
+            continue;
+        question.current = each.plugin_id + QLatin1Char('/') + each.type_id;
+        question.current_values = each.values;
+    }
+    // The tool that finds out what an unknown protocol is, when there is one.
+    const std::optional<support::analysis_tool> detective =
+        support::unknown_protocol_tool(*snapshot, port->name);
+    question.can_work_out = detective.has_value();
+    DecodeDialog dialog(std::move(question), this);
+    const bool accepted = dialog.exec() == QDialog::Accepted;
+    if (dialog.wants_work_out() && detective)
+    {
+        if (detective->on)
+            open_tool(detective->choice.plugin_id, detective->panel_id,
+                      port->name);
+        else
+            switch_tool(detective->choice.plugin_id, detective->choice.type_id,
+                        port->name, true);
+        return;
+    }
+    if (!accepted || dialog.chosen() == nullptr)
         return;
     const support::decoder_choice choice = *dialog.chosen();
-    QMap<QString, QString> values;
-    if (!choice.place_setting.isEmpty())
-        values.insert(choice.place_setting,
-                      choice.place_multiple
-                          ? plugin_list_value(QStringList{port->name})
-                          : port->name);
     // "Change...": the decoder the port had goes, so that it has one.
     if (replace_instance != 0)
         host->remove_instance(replace_plugin, replace_instance);
-    host->add_instance(choice.plugin_id, choice.type_id, values);
+    support::start_decoder(*host, choice, port->name, dialog.values());
+    QStringList used =
+        settings.value(QLatin1String(kDecodersUsed)).toStringList();
+    used.removeAll(support::decoder_key(choice));
+    used.prepend(support::decoder_key(choice));
+    while (used.size() > kDecodersKept)
+        used.removeLast();
+    settings.setValue(QLatin1String(kDecodersUsed), used);
     status_->showMessage(tr("Decoding %1 as %2. The Monitor shows the frames "
                             "in its Decoded view.")
                              .arg(port->name, choice.type_name),
@@ -2880,6 +3195,9 @@ void ShellWindow::run_port_action(vss::endpoint_id id, port_menu_action action)
         break;
     case port_menu_action::decode_as:
         show_decode(id);
+        break;
+    case port_menu_action::edit_script:
+        show_script(id);
         break;
     case port_menu_action::toggle_generator:
         behaviours_->toggle_generator(id);
@@ -3096,12 +3414,51 @@ void ShellWindow::refresh_topology()
 {
     VSS_PROFILE_ZONE("gui.shell.refresh_topology");
     if (topology_ != nullptr)
-        topology_->set_topology(backend_.ports(), backend_.links());
+    {
+        const auto ports = backend_.ports();
+        QHash<vss::endpoint_id, QPoint> places;
+        for (const auto& place : backend_.window_notes().diagram)
+        {
+            const auto port = std::ranges::find(
+                ports, QString::fromStdString(place.port), &port_view::name);
+            if (port != ports.end())
+                places.insert(port->id, QPoint(place.x, place.y));
+        }
+        topology_->set_places(places);
+        topology_->set_topology(ports, backend_.links());
+    }
     if (links_ != nullptr)
     {
         VSS_PROFILE_ZONE("gui.shell.links_list");
         links_->set_links(backend_.links(), backend_.ports());
     }
+}
+
+void ShellWindow::store_places(const QHash<vss::endpoint_id, QPoint>& places)
+{
+    auto notes = backend_.window_notes();
+    notes.diagram.clear();
+    for (const auto& port : backend_.ports())
+    {
+        const auto place = places.constFind(port.id);
+        if (place != places.cend())
+            notes.diagram.push_back(
+                {port.name.toStdString(), place->x(), place->y()});
+    }
+    if (backend_.set_window_notes(notes))
+        on_notes_changed();
+}
+
+void ShellWindow::on_notes_changed()
+{
+    // No port or link changed, so the backend does not say anything.
+    QString signature = document_signature();
+    if (!loading_ && signature != last_signature_)
+        set_dirty(true);
+    last_signature_ = std::move(signature);
+    if (json_editor_ != nullptr)
+        json_editor_->reload_if_clean();
+    schedule_running_save();
 }
 
 void ShellWindow::sync_selection()
@@ -3496,6 +3853,15 @@ void ShellWindow::set_port_running(vss::endpoint_id id, bool run)
                          3000);
 }
 
+void ShellWindow::connect_again(vss::endpoint_id id)
+{
+    // A port that starts tries at once. Its links stay while it is stopped.
+    if (id == 0 || !backend_.caps().port_stop ||
+        !backend_.set_port_running(id, false))
+        return;
+    set_port_running(id, true);
+}
+
 void ShellWindow::set_port_paused(vss::endpoint_id id, bool pause)
 {
     if (id == 0 || !backend_.caps().port_pause)
@@ -3533,6 +3899,30 @@ void ShellWindow::show_rename(vss::endpoint_id id)
     selection_.select_port(id);
     status_->showMessage(
         tr("Renamed %1 to %2.").arg(port->name, dialog.new_name()), 3000);
+}
+
+void ShellWindow::show_script(vss::endpoint_id id)
+{
+    const auto port = backend_.port(id);
+    if (!port || !backend_.caps().port_scripts)
+        return;
+
+    ScriptDialog dialog(backend_, id, this);
+    if (dialog.exec() != QDialog::Accepted ||
+        dialog.new_script() == dialog.old_script())
+        return;
+
+    const bool answers = !dialog.new_script().isEmpty();
+    undo_.push(script_step(backend_, id, dialog.old_script(),
+                           dialog.new_script(), tr("Change the script")));
+    // The script is part of the saved setup.
+    last_signature_ = document_signature();
+    set_dirty(true);
+    selection_.select_port(id);
+    status_->showMessage(
+        answers ? tr("A script answers on %1.").arg(port->name)
+                : tr("The script of %1 is removed.").arg(port->name),
+        3000);
 }
 
 void ShellWindow::show_com_number(vss::endpoint_id id)
@@ -3716,11 +4106,6 @@ void ShellWindow::update_owner_bar()
 namespace
 {
 
-QString panel_key(const QString& plugin_id, const QString& panel_id)
-{
-    return plugin_id + QLatin1Char('/') + panel_id;
-}
-
 /// The object name of a panel's dock, which a saved layout names it by. It
 /// holds the plugin's and the panel's ids, so it is the same in every run.
 QString panel_object_name(const QString& plugin_id, const QString& panel_id)
@@ -3813,6 +4198,7 @@ void ShellWindow::sync_plugin_docks()
                 continue;
             wanted.insert(key);
             const QString title = support::plain_text(panel.title);
+            changed |= note_panel_use(key, support::panel_in_use(plugin));
             const auto have = std::find_if(
                 plugin_panels_.begin(), plugin_panels_.end(),
                 [&key](const plugin_panel_entry& each)
@@ -3821,14 +4207,24 @@ void ShellWindow::sync_plugin_docks()
             {
                 if (QAction* action = plugin_panel_actions_.value(key))
                     action->setText(title);
+                // The tab says in a few words what the panel found.
+                const QString badge = support::plain_text(panel.view.badge);
+                have->dock->setProperty("paneName", title);
+                have->dock->setWindowTitle(
+                    badge.isEmpty() ? title : tr("%1, %2").arg(title, badge));
                 continue;
             }
             changed = true;
-            auto* page =
-                new support::PluginPanel(*host, plugin.id, panel.id, nullptr);
+            support::PluginPanel* page = nullptr;
             PaneHeader* header = nullptr;
             QDockWidget* dock = make_pane_dock(
-                panel_object_name(plugin.id, panel.id), title, page, &header);
+                panel_object_name(plugin.id, panel.id), title,
+                [&](QWidget* pane)
+                {
+                    return page = new support::PluginPanel(*host, plugin.id,
+                                                           panel.id, pane);
+                },
+                &header);
             // The dock's title bar already names the panel.
             if (header != nullptr)
                 header->hide();
@@ -3842,6 +4238,10 @@ void ShellWindow::sync_plugin_docks()
                     &support::PluginPanel::refresh_places);
             connect(page, &support::PluginPanel::plugins_requested, this,
                     [this](const QString& id) { open_plugins(id); });
+            connect(page, &support::PluginPanel::tool_settings_requested, this,
+                    [this](const QString& id, const QString& type,
+                           const QString& place, quint64 instance)
+                    { change_decoder_settings(id, type, place, instance); });
             plugin_panels_.push_back({key, plugin.id, panel.id, dock, page});
 
             QAction* action = plugin_panel_actions_.value(key);
@@ -3870,9 +4270,7 @@ void ShellWindow::sync_plugin_docks()
                             .arg(title, support::plain_text(plugin.name)));
                     {
                         const QSignalBlocker blocker(action);
-                        // A panel shows when its plugin loads, unless the
-                        // user closed it.
-                        action->setChecked(!closed_panels_.contains(key));
+                        action->setChecked(panel_wanted(key));
                     }
                     connect(action, &QAction::toggled, this,
                             [this, key](bool shown)
@@ -3886,10 +4284,20 @@ void ShellWindow::sync_plugin_docks()
                                     found->dock != nullptr && !shown &&
                                     raise_if_behind(found->dock))
                                     return;
+                                // What the user chose holds against what the
+                                // use of the panel would show.
+                                const bool used = used_panels_.contains(key);
                                 if (shown)
                                     closed_panels_.remove(key);
-                                else
+                                else if (used)
                                     closed_panels_.insert(key);
+                                if (shown && !used)
+                                    opened_panels_.insert(key);
+                                else if (!shown)
+                                {
+                                    opened_panels_.remove(key);
+                                    expected_panels_.remove(key);
+                                }
                                 if (found != plugin_panels_.end() &&
                                     found->dock != nullptr)
                                 {
@@ -3925,6 +4333,7 @@ void ShellWindow::sync_plugin_docks()
         QDockWidget* dock = each->dock;
         plugin_panels_.erase(each);
         each = plugin_panels_.begin();
+        used_panels_.remove(key);
         sync_plugin_panel_open(key);
         if (QAction* action = plugin_panel_actions_.value(key))
         {
@@ -3938,6 +4347,8 @@ void ShellWindow::sync_plugin_docks()
             dock->deleteLater();
         }
     }
+    status_->set_has_panels(!plugin_panels_.empty());
+    tab_panels_->set_wanted(!plugin_panels_.empty());
     if (changed)
     {
         registry_.refresh();
@@ -3949,6 +4360,93 @@ void ShellWindow::sync_plugin_docks()
             front->raise();
         if (dock_panes_ != nullptr)
             dock_panes_->refresh_tab_bars();
+    }
+}
+
+bool ShellWindow::panel_wanted(const QString& key) const
+{
+    return opened_panels_.contains(key) ||
+           (used_panels_.contains(key) && !closed_panels_.contains(key));
+}
+
+// A panel has a tab while something feeds it, and while the user keeps it open.
+bool ShellWindow::note_panel_use(const QString& key, bool used)
+{
+    if (used == used_panels_.contains(key))
+        return false;
+    const auto found = std::find_if(
+        plugin_panels_.begin(), plugin_panels_.end(),
+        [&key](const plugin_panel_entry& each) { return each.key == key; });
+    QDockWidget* const dock =
+        found == plugin_panels_.end() ? nullptr : found->dock;
+    if (used)
+    {
+        used_panels_.insert(key);
+        // It was opened for what has started now, not to be kept.
+        if (expected_panels_.remove(key))
+            opened_panels_.remove(key);
+    }
+    else
+    {
+        used_panels_.remove(key);
+        // A panel does not go while it is being looked at, for example when
+        // its own switch was used.
+        if (dock != nullptr && dock->isVisible() &&
+            !dock->visibleRegion().isEmpty())
+        {
+            opened_panels_.insert(key);
+            expected_panels_.insert(key);
+        }
+    }
+    QAction* action = plugin_panel_actions_.value(key);
+    const bool shown = panel_wanted(key);
+    if (dock == nullptr || action == nullptr || action->isChecked() == shown)
+        return false;
+    {
+        const QSignalBlocker blocker(action);
+        action->setChecked(shown);
+    }
+    sync_plugin_panel_open(key);
+    return true;
+}
+
+void ShellWindow::show_wanted_panels()
+{
+    for (auto each = plugin_panel_actions_.cbegin();
+         each != plugin_panel_actions_.cend(); ++each)
+    {
+        const QSignalBlocker blocker(each.value());
+        each.value()->setChecked(panel_wanted(each.key()));
+        sync_plugin_panel_open(each.key());
+    }
+}
+
+void ShellWindow::fill_panels_menu(QMenu* menu)
+{
+    menu->clear();
+    PluginBackend* host = backend_.plugin_backend();
+    const plugin_snapshot_ptr snapshot =
+        host != nullptr ? host->snapshot() : nullptr;
+    if (!snapshot)
+        return;
+    for (const plugin_theme theme : support::plugin_themes())
+    {
+        bool named = false;
+        for (const plugin_view& plugin : snapshot->plugins)
+        {
+            if (plugin.theme != theme)
+                continue;
+            for (const plugin_panel_entry& each : plugin_panels_)
+            {
+                QAction* action = plugin_panel_actions_.value(each.key);
+                if (each.plugin_id != plugin.id || action == nullptr)
+                    continue;
+                if (!named)
+                    menu->addSection(support::theme_name(theme));
+                named = true;
+                menu->addAction(action);
+            }
+        }
     }
 }
 
@@ -4020,6 +4518,11 @@ void ShellWindow::sync_advanced_docks()
         if (each.dock != nullptr)
             each.dock->setVisible(level_.advanced() && !launcher_forced_ &&
                                   action != nullptr && action->isChecked());
+    }
+    if (plot_dock_ != nullptr)
+    {
+        plot_dock_->setVisible(level_.advanced() && plot_action_ != nullptr &&
+                               plot_action_->isChecked());
     }
     if (log_dock_ != nullptr)
     {
@@ -4387,6 +4890,18 @@ void ShellWindow::new_document()
     status_->refresh();
 }
 
+void ShellWindow::open_capture()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open capture"), QString(),
+        tr("Captures (*.cap *.jsonl *.ndjson);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    auto* window = new CaptureWindow(backend_, path, this);
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    window->show();
+}
+
 void ShellWindow::open_document()
 {
     if (setup_busy() || !confirm_discard())
@@ -4409,6 +4924,15 @@ void ShellWindow::open_path(const QString& path)
         ErrorDialog dialog(
             tr("Could not open %1").arg(QFileInfo(path).fileName()),
             error_text(document.error()), {}, this);
+        dialog.exec();
+        return;
+    }
+    if (std::string problem; !vss::check_port_scripts(*document, problem))
+    {
+        ErrorDialog dialog(
+            tr("Could not open %1").arg(QFileInfo(path).fileName()),
+            tr("The script of a port in this setup cannot run."),
+            QString::fromStdString(problem), this);
         dialog.exec();
         return;
     }
@@ -4568,10 +5092,11 @@ void ShellWindow::save_layout()
     QStringList open;
     for (const auto& [name, action] :
          {std::pair{QStringLiteral("ports"), ports_action_},
-         std::pair{QStringLiteral("inspector"), inspector_action_},
-         std::pair{QStringLiteral("send"), send_action_},
-         std::pair{QStringLiteral("monitor"), monitor_action_},
+          std::pair{QStringLiteral("inspector"), inspector_action_},
+          std::pair{QStringLiteral("send"), send_action_},
+          std::pair{QStringLiteral("monitor"), monitor_action_},
           std::pair{QStringLiteral("links"), links_action_},
+          std::pair{QStringLiteral("plot"), plot_action_},
           std::pair{QStringLiteral("log"), log_action_},
           std::pair{QStringLiteral("json"), json_action_}})
     {
@@ -4585,6 +5110,14 @@ void ShellWindow::save_layout()
     QStringList closed(closed_panels_.cbegin(), closed_panels_.cend());
     closed.sort();
     settings.setValue(QStringLiteral("ui/panelsClosed"), closed);
+    QStringList opened;
+    for (const QString& key : opened_panels_)
+    {
+        if (!expected_panels_.contains(key))
+            opened << key;
+    }
+    opened.sort();
+    settings.setValue(QStringLiteral("ui/panelsOpened"), opened);
     settings.setValue(QStringLiteral("ui/layoutCustom"), layout_customised_);
 }
 
@@ -4608,22 +5141,28 @@ void ShellWindow::restore_layout()
         layout_customised_ =
             settings.value(QStringLiteral("ui/layoutCustom"), false).toBool();
     }
-    // The panels of plugins are shown when their plugin is seen, unless the
-    // user closed them.
+    // The panels of plugins are shown while something feeds them, unless the
+    // user closed them, and while the user keeps them open.
     closed_panels_.clear();
     for (const QString& key :
          settings.value(QStringLiteral("ui/panelsClosed")).toStringList())
         closed_panels_.insert(key);
+    opened_panels_.clear();
+    for (const QString& key :
+         settings.value(QStringLiteral("ui/panelsOpened")).toStringList())
+        opened_panels_.insert(key);
+    show_wanted_panels();
     if (restored_state_ && settings.contains(QStringLiteral("ui/panesOpen")))
     {
         const QStringList open =
             settings.value(QStringLiteral("ui/panesOpen")).toStringList();
         for (const auto& [name, action] :
              {std::pair{QStringLiteral("ports"), ports_action_},
-             std::pair{QStringLiteral("inspector"), inspector_action_},
-             std::pair{QStringLiteral("send"), send_action_},
-             std::pair{QStringLiteral("monitor"), monitor_action_},
+              std::pair{QStringLiteral("inspector"), inspector_action_},
+              std::pair{QStringLiteral("send"), send_action_},
+              std::pair{QStringLiteral("monitor"), monitor_action_},
               std::pair{QStringLiteral("links"), links_action_},
+              std::pair{QStringLiteral("plot"), plot_action_},
               std::pair{QStringLiteral("log"), log_action_},
               std::pair{QStringLiteral("json"), json_action_}})
         {
@@ -4641,8 +5180,9 @@ void ShellWindow::reset_layout()
     // front, and the panes that start open are open.
     if (dock_panes_ != nullptr)
     {
-        QVector<QDockWidget*> bottom = {monitor_dock_, links_dock_, log_dock_,
-                                        json_dock_, debug_dock_};
+        QVector<QDockWidget*> bottom = {monitor_dock_, links_dock_,
+                                        plot_dock_,    log_dock_,
+                                        json_dock_,    debug_dock_};
         for (const plugin_panel_entry& each : plugin_panels_)
             bottom.push_back(each.dock);
         for (QDockWidget* dock : bottom)
@@ -4659,8 +5199,8 @@ void ShellWindow::reset_layout()
             if (dock != nullptr && dock != monitor_dock_)
                 tabifyDockWidget(monitor_dock_, dock);
         }
-        // Every pane that starts open is open again; the links list starts
-        // closed.
+        // Every pane that starts open is open again; the links list and the
+        // Plot start closed.
         for (QAction* action : {ports_action_, inspector_action_, send_action_,
                                 monitor_action_, log_action_, json_action_})
         {
@@ -4669,10 +5209,15 @@ void ShellWindow::reset_layout()
         }
         if (links_action_ != nullptr)
             links_action_->setChecked(false);
-        // The panels of plugins are open again, as when their plugin loads.
+        if (plot_action_ != nullptr)
+            plot_action_->setChecked(false);
+        // The panels of plugins that something feeds are open again, and no
+        // other is.
         closed_panels_.clear();
-        for (QAction* action : plugin_panel_actions_)
-            action->setChecked(true);
+        opened_panels_.clear();
+        expected_panels_.clear();
+        show_wanted_panels();
+        sync_advanced_docks();
     }
     for (QDockWidget* dock : {ports_dock_, inspector_dock_, send_dock_})
     {
@@ -4683,9 +5228,10 @@ void ShellWindow::reset_layout()
     addDockWidget(Qt::LeftDockWidgetArea, ports_dock_);
     addDockWidget(Qt::RightDockWidgetArea, inspector_dock_);
     addDockWidget(Qt::RightDockWidgetArea, send_dock_);
-    splitDockWidget(inspector_dock_, send_dock_, Qt::Vertical);
+    tabifyDockWidget(inspector_dock_, send_dock_);
+    inspector_dock_->raise();
     layout_customised_ = false;
-    // The compact window tabs Inspector and Send; apply that again.
+    // The sizes depend on whether the window is compact; apply that again.
     compact_ = !compact_;
     apply_compact();
     show_workspace();
@@ -4719,7 +5265,6 @@ void ShellWindow::apply_dock_sizes()
         monitor_dock_->setMinimumHeight(monitor);
     resizeDocks({ports_dock_, inspector_dock_}, {ports, inspector},
                 Qt::Horizontal);
-    resizeDocks({send_dock_}, {metric("layout.send.default")}, Qt::Vertical);
     resizeDocks({monitor_dock_}, {monitor}, Qt::Vertical);
 }
 
@@ -4888,6 +5433,7 @@ void ShellWindow::closeEvent(QCloseEvent* event)
         // The Studio that replaces this one (as administrator) starts the
         // same ports again, so this is not a Quit.
         save_layout();
+        stops_ports_ = !backend_.ports().empty();
         if (background_)
         {
             save_running_now(false);
@@ -4962,6 +5508,7 @@ void ShellWindow::finish_quit()
         save_layout();
     if (!background_)
         return;
+    stops_ports_ = !backend_.ports().empty();
     save_running_now(true);
     if (running_save_ != nullptr)
         running_save_->stop();
@@ -5020,6 +5567,11 @@ void ShellWindow::enable_background(const QString& running_path, bool use_tray)
         tray_->show();
     }
 
+    connect(&backend_, &StudioBackend::engine_lost, this,
+            &ShellWindow::on_engine_lost);
+    connect(&backend_, &StudioBackend::engine_back, this,
+            &ShellWindow::on_engine_back);
+
     bool damaged = false;
     const auto setup = load_running_setup(running_path_, &damaged);
     if (damaged)
@@ -5029,8 +5581,13 @@ void ShellWindow::enable_background(const QString& running_path, bool use_tray)
         status_->showMessage(text, 10000);
         log_local(text);
     }
-    if (setup && !setup->state.stopped && backend_.ports().empty())
-        start_running_setup(true);
+    if (setup && !setup->state.stopped)
+    {
+        if (backend_.ports().empty())
+            start_running_setup(true);
+        else
+            take_running_setup(setup->state);
+    }
     update_resume_banner();
     update_tray();
 }
@@ -5064,6 +5621,8 @@ void ShellWindow::save_running_now(bool stopped)
 {
     if (!background_ || running_path_.isEmpty())
         return;
+    if (engine_away_ && !stopped)
+        return;
     if (backend_.ports().empty() && !stopped)
     {
         // Nothing runs: keep a stopped setup that can still be started
@@ -5083,6 +5642,96 @@ void ShellWindow::save_running_now(bool stopped)
         return;
     if (support::save_running_setup(running_path_, document, state))
         running_written_ = key;
+}
+
+void ShellWindow::take_running_setup(const support::running_state& state)
+{
+    // Studio ended without a Quit and the background agent kept its ports.
+    document_path_ = state.document_path;
+    title_override_.clear();
+    last_signature_ = document_signature();
+    dirty_ = state.dirty;
+    update_title();
+    const QString text =
+        tr("Your ports kept running while Studio was not: %1 ports, %2 links.")
+            .arg(static_cast<qulonglong>(backend_.ports().size()))
+            .arg(static_cast<qulonglong>(backend_.links().size()));
+    status_->showMessage(text, 6000);
+    log_local(text);
+    show_workspace();
+    status_->refresh();
+}
+
+void ShellWindow::on_engine_lost()
+{
+    // What the timer still had to write is the setup that has to come back.
+    if (!engine_away_ && running_save_ != nullptr && running_save_->isActive())
+    {
+        running_save_->stop();
+        save_running_now(false);
+    }
+    engine_away_ = true;
+    const auto now = std::chrono::steady_clock::now();
+    std::erase_if(engine_losses_, [now](const auto& when)
+                  { return now - when > std::chrono::minutes(2); });
+    engine_losses_.push_back(now);
+    const QString text = tr("The background agent stopped, and the ports with "
+                            "it. Studio is starting it again.");
+    status_->showMessage(text, 10000);
+    log_local(text);
+    status_->refresh();
+}
+
+void ShellWindow::on_engine_back(bool empty)
+{
+    // The ids of the new studio say nothing about the steps of the old one.
+    undo_.clear();
+    if (!empty)
+    {
+        engine_away_ = false;
+        return;
+    }
+    // One change at a time: what the window was doing failed with the agent
+    // and is about to say so.
+    if (setup_busy())
+    {
+        QTimer::singleShot(200, this, [this] { on_engine_back(true); });
+        return;
+    }
+    engine_away_ = false;
+    constexpr std::size_t kLossesInARow = 3;
+    if (engine_losses_.size() >= kLossesInARow)
+    {
+        support::running_state state =
+            support::load_running_state(running_path_);
+        state.stopped = true;
+        support::save_running_state(running_path_, state);
+        const QString text =
+            tr("The background agent keeps stopping, so Studio did not start "
+               "the ports again.");
+        status_->showMessage(text, 10000);
+        log_local(text);
+        if (tray_ != nullptr && !isVisible())
+            tray_->notify(tr("The ports are not running"),
+                          tr("Open Studio to start them again."), true);
+        restore_failed_ = true;
+        // The backend shows the empty studio after this.
+        QTimer::singleShot(0, this, [this] { update_resume_banner(); });
+        return;
+    }
+    if (background_ && !support::load_running_state(running_path_).stopped)
+        start_running_setup(true);
+}
+
+void ShellWindow::show_agent_missing(const QString& reason)
+{
+    const QString text =
+        tr("The background agent could not be used, so your ports run in this "
+           "window and stop if it does. %1")
+            .arg(reason);
+    agent_banner_->set_text(text);
+    agent_banner_->setVisible(true);
+    log_local(text);
 }
 
 void ShellWindow::start_running_setup(bool automatic)
@@ -5163,7 +5812,7 @@ void ShellWindow::update_resume_banner()
         return;
     }
     resume_banner_->set_text(
-        tr("When you last quit, %1 ports and %2 links were running.")
+        tr("Last time, %1 ports and %2 links were running.")
             .arg(setup->ports)
             .arg(setup->links));
     resume_banner_->setVisible(true);

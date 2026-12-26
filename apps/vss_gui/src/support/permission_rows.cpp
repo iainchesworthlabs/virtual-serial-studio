@@ -6,9 +6,12 @@
 
 #include "support/permission_rows.hpp"
 
+#include "backend/agent_link.hpp"
+
 #include <vss/core/profile.hpp>
 
 #include <QCoreApplication>
+#include <QDir>
 
 #include <algorithm>
 #include <string>
@@ -375,9 +378,24 @@ std::optional<setup_row> local_network_row(const perm::fact&)
 
 } // namespace
 
-perm::context permission_context(const StudioBackend& backend)
+namespace
+{
+
+/// A listener belongs to the program that runs the ports.
+perm::context context_of_the_ports(const StudioBackend& backend)
 {
     perm::context ask;
+    if (backend.caps().background_agent)
+        ask.program_path =
+            QDir::toNativeSeparators(agent_program()).toStdString();
+    return ask;
+}
+
+} // namespace
+
+perm::context permission_context(const StudioBackend& backend)
+{
+    perm::context ask = context_of_the_ports(backend);
     for (const port_view& port : backend.ports())
     {
         perm::listener each;
@@ -394,12 +412,13 @@ perm::context permission_context(const StudioBackend& backend)
     return ask;
 }
 
-perm::context permission_context_for(const QString& uri)
+perm::context permission_context_for(const StudioBackend& backend,
+                                     const QString& uri)
 {
     VSS_PROFILE_ZONE_NAMED(zone,
                            "gui.support.permission_rows.context_for");
     VSS_PROFILE_ZONE_TEXT(zone, uri.toStdString());
-    perm::context ask;
+    perm::context ask = context_of_the_ports(backend);
     perm::listener each;
     if (perm::parse_listen_uri(uri.toStdString(), each))
         ask.listeners.push_back(each);

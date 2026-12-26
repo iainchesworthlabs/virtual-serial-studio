@@ -17,8 +17,10 @@
 
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace vss {
 
@@ -67,7 +69,14 @@ public:
     bool is_line_error(boost::system::error_code ec) const noexcept override;
     /// Says so in the log when a real port's driver cannot report breaks.
     void set_notice_sink(notice_sink sink) override;
+    /// For a real port that follows a program, the format it was last told to
+    /// run at.  For an RFC 2217 session, what the server said.
     std::optional<line_format> peer_format() const override;
+    /// True for a real port opened with `serial_settings::follow_program`.
+    bool follows_peer_format() const noexcept override;
+    /// Sets the device to `format`.  When the driver refuses, the device goes
+    /// back to what it ran at and the log says why.
+    void apply_peer_format(const line_format& format) override;
 
     /// A scripted fixture takes a break and says nothing.  A real serial port
     /// raises one with the system call that holds its line low (`begin` sets
@@ -105,6 +114,9 @@ private:
     /// complete after the transport has gone.
     struct marked_input;
 
+    /// Sets a real port to `format`, and stops at the first refusal.
+    boost::system::error_code set_device_format(const line_format& format);
+
     /// Asks a real port to mark the breaks it receives.
     void watch_for_breaks();
     /// Puts the port back as it was, for the next program that opens it.
@@ -127,6 +139,11 @@ private:
     control_lines lines_;
     /// Set when the port is a real one whose driver marks breaks.
     std::shared_ptr<marked_input> marked_;
+    /// Guards the two below, which the endpoint's strand writes and any thread
+    /// may read or set.
+    mutable std::mutex follow_mutex_;
+    std::optional<line_format> followed_;
+    notice_sink notices_;
     /// Holds a physical port's line low for the length of a `complete` break.
     std::optional<boost::asio::steady_timer> break_timer_;
     /// False once the transport has gone, for a timer that fires after it.
@@ -137,6 +154,10 @@ private:
 /// Converts the studio settings into the serial library's configuration.
 boost::virtual_serial::serial_config to_serial_config(
     const serial_settings& settings);
+
+/// The settings a URI such as `serial://COM3?baud=9600` opens a port with: the
+/// ones it names, and the defaults for the rest.
+result<serial_settings> settings_from_uri(std::string_view uri);
 
 /// The backend a URI selects, for labelling and validation.
 result<endpoint_kind> classify_uri(std::string_view uri);

@@ -14,6 +14,9 @@
 #include <vss/ports/vcom_driver.hpp>
 #include <vss/studio/studio.hpp>
 
+#include "platform/windows/device_control.hpp"
+#include <vss/testkit/harness.hpp>
+
 #include "test_framework.hpp"
 
 #include <boost/asio/buffer.hpp>
@@ -25,6 +28,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
@@ -60,7 +64,7 @@ TEST_CASE("driver client: the control codes are the ones the guest scripts use")
                0x80002014ul);
     REQUIRE_EQ(static_cast<unsigned long>(IOCTL_VSSCOM_HUB_READ_BREAKS),
                0x80002018ul);
-    REQUIRE_EQ(static_cast<int>(VSSCOM_VERSION), 5);
+    REQUIRE_EQ(static_cast<int>(VSSCOM_VERSION), 6);
 }
 
 TEST_CASE("driver client: a line error has the layout and the bits the driver reads")
@@ -103,16 +107,16 @@ TEST_CASE("driver client: the break and write marks have the layout the driver f
     REQUIRE_EQ(offsetof(VSSCOM_BREAK_MARK, OnOffset), std::size_t{16});
     REQUIRE_EQ(offsetof(VSSCOM_BREAK_MARK, OffOffset), std::size_t{24});
     REQUIRE_EQ(offsetof(VSSCOM_BREAK_MARK, Flags), std::size_t{32});
-    REQUIRE_EQ(sizeof(VSSCOM_WRITE_MARK), std::size_t{16});
+    REQUIRE_EQ(sizeof(VSSCOM_WRITE_MARK), std::size_t{24});
     REQUIRE_EQ(offsetof(VSSCOM_WRITE_MARK, Offset), std::size_t{8});
+    REQUIRE_EQ(offsetof(VSSCOM_WRITE_MARK, Parity), std::size_t{16});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, QpcFrequency), std::size_t{0});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, BreakCount), std::size_t{8});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, WriteCount), std::size_t{12});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, BreaksDropped), std::size_t{16});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, WritesMerged), std::size_t{20});
     REQUIRE_EQ(offsetof(VSSCOM_HUB_MARKS, Breaks), std::size_t{24});
-    REQUIRE_EQ(sizeof(VSSCOM_HUB_MARKS),
-               std::size_t{24 + 40 * 64 + 16 * 256});
+    REQUIRE_EQ(sizeof(VSSCOM_HUB_MARKS), std::size_t{24 + 40 * 64 + 24 * 256});
     REQUIRE_EQ(static_cast<unsigned>(VSSCOM_BREAK_MARK_OPEN), 1u);
 }
 
@@ -201,6 +205,18 @@ void transport_write(transport& port, const char* text)
     const answer got = future.get();
     REQUIRE(!got.first);
     REQUIRE_EQ(got.second, std::strlen(text));
+}
+
+/// Shows a break to the program and waits until the transport is done with it.
+void transport_break(transport& port)
+{
+    auto promise = std::make_shared<std::promise<boost::system::error_code>>();
+    auto future = promise->get_future();
+    port.async_write_break(line_break{},
+                           [promise](boost::system::error_code ec, std::size_t)
+                           { promise->set_value(ec); });
+    REQUIRE(future.wait_for(10s) == std::future_status::ready);
+    REQUIRE(!future.get());
 }
 
 HANDLE open_com(const std::string& name)
@@ -397,6 +413,9 @@ TEST_CASE("driver client: against the real driver, a line error reaches the prog
         // With no program on the port the error is dropped, and the call still
         // succeeds.
         REQUIRE(raise_driver_line_error(hub, driver_line_error::overrun));
+        // An empty write takes its turn, so the driver has dropped the error
+        // before the program opens the port.
+        transport_write(hub, "");
 
         const auto app = open_com(name);
         REQUIRE(app != INVALID_HANDLE_VALUE);
@@ -475,6 +494,81 @@ TEST_CASE("driver client: against the real driver, a line error reaches the prog
         throw;
     }
     stop();
+}
+
+// The user-mode driver can take requests that are under way together in any
+// order. Many rounds, because one round seldom shows it. test-client.ps1 runs it
+// as C9.
+TEST_CASE("driver client: against the real driver, line errors and breaks keep their place")
+{
+    char enabled[8]{};
+    const DWORD length = ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled,
+                                                   sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP("needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    boost::asio::io_context io;
+    auto guard = boost::asio::make_work_guard(io);
+    std::thread runner([&io] { io.run(); });
+    auto stop = [&]
+    {
+        guard.reset();
+        io.stop();
+        runner.join();
+    };
+
+    constexpr int rounds = 2000;
+    int wrong_bytes = 0;
+    int late_breaks = 0;
+    try
+    {
+        auto made = create_driver_port(io.get_executor(), "guest order test");
+        REQUIRE(made.has_value());
+        transport& hub = *made->port;
+        const auto app = open_com(made->path);
+        REQUIRE(app != INVALID_HANDLE_VALUE);
+        COMMTIMEOUTS timeouts{};
+        timeouts.ReadTotalTimeoutConstant = 5000;
+        REQUIRE(::SetCommTimeouts(app, &timeouts) != FALSE);
+
+        for (int round = 0; round < rounds; ++round)
+        {
+            transport_write(hub, "ab");
+            REQUIRE(raise_driver_line_error(hub, driver_line_error::parity,
+                                            std::uint8_t{'x'}));
+            REQUIRE(raise_driver_line_error(hub, driver_line_error::parity,
+                                            std::uint8_t{'y'}));
+            transport_write(hub, "cd");
+            char text[16]{};
+            DWORD done = 0;
+            REQUIRE(::ReadFile(app, text, 6, &done, nullptr) != FALSE);
+            if (std::string(text, done) != "abxycd")
+                ++wrong_bytes;
+
+            // A break is done when the program can see it: what follows it may
+            // go out then.
+            DWORD errors = 0;
+            REQUIRE(::ClearCommError(app, &errors, nullptr) != FALSE);
+            transport_break(hub);
+            REQUIRE(::ClearCommError(app, &errors, nullptr) != FALSE);
+            if (errors != DWORD{CE_BREAK})
+                ++late_breaks;
+            // The next round starts with the break out of the way.
+            transport_write(hub, "");
+            REQUIRE(::ClearCommError(app, &errors, nullptr) != FALSE);
+        }
+        ::CloseHandle(app);
+    }
+    catch (...)
+    {
+        stop();
+        throw;
+    }
+    stop();
+    std::printf("wrong order in %d and late breaks in %d of %d rounds\n",
+                wrong_bytes, late_breaks, rounds);
+    REQUIRE_EQ(wrong_bytes, 0);
+    REQUIRE_EQ(late_breaks, 0);
 }
 
 // The studio's hang-up and disconnect on a driver port, as a program on the
@@ -558,6 +652,302 @@ TEST_CASE("driver client: against the real driver, a hang-up and a disconnect re
 
     REQUIRE(app.remove_port(id));
     REQUIRE(wait_gone(name));
+}
+
+// Two driver ports joined as by a null-modem cable, and a program on each: what
+// one does with DTR and RTS is what the other sees on DSR, DCD and CTS, with no
+// byte sent. test-client.ps1 runs it as C6.
+TEST_CASE("driver client: against the real driver, DTR and RTS cross a link between two ports")
+{
+    char enabled[8]{};
+    const DWORD length = ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled,
+                                                   sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP("needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    studio app;
+    const auto left =
+        app.create_virtual_port("guest lines a", virtual_port_kind::windows_driver);
+    REQUIRE(left.has_value());
+    const auto right =
+        app.create_virtual_port("guest lines b", virtual_port_kind::windows_driver);
+    REQUIRE(right.has_value());
+    REQUIRE(app.connect("guest lines a", "guest lines b").has_value());
+    const auto names = app.driver_ports();
+    const std::string name_a = names.at((*left)->id());
+    const std::string name_b = names.at((*right)->id());
+
+    const HANDLE a = open_com(name_a);
+    REQUIRE(a != INVALID_HANDLE_VALUE);
+    const HANDLE b = open_com(name_b);
+    REQUIRE(b != INVALID_HANDLE_VALUE);
+
+    // Waits until the program on `port` sees exactly `wanted` of the lines
+    // that a cable drives.
+    const auto sees = [](HANDLE port, DWORD wanted)
+    {
+        const auto until = std::chrono::steady_clock::now() + 5s;
+        do
+        {
+            DWORD status = 0;
+            if (::GetCommModemStatus(port, &status) != FALSE &&
+                (status & (MS_CTS_ON | MS_DSR_ON | MS_RLSD_ON)) == wanted)
+                return true;
+            std::this_thread::sleep_for(5ms);
+        } while (std::chrono::steady_clock::now() < until);
+        return false;
+    };
+    const DWORD ready = MS_DSR_ON | MS_RLSD_ON;
+
+    for (const auto& [from, to] : {std::pair{a, b}, std::pair{b, a}})
+    {
+        REQUIRE(::EscapeCommFunction(from, CLRDTR) != FALSE);
+        REQUIRE(::EscapeCommFunction(from, CLRRTS) != FALSE);
+        REQUIRE(sees(to, 0));
+        REQUIRE(::EscapeCommFunction(from, SETDTR) != FALSE);
+        REQUIRE(sees(to, ready));
+        REQUIRE(::EscapeCommFunction(from, SETRTS) != FALSE);
+        REQUIRE(sees(to, ready | MS_CTS_ON));
+        REQUIRE(::EscapeCommFunction(from, CLRDTR) != FALSE);
+        REQUIRE(sees(to, MS_CTS_ON));
+        REQUIRE(::EscapeCommFunction(from, CLRRTS) != FALSE);
+        REQUIRE(sees(to, 0));
+    }
+
+    // Both ends move at once, again and again: neither is left with a line
+    // from before the last change.
+    for (int round = 0; round < 100; ++round)
+    {
+        const bool up = round % 2 == 0;
+        std::thread other(
+            [b, up]
+            {
+                ::EscapeCommFunction(b, up ? SETDTR : CLRDTR);
+                ::EscapeCommFunction(b, up ? SETRTS : CLRRTS);
+            });
+        ::EscapeCommFunction(a, up ? SETDTR : CLRDTR);
+        ::EscapeCommFunction(a, up ? SETRTS : CLRRTS);
+        other.join();
+        const DWORD wanted = up ? ready | MS_CTS_ON : DWORD{0};
+        REQUIRE(sees(a, wanted));
+        REQUIRE(sees(b, wanted));
+    }
+
+    // Bytes still cross after all that.
+    DWORD done = 0;
+    REQUIRE(::WriteFile(a, "x", 1, &done, nullptr) != FALSE);
+    COMMTIMEOUTS timeouts{};
+    timeouts.ReadTotalTimeoutConstant = 5000;
+    REQUIRE(::SetCommTimeouts(b, &timeouts) != FALSE);
+    char byte = 0;
+    REQUIRE(::ReadFile(b, &byte, 1, &done, nullptr) != FALSE);
+    REQUIRE_EQ(done, DWORD{1});
+    REQUIRE_EQ(byte, 'x');
+
+    ::CloseHandle(a);
+    ::CloseHandle(b);
+    REQUIRE(app.remove_port((*left)->id()));
+    REQUIRE(app.remove_port((*right)->id()));
+    REQUIRE(wait_gone(name_a));
+    REQUIRE(wait_gone(name_b));
+}
+
+// The wait for a driver's next change can start just after the stop that is
+// meant to end it. An opportunistic lock on a file stands in for the driver:
+// that request also stays pending until something happens.
+TEST_CASE("driver client: a stop also ends a request that starts after it")
+{
+    wchar_t folder[MAX_PATH + 1]{};
+    REQUIRE(::GetTempPathW(MAX_PATH + 1, folder) != 0);
+    const std::wstring name = std::wstring(folder) + L"vss-stop-test-" +
+                              std::to_wstring(::GetCurrentProcessId());
+    const HANDLE file = ::CreateFileW(
+        name.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE, 0, nullptr, CREATE_ALWAYS,
+        FILE_FLAG_OVERLAPPED | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    REQUIRE(file != INVALID_HANDLE_VALUE);
+    const HANDLE stop = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    REQUIRE(stop != nullptr);
+
+    const auto request = [&]
+    {
+        return detail::control(file, FSCTL_REQUEST_OPLOCK_LEVEL_1, nullptr, 0,
+                               nullptr, 0, nullptr, stop);
+    };
+    const auto ends = [&](std::future<bool>& pending)
+    {
+        const bool ended = pending.wait_for(5s) == std::future_status::ready;
+        // So that the case fails and does not hang.
+        while (pending.wait_for(50ms) != std::future_status::ready)
+            ::CancelIoEx(file, nullptr);
+        return ended;
+    };
+
+    auto before = std::async(std::launch::async, request);
+    const bool waits = before.wait_for(200ms) == std::future_status::timeout;
+    ::SetEvent(stop);
+    const bool first_ended = ends(before);
+    auto after = std::async(std::launch::async, request);
+    const bool second_ended = ends(after);
+    ::CloseHandle(stop);
+    ::CloseHandle(file);
+
+    REQUIRE(waits);
+    REQUIRE(first_ended);
+    REQUIRE(second_ended);
+    REQUIRE(!before.get());
+    REQUIRE(!after.get());
+}
+
+// The program changes a line, and the transport closes a moment later: about
+// when its thread has reported the change and waits for the next one. The moment
+// differs in each round. test-client.ps1 runs it as C7.
+TEST_CASE("driver client: against the real driver, a port closes just after its program changes a line")
+{
+    char enabled[8]{};
+    const DWORD length = ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled,
+                                                   sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP("needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    boost::asio::io_context io;
+    auto guard = boost::asio::make_work_guard(io);
+    std::thread runner([&io] { io.run(); });
+
+    int made_ports = 0;
+    int slow_closes = 0;
+    constexpr int rounds = 100;
+    for (int round = 0; round < rounds && slow_closes == 0; ++round)
+    {
+        auto made = create_driver_port(io.get_executor(), "guest close test");
+        if (!made)
+            break;
+        const HANDLE app = open_com(made->path);
+        if (app == INVALID_HANDLE_VALUE)
+            break;
+        ++made_ports;
+        ::EscapeCommFunction(app, CLRDTR);
+        std::this_thread::sleep_for(5ms);
+
+        std::promise<void> closed;
+        auto done = closed.get_future();
+        ::EscapeCommFunction(app, SETDTR);
+        // Too short for a sleep.
+        const auto moment = std::chrono::steady_clock::now() +
+                            std::chrono::microseconds(4 * round);
+        while (std::chrono::steady_clock::now() < moment)
+        {
+        }
+        std::thread closer(
+            [&]
+            {
+                made->port->close();
+                closed.set_value();
+            });
+        if (done.wait_for(5s) != std::future_status::ready)
+        {
+            ++slow_closes;
+            // One more change ends a wait that the close missed, so that the
+            // case fails and does not hang.
+            while (done.wait_for(50ms) != std::future_status::ready)
+            {
+                ::EscapeCommFunction(app, CLRDTR);
+                ::EscapeCommFunction(app, SETDTR);
+            }
+        }
+        closer.join();
+        ::CloseHandle(app);
+    }
+
+    guard.reset();
+    io.stop();
+    runner.join();
+    REQUIRE_EQ(slow_closes, 0);
+    REQUIRE_EQ(made_ports, rounds);
+}
+
+// A second driver port stands in for a board: one Studio holds its hub end and
+// the other opens its COM port as a real device.  A program does the reset that
+// an upload tool does, and the board sees it.  test-client.ps1 runs it as C8.
+TEST_CASE("driver client: against the real driver, a device gets the DTR and "
+          "RTS of the program")
+{
+    char enabled[8]{};
+    const DWORD length =
+        ::GetEnvironmentVariableA("VSS_TEST_DRIVER", enabled, sizeof(enabled));
+    if (length != 1 || enabled[0] != '1')
+        VSS_SKIP(
+            "needs the driver: set VSS_TEST_DRIVER=1 in a guest that has it");
+
+    studio bench;
+    const auto board = bench.create_virtual_port(
+        "guest board", virtual_port_kind::windows_driver);
+    REQUIRE(board.has_value());
+    const std::string board_name = bench.driver_ports().at((*board)->id());
+
+    studio app;
+    serial_settings settings;
+    settings.follow_program = true;
+    const auto device =
+        app.attach_serial("device", "serial://" + board_name, settings);
+    REQUIRE(device.has_value());
+    const auto port = app.create_virtual_port(
+        "guest upload", virtual_port_kind::windows_driver);
+    REQUIRE(port.has_value());
+    REQUIRE(app.connect("device", "guest upload").has_value());
+    const std::string port_name = app.driver_ports().at((*port)->id());
+
+    const auto board_sees = [&board](bool dtr, bool rts)
+    {
+        return vss::testkit::wait_until(
+            [&]
+            {
+                const auto lines = (*board)->lines();
+                return lines.dtr() == dtr && lines.rts() == rts;
+            },
+            5s);
+    };
+    REQUIRE(board_sees(true, true));
+
+    const HANDLE program = open_com(port_name);
+    REQUIRE(program != INVALID_HANDLE_VALUE);
+    const auto set = [program](bool dtr, bool rts)
+    {
+        return ::EscapeCommFunction(program, dtr ? SETDTR : CLRDTR) != FALSE &&
+               ::EscapeCommFunction(program, rts ? SETRTS : CLRRTS) != FALSE;
+    };
+    for (int round = 0; round < 10; ++round)
+    {
+        REQUIRE(set(false, true)); // reset
+        REQUIRE(board_sees(false, true));
+        REQUIRE(set(true, false)); // boot pin held as the reset ends
+        REQUIRE(board_sees(true, false));
+        REQUIRE(set(false, false));
+        REQUIRE(board_sees(false, false));
+    }
+
+    // The speed goes with the lines, as it does for a faster upload.
+    DCB dcb{};
+    dcb.DCBlength = sizeof(dcb);
+    REQUIRE(::GetCommState(program, &dcb) != FALSE);
+    dcb.BaudRate = 460800;
+    REQUIRE(::SetCommState(program, &dcb) != FALSE);
+    REQUIRE(vss::testkit::wait_until(
+        [&]
+        {
+            const auto format = (*board)->peer_format();
+            return format && format->baud_rate == 460800;
+        },
+        5s));
+
+    // The program leaves, and Studio holds both lines high again.
+    ::CloseHandle(program);
+    REQUIRE(board_sees(true, true));
+
+    REQUIRE(app.remove_port((*device)->id()));
+    REQUIRE(app.remove_port((*port)->id()));
+    REQUIRE(bench.remove_port((*board)->id()));
+    REQUIRE(wait_gone(port_name));
+    REQUIRE(wait_gone(board_name));
 }
 
 TEST_CASE("driver client: without the driver it says so and takes nothing")
@@ -688,13 +1078,26 @@ TEST_CASE("driver client: COM numbers with the helper service")
         REQUIRE(noted("the program closed the port"));
         REQUIRE(!vss_test::require_value(driver_peer(name1)).open);
 
-        // A read that is waiting survives the change.
+        // A read that is waiting survives the change.  A read that ends with
+        // no bytes only says that the program's lines or settings changed, so
+        // it is started again, as the endpoint does.
         std::promise<std::pair<boost::system::error_code, std::size_t>> answered;
         auto future = answered.get_future();
         char buffer[16]{};
-        hub.async_read_some(boost::asio::buffer(buffer, sizeof(buffer)),
-                            [&](boost::system::error_code ec, std::size_t n)
-                            { answered.set_value({ec, n}); });
+        std::function<void()> arm;
+        arm = [&]
+        {
+            hub.async_read_some(
+                boost::asio::buffer(buffer, sizeof(buffer)),
+                [&](boost::system::error_code ec, std::size_t n)
+                {
+                    if (!ec && n == 0)
+                        arm();
+                    else
+                        answered.set_value({ec, n});
+                });
+        };
+        arm();
 
         const auto renamed = set_driver_com_number(hub, second);
         REQUIRE(renamed.has_value());

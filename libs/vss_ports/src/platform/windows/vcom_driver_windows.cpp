@@ -15,6 +15,7 @@
 
 #include "../vcom_driver_platform.hpp"
 #include "../../tx_order.hpp"
+#include "device_control.hpp"
 
 #include <vss/core/error.hpp>
 #include <vss/trace/recorder.hpp>
@@ -54,6 +55,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -266,38 +268,7 @@ HANDLE open_hub(const std::wstring& path, DWORD& error)
     return handle;
 }
 
-/// A control request on an overlapped handle, waited for here. The low bit of
-/// the event handle keeps the completion off the I/O completion port that asio
-/// reads, which would not know what to do with it.
-bool control(HANDLE handle, DWORD code, void* input, DWORD input_size,
-             void* output, DWORD output_size, DWORD* returned = nullptr)
-{
-    const auto event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (event == nullptr)
-        return false;
-
-    OVERLAPPED overlapped{};
-    // Setting the low bit of OVERLAPPED::hEvent keeps the completion off the
-    // I/O completion port, as the Win32 documentation describes.
-    // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    overlapped.hEvent = reinterpret_cast<HANDLE>(
-        reinterpret_cast<ULONG_PTR>(event) | 1);
-
-    DWORD count = 0;
-    BOOL ok = ::DeviceIoControl(handle, code, input, input_size, output,
-                                output_size, nullptr, &overlapped);
-    if (!ok && ::GetLastError() != ERROR_IO_PENDING)
-    {
-        ::CloseHandle(event);
-        return false;
-    }
-    ok = ::GetOverlappedResult(handle, &overlapped, &count, TRUE);
-    ::CloseHandle(event);
-
-    if (returned != nullptr)
-        *returned = count;
-    return ok != FALSE;
-}
+using detail::control;
 
 bool read_state(HANDLE handle, VSSCOM_HUB_STATE& state)
 {
@@ -522,10 +493,12 @@ struct flight
         boost::asio::mutable_buffer buffer;
         transport::io_handler handler;
     };
-    struct write_slot
+    /// A write, or a line error when `error` has a value.
+    struct send_slot
     {
         boost::asio::const_buffer buffer;
         transport::io_handler handler;
+        std::optional<VSSCOM_HUB_LINE_ERROR> error;
     };
 
     std::mutex mutex;
@@ -534,9 +507,13 @@ struct flight
     /// operation that comes back cancelled goes into its slot.
     bool renaming = false;
     unsigned reads = 0; // operations the handle still has
-    unsigned writes = 0;
+    unsigned writes = 0; // and line errors
     std::optional<read_slot> held_read;
-    std::optional<write_slot> held_write;
+    /// The writes and line errors that wait for their turn. The user-mode
+    /// driver can take requests that are under way at the same time in any
+    /// order, so the handle has one of them at a time.
+    std::deque<send_slot> sends;
+    bool sending = false;
 };
 
 /// The hub end of one driver port, as the byte channel under an endpoint.
@@ -564,8 +541,8 @@ public:
                      unique_handle lease = {}, port_origin origin = {})
         : executor_(executor), handle_(executor, handle), raw_(handle),
           port_(std::move(port)), name_(std::move(name)),
-          lease_(std::move(lease)), origin_(std::move(origin)),
-          flight_(std::make_shared<flight>())
+          stop_watching_(make_stop_event()), lease_(std::move(lease)),
+          origin_(std::move(origin)), flight_(std::make_shared<flight>())
     {
         refresh_lines();
         start_watch(raw_);
@@ -642,6 +619,51 @@ public:
                 std::chrono::nanoseconds(nanos))));
     }
 
+    /// The ninth bit that the parity of that call put on the wire.
+    ninth_bit read_ninth_bit() const noexcept override { return read_ninth_; }
+
+    /// A program that has set mark or space parity sees a byte whose ninth bit
+    /// is the other one as a parity error, as it does on a wire.
+    bool carries_ninth_bit() const noexcept override { return true; }
+
+    void async_write_ninth(boost::asio::const_buffer buffer, ninth_bit ninth,
+                           io_handler handler) override
+    {
+        const auto format = peer_format();
+        if (buffer.size() == 0 || !format ||
+            !differs(ninth_bit_of(format->parity), ninth))
+        {
+            start_write(buffer, std::move(handler));
+            return;
+        }
+
+        // One byte at a time, and the next when the driver has taken this one,
+        // so that a program that reads slowly holds the sender back.  When the
+        // request fails, the byte goes the ordinary way: a write knows what to
+        // do while the port is renumbered or closes.
+        const auto first = boost::asio::buffer(buffer, 1);
+        const std::weak_ptr<driver_transport> weak = weak_from_this();
+        const auto plain = [weak, first, handler]
+        {
+            if (const auto self = weak.lock())
+                self->start_write(first, handler);
+            else
+                handler(boost::asio::error::operation_aborted, 0);
+        };
+        const auto raised = raise_line_error(
+            driver_line_error::parity,
+            *static_cast<const std::uint8_t*>(first.data()),
+            [plain, handler](const boost::system::error_code& ec)
+            {
+                if (ec)
+                    plain();
+                else
+                    handler({}, 1);
+            });
+        if (!raised)
+            plain();
+    }
+
     /// A break from a link or a device reaches the program as a break at its
     /// end, in order with the bytes written before it.
     bool can_deliver_break() const noexcept override { return true; }
@@ -660,17 +682,22 @@ public:
 
     void async_write_break(const line_break& item, io_handler handler) override
     {
-        boost::system::error_code ec;
         if (item.ends_break())
         {
-            const auto raised =
-                raise_line_error(driver_line_error::break_condition, std::nullopt);
-            if (!raised)
-                ec = raised.error();
+            // Done when the driver has raised it, so that the bytes that come
+            // next follow it.
+            const auto raised = raise_line_error(
+                driver_line_error::break_condition, std::nullopt,
+                [handler](const boost::system::error_code& ec) { handler(ec, 0); });
+            if (raised)
+                return;
+            boost::asio::post(executor_, [handler = std::move(handler),
+                                          ec = raised.error()]
+                              { handler(ec, 0); });
+            return;
         }
-        boost::asio::post(executor_,
-                          [handler = std::move(handler), ec]() mutable
-                          { handler(ec, 0); });
+        boost::asio::post(executor_, [handler = std::move(handler)]
+                          { handler({}, 0); });
     }
 
     void async_write_some(boost::asio::const_buffer buffer,
@@ -692,14 +719,15 @@ public:
         stop_watch();
 
         std::optional<flight::read_slot> read;
-        std::optional<flight::write_slot> write;
+        std::deque<flight::send_slot> sends;
         {
             std::lock_guard lock(flight_->mutex);
             flight_->renaming = false;
             read.swap(flight_->held_read);
-            write.swap(flight_->held_write);
+            sends.swap(flight_->sends);
         }
-        abort_held(std::move(read), std::move(write));
+        abort_held(std::move(read), std::move(sends),
+                   boost::asio::error::operation_aborted);
         abort_parked();
 
         {
@@ -716,6 +744,16 @@ public:
 
     void cancel() override
     {
+        // What waits for its turn first, so that none of it starts when the one
+        // before it ends. During a change of number it is held, as before.
+        std::deque<flight::send_slot> sends;
+        {
+            std::lock_guard lock(flight_->mutex);
+            if (!flight_->renaming)
+                sends.swap(flight_->sends);
+        }
+        abort_held(std::nullopt, std::move(sends),
+                   boost::asio::error::operation_aborted);
         boost::system::error_code ignored;
         handle_.cancel(ignored);
         abort_parked();
@@ -762,6 +800,14 @@ public:
         return lines_;
     }
 
+    /// DTR and RTS of the program that has the port open, as they were at the
+    /// last refresh.
+    std::optional<control_lines> program_lines() const override
+    {
+        std::lock_guard lock(mutex_);
+        return program_lines_;
+    }
+
     void refresh_lines() override
     {
         VSS_PROFILE_ZONE("ports.vcom.refresh_lines");
@@ -774,6 +820,14 @@ public:
             lines_.set(control_line::dtr, state.Dtr != 0);
             lines_.set(control_line::rts, state.Rts != 0);
             lines_.set(control_line::break_signal, state.Break != 0);
+            program_lines_.reset();
+            if (state.AppOpen != 0)
+            {
+                control_lines program;
+                program.set(control_line::dtr, state.Dtr != 0);
+                program.set(control_line::rts, state.Rts != 0);
+                program_lines_ = program;
+            }
         }
         apply_state(state);
     }
@@ -815,15 +869,10 @@ public:
         line_format out;
         out.baud_rate = peer_.baud_rate;
         out.data_bits = peer_.data_bits;
-        switch (peer_.parity)
-        {
-        case 0: out.parity = parity_mode::none; break;
-        case 1: out.parity = parity_mode::odd; break;
-        case 2: out.parity = parity_mode::even; break;
-        case 3: out.parity = parity_mode::mark; break;
-        case 4: out.parity = parity_mode::space; break;
-        default: return std::nullopt;
-        }
+        const auto parity = parity_from_driver(peer_.parity);
+        if (!parity)
+            return std::nullopt;
+        out.parity = *parity;
         switch (peer_.stop_bits)
         {
         case 0: out.stop_bits = stop_bits_mode::one; break;
@@ -860,8 +909,11 @@ public:
     }
 
     /// Raises a line error at the program: see `raise_driver_line_error`.
-    result<void> raise_line_error(driver_line_error error,
-                                  std::optional<std::uint8_t> byte)
+    /// `done`, when given, is called once with the result when the driver has
+    /// taken the request, and never when this call fails.
+    result<void> raise_line_error(
+        driver_line_error error, std::optional<std::uint8_t> byte,
+        std::function<void(const boost::system::error_code&)> done = {})
     {
         VSSCOM_HUB_LINE_ERROR input{};
         switch (error)
@@ -889,30 +941,31 @@ public:
 
         if (!open_.load())
             return make_error_code(errc::not_open);
+        {
+            std::lock_guard lock(mutex_);
+            if (raw_ == INVALID_HANDLE_VALUE)
+                return make_error_code(errc::not_open);
+        }
         // The driver keeps the request until the bytes written before it have
         // gone in, which can be as long as the program takes to read them, so
-        // nothing waits for it here: it completes on the completion port the
-        // reads and writes use, and ends with them when the handle closes.  The
-        // driver copies the input before the call returns.
-        std::lock_guard lock(mutex_);
-        if (raw_ == INVALID_HANDLE_VALUE)
-            return make_error_code(errc::not_open);
-        boost::asio::windows::overlapped_ptr operation(
-            executor_, [](const boost::system::error_code&, std::size_t) {});
-        const BOOL ok = ::DeviceIoControl(
-            raw_, static_cast<DWORD>(IOCTL_VSSCOM_HUB_LINE_ERROR), &input,
-            sizeof(input), nullptr, 0, nullptr, operation.get());
-        const DWORD code = ::GetLastError();
-        if (!ok && code != ERROR_IO_PENDING)
+        // nothing waits for it here.
+        const auto taken = std::make_shared<std::atomic<bool>>(true);
+        flight::send_slot slot;
+        slot.error = input;
+        slot.handler = [done = std::move(done), taken](
+                           boost::system::error_code ec, std::size_t)
         {
-            operation.complete(
-                boost::system::error_code(static_cast<int>(code),
-                                          boost::system::system_category()),
-                0);
-            note_failure("raise a line error", code);
+            if (done && taken->load())
+                done(ec);
+        };
+        const std::lock_guard lock(flight_->mutex);
+        const bool first = !flight_->sending && flight_->sends.empty();
+        flight_->sends.push_back(std::move(slot));
+        if (!send_next_locked() && first)
+        {
+            taken->store(false);
             return make_error_code(errc::io_error);
         }
-        operation.release();
         return {};
     }
 
@@ -977,8 +1030,30 @@ private:
         std::vector<std::uint8_t> bytes;
         std::size_t used = 0;
         std::optional<time_point> stamp;
+        ninth_bit ninth = ninth_bit::unknown;
         line_break brk;
     };
+
+    /// The parity that a number of the driver means.
+    static std::optional<parity_mode>
+    parity_from_driver(std::uint32_t value) noexcept
+    {
+        switch (value)
+        {
+        case 0:
+            return parity_mode::none;
+        case 1:
+            return parity_mode::odd;
+        case 2:
+            return parity_mode::even;
+        case 3:
+            return parity_mode::mark;
+        case 4:
+            return parity_mode::space;
+        default:
+            return std::nullopt;
+        }
+    }
 
     static constexpr std::int64_t no_stamp =
         (std::numeric_limits<std::int64_t>::min)();
@@ -1007,6 +1082,8 @@ private:
                 item.bytes = std::move(piece.bytes);
                 if (piece.stamp)
                     item.stamp = ticks_to_time(*piece.stamp);
+                if (const auto parity = parity_from_driver(piece.parity))
+                    item.ninth = ninth_bit_of(*parity);
                 queue_.push_back(std::move(item));
                 continue;
             }
@@ -1073,19 +1150,40 @@ private:
         std::vector<detail::tx_write_mark> writes;
         writes.reserve(marks_->WriteCount);
         for (ULONG i = 0; i < marks_->WriteCount && i < VSSCOM_MAX_WRITE_MARKS; ++i)
-            writes.push_back({marks_->Writes[i].Time, marks_->Writes[i].Offset});
+            writes.push_back({marks_->Writes[i].Time, marks_->Writes[i].Offset,
+                              marks_->Writes[i].Parity});
         order_.add_marks(breaks, writes);
 
-        if (marks_->BreaksDropped == 0)
+        // A mark that was lost costs the time of one write.  In a program that
+        // sends a ninth bit it also gives those bytes the bit of the write
+        // before them, so that is said.
+        const bool ninth_lost =
+            marks_->WritesMerged != 0 &&
+            std::ranges::any_of(writes,
+                                [](const detail::tx_write_mark& mark)
+                                {
+                                    const auto parity =
+                                        parity_from_driver(mark.parity);
+                                    return parity && ninth_bit_of(*parity) !=
+                                                         ninth_bit::unknown;
+                                });
+        if (marks_->BreaksDropped == 0 && !ninth_lost)
             return {};
-        std::string port;
+        std::string text;
         {
             const std::lock_guard lock(mutex_);
-            port = port_;
+            text = port_ + ": the driver lost ";
         }
-        return port + ": the driver lost " +
-               std::to_string(marks_->BreaksDropped) +
-               " break records because they were not read in time";
+        if (marks_->BreaksDropped != 0)
+            text += std::to_string(marks_->BreaksDropped) + " break records";
+        if (ninth_lost)
+        {
+            if (marks_->BreaksDropped != 0)
+                text += " and ";
+            text += "the ninth bit of " + std::to_string(marks_->WritesMerged) +
+                    " writes";
+        }
+        return text + " because they were not read in time";
     }
 
     void send_notice(const std::string& text)
@@ -1127,15 +1225,19 @@ private:
         pump_reads();
     }
 
-    /// The watch thread saw the driver announce a change: a break may have
-    /// begun or ended with no byte to carry it.
-    void poll_marks()
+    /// The watch thread saw the driver announce a change.  The program may have
+    /// moved DTR or RTS or chosen another baud rate, so the endpoint's read is
+    /// completed with no bytes, which is how the endpoint learns to look at the
+    /// lines and the format again.  A break may also have begun or ended with
+    /// no byte to carry it.
+    void announce_change()
     {
         std::string notice;
         {
             const std::lock_guard lock(rx_mutex_);
             if (!open_.load())
                 return;
+            state_changed_ = true;
             notice = fetch_marks_locked();
             queue_pieces(order_.take());
         }
@@ -1150,6 +1252,8 @@ private:
         {
             const std::lock_guard lock(rx_mutex_);
             order_.restart();
+            // The program may have moved its lines while there was no handle.
+            state_changed_ = true;
             notice = fetch_marks_locked();
             LARGE_INTEGER now{};
             ::QueryPerformanceCounter(&now);
@@ -1173,7 +1277,15 @@ private:
             const std::lock_guard lock(rx_mutex_);
             if (!parked_)
                 return;
-            if (!queue_.empty())
+            if (state_changed_)
+            {
+                // Before the bytes that wait: a program sets its lines and its
+                // baud rate first and then writes.
+                state_changed_ = false;
+                slot.emplace(std::move(*parked_));
+                parked_.reset();
+            }
+            else if (!queue_.empty())
             {
                 slot.emplace(std::move(*parked_));
                 parked_.reset();
@@ -1190,6 +1302,7 @@ private:
                         ? std::chrono::duration_cast<std::chrono::nanoseconds>(
                               front.stamp->time_since_epoch()).count()
                         : no_stamp;
+                    read_ninth_ = front.ninth;
                     whole = front.used == front.bytes.size();
                     if (whole)
                         queue_.pop_front();
@@ -1302,53 +1415,112 @@ private:
     {
         VSS_PROFILE_ZONE("ports.vcom.write");
         const std::lock_guard lock(flight_->mutex);
-        if (flight_->renaming)
-        {
-            flight_->held_write = flight::write_slot{buffer, std::move(handler)};
-            return;
-        }
-        ++flight_->writes;
-        auto shared = flight_;
-        handle_.async_write_some(
-            buffer,
-            [shared, buffer, handler = std::move(handler)](
-                boost::system::error_code ec, std::size_t count) mutable
-            {
-                {
-                    std::unique_lock lock(shared->mutex);
-                    --shared->writes;
-                    shared->idle.notify_all();
-                    if (ec == boost::asio::error::operation_aborted &&
-                        shared->renaming)
-                    {
-                        shared->held_write =
-                            flight::write_slot{buffer, std::move(handler)};
-                        return;
-                    }
-                }
-                handler(ec, count);
-            });
+        flight_->sends.push_back({buffer, std::move(handler), std::nullopt});
+        (void)send_next_locked();
     }
 
-    /// Gives back, as cancelled, the operations a swap was holding.
+    /// Gives the driver the next write or line error, unless it still has one.
+    /// False when the driver refused a line error at once; its handler is called
+    /// with the error all the same. The caller holds the mutex of the flight.
+    bool send_next_locked()
+    {
+        if (flight_->renaming || flight_->sending || flight_->sends.empty())
+            return true;
+        auto slot = std::move(flight_->sends.front());
+        flight_->sends.pop_front();
+        flight_->sending = true;
+        ++flight_->writes;
+
+        const auto buffer = slot.buffer;
+        const auto error = slot.error;
+        auto finished = [shared = flight_, weak = weak_from_this(),
+                         slot = std::move(slot)](boost::system::error_code ec,
+                                                 std::size_t count) mutable
+        {
+            {
+                std::unique_lock lock(shared->mutex);
+                --shared->writes;
+                shared->sending = false;
+                shared->idle.notify_all();
+                // The handle went away for a change of number: a write goes to
+                // the new handle, before those that wait. An error is dropped.
+                if (ec == boost::asio::error::operation_aborted &&
+                    shared->renaming && !slot.error)
+                {
+                    shared->sends.push_front(std::move(slot));
+                    return;
+                }
+            }
+            if (const auto self = weak.lock())
+            {
+                const std::lock_guard lock(shared->mutex);
+                (void)self->send_next_locked();
+            }
+            slot.handler(ec, slot.error ? 0 : count);
+        };
+
+        if (!error)
+        {
+            handle_.async_write_some(buffer, std::move(finished));
+            return true;
+        }
+
+        // It completes on the completion port the reads and writes use, and ends
+        // with them when the handle closes. The driver copies the input before
+        // the call returns.
+        VSSCOM_HUB_LINE_ERROR input = *error;
+        boost::asio::windows::overlapped_ptr operation(executor_,
+                                                       std::move(finished));
+        const std::lock_guard lock(mutex_);
+        if (raw_ == INVALID_HANDLE_VALUE)
+        {
+            operation.complete(boost::asio::error::operation_aborted, 0);
+            return true;
+        }
+        const BOOL ok = ::DeviceIoControl(
+            raw_, static_cast<DWORD>(IOCTL_VSSCOM_HUB_LINE_ERROR), &input,
+            sizeof(input), nullptr, 0, nullptr, operation.get());
+        const DWORD code = ::GetLastError();
+        if (!ok && code != ERROR_IO_PENDING)
+        {
+            operation.complete(
+                boost::system::error_code(static_cast<int>(code),
+                                          boost::system::system_category()),
+                0);
+            note_failure("raise a line error", code);
+            return false;
+        }
+        operation.release();
+        return true;
+    }
+
+    /// Gives back, with `ec`, the operations that were held or waited.
     void abort_held(std::optional<flight::read_slot> read,
-                    std::optional<flight::write_slot> write)
+                    std::deque<flight::send_slot> sends,
+                    const boost::system::error_code& ec)
     {
         if (read)
-            boost::asio::post(executor_,
-                              [handler = std::move(read->handler)]
-                              { handler(boost::asio::error::operation_aborted, 0); });
-        if (write)
-            boost::asio::post(executor_,
-                              [handler = std::move(write->handler)]
-                              { handler(boost::asio::error::operation_aborted, 0); });
+            boost::asio::post(executor_, [handler = std::move(read->handler), ec]
+                              { handler(ec, 0); });
+        for (auto& slot : sends)
+            boost::asio::post(executor_, [handler = std::move(slot.handler), ec]
+                              { handler(ec, 0); });
     }
 
     // -- The state the driver announces ------------------------------------
 
+    static unique_handle make_stop_event()
+    {
+        unique_handle made(::CreateEventW(nullptr, TRUE, FALSE, nullptr));
+        if (!made)
+            throw std::system_error(static_cast<int>(::GetLastError()),
+                                    std::system_category(), "CreateEvent");
+        return made;
+    }
+
     void start_watch(HANDLE handle)
     {
-        watching_ = true;
+        ::ResetEvent(stop_watching_.get());
         watcher_ = std::thread(
             [this, handle]
             {
@@ -1361,18 +1533,20 @@ private:
     {
         if (!watcher_.joinable())
             return;
-        watching_ = false;
-        // Cancels the wait for a change, and whatever else is on the handle.
-        // The caller closes the handle next, or takes the reads and writes
-        // back through the flight.
-        HANDLE handle;
-        {
-            std::lock_guard lock(mutex_);
-            handle = raw_;
-        }
-        if (handle != INVALID_HANDLE_VALUE)
-            ::CancelIoEx(handle, nullptr);
+        // The event stays set, so it also ends a wait for a change that the
+        // thread has not started yet. Cancelling what is on the handle would
+        // miss that one, and the thread would never end. The caller cancels
+        // the reads and writes.
+        ::SetEvent(stop_watching_.get());
         watcher_.join();
+    }
+
+    /// True when the watch is to end, at once or within `wait`.
+    bool watch_stopped(std::chrono::milliseconds wait) const
+    {
+        return ::WaitForSingleObject(stop_watching_.get(),
+                                     static_cast<DWORD>(wait.count())) ==
+               WAIT_OBJECT_0;
     }
 
     void watch(HANDLE handle)
@@ -1382,27 +1556,26 @@ private:
             std::lock_guard lock(mutex_);
             known = generation_;
         }
-        while (watching_.load())
+        while (!watch_stopped(std::chrono::milliseconds(0)))
         {
             VSSCOM_HUB_STATE state{};
             DWORD returned = 0;
             if (!control(handle, static_cast<DWORD>(IOCTL_VSSCOM_HUB_WAIT_STATE),
-                         &known, sizeof(known), &state, sizeof(state), &returned) ||
+                         &known, sizeof(known), &state, sizeof(state), &returned,
+                         stop_watching_.get()) ||
                 returned != sizeof(state))
             {
                 // Cancelled by a stop, or by a cancel() of the transport, or the
                 // port went away. Only a stop ends the watch; the rest is tried
                 // again until the transport closes, so that the answer stays
                 // current when a cancel was all it was.
-                if (!watching_.load())
+                if (watch_stopped(std::chrono::milliseconds(200)))
                     return;
-                std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 continue;
             }
             known = state.Generation;
             apply_state(state);
-            // A break that began or ended may have no byte to travel with.
-            poll_marks();
+            announce_change();
         }
     }
 
@@ -1455,10 +1628,18 @@ private:
     void begin_swap()
     {
         VSS_PROFILE_ZONE("ports.vcom.begin_swap");
+        std::deque<flight::send_slot> errors;
         {
             std::lock_guard lock(flight_->mutex);
             flight_->renaming = true;
+            // The writes wait for the new handle; line errors are dropped.
+            std::deque<flight::send_slot> writes;
+            for (auto& slot : flight_->sends)
+                (slot.error ? errors : writes).push_back(std::move(slot));
+            flight_->sends.swap(writes);
         }
+        abort_held(std::nullopt, std::move(errors),
+                   boost::asio::error::operation_aborted);
         stop_watch();
         {
             std::lock_guard lock(mutex_);
@@ -1532,17 +1713,15 @@ private:
         start_watch(handle);
 
         std::optional<flight::read_slot> read;
-        std::optional<flight::write_slot> write;
         {
             std::lock_guard lock(flight_->mutex);
             flight_->renaming = false;
             read.swap(flight_->held_read);
-            write.swap(flight_->held_write);
+            (void)send_next_locked();
         }
         if (read)
             start_read(read->buffer, std::move(read->handler));
-        if (write)
-            start_write(write->buffer, std::move(write->handler));
+        pump_reads();
         return true;
     }
 
@@ -1553,21 +1732,15 @@ private:
         VSS_PROFILE_ZONE("ports.vcom.fail_held");
         VSS_PROFILE_MESSAGE("ports.vcom.held_failed");
         std::optional<flight::read_slot> read;
-        std::optional<flight::write_slot> write;
+        std::deque<flight::send_slot> sends;
         {
             std::lock_guard lock(flight_->mutex);
             flight_->renaming = false;
             read.swap(flight_->held_read);
-            write.swap(flight_->held_write);
+            sends.swap(flight_->sends);
         }
-        if (read)
-            boost::asio::post(executor_,
-                              [handler = std::move(read->handler)]
-                              { handler(boost::asio::error::connection_aborted, 0); });
-        if (write)
-            boost::asio::post(executor_,
-                              [handler = std::move(write->handler)]
-                              { handler(boost::asio::error::connection_aborted, 0); });
+        abort_held(std::move(read), std::move(sends),
+                   boost::asio::error::connection_aborted);
     }
 
     executor_type executor_;
@@ -1577,13 +1750,15 @@ private:
     std::string name_;
     mutable std::mutex mutex_;
     control_lines lines_;
+    std::optional<control_lines> program_lines_;
     ULONG hub_lines_ = 0;
     ULONG generation_ = 0;
     driver_peer_info peer_;
     bool peer_known_ = false;
     notice_sink notice_;
     std::atomic<bool> open_{true};
-    std::atomic<bool> watching_{false};
+    /// Set to end the watch thread.
+    unique_handle stop_watching_;
     std::thread watcher_;
     std::mutex rename_mutex_;
     unique_handle lease_;
@@ -1597,12 +1772,15 @@ private:
     std::deque<ready_item> queue_;
     std::optional<flight::read_slot> parked_;
     bool raw_reading_ = false;
+    /// The driver announced a change that the endpoint has not been told of.
+    bool state_changed_ = false;
     std::optional<boost::system::error_code> pending_error_;
     std::vector<std::uint8_t> raw_buffer_ = std::vector<std::uint8_t>(64 * 1024);
     std::unique_ptr<VSSCOM_HUB_MARKS> marks_;
     std::uint64_t frequency_ = 0;
     break_sink break_sink_;
     std::atomic<std::int64_t> stamp_nanos_{no_stamp};
+    std::atomic<ninth_bit> read_ninth_{ninth_bit::unknown};
 };
 
 // -- The transports this process holds ---------------------------------------

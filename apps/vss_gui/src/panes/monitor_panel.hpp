@@ -9,6 +9,7 @@
 
 #include "backend/studio_backend.hpp"
 #include "panes/monitor_cell_delegate.hpp"
+#include "panes/monitor_model.hpp"
 
 #include <QElapsedTimer>
 #include <QHash>
@@ -19,13 +20,16 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
+class QAction;
 class QCheckBox;
 class QComboBox;
 class QLabel;
 class QHBoxLayout;
 class QLineEdit;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QStandardItemModel;
@@ -38,7 +42,6 @@ class QVBoxLayout;
 namespace vss::gui
 {
 
-class MonitorModel;
 class PaneHeader;
 class PluginBackend;
 class SegmentedControl;
@@ -60,6 +63,10 @@ public:
     /// filter now shows the port.
     bool show_only_port(vss::endpoint_id id);
     void refresh_ports();
+    /// Makes this the reader of a capture file: it shows the records of the
+    /// file, with the Advanced controls that make sense for one, and no longer
+    /// follows the backend. A panel stays a reader.
+    void show_capture(const vss::capture_file& capture);
     void handle_events(const event_batch& events);
 
     /// Where decoded frames come from. While a decoder runs, the Monitor
@@ -119,6 +126,9 @@ private:
     /// from what the user chose.
     void apply_column_widths();
     void restore_column_widths();
+    /// The ports the rows can be from, with their names: those of the setup,
+    /// or those of the file.
+    std::vector<std::pair<vss::endpoint_id, QString>> shown_ports() const;
     /// The width a column's own delegate asks for `sample`.
     int cell_width(int column, const QString& sample);
     /// Widens or narrows a column by `delta` pixels, from the keyboard.
@@ -135,6 +145,11 @@ private:
     void update_drop_rows();
     void append_log(const gui_event& event);
     void toggle_pause();
+    /// The bookmark actions and Highlight rules..., as they stand now.
+    void fill_marks_menu(QMenu& menu);
+    void toggle_bookmark();
+    void go_to_bookmark(bool forward);
+    void edit_highlights();
     void export_visible();
     void export_capture();
     void follow_if_enabled();
@@ -189,19 +204,22 @@ private:
     QWidget* advanced_bar_ = nullptr;
     QComboBox* port_filter_ = nullptr;
     QLineEdit* search_ = nullptr;
-    QCheckBox* rx_ = nullptr;
-    QCheckBox* tx_ = nullptr;
-    QCheckBox* drop_ = nullptr;
+    QPushButton* directions_ = nullptr;
+    QAction* rx_ = nullptr;
+    QAction* tx_ = nullptr;
+    QAction* drop_ = nullptr;
     QCheckBox* hex_ = nullptr;
     /// Follow in the Simple bar, and in the Advanced bar.
     QCheckBox* follow_ = nullptr;
     QCheckBox* advanced_follow_ = nullptr;
     SegmentedControl* mode_ = nullptr;
+    /// Bookmarks and highlight rules, in the Advanced bar.
+    QPushButton* marks_ = nullptr;
     QPushButton* pause_ = nullptr;
     QPushButton* simple_pause_ = nullptr;
     QPushButton* clear_ = nullptr;
+    QPushButton* advanced_clear_ = nullptr;
     QPushButton* export_ = nullptr;
-    QPushButton* export_capture_ = nullptr;
     QPlainTextEdit* log_ = nullptr;
     QLabel* json_ = nullptr;
     QLabel* all_ports_ = nullptr;
@@ -209,6 +227,8 @@ private:
     /// What each port's own dropped counter was at the last look.
     QHash<vss::endpoint_id, std::uint64_t> previous_port_drops_;
     bool advanced_ = false;
+    /// The rows are those of a capture file. See `show_capture`.
+    bool reads_capture_ = false;
     /// Whether the view follows the newest rows. Set only by `set_follow`.
     bool follow_enabled_ = true;
     /// True from the moment rows are about to leave the model until the view
@@ -236,11 +256,11 @@ private:
     /// One row of sample texts, for measuring what a column has to show.
     QStandardItemModel* measure_model_ = nullptr;
     QTimer* column_save_timer_ = nullptr;
-    /// The width the user gave each of the first four columns, as a number of
+    /// The width the user gave each column but Preview, as a number of
     /// "0" characters of the data font, so it still fits after the text size
     /// changes; 0 means not set, and the column follows its heading and
     /// contents.
-    std::array<double, 4> user_widths_ = {};
+    std::array<double, MonitorModel::column_count> user_widths_ = {};
     bool applying_widths_ = false;
     bool applying_metrics_ = false;
 };

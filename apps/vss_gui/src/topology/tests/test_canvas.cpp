@@ -2259,3 +2259,45 @@ TEST_CASE("add sheet: a plugin type with no settings besides its port shows no "
     REQUIRE(sheet.add_button()->isEnabled());
     REQUIRE(sheet.request().slots[0].params_json.isEmpty());
 }
+
+TEST_CASE("canvas: a real device can take its speed from the program")
+{
+    canvas_fixture fixture;
+    vss::gui::capabilities caps = fixture.backend.caps();
+    caps.follow_program = true;
+    fixture.backend.set_capabilities(caps);
+    const auto device = vss_test::require_value(fixture.backend.attach_serial(
+        QStringLiteral("scale"), QStringLiteral("serial://COM9"),
+        vss::serial_settings{}, true));
+    REQUIRE(fixture.backend.connect_ports(device, fixture.lone, {}));
+
+    vss::gui::PortSettingsDialog dialog(fixture.backend, {device});
+    auto* follow = dialog.follow_check();
+    REQUIRE(follow != nullptr);
+    REQUIRE(follow->isEnabled());
+    REQUIRE(!follow->isChecked());
+    follow->setChecked(true);
+    REQUIRE(dialog.whole_set_check() != nullptr);
+    dialog.whole_set_check()->setChecked(true);
+    dialog.show();
+    dialog.apply();
+    QElapsedTimer timer;
+    timer.start();
+    while (dialog.isVisible() && timer.elapsed() < 5000)
+        QApplication::processEvents();
+    REQUIRE(dialog.result() == QDialog::Accepted);
+    REQUIRE(vss_test::require_value(fixture.backend.port(device))
+                .serial.follow_program);
+    // The choice is the device's, not that of the ports linked to it.
+    REQUIRE(!vss_test::require_value(fixture.backend.port(fixture.lone))
+                 .serial.follow_program);
+
+    // Only a real device has a speed to change.
+    vss::gui::PortSettingsDialog other(fixture.backend, {fixture.rx});
+    REQUIRE(other.follow_check() == nullptr);
+
+    caps.follow_program = false;
+    fixture.backend.set_capabilities(caps);
+    vss::gui::PortSettingsDialog limited(fixture.backend, {device});
+    REQUIRE(!limited.follow_check()->isEnabled());
+}

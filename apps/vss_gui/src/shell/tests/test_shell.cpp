@@ -16,6 +16,7 @@
 #include "panes/ports_panel.hpp"
 #include "panes/selection_service.hpp"
 #include "shell/action_registry.hpp"
+#include "shell/canvas_controller.hpp"
 #include "shell/command_palette.hpp"
 #include "shell/format.hpp"
 #include "shell/launcher.hpp"
@@ -40,9 +41,10 @@
 #include "support/tests/licence_samples.hpp"
 
 #include "theme/theme.hpp"
+#include "topology/topology_view.hpp"
+#include "widgets/controls.hpp"
 #include "widgets/dialogs.hpp"
 #include "widgets/notes.hpp"
-#include "widgets/controls.hpp"
 
 #include <QAbstractButton>
 #include <QAccessible>
@@ -69,6 +71,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <functional>
 
 namespace
 {
@@ -600,6 +603,59 @@ TEST_CASE("undo: the history reverses and repeats steps in order")
     REQUIRE(!history.can_redo());
     REQUIRE(history.redo_text().isEmpty());
     REQUIRE(changes > 0);
+}
+
+TEST_CASE("canvas: undoing an added bus takes the whole bus away")
+{
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    vss::gui::UndoService history;
+    vss::gui::CanvasController canvas(backend, history, nullptr, nullptr,
+                                      nullptr);
+    for (const char* name : {"client", "server"})
+        REQUIRE(backend
+                    .create_mock_port(QString::fromLatin1(name), {},
+                                      QStringLiteral("scripted"))
+                    .has_value());
+
+    // A bus made of the two ports that are there and one new fixture.
+    vss::gui::bundle_request request;
+    request.item = vss::gui::canvas_item::bus;
+    request.slots = {
+        {vss::gui::slot_kind::existing, QStringLiteral("client")},
+        {vss::gui::slot_kind::existing, QStringLiteral("server")},
+        {vss::gui::slot_kind::new_fixture, QStringLiteral("fixture-1")}};
+    REQUIRE(canvas.add_request(request));
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+
+    // The two ports could carry a bus on, but this step made the bus.
+    REQUIRE(history.undo());
+    REQUIRE_EQ(backend.ports().size(), std::size_t{2});
+    REQUIRE(backend.links().empty());
+    REQUIRE(history.redo());
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
+
+    // Deleting the fixture is another matter: the bus stays, and Undo puts
+    // the fixture back on it.
+    canvas.set_confirm([](const QString&, const QString&) { return true; });
+    const vss::link_id bus = backend.links().front().id;
+    vss::endpoint_id fixture = 0;
+    for (const auto& port : backend.ports())
+    {
+        if (port.name == QStringLiteral("fixture-1"))
+            fixture = port.id;
+    }
+    REQUIRE(canvas.remove({fixture}, {}));
+    REQUIRE_EQ(backend.links().size(), std::size_t{1});
+    REQUIRE_EQ(backend.links().front().id, bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 2);
+    REQUIRE(history.undo());
+    REQUIRE_EQ(backend.links().front().id, bus);
+    REQUIRE_EQ(backend.links().front().sources.size(), 3);
 }
 
 TEST_CASE("undo: a step that cannot be applied clears the history")
@@ -1648,6 +1704,85 @@ TEST_CASE("background: the ports that ran before a restart start again")
     REQUIRE(window.windowTitle().startsWith(QStringLiteral("lab.json*")));
     REQUIRE(!window.resume_banner()->isVisible());
     REQUIRE(window.needed_in_background());
+    clear_settings();
+}
+
+TEST_CASE("background agent: the ports come back with a new agent")
+{
+    clear_settings();
+    QTemporaryDir directory;
+    write_running(running_file(directory), false);
+
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::ShellWindow window(backend);
+    window.enable_background(running_file(directory), false);
+    wait_applied(window);
+    REQUIRE(backend.ports().size() == 2);
+
+    const auto lose_agent = [&]
+    {
+        Q_EMIT backend.engine_lost();
+        // The new agent has no ports, and the window must not keep that as
+        // the setup that runs.
+        REQUIRE(backend.replace({}));
+        QApplication::processEvents();
+        window.save_running_now();
+        Q_EMIT backend.engine_back(true);
+        wait_applied(window);
+        QApplication::processEvents();
+    };
+    lose_agent();
+    REQUIRE(backend.ports().size() == 2);
+    REQUIRE(window.windowTitle().startsWith(QStringLiteral("lab.json*")));
+    lose_agent();
+    REQUIRE(backend.ports().size() == 2);
+
+    // A third time in two minutes: the ports may be what ends it, so they
+    // wait for the person.
+    lose_agent();
+    REQUIRE(backend.ports().empty());
+    REQUIRE(!window.resume_banner()->isHidden());
+    // Nobody quit, so the banner does not say so.
+    REQUIRE_EQ(window.resume_banner()->text(),
+               QStringLiteral("Last time, 2 ports and 0 links were running."));
+    REQUIRE(window.needed_in_background());
+    REQUIRE(
+        vss::gui::support::load_running_state(running_file(directory)).stopped);
+    clear_settings();
+}
+
+TEST_CASE("background agent: a new window takes the ports that kept running")
+{
+    clear_settings();
+    QTemporaryDir directory;
+    write_running(running_file(directory), false);
+
+    // The agent has the ports already when the window starts.
+    vss::gui::FakeStudioBackend backend;
+    const auto setup =
+        vss::gui::support::load_running_setup(running_file(directory));
+    REQUIRE(setup.has_value());
+    REQUIRE(backend.apply(setup->document, true));
+    vss::gui::ShellWindow window(backend);
+    window.enable_background(running_file(directory), false);
+    REQUIRE(!window.applying());
+    REQUIRE(backend.ports().size() == 2);
+    REQUIRE(window.windowTitle().startsWith(QStringLiteral("lab.json*")));
+    REQUIRE(!window.stops_ports());
+    clear_settings();
+}
+
+TEST_CASE("background agent: a window without its agent says so")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::ShellWindow window(backend);
+    auto* banner =
+        window.findChild<vss::gui::NoteBanner*>(QStringLiteral("agentBanner"));
+    REQUIRE(banner != nullptr);
+    REQUIRE(banner->isHidden());
+    window.show_agent_missing(QStringLiteral("Not supported."));
+    REQUIRE(!banner->isHidden());
     clear_settings();
 }
 
@@ -2875,4 +3010,53 @@ TEST_CASE(
     REQUIRE(vss_test::wait_until([&] { return chip->isVisibleTo(&window); }));
     REQUIRE(!tab->isVisible());
     access.disable();
+}
+
+TEST_CASE("shell: moving a tile, rewiring and naming mark the setup changed")
+{
+    using change = std::function<void(vss::gui::ShellWindow&,
+                                      vss::gui::FakeStudioBackend&)>;
+    const std::vector<change> changes{
+        [](vss::gui::ShellWindow& window, vss::gui::FakeStudioBackend& backend)
+        {
+            auto* view = window.findChild<vss::gui::topology::TopologyView*>();
+            REQUIRE(view != nullptr);
+            const auto id = backend.ports()[0].id;
+            view->move_node(id, view->node_rect(id).topLeft() +
+                                    QPointF(0.0, 200.0));
+            // The file gets where every tile is, by the name of its port.
+            const auto places = backend.snapshot().window.diagram;
+            REQUIRE_EQ(places.size(), std::size_t{2});
+            REQUIRE_EQ(places[0].port, std::string("console"));
+            REQUIRE_EQ(places[0].y,
+                       view->node_rect(id).topLeft().toPoint().y());
+        },
+        [](vss::gui::ShellWindow&, vss::gui::FakeStudioBackend& backend)
+        {
+            vss::gui::line_wiring wiring;
+            wiring.dtr_to_ri = true;
+            REQUIRE(backend.set_link_wiring(backend.links()[0].id, wiring));
+            REQUIRE(backend.snapshot().links[0].wiring.dtr_to_ri);
+        }};
+    for (const auto& make : changes)
+    {
+        clear_settings();
+        QSettings().setValue(QStringLiteral("ui/advanced"), true);
+        QTemporaryDir directory;
+        write_clean_running(running_file(directory));
+
+        vss::gui::FakeStudioBackend backend;
+        vss::gui::capabilities caps;
+        caps.line_matrix = true;
+        backend.set_capabilities(caps);
+        vss::gui::ShellWindow window(backend);
+        window.enable_background(running_file(directory), false);
+        wait_applied(window);
+        QApplication::processEvents();
+        REQUIRE(!window.windowTitle().contains(QLatin1Char('*')));
+        make(window, backend);
+        QApplication::processEvents();
+        REQUIRE(window.windowTitle().contains(QLatin1Char('*')));
+        clear_settings();
+    }
 }

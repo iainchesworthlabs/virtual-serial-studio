@@ -7,6 +7,8 @@
 // against a server played by the test.
 //
 
+#include "platform/dead_peer_platform.hpp"
+
 #include <vss/ports/rfc2217.hpp>
 #include <vss/ports/rfc2217_client.hpp>
 
@@ -16,6 +18,7 @@
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/read.hpp>
 #include <boost/asio/write.hpp>
 
 #include <array>
@@ -339,6 +342,26 @@ TEST_CASE("rfc2217 client: data with doubled 0xFF and a split command")
 }
 
 // -- the transport -----------------------------------------------------------
+
+TEST_CASE("dead peer: the system takes the limits for a connected socket")
+{
+    asio::io_context io;
+    asio::ip::tcp::acceptor acceptor(
+        io, {asio::ip::address_v4::loopback(), std::uint16_t{0}});
+    asio::ip::tcp::socket client(io);
+    client.connect(acceptor.local_endpoint());
+    asio::ip::tcp::socket server = acceptor.accept();
+
+    const error_code ec = detail::platform_detect_dead_peer(
+        static_cast<std::uintptr_t>(client.native_handle()));
+    REQUIRE_EQ(ec, error_code{});
+
+    // And the connection still carries data.
+    asio::write(server, asio::buffer("ok", 2));
+    std::array<char, 2> got{};
+    asio::read(client, asio::buffer(got));
+    REQUIRE_EQ(std::string(got.data(), got.size()), std::string("ok"));
+}
 
 TEST_CASE("rfc2217 client: a closed port is a connect error")
 {

@@ -17,6 +17,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -32,6 +33,38 @@ using namespace vss_test_support;
 
 namespace {
 using namespace std::chrono_literals;
+
+/// A transport that keeps its lines, never completes a read, and calls
+/// `on_set` when it is given a line, before it takes it.
+class line_transport final : public transport
+{
+public:
+    std::string describe() const override { return "line transport"; }
+    bool is_open() const override { return true; }
+    void async_read_some(boost::asio::mutable_buffer, io_handler) override {}
+    void async_write_some(boost::asio::const_buffer, io_handler) override {}
+    void close() override {}
+
+    bool supports_control_lines() const noexcept override { return true; }
+    void set_control_line(control_line line, bool state) override
+    {
+        if (on_set)
+            on_set();
+        const std::lock_guard lock(mutex_);
+        lines_.set(line, state);
+    }
+    control_lines lines() const override
+    {
+        const std::lock_guard lock(mutex_);
+        return lines_;
+    }
+
+    std::function<void()> on_set;
+
+private:
+    mutable std::mutex mutex_;
+    control_lines lines_;
+};
 }
 
 TEST_CASE("endpoint: starts open and reports its identity")
@@ -196,9 +229,7 @@ public:
 
     void async_read_some(boost::asio::mutable_buffer, io_handler handler) override
     {
-        boost::asio::post(executor_, [handler] {
-            handler(boost::asio::error::operation_aborted, 0);
-        });
+        idle_.park(std::move(handler));
     }
 
     void async_write_some(boost::asio::const_buffer buffer,
@@ -227,8 +258,12 @@ public:
 
     bool discards_writes() const noexcept override { return discarding_; }
 
-    void close() override { open_ = false; }
-    void cancel() override {}
+    void close() override
+    {
+        open_ = false;
+        idle_.end(executor_);
+    }
+    void cancel() override { idle_.end(executor_); }
 
     /// Lets the write that waits go, and every one after it.
     void release()
@@ -261,6 +296,7 @@ private:
     };
 
     executor_type executor_;
+    vss_test_support::idle_read idle_;
     std::atomic<bool> open_{true};
     std::atomic<bool> discarding_{false};
     mutable std::mutex mutex_;
@@ -627,6 +663,49 @@ TEST_CASE("endpoint: loopback control lines publish events")
 
     port->refresh_lines();
     REQUIRE(port->lines().dtr());
+}
+
+TEST_CASE("endpoint: a refresh while a peer drives the inputs loses none of them")
+{
+    auto hub = start_hub();
+    auto device = std::make_shared<line_transport>();
+    auto added = hub->add_endpoint("device", endpoint_kind::mock, device,
+                                   test_options());
+    REQUIRE(added);
+    const std::shared_ptr<endpoint>& port = *added;
+
+    // The refresh comes from another thread between the endpoint taking the
+    // inputs and the transport getting them.  It may wait for the transport,
+    // so this one waits for it only for a while.
+    std::thread other;
+    device->on_set = [&]
+    {
+        if (other.joinable())
+            return;
+        std::promise<void> refreshed;
+        auto done = refreshed.get_future();
+        other = std::thread(
+            [port, refreshed = std::move(refreshed)]() mutable
+            {
+                port->refresh_lines();
+                refreshed.set_value();
+            });
+        static_cast<void>(done.wait_for(200ms));
+    };
+
+    control_lines raised;
+    raised.set(control_line::cts, true);
+    raised.set(control_line::dsr, true);
+    port->set_peer_inputs(raised);
+    other.join();
+    device->on_set = nullptr;
+    REQUIRE_EQ(device->lines().bits, raised.bits);
+    REQUIRE_EQ(port->lines().bits, raised.bits);
+
+    // The peer drops them again: that has to reach the device.
+    port->set_peer_inputs(control_lines{});
+    REQUIRE_EQ(device->lines().bits, 0u);
+    REQUIRE_EQ(port->lines().bits, 0u);
 }
 
 TEST_CASE("endpoint: peer inputs merge into the line state")
@@ -1406,6 +1485,56 @@ TEST_CASE("endpoint: a failed read of the replaced transport leaves the new one 
     REQUIRE(fresh->is_open());
     REQUIRE_EQ(fixture.endpoint->state(), endpoint_state::open);
     REQUIRE_EQ(fresh->reads_armed(), std::size_t{1});
+    REQUIRE_EQ(recorder.count(event_kind::error), std::size_t{0});
+}
+
+TEST_CASE("endpoint: a read that the system aborts is a failure")
+{
+    // Nobody cancelled it: a Windows driver ends the read of a program that
+    // way when its device goes away.
+    scripted_endpoint fixture;
+    event_recorder recorder;
+    subscription_guard guard(
+        *fixture.hub, event_filter{fixture.endpoint->id(), std::nullopt},
+        [recorder](const endpoint_event& event) { recorder.record(event); });
+
+    REQUIRE(wait_until(
+        [&]
+        {
+            return fixture.transport->fail_read(
+                boost::asio::error::operation_aborted);
+        },
+        5000ms));
+    REQUIRE(wait_until(
+        [&] { return fixture.endpoint->state() == endpoint_state::failed; },
+        5000ms));
+    // Closed, or the name of the device would stay taken.
+    REQUIRE(!fixture.transport->is_open());
+    REQUIRE(wait_until([&] { return recorder.count(event_kind::error) == 1; },
+                       5000ms));
+
+    const auto fresh = make_scripted(*fixture.hub);
+    REQUIRE(fixture.endpoint->reopen(fresh));
+    REQUIRE_EQ(fixture.endpoint->state(), endpoint_state::open);
+}
+
+TEST_CASE("endpoint: a read that a stop cancels is no failure")
+{
+    scripted_endpoint fixture;
+    event_recorder recorder;
+    subscription_guard guard(
+        *fixture.hub, event_filter{fixture.endpoint->id(), std::nullopt},
+        [recorder](const endpoint_event& event) { recorder.record(event); });
+
+    REQUIRE(wait_until([&] { return fixture.transport->reads_armed() == 1; },
+                       5000ms));
+    fixture.endpoint->stop();
+    REQUIRE(wait_until(
+        [&] { return fixture.endpoint->state() == endpoint_state::closed; },
+        5000ms));
+    drain_strand(*fixture.endpoint);
+    drain_strand(*fixture.endpoint);
+    REQUIRE_EQ(fixture.endpoint->state(), endpoint_state::closed);
     REQUIRE_EQ(recorder.count(event_kind::error), std::size_t{0});
 }
 

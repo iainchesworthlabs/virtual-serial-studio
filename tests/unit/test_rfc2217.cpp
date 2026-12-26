@@ -527,6 +527,60 @@ TEST_CASE("rfc2217: a listener has the speed that was chosen for it, then the "
     REQUIRE(format->parity == parity_mode::even);
 }
 
+TEST_CASE(
+    "rfc2217: a listener knows the lines its client holds until it leaves")
+{
+    loop running;
+    listen_address address;
+    address.protocol = listen_protocol::rfc2217;
+    address.host = "127.0.0.1";
+    error_code ec;
+    listen_transport transport(running.io.get_executor(), address, ec);
+    REQUIRE(!ec);
+    REQUIRE(!transport.program_lines().has_value());
+
+    asio::io_context client_io;
+    asio::ip::tcp::socket client(client_io);
+    client.connect(
+        {asio::ip::make_address("127.0.0.1"), transport.local_port()});
+
+    // RTS low is the first thing the client says, so DTR is still high.
+    asio::write(client, asio::buffer(bytes({iac, do_option, com_port}) +
+                                     command(5, bytes({12}))));
+    REQUIRE(!read_from(transport).error);
+    auto held = transport.program_lines();
+    REQUIRE(held.has_value());
+    REQUIRE(held->dtr());
+    REQUIRE(!held->rts());
+
+    asio::write(client, asio::buffer(command(5, bytes({9}))));
+    REQUIRE(!read_from(transport).error);
+    held = transport.program_lines();
+    REQUIRE(held.has_value());
+    REQUIRE(!held->dtr());
+
+    // A second client moves the lines it commands and no other.  Turning DTR
+    // off as it connects leaves RTS off too: RTS alone would reset a board.
+    asio::ip::tcp::socket second(client_io);
+    second.connect(
+        {asio::ip::make_address("127.0.0.1"), transport.local_port()});
+    asio::write(second, asio::buffer(bytes({iac, do_option, com_port}) +
+                                     command(5, bytes({9}))));
+    REQUIRE(!read_from(transport).error);
+    held = transport.program_lines();
+    REQUIRE(held.has_value());
+    REQUIRE(!held->dtr());
+    REQUIRE(!held->rts());
+    second.close();
+
+    // The last one leaves, and the endpoint hears of it through a read of no bytes.
+    client.close();
+    const auto heard = read_from(transport);
+    REQUIRE(!heard.error);
+    REQUIRE(heard.text.empty());
+    REQUIRE(!transport.program_lines().has_value());
+}
+
 TEST_CASE("rfc2217: a plain TCP listener has no control lines")
 {
     loop running;

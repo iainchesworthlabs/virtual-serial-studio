@@ -39,6 +39,7 @@ if(UNIX)
     src/platform/posix/native_lines_posix.cpp
     src/platform/posix/process_control_posix.cpp
     src/platform/posix/serial_enumeration_posix.cpp
+    src/platform/posix/timed_connect_posix.cpp
     src/platform/posix/vcom_driver_posix.cpp
     src/platform/posix/virtual_port_posix.cpp)
 endif()

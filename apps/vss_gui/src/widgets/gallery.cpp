@@ -7,6 +7,7 @@
 #include "widgets/gallery.hpp"
 
 #include "widgets/chips.hpp"
+#include "widgets/common.hpp"
 #include "widgets/dialogs.hpp"
 #include "widgets/notes.hpp"
 
@@ -32,12 +33,6 @@ namespace vss::gui
 {
 namespace
 {
-
-QFont semibold(QFont font)
-{
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
 
 QLabel* heading(const QString& text, QWidget* parent)
 {

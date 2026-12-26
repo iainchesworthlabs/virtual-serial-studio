@@ -11,6 +11,7 @@
 #include <vss/studio/capture.hpp>
 #include <vss/studio/replay.hpp>
 #include <vss/studio/responder.hpp>
+#include <vss/studio/studio.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -560,4 +561,283 @@ TEST_CASE("responder: a replayed master polls devices that answer inside 200 ms"
         note_if_over(late, "the second answer gap", second_gap, 199);
         return late;
     });
+}
+
+// -- the script of a port in a setup
+// ----------------------------------------------
+
+namespace
+{
+
+const char* const ping_script = R"({
+  "rules": [ { "name": "ping", "match": "70 69 6e 67", "reply": "70 6f 6e 67" } ]
+})";
+
+std::string text_of(const event_recorder& events, const std::string& port,
+                    data_direction direction)
+{
+    std::string text;
+    for (const auto& event : events.snapshot())
+    {
+        if (event.kind == event_kind::data && event.name == port &&
+            event.direction == direction && event.data)
+        {
+            for (const byte value : *event.data)
+                text += static_cast<char>(value);
+        }
+    }
+    return text;
+}
+
+config::document scripted_setup(const std::string& kind,
+                                const std::string& script)
+{
+    config::document setup;
+    setup.name = "scripted";
+    config::port_entry device;
+    device.name = "device";
+    device.kind = kind;
+    if (kind == "physical")
+        device.uri = "serial://device";
+    device.script = script;
+    setup.ports.push_back(device);
+    return setup;
+}
+
+} // namespace
+
+TEST_CASE("port script: a fixture answers what its links deliver")
+{
+    studio app;
+    auto setup = scripted_setup("mock", ping_script);
+    config::port_entry tool;
+    tool.name = "tool";
+    tool.kind = "mock";
+    setup.ports.push_back(tool);
+    config::link_entry link;
+    link.sources = {"tool"};
+    link.targets = {"device"};
+    setup.links.push_back(link);
+    REQUIRE(app.apply(setup));
+
+    event_recorder events;
+    app.engine().subscribe({}, [events](const endpoint_event& event)
+                           { events.record(event); });
+    const auto tool_port = app.find("tool");
+    const auto device = app.find("device");
+    REQUIRE(tool_port);
+    REQUIRE(device);
+
+    // The tool says something else, then the request in two pieces.
+    const std::string first = "xxpi";
+    const std::string second = "ng";
+    REQUIRE(app.inject_data(tool_port->id(), as_bytes(first)));
+    REQUIRE(app.inject_data(tool_port->id(), as_bytes(second)));
+    REQUIRE(wait_until(
+        [&] { return text_of(events, "tool", data_direction::tx) == "pong"; },
+        5000ms));
+    REQUIRE_EQ(text_of(events, "device", data_direction::rx),
+               std::string("pong"));
+    const auto counts =
+        vss_test::require_value(app.port_script_stats(device->id()));
+    REQUIRE_EQ(counts.matches, 1u);
+    REQUIRE_EQ(counts.replies, 1u);
+    REQUIRE_EQ(counts.polls, 0u);
+
+    // New line settings give the fixture a new device behind it, and the
+    // script answers from that one.
+    serial_settings slow;
+    slow.baud_rate = 9600;
+    REQUIRE(app.reconfigure_port(device->id(), slow));
+    const std::string request = "ping";
+    REQUIRE(app.inject_data(tool_port->id(), as_bytes(request)));
+    REQUIRE(wait_until(
+        [&]
+        { return text_of(events, "tool", data_direction::tx) == "pongpong"; },
+        5000ms));
+}
+
+TEST_CASE("port script: the links of a setup carry the first message")
+{
+    // The device speaks once, as soon as its script starts.  The ports after
+    // it take time to make, so a script that started with its port would
+    // speak before the link is there.
+    auto setup =
+        scripted_setup("mock", R"({"poll":{"steps":[{"send":"01"}]}})");
+    config::link_entry link;
+    link.sources = {"device"};
+    link.targets = {"tool"};
+    setup.links.push_back(link);
+    for (int index = 0; index < 100; ++index)
+    {
+        config::port_entry other;
+        other.name = "other " + std::to_string(index);
+        other.kind = "mock";
+        setup.ports.push_back(other);
+    }
+    config::port_entry tool;
+    tool.name = "tool";
+    tool.kind = "mock";
+    setup.ports.push_back(tool);
+
+    const auto tool_received = [](const studio& app)
+    {
+        const auto port = app.find("tool");
+        return port && port->stats().bytes_tx == 1;
+    };
+
+    studio opened;
+    REQUIRE(opened.apply(setup));
+    REQUIRE(wait_until([&] { return tool_received(opened); }, 5000ms));
+
+    studio replaced;
+    REQUIRE(replaced.replace(setup));
+    REQUIRE(wait_until([&] { return tool_received(replaced); }, 5000ms));
+}
+
+TEST_CASE("port script: a paused port of a setup keeps its script")
+{
+    studio app;
+    auto setup = scripted_setup("physical", ping_script);
+    setup.ports.front().uri = "tcp://127.0.0.1:1";
+    setup.ports.front().kind = "tcp";
+    setup.ports.front().paused = true;
+    REQUIRE(app.apply(setup));
+    const auto port = app.find("device");
+    REQUIRE(port);
+    REQUIRE(!app.port_script(port->id()).empty());
+    REQUIRE(app.snapshot().ports.front().paused);
+}
+
+TEST_CASE("port script: a port answers the program on its other end")
+{
+    std::shared_ptr<cable_end> program_end;
+    studio_options options;
+    options.make_transport =
+        [&program_end](const transport::executor_type& executor,
+                       const std::string&, const serial_settings*,
+                       error_code&) -> std::shared_ptr<transport>
+    {
+        auto [port_end, other] = cable_end::make_pair(executor, "line");
+        program_end = std::move(other);
+        return port_end;
+    };
+    studio app(options);
+    REQUIRE(app.apply(scripted_setup("physical", ping_script)));
+    REQUIRE(program_end);
+    const auto program = app.engine().add_endpoint(
+        "program", endpoint_kind::virtual_port, program_end);
+    REQUIRE(program);
+
+    event_recorder events;
+    app.engine().subscribe({}, [events](const endpoint_event& event)
+                           { events.record(event); });
+    const std::string request = "ping";
+    (*program)->write(as_bytes(request));
+    REQUIRE(wait_until(
+        [&]
+        { return text_of(events, "program", data_direction::rx) == "pong"; },
+        5000ms));
+}
+
+TEST_CASE("port script: a setup keeps the script, and a bad one is refused")
+{
+    studio app;
+    REQUIRE(app.apply(scripted_setup("mock", ping_script)));
+    const auto saved = app.snapshot();
+    const auto text = config::to_json(saved);
+    REQUIRE(text.has_value());
+    const auto read = config::from_json(*text);
+    REQUIRE(read.has_value());
+    REQUIRE(*read == saved);
+
+    // The same setup again keeps the port that runs.
+    const auto id = app.find("device")->id();
+    REQUIRE(app.replace(saved));
+    REQUIRE_EQ(app.find("device")->id(), id);
+
+    // A script that does not read changes nothing, and says where it is.
+    const auto bad =
+        scripted_setup("mock", R"({"rules":[{"match":"01","replay":"02"}]})");
+    std::string problem;
+    REQUIRE(!check_port_scripts(bad, problem));
+    REQUIRE(problem.starts_with("ports[0].script: rules[0]"));
+    REQUIRE(problem.find("replay") != std::string::npos);
+    REQUIRE_EQ(app.replace(bad).error(), make_error_code(errc::config_error));
+    REQUIRE_EQ(app.find("device")->id(), id);
+    REQUIRE(app.snapshot() == saved);
+    studio empty;
+    REQUIRE_EQ(empty.apply(bad).error(), make_error_code(errc::config_error));
+    REQUIRE(empty.endpoint_infos().empty());
+}
+
+TEST_CASE(
+    "port script: a script is set, replaced and removed on a running port")
+{
+    studio app;
+    const auto fixture = app.create_mock_port("device");
+    REQUIRE(fixture);
+    const auto id = (*fixture)->id();
+    event_recorder events;
+    app.engine().subscribe({}, [events](const endpoint_event& event)
+                           { events.record(event); });
+    REQUIRE(app.port_script(id).empty());
+    REQUIRE(!app.port_script_stats(id).has_value());
+
+    // The echo and a script would both answer, so one keeps the other out.
+    REQUIRE(app.set_fixture_echo(id, true));
+    REQUIRE_EQ(app.set_port_script(id, ping_script).error(),
+               make_error_code(errc::unsupported));
+    REQUIRE(app.set_fixture_echo(id, false));
+    REQUIRE(app.set_port_script(id, ping_script));
+    REQUIRE_EQ(app.set_fixture_echo(id, true).error(),
+               make_error_code(errc::unsupported));
+
+    // A text with a mistake leaves the script that was there.
+    std::string detail;
+    const std::string before = app.port_script(id);
+    REQUIRE(!before.empty());
+    REQUIRE_EQ(app.set_port_script(id, "{", &detail).error(),
+               make_error_code(errc::config_error));
+    REQUIRE(!detail.empty());
+    REQUIRE_EQ(app.port_script(id), before);
+
+    const std::string request = "ping";
+    (*fixture)->write(as_bytes(request));
+    REQUIRE(wait_until(
+        [&] { return text_of(events, "device", data_direction::rx) == "pong"; },
+        5000ms));
+
+    REQUIRE(app.set_port_script(
+        id, R"({"rules":[{"match":"70 69 6e 67","reply":"21"}]})"));
+    (*fixture)->write(as_bytes(request));
+    REQUIRE(wait_until(
+        [&]
+        { return text_of(events, "device", data_direction::rx) == "pong!"; },
+        5000ms));
+
+    REQUIRE(app.set_port_script(id, {}));
+    REQUIRE(app.port_script(id).empty());
+    REQUIRE(app.snapshot().ports.front().script.empty());
+    REQUIRE_EQ(app.set_port_script(endpoint_id{4242}, ping_script).error(),
+               make_error_code(errc::not_found));
+}
+
+TEST_CASE("port script: a poll list runs until its port goes")
+{
+    studio app;
+    const auto fixture = app.create_mock_port("master");
+    REQUIRE(fixture);
+    const auto id = (*fixture)->id();
+    REQUIRE(app.set_port_script(
+        id, R"({"poll":{"interval_ms":10,"steps":[{"send":"05"}]}})"));
+    REQUIRE(wait_until(
+        [&]
+        {
+            const auto counts = app.port_script_stats(id);
+            return counts.has_value() && counts->polls >= 3;
+        },
+        5000ms));
+    REQUIRE(app.remove_port(id));
+    REQUIRE(!app.port_script_stats(id).has_value());
 }

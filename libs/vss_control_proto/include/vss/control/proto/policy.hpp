@@ -213,7 +213,8 @@ enum class operation
     session_close,
     links_disconnect,
     ports_rename,
-    audit_verify
+    audit_verify,
+    hello_prove
 };
 
 struct operation_info

@@ -45,6 +45,7 @@ driver builds in CI from the same sources; its guest results are in the section
 | Revoke: the hub takes the port back from a program, and the hub state names the process | tests D26 and D27 pass for both drivers in the Windows 10 22H2 guest; not yet run in the Windows 11 guest or on ARM64 |
 | COM numbers: choose one when the port is made, change it later, refuse one that is taken (the helper service, for either driver) | tests D28 to D31 and the client test C2 pass for both drivers in the Windows 10 22H2 guest (with the helper installed); not yet run in the Windows 11 guest or on ARM64 |
 | Line errors: the hub raises parity, framing, overrun, break and queue overrun; `ClearCommError`, `EV_ERR`, `EV_BREAK`, `EV_RXFLAG`, the error and break characters, abort on error | tests D32 to D41 (special characters reset on close, events kept across a cancelled wait, an aborted write's bytes taken back), W5 and the client test C3 pass for both drivers in the Windows 10 22H2 and Windows 11 guests, with the packages test-signed in the guest; the rules are also unit-tested on the host. Not run on ARM64. In D38 the wait that races a cancel got the event in 0 to 4 of 200 rounds on the kernel-mode driver, so that side of the race is barely exercised there |
+| A read, a write or a wait that has just started ends when the program closes the port | test D49 |
 | Driver Verifier (standard settings) on `vsscom.sys` | the suite up to D38 passed with it on in the Windows 11 guest; D39 to D41 have not been run with it |
 | The studio opening a port (`create_driver_port`) | runs in a guest with `test-client.ps1` (test C1) |
 | The studio's hang-up and disconnect on a port (`studio::inject_fault`): DCD and DSR drop at the program, and the port is taken back from it with the revoke request | the client test C4 passes for both drivers in the Windows 10 22H2 and Windows 11 guests, with the packages test-signed in the guest; not run on ARM64 |
@@ -186,7 +187,7 @@ and then installs the helper.
 | Build | What the user sees |
 |---|---|
 | A release, signed by Microsoft's hardware publisher, or with a certificate the machine trusts and whose signer is in Trusted Publishers (the owner's CA after `trust/install-trust.ps1 -Package`) | The Windows prompt names the publisher. Setup installs the driver and the helper and says "Virtual Serial Studio is set up." |
-| A test-signed package (`SIGN_WINDOWS=test`) on a machine that does not trust the test CA | The prompt shows the publisher or "Unknown publisher". The script exits 6 before changing anything and Studio says "Windows does not trust the signature on the driver files, so nothing was installed." Run `trust/install-trust.ps1` with the CA's public certificates (it asks for administrator rights and prints the root's fingerprint to check), or turn on test signing (`prepare-test-signing.ps1`, in a guest or on a machine you own), then choose Set up again. |
+| A test-signed package (`SIGN_WINDOWS=test`) on a machine that does not trust the test CA | The prompt shows the publisher or "Unknown publisher". The script exits 6 before changing anything and Studio says "Windows does not trust the signature on the driver files, so nothing was installed." Run `trust/install-trust.ps1` with the CA's public certificates (it needs administrator rights and prints the root's fingerprint to check), then choose Set up again. Test signing mode is not enough. The releases, 1.0.0 included, are this row. |
 | An unsigned development build | The same as the line above: exit 6, nothing installed. A development machine either trusts the test certificate or runs in test signing mode. Test signing is not enough for this driver, and neither is a valid signature: a package that is not signed by Microsoft's hardware publisher and whose signer is not in Trusted Publishers is refused the same way (exit 6) before `pnputil` is started, because Windows would otherwise ask "Would you like to install this device software?" on a desktop nobody may be at, and `pnputil` waits for ever. Run `trust/install-trust.ps1` first. Every `pnputil` call and the whole script have time limits (exit 7 and exit 124). |
 | No `driver` folder beside the program | The Set up button is off and the dialog says the driver files are not with this copy, and shows how to run the script by hand. |
 
@@ -297,7 +298,8 @@ built for.
 
 `IOCTL_VSSCOM_HUB_READ_BREAKS` (version 5) gives the hub the time and the byte offset
 of each `SetCommBreak`, `ClearCommBreak` and `WriteFile` the program made, so a break
-keeps its place among the bytes and a write keeps its time. See
+keeps its place among the bytes and a write keeps its time. From version 6 a write
+also keeps the parity the program had set, which is how it sends a ninth data bit. See
 [docs/windows-com-driver.md](../../docs/windows-com-driver.md#break-and-write-marks).
 
 

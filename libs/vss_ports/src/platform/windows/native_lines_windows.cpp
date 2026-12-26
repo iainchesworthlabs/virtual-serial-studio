@@ -108,6 +108,14 @@ result<void> platform_write_line(std::intptr_t handle, control_line line,
     return {};
 }
 
+void platform_store_lines(void* settings, bool dtr, bool rts)
+{
+    DCB& device = *static_cast<DCB*>(settings);
+    device.fDtrControl = dtr ? DTR_CONTROL_ENABLE : DTR_CONTROL_DISABLE;
+    if (device.fRtsControl != RTS_CONTROL_HANDSHAKE)
+        device.fRtsControl = rts ? RTS_CONTROL_ENABLE : RTS_CONTROL_DISABLE;
+}
+
 result<break_mark_format> platform_mark_breaks(std::intptr_t handle)
 {
     if (const auto done =

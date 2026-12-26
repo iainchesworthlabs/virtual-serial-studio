@@ -18,28 +18,41 @@
 #include "backend/fake_plugin_backend.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "backend/plugin_backend.hpp"
+#include "flows/decode_dialog.hpp"
 #include "panes/inspector_panel.hpp"
+#include "panes/ports_panel.hpp"
 #include "shell/canvas_controller.hpp"
 #include "shell/plugin_notice.hpp"
 #include "shell/shell_window.hpp"
 #include "shell/status_bar.hpp"
+#include "support/analysis_strip.hpp"
+#include "support/bundle_settings_form.hpp"
 #include "support/licence_dialog.hpp"
 #include "support/licence_text.hpp"
+#include "support/plugin_panel.hpp"
 #include "support/plugin_parts.hpp"
 #include "support/running_setup.hpp"
 #include "topology/toolbox.hpp"
 #include "topology/topology_view.hpp"
+#include "widgets/controls.hpp"
 #include "widgets/notes.hpp"
+#include "widgets/port_menu.hpp"
 
 #include <QAction>
-#include <QDockWidget>
-#include <QFile>
-#include <QJsonArray>
 #include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QDoubleSpinBox>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QFile>
+#include <QJsonArray>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QMimeData>
 #include <QPushButton>
 #include <QSettings>
@@ -175,10 +188,19 @@ TEST_CASE("decoders: a decoder is offered with its place and a plugin that "
     REQUIRE_EQ(choices[0].type_name, QStringLiteral("Modbus RTU"));
     REQUIRE(choices[0].usable);
     REQUIRE_EQ(choices[0].place_setting, QStringLiteral("place"));
-    // An extra setting cannot be asked here: it is set up in Plugins.
+    REQUIRE(choices[0].settings.empty());
+    // Another setting with no default is asked for, and must be given.
     REQUIRE_EQ(choices[1].type_name, QStringLiteral("Needs more"));
-    REQUIRE(!choices[1].usable);
-    REQUIRE(choices[1].reason.contains(QStringLiteral("Plugins")));
+    REQUIRE(choices[1].usable);
+    REQUIRE_EQ(choices[1].settings.size(), std::size_t{1});
+    REQUIRE_EQ(choices[1].settings[0].id, QStringLiteral("file"));
+    REQUIRE(choices[1].settings[0].required);
+
+    // One that Studio cannot ask for is set up in Plugins.
+    snapshot.plugins[0].adds[1].needs_settings = true;
+    REQUIRE(!decoder_choices(snapshot)[1].usable);
+    REQUIRE(decoder_choices(snapshot)[1].reason.contains(
+        QStringLiteral("Plugins")));
 
     snapshot.plugins[0].state = plugin_state::starting;
     const auto starting = decoder_choices(snapshot);
@@ -208,6 +230,358 @@ TEST_CASE("decoders: a decoder that names no place setting is given `place`")
     REQUIRE_EQ(choices.size(), std::size_t{1});
     REQUIRE(choices[0].usable);
     REQUIRE_EQ(choices[0].place_setting, QStringLiteral("place"));
+}
+
+TEST_CASE("decoders: a decoder that reads the port already is not offered for "
+          "it again, and another decoder is")
+{
+    plugin_view plugin = all_samples().plugins.front();
+    plugin.state = plugin_state::available;
+    plugin.adds.clear();
+    plugin.instances.clear();
+    for (const char* name : {"Aqualink", "Modbus"})
+    {
+        plugin_addition one;
+        one.kind = plugin_addition_kind::link_behaviour;
+        one.type_name = QString::fromLatin1(name);
+        one.type_id = one.type_name.toLower();
+        one.decoder = true;
+        one.max_instances = 2;
+        plugin.adds.push_back(one);
+    }
+    plugin_instance_view reading;
+    reading.number = 7;
+    reading.point_id = QStringLiteral("aqualink");
+    reading.point_name = QStringLiteral("Aqualink");
+    reading.places = {QStringLiteral("bus")};
+    reading.state = plugin_instance_state::running;
+    reading.decoder = true;
+    plugin.instances.push_back(reading);
+    plugin_snapshot snapshot;
+    snapshot.plugins = {plugin};
+
+    const auto again = decoder_choices_for(snapshot, QStringLiteral("bus"));
+    REQUIRE_EQ(again.size(), std::size_t{2});
+    REQUIRE(!again[0].usable);
+    REQUIRE_EQ(again[0].reason,
+               QStringLiteral("bus is already decoded as Aqualink."));
+    REQUIRE(again[1].usable);
+
+    // The question starts on the decoder that can be started.
+    vss::gui::decode_question question;
+    question.place = QStringLiteral("bus");
+    question.choices = again;
+    vss::gui::DecodeDialog dialog(question);
+    REQUIRE(dialog.chosen() != nullptr);
+    REQUIRE_EQ(dialog.chosen()->type_id, QStringLiteral("modbus"));
+    // The other one is there, cannot be chosen and says why.
+    REQUIRE(!dialog.select(plugin.id + QStringLiteral("/aqualink")));
+    REQUIRE_EQ(dialog.chosen()->type_id, QStringLiteral("modbus"));
+    REQUIRE(dialog.start_button()->isEnabled());
+    // With nothing left to start, the window says why.
+    question.choices.pop_back();
+    vss::gui::DecodeDialog none(question);
+    REQUIRE(none.chosen() == nullptr);
+    REQUIRE(!none.start_button()->isEnabled());
+
+    // Another port has no decoder yet.
+    REQUIRE(decoder_choices_for(snapshot, QStringLiteral("spare"))[0].usable);
+
+    // "Change..." takes the decoder away first, so it may be chosen again,
+    // unless a second one reads the port too.
+    REQUIRE(
+        decoder_choices_for(snapshot, QStringLiteral("bus"), plugin.id, 7)[0]
+            .usable);
+    reading.number = 8;
+    snapshot.plugins[0].instances.push_back(reading);
+    REQUIRE(
+        !decoder_choices_for(snapshot, QStringLiteral("bus"), plugin.id, 7)[0]
+             .usable);
+}
+
+namespace
+{
+
+plugin_addition decoder_named(const char* id, const char* name,
+                              const char* about)
+{
+    plugin_addition one;
+    one.kind = plugin_addition_kind::link_behaviour;
+    one.type_id = QString::fromLatin1(id);
+    one.type_name = QString::fromLatin1(name);
+    one.description = QString::fromLatin1(about);
+    one.decoder = true;
+    one.max_instances = 4;
+    return one;
+}
+
+plugin_view decoders_of(const char* id, const char* name,
+                        std::vector<plugin_addition> adds)
+{
+    plugin_view plugin;
+    plugin.id = QString::fromLatin1(id);
+    plugin.name = QString::fromLatin1(name);
+    plugin.state = plugin_state::available;
+    plugin.theme = plugin_theme::decode;
+    plugin.adds = std::move(adds);
+    return plugin;
+}
+
+/// A plugin whose tool looks at a whole port, with a panel and a protocol to
+/// choose.
+plugin_view tool_plugin()
+{
+    plugin_addition tool =
+        decoder_named("bus-health", "Bus health", "Measures each device");
+    plugin_setting_view protocol;
+    protocol.id = QStringLiteral("protocol");
+    protocol.label = QStringLiteral("Protocol");
+    protocol.type = plugin_setting_type::choice;
+    protocol.default_text = QStringLiteral("modbus-rtu");
+    protocol.choices = {
+        {QStringLiteral("modbus-rtu"), QStringLiteral("Modbus RTU")},
+        {QStringLiteral("aqualink"), QStringLiteral("AquaLink")}};
+    tool.options.push_back(protocol);
+    plugin_view plugin =
+        decoders_of("org.example.health", "Bus health", {tool});
+    plugin.theme = plugin_theme::analyse;
+    plugin_panel_decl panel;
+    panel.id = QStringLiteral("overview");
+    panel.title = QStringLiteral("Bus health");
+    panel.place_actions.push_back({QStringLiteral("show-health"),
+                                   QStringLiteral("Show Bus health"),
+                                   plugin_place_kind::any});
+    plugin.panels.push_back(panel);
+    return plugin;
+}
+
+} // namespace
+
+TEST_CASE("decode dialog: protocols are found by family and by any word, those "
+          "used before come first, and settings are taken")
+{
+    plugin_addition modbus =
+        decoder_named("modbus-rtu", "Modbus RTU", "Binary Modbus");
+    plugin_setting_view silence;
+    silence.id = QStringLiteral("silence");
+    silence.label = QStringLiteral("Silence");
+    silence.type = plugin_setting_type::duration;
+    silence.default_number = 1.75;
+    modbus.options.push_back(silence);
+    plugin_addition described = decoder_named(
+        "protocol-description", "Protocol from a description", "A file");
+    plugin_parameter_ask file;
+    file.id = QStringLiteral("description");
+    file.label = QStringLiteral("Description file");
+    file.has_typed = true;
+    file.typed.id = file.id;
+    file.typed.label = file.label;
+    file.typed.type = plugin_setting_type::path;
+    described.asks.push_back(file);
+    plugin_snapshot snapshot;
+    snapshot.plugins = {
+        decoders_of("org.example.meters", "Meters",
+                    {decoder_named("m-bus", "M-Bus", "Heat and water meters")}),
+        decoders_of("org.example.general", "General", {modbus, described}),
+        tool_plugin()};
+
+    decode_question question;
+    question.place = QStringLiteral("bus");
+    question.choices = decoder_choices_for(snapshot, QStringLiteral("bus"));
+    question.used_before = {QStringLiteral("org.example.meters/m-bus")};
+    question.can_work_out = true;
+    // A tool is no protocol.
+    REQUIRE_EQ(question.choices.size(), std::size_t{3});
+    DecodeDialog dialog(question);
+    const auto rows = [&dialog]
+    {
+        QStringList out;
+        for (int row = 0; row < dialog.protocol_list()->count(); ++row)
+            out << dialog.protocol_list()->item(row)->text();
+        return out;
+    };
+    // The one used before is first, and is not listed again below.
+    REQUIRE_EQ(
+        rows(),
+        (QStringList{QStringLiteral("Used before"), QStringLiteral("M-Bus"),
+                     QStringLiteral("General"), QStringLiteral("Modbus RTU"),
+                     QStringLiteral("Protocol from a description")}));
+    REQUIRE(dialog.chosen() != nullptr);
+    REQUIRE_EQ(dialog.chosen()->type_id, QStringLiteral("m-bus"));
+    REQUIRE_EQ(dialog.family_list()->count(), 3);
+
+    // A word of the description finds it too.
+    dialog.search_box()->setText(QStringLiteral("water"));
+    REQUIRE_EQ(rows(), (QStringList{QStringLiteral("Meters"),
+                                    QStringLiteral("M-Bus")}));
+    dialog.search_box()->setText(QStringLiteral("nothing like it"));
+    REQUIRE(rows().isEmpty());
+    REQUIRE(dialog.chosen() == nullptr);
+    REQUIRE(!dialog.start_button()->isEnabled());
+    dialog.search_box()->clear();
+    REQUIRE_EQ(dialog.chosen()->type_id, QStringLiteral("m-bus"));
+
+    // One family alone has no headings.
+    dialog.family_list()->setCurrentRow(1);
+    REQUIRE_EQ(rows(),
+               (QStringList{QStringLiteral("Modbus RTU"),
+                            QStringLiteral("Protocol from a description")}));
+    REQUIRE(dialog.select(QStringLiteral("org.example.general/modbus-rtu")));
+    REQUIRE(dialog.values().isEmpty());
+    auto* spin = dialog.settings_form()->findChild<QDoubleSpinBox*>();
+    REQUIRE(spin != nullptr);
+    spin->setValue(2.5);
+    REQUIRE_EQ(dialog.values().value(QStringLiteral("silence")),
+               QStringLiteral("2500us"));
+
+    // A file that must be given holds the start back.
+    REQUIRE(dialog.select(
+        QStringLiteral("org.example.general/protocol-description")));
+    REQUIRE(!dialog.start_button()->isEnabled());
+    dialog.settings_form()->findChild<QLineEdit*>()->setText(
+        QStringLiteral("/tmp/device.json"));
+    REQUIRE(dialog.start_button()->isEnabled());
+    // What was typed for the other one is still there.
+    REQUIRE(dialog.select(QStringLiteral("org.example.general/modbus-rtu")));
+    REQUIRE_EQ(dialog.values().value(QStringLiteral("silence")),
+               QStringLiteral("2500us"));
+
+    REQUIRE(dialog.work_out_button() != nullptr);
+    dialog.work_out_button()->click();
+    REQUIRE(dialog.wants_work_out());
+}
+
+TEST_CASE("analysis tools: the panel's switch starts the tool on the port that "
+          "is shown, as it is decoded, and the port's menu has a check mark")
+{
+    QSettings().clear();
+    FakeStudioBackend backend;
+    capabilities caps;
+    caps.plugins = true;
+    backend.set_capabilities(caps);
+    const auto bus = backend.create_mock_port(QStringLiteral("bus"), {},
+                                              QStringLiteral("x"));
+    REQUIRE(bus.has_value());
+    REQUIRE(backend.create_mock_port(QStringLiteral("a-spare"), {},
+                                     QStringLiteral("x")));
+    const plugin_view tool = tool_plugin();
+    FakePluginBackend& host = backend.fake_plugins();
+    host.set_plugins({decoders_of("org.example.pool", "Pool",
+                                  {decoder_named("aqualink", "AquaLink", "")}),
+                      tool});
+    host.set_place_names({QStringLiteral("a-spare"), QStringLiteral("bus")});
+    host.flush();
+    ShellWindow window(backend);
+    window.show();
+    auto* advanced =
+        window.findChild<QAction*>(QStringLiteral("view.advanced"));
+    if (!advanced->isChecked())
+        advanced->trigger();
+    settle();
+    host.add_instance(QStringLiteral("org.example.pool"),
+                      QStringLiteral("aqualink"),
+                      {{QStringLiteral("place"), QStringLiteral("bus")}});
+    host.flush();
+    settle();
+
+    window.open_tool(tool.id, QStringLiteral("overview"),
+                     QStringLiteral("bus"));
+    settle();
+    PluginPanel* page =
+        window.plugin_panel_page(tool.id, QStringLiteral("overview"));
+    REQUIRE(page != nullptr);
+    AnalysisStrip* strip = page->tool_strip();
+    REQUIRE(strip != nullptr);
+    REQUIRE_EQ(strip->place(), QStringLiteral("bus"));
+    REQUIRE(!strip->tool_switch()->isChecked());
+    REQUIRE(!strip->settings_button()->isEnabled());
+    // The plugin was told which place its panel shows.
+    REQUIRE(!host.panel_events().empty());
+    REQUIRE_EQ(host.panel_events().back().value.toArray().at(0).toString(),
+               QStringLiteral("bus"));
+
+    host.clear_requests();
+    strip->tool_switch()->click();
+    host.flush();
+    settle();
+    REQUIRE_EQ(host.count_of(plugin_request_kind::add_instance), 1);
+    const auto& asked = host.requests().back();
+    REQUIRE_EQ(asked.plugin_id, tool.id);
+    REQUIRE_EQ(asked.values.value(QStringLiteral("place")),
+               QStringLiteral("bus"));
+    // The protocol is the one the port is decoded as.
+    REQUIRE_EQ(asked.values.value(QStringLiteral("protocol")),
+               QStringLiteral("aqualink"));
+    REQUIRE(strip->tool_switch()->isChecked());
+    auto* word =
+        strip->findChild<QLabel*>(QStringLiteral("analysisSwitchWord"));
+    REQUIRE(word != nullptr);
+    REQUIRE_EQ(word->text(), QStringLiteral("On"));
+    REQUIRE(strip->settings_button()->isEnabled());
+    // A tool is not what the port is decoded as.
+    REQUIRE_EQ(decoders_reading(*host.snapshot(), QStringLiteral("bus")).size(),
+               std::size_t{1});
+
+    const port_menu_state state = window.port_menu_state_for(*bus);
+    REQUIRE_EQ(state.decoded_as, QStringLiteral("AquaLink"));
+    REQUIRE_EQ(state.tools.size(), std::size_t{1});
+    REQUIRE(state.tools[0].on);
+    // Its panel's own entry is not in the menu of a port a second time.
+    REQUIRE(state.panel_entries.empty());
+    QMenu menu;
+    add_port_menu_actions(&menu, &menu, state, [](port_menu_action) {});
+    QMenu* analyse = nullptr;
+    for (QAction* each : menu.actions())
+    {
+        if (each->menu() != nullptr &&
+            each->text() == QStringLiteral("Analyse"))
+            analyse = each->menu();
+        if (each->text().startsWith(QStringLiteral("Decode as...")))
+        {
+            REQUIRE(each->isChecked());
+        }
+    }
+    REQUIRE(analyse != nullptr);
+    REQUIRE(analyse->actions().front()->isChecked());
+    REQUIRE_EQ(analyse->actions().back()->text(),
+               QStringLiteral("Open the Bus health panel"));
+
+    // The same entry switches it off again.
+    host.clear_requests();
+    analyse->actions().front()->trigger();
+    host.flush();
+    settle();
+    REQUIRE_EQ(host.count_of(plugin_request_kind::remove_instance), 1);
+    REQUIRE(!strip->tool_switch()->isChecked());
+
+    // The Inspector's switch does the same, and its tab goes with the tool:
+    // it is not the front tab.
+    window.findChild<PortsPanel*>()->select_port(*bus);
+    settle();
+    auto* inspector = window.findChild<InspectorPanel*>();
+    REQUIRE(inspector != nullptr);
+    const auto inspector_switch = [inspector]
+    {
+        return inspector->findChild<QCheckBox*>(
+            QStringLiteral("inspectorToolSwitch"));
+    };
+    REQUIRE(inspector_switch() != nullptr);
+    host.clear_requests();
+    inspector_switch()->click();
+    host.flush();
+    settle();
+    REQUIRE_EQ(host.count_of(plugin_request_kind::add_instance), 1);
+    REQUIRE(strip->tool_switch()->isChecked());
+    inspector_switch()->click();
+    host.flush();
+    settle();
+    REQUIRE(!strip->tool_switch()->isChecked());
+
+    // The other port is off, and choosing it tells the plugin.
+    strip->place_combo()->setCurrentIndex(
+        strip->place_combo()->findData(QStringLiteral("a-spare")));
+    REQUIRE_EQ(host.panel_events().back().value.toArray().at(0).toString(),
+               QStringLiteral("a-spare"));
 }
 
 TEST_CASE("plugin tiles: only what the user switched on shows, enabled only "
@@ -1903,6 +2277,23 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE_EQ(for_link.size(), std::size_t{1});
     REQUIRE_EQ(for_link[0].action_id, QStringLiteral("record-place"));
 
+    // The panel of a decoder is offered where the plugin decodes, only.
+    plugin_view decoder = recorder;
+    decoder.theme = plugin_theme::decode;
+    plugin_instance_view reads;
+    reads.number = 7;
+    reads.decoder = true;
+    reads.places = {QStringLiteral("right")};
+    decoder.instances = {reads};
+    backend.fake_plugins().set_plugins({decoder});
+    backend.fake_plugins().flush();
+    REQUIRE(window.panel_menu_entries(false, QStringLiteral("left")).empty());
+    REQUIRE_EQ(window.panel_menu_entries(false, QStringLiteral("right")).size(),
+               std::size_t{2});
+    backend.fake_plugins().set_plugins({recorder});
+    backend.fake_plugins().flush();
+    settle();
+
     auto* view = window.findChild<topology::TopologyView*>();
     REQUIRE(view != nullptr);
     REQUIRE(view->node_menu_labels(*left).contains(
@@ -1917,10 +2308,10 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(view->node_menu_labels(*left).contains(QStringLiteral("Record this")));
     view->set_editing(false);
 
-    // The panel opened when its plugin loaded. Choosing the entry of a port
-    // brings it forward and sends the place; it is not opened twice.
-    REQUIRE(backend.fake_plugins().panel_open(recorder.id,
-                                              QStringLiteral("recorder")));
+    // The panel is closed, because nothing feeds it. Choosing the entry of a
+    // port opens it once and sends the place.
+    REQUIRE(!backend.fake_plugins().panel_open(recorder.id,
+                                               QStringLiteral("recorder")));
     backend.fake_plugins().clear_panel_requests();
     window.run_panel_place(for_port[0], QStringLiteral("left"));
     settle();
@@ -1931,11 +2322,13 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     REQUIRE(events[0].value.isArray());
     REQUIRE_EQ(events[0].value.toArray().at(0).toString(),
                QStringLiteral("left"));
-    // No second open, and the tab is showing. (The fake reads "open" from
-    // the requests, which were cleared above.)
-    for (const fake_panel_request& each :
-         backend.fake_plugins().panel_requests())
-        REQUIRE(each.kind != fake_panel_request::kind_of::open);
+    const auto requests = backend.fake_plugins().panel_requests();
+    REQUIRE_EQ(std::count_if(requests.begin(), requests.end(),
+                             [](const fake_panel_request& each) {
+                                 return each.kind ==
+                                        fake_panel_request::kind_of::open;
+                             }),
+               std::ptrdiff_t{1});
     QDockWidget* dock =
         window.plugin_panel_dock(recorder.id, QStringLiteral("recorder"));
     REQUIRE(dock != nullptr);

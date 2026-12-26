@@ -1,0 +1,1 @@
+**Studio accepts licences that the Virtual Serial Studio shop signs.** The release trusts two more public keys, `vss-shop-2026-a` and the standby `vss-shop-2026-b`, for licence files only. The shop is not open yet.

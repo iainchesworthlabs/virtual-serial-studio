@@ -69,6 +69,8 @@ Q_SIGNALS:
     /// The setup that holds `port` is the one shown, for the window's
     /// selection; 0 when none is.
     void setup_selected(vss::endpoint_id port);
+    /// What the user chose for a setup changed, and the setup file keeps it.
+    void notes_changed();
     void message(const QString& text);
 
 private:
@@ -85,7 +87,6 @@ private:
 
     StudioBackend& backend_;
     std::vector<setup_view> setups_;
-    QHash<vss::endpoint_id, setup_prefs> prefs_;
     /// The setup shown, by any one of its ports; 0 for the grid or a form.
     vss::endpoint_id shown_ = 0;
     /// Where Cancel on a form goes back to.

@@ -87,6 +87,7 @@ private:
     SegmentedControl* link_style_ = nullptr;
     QRadioButton* close_background_ = nullptr;
     QRadioButton* close_quit_ = nullptr;
+    Switch* ports_in_agent_ = nullptr;
     Switch* sign_in_ = nullptr;
     QSlider* refresh_ = nullptr;
     QLabel* refresh_value_ = nullptr;

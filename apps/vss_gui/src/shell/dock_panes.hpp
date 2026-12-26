@@ -37,6 +37,11 @@ class DockTitleBar final : public QFrame
 public:
     explicit DockTitleBar(QDockWidget* dock, QWidget* parent = nullptr);
 
+    /// The pane is in a row of tabs: its name is on the tab, and the bar has
+    /// no height.
+    void set_tabbed(bool tabbed);
+    bool tabbed() const noexcept { return tabbed_; }
+
     QToolButton* menu_button() const noexcept { return menu_button_; }
     QToolButton* close_button() const noexcept { return close_button_; }
 
@@ -70,6 +75,7 @@ private:
     QMenu* menu_ = nullptr;
     QPoint press_;
     bool pressed_ = false;
+    bool tabbed_ = false;
     bool dragging_ = false;
 };
 
@@ -177,6 +183,9 @@ private:
     QRect dock_rect(const QDockWidget* dock) const;
     void evaluate(const QPoint& global);
     void hide_stale_tab_bars();
+    void refresh_title_bars();
+    void update_title_bars();
+    void open_tab_menu(QTabBar* bar, int index, const QPoint& global);
 
     QMainWindow* window_ = nullptr;
     QVector<QPointer<QDockWidget>> docks_;
@@ -189,6 +198,7 @@ private:
     QPointer<QDockWidget> tab_dock_;
     QPoint tab_press_;
     bool tab_dragging_ = false;
+    bool title_bars_due_ = false;
 };
 
 } // namespace vss::gui

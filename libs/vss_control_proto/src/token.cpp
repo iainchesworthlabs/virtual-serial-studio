@@ -7,8 +7,11 @@
 #include <vss/control/proto/token.hpp>
 
 #include <boost/hash2/sha2.hpp>
+#include <monocypher-ed25519.h>
+#include <monocypher.h>
 
 #include <algorithm>
+#include <vector>
 
 namespace vss::control
 {
@@ -16,7 +19,10 @@ namespace
 {
 
 constexpr std::string_view alphabet = "abcdefghijklmnopqrstuvwxyz234567";
-constexpr std::string_view hash_label = "vsst1-token";
+constexpr std::string_view seed_label = "vsst2-token";
+/// Every signed text starts with this, so an answer can never be taken for
+/// a signature of something else.
+constexpr std::string_view answer_label = "vss-control-hello-v1";
 
 bool in_alphabet(char letter) noexcept
 {
@@ -26,6 +32,50 @@ bool in_alphabet(char letter) noexcept
 bool all_in_alphabet(std::string_view text) noexcept
 {
     return std::ranges::all_of(text, in_alphabet);
+}
+
+/// The key pair of a secret, wiped when it goes out of scope.
+struct key_pair
+{
+    /// The seed and the public key, as Monocypher signs with them.
+    std::array<std::uint8_t, 64> secret{};
+    token_key public_half{};
+
+    explicit key_pair(const secret_string& from)
+    {
+        boost::hash2::sha2_256 hash;
+        hash.update(seed_label.data(), seed_label.size());
+        const std::string_view text = from.expose();
+        hash.update(text.data(), text.size());
+        auto digest = hash.result();
+        std::array<std::uint8_t, 32> seed{};
+        std::copy(digest.begin(), digest.end(), seed.begin());
+        crypto_wipe(digest.data(), digest.size());
+        // It wipes the seed it is given.
+        crypto_ed25519_key_pair(secret.data(), public_half.data(), seed.data());
+    }
+    key_pair(const key_pair&) = delete;
+    key_pair& operator=(const key_pair&) = delete;
+    ~key_pair() { crypto_wipe(secret.data(), secret.size()); }
+};
+
+/// What is signed: the label, the id and the place, each with a zero byte
+/// after it, and the challenge.  No part can hold a zero byte, so two
+/// different sets of parts never make the same text.
+std::vector<std::uint8_t> signed_text(std::string_view id,
+                                      std::string_view place,
+                                      const token_challenge& challenge)
+{
+    std::vector<std::uint8_t> out;
+    out.reserve(answer_label.size() + id.size() + place.size() + 3 +
+                challenge.size());
+    for (const std::string_view part : {answer_label, id, place})
+    {
+        out.insert(out.end(), part.begin(), part.end());
+        out.push_back(0);
+    }
+    out.insert(out.end(), challenge.begin(), challenge.end());
+    return out;
 }
 
 } // namespace
@@ -92,25 +142,35 @@ secret_string make_token(std::string_view id, const secret_string& secret)
     return out;
 }
 
-token_digest hash_token_secret(const secret_string& secret)
+token_key token_public_key(const secret_string& secret)
 {
-    boost::hash2::sha2_256 hash;
-    hash.update(hash_label.data(), hash_label.size());
-    const std::string_view text = secret.expose();
-    hash.update(text.data(), text.size());
-    const auto digest = hash.result();
-    token_digest out{};
-    std::copy(digest.begin(), digest.end(), out.begin());
+    return key_pair(secret).public_half;
+}
+
+std::string loopback_place(std::uint16_t port)
+{
+    return "loopback:" + std::to_string(port);
+}
+
+token_signature answer_challenge(const token_parts& token,
+                                 std::string_view place,
+                                 const token_challenge& challenge)
+{
+    const key_pair pair(token.secret);
+    const auto text = signed_text(token.id, place, challenge);
+    token_signature out{};
+    crypto_ed25519_sign(out.data(), pair.secret.data(), text.data(),
+                        text.size());
     return out;
 }
 
-bool same_digest(const token_digest& first, const token_digest& second) noexcept
+bool is_answer(const token_key& key, std::string_view id,
+               std::string_view place, const token_challenge& challenge,
+               const token_signature& signature)
 {
-    return constant_time_equal(
-        std::string_view(reinterpret_cast<const char*>(first.data()),
-                         first.size()),
-        std::string_view(reinterpret_cast<const char*>(second.data()),
-                         second.size()));
+    const auto text = signed_text(id, place, challenge);
+    return crypto_ed25519_check(signature.data(), key.data(), text.data(),
+                                text.size()) == 0;
 }
 
 } // namespace vss::control

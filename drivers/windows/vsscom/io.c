@@ -46,11 +46,18 @@ static VOID VssComStartTimer(WDFTIMER Timer, ULONGLONG Deadline)
 
 // -- Small request helpers -------------------------------------------------
 
-// True when the request came from an application handle that was revoked.
-BOOLEAN VssComRequestRevoked(_In_ WDFREQUEST Request)
+NTSTATUS VssComFileGoneStatus(_In_opt_ WDFFILEOBJECT File)
 {
-    WDFFILEOBJECT file = WdfRequestGetFileObject(Request);
-    return file != NULL && VssComFileContext(file)->Revoked ? TRUE : FALSE;
+    PVSSCOM_FILE_CONTEXT context;
+
+    if (File == NULL)
+        return STATUS_SUCCESS;
+    context = VssComFileContext(File);
+    if (context->Kind != VSSCOM_FILE_APP)
+        return STATUS_SUCCESS;
+    if (context->Revoked)
+        return STATUS_DEVICE_REMOVED;
+    return context->Closed ? STATUS_CANCELLED : STATUS_SUCCESS;
 }
 
 VOID VssComCompleteWithData(_In_ WDFREQUEST Request,
@@ -156,6 +163,7 @@ static VOID VssComServiceOnce(_In_ PVSSCOM_DEVICE_CONTEXT Context,
         BOOLEAN abort;
         BOOLEAN timed_out;
         ULONGLONG now;
+        NTSTATUS gone;
 
         if (!NT_SUCCESS(WdfIoQueueRetrieveNextRequest(Context->ReadQueue,
                                                       &request)))
@@ -170,16 +178,20 @@ static VOID VssComServiceOnce(_In_ PVSSCOM_DEVICE_CONTEXT Context,
         read = VssComReadContext(request);
         now = VssComNow();
 
-        // A read of a handle that was revoked ends here, wherever it was when the
-        // revoke ran: parked in the queue, or in this function's hands.
-        if (VssComRequestRevoked(request))
+        // A read of a handle that was revoked or closed ends here, wherever it was
+        // when that happened: parked in the queue, or in this function's hands. The
+        // lock is held from the look to the read of the ring, so that no byte for the
+        // next program goes to it.
+        VssComLockAcquire(Context->Lock);
+        gone = VssComFileGoneStatus(WdfRequestGetFileObject(request));
+        if (!NT_SUCCESS(gone))
         {
+            VssComLockRelease(Context->Lock);
             VssComStopReadTimers(Context);
-            VssComFinishRead(request, STATUS_DEVICE_REMOVED);
+            VssComFinishRead(request, gone);
             continue;
         }
 
-        VssComLockAcquire(Context->Lock);
         if (!read->Started)
         {
             read->Plan = vsscom_plan_read(&Context->Timeouts, read->Requested);
@@ -423,6 +435,25 @@ VOID VssComFinishWaitWith(_In_ PVSSCOM_DEVICE_CONTEXT Context,
     WdfRequestComplete(request, Status);
 }
 
+// Ends the waiting WaitCommEvent request of `File`, if it is still there. The wait of
+// a program that has opened the port since is left alone.
+static VOID VssComFinishWaitOf(_In_ PVSSCOM_DEVICE_CONTEXT Context,
+                               _In_ WDFFILEOBJECT File, _In_ NTSTATUS Status)
+{
+    WDFREQUEST request;
+
+    if (!NT_SUCCESS(WdfIoQueueRetrieveRequestByFileObject(Context->WaitQueue, File,
+                                                          &request)))
+        return;
+
+    VssComLockAcquire(Context->Lock);
+    Context->WaitQueued = FALSE;
+    Context->Events.waiting = 0;
+    VssComLockRelease(Context->Lock);
+
+    WdfRequestComplete(request, Status);
+}
+
 // Something happened that an application can wait for.
 VOID VssComRaise(_In_ PVSSCOM_DEVICE_CONTEXT Context, _In_ ULONG Events)
 {
@@ -624,7 +655,6 @@ ULONG VssComRevokeApplication(_In_ PVSSCOM_DEVICE_CONTEXT Context)
         Context->AppProcessId = 0;
         Context->AppOpen = FALSE;
         VssComEndBreakLocked(Context);
-        Context->RevokeCount++;
     }
     VssComLockRelease(Context->Lock);
     if (!was_open)
@@ -652,9 +682,9 @@ static ULONG VssComRequestKind(_In_ WDFREQUEST Request)
     if (file == NULL)
         return 0;
     context = VssComFileContext(file);
-    // An application handle that was revoked is not an application handle any more.
-    if (context->Kind == VSSCOM_FILE_APP && context->Revoked)
-        return VssComFileRevoked;
+    // An application handle that was revoked or closed is not one any more.
+    if (!NT_SUCCESS(VssComFileGoneStatus(file)))
+        return VssComFileGone;
     return context->Kind;
 }
 
@@ -673,9 +703,10 @@ static VOID VssComEvtIoRead(_In_ WDFQUEUE Queue, _In_ WDFREQUEST Request,
         VssComHubRead(context, Request, Length);
         return;
     }
-    if (kind == VssComFileRevoked)
+    if (kind == VssComFileGone)
     {
-        WdfRequestComplete(Request, STATUS_DEVICE_REMOVED);
+        WdfRequestComplete(Request, VssComFileGoneStatus(
+                                        WdfRequestGetFileObject(Request)));
         return;
     }
     if (kind != VSSCOM_FILE_APP)
@@ -743,9 +774,10 @@ static VOID VssComEvtIoWrite(_In_ WDFQUEUE Queue, _In_ WDFREQUEST Request,
         VssComHubWrite(context, Request, Length);
         return;
     }
-    if (kind == VssComFileRevoked)
+    if (kind == VssComFileGone)
     {
-        WdfRequestComplete(Request, STATUS_DEVICE_REMOVED);
+        WdfRequestComplete(Request, VssComFileGoneStatus(
+                                        WdfRequestGetFileObject(Request)));
         return;
     }
     if (kind != VSSCOM_FILE_APP)
@@ -867,9 +899,10 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
         VssComHubIoControl(context, Request, IoControlCode);
         return;
     }
-    if (kind == VssComFileRevoked)
+    if (kind == VssComFileGone)
     {
-        WdfRequestComplete(Request, STATUS_DEVICE_REMOVED);
+        WdfRequestComplete(Request, VssComFileGoneStatus(
+                                        WdfRequestGetFileObject(Request)));
         return;
     }
     if (kind != VSSCOM_FILE_APP)
@@ -1216,7 +1249,7 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
     {
         vsscom_u32 fired = 0;
         BOOLEAN ready;
-        ULONG epoch;
+        WDFFILEOBJECT file = WdfRequestGetFileObject(Request);
         NTSTATUS status;
 
         VssComLockAcquire(context->Lock);
@@ -1227,8 +1260,10 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
             return;
         }
         context->WaitQueued = TRUE;
-        epoch = context->RevokeCount;
         VssComLockRelease(context->Lock);
+
+        // The request may be gone once it is parked, and the file object with it.
+        WdfObjectReference(file);
 
         // The request is parked before the event state says "waiting", so an
         // event that arrives in between finds a request to complete.
@@ -1238,6 +1273,7 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
             VssComLockAcquire(context->Lock);
             context->WaitQueued = FALSE;
             VssComLockRelease(context->Lock);
+            WdfObjectDereference(file);
             WdfRequestComplete(Request, status);
             return;
         }
@@ -1251,13 +1287,12 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
         if (ready)
             VssComFinishWait(context, fired);
 
-        // A revoke that ran between the check at the top and the parking found
-        // nothing to end. The request may be gone by now, so the count tells.
-        VssComLockAcquire(context->Lock);
-        ready = context->RevokeCount != epoch;
-        VssComLockRelease(context->Lock);
-        if (ready)
-            VssComFinishWaitWith(context, STATUS_DEVICE_REMOVED);
+        // A revoke or a close that ran between the check at the top and the parking
+        // found nothing to end.
+        status = VssComFileGoneStatus(file);
+        if (!NT_SUCCESS(status))
+            VssComFinishWaitOf(context, file, status);
+        WdfObjectDereference(file);
         return;
     }
 
@@ -1317,7 +1352,8 @@ static VOID VssComEvtIoDeviceControl(_In_ WDFQUEUE Queue,
         hub = context->HubOpen;
         stored = vsscom_ring_write(hub ? &context->Tx : &context->Rx, &byte, 1);
         if (hub)
-            vsscom_marks_stored(&context->Marks, stored, VssComQpc(NULL), 1);
+            vsscom_marks_stored(&context->Marks, stored, VssComQpc(NULL),
+                                context->LineControl.Parity, 1);
         VssComLockRelease(context->Lock);
         WdfRequestComplete(Request, STATUS_SUCCESS);
         if (stored != 0)

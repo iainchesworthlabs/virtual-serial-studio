@@ -8,6 +8,7 @@
 #include "qt_input.hpp"
 #include "zip_reader.hpp"
 
+#include "backend/agent_link.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "support/about_dialog.hpp"
 #include "support/build_info.hpp"
@@ -954,6 +955,30 @@ TEST_CASE("support: troubleshooting dialog follows the selected port")
     backend.set_peer_state(*terminal, vss::gui::peer_state::not_open);
     dialog.refresh_checks();
     REQUIRE_EQ(dialog.check_count(), 5);
+}
+
+TEST_CASE("support: the ports go to the background agent only when asked")
+{
+    clear_settings();
+    REQUIRE(!support::load_ui_settings().ports_in_agent);
+    FakeStudioBackend backend;
+    support::SettingsDialog dialog(backend, support::load_ui_settings());
+    auto* agent =
+        dialog.findChild<QCheckBox*>(QStringLiteral("portsInAgentSwitch"));
+    REQUIRE(agent != nullptr);
+    REQUIRE(!agent->isChecked());
+    if (vss::gui::agent_program().isEmpty())
+    {
+        REQUIRE(!agent->isEnabled());
+        REQUIRE(!agent->toolTip().isEmpty());
+    }
+    else
+    {
+        REQUIRE(agent->isEnabled());
+        agent->setChecked(true);
+        REQUIRE(support::load_ui_settings().ports_in_agent);
+    }
+    clear_settings();
 }
 
 TEST_CASE("support: settings persist and apply immediately")

@@ -74,6 +74,10 @@ public:
     /// the traffic, which makes this connection a read-only tap.
     result<void>
     subscribe(bool data, std::uint32_t interval_ms = default_event_interval_ms);
+    /// Calls one function of the studio in the agent: `connect_studio` gives a
+    /// `studio_access` made of these.
+    result<value_reply> call_studio(call_request asked);
+
     /// Asks the agent to close every port and exit.
     result<void> shutdown();
 

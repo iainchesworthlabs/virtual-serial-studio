@@ -320,7 +320,7 @@ TEST_CASE("topology: a network client shows where it connects and its state")
 
     // The address is on the pill, as a server's bind address is.
     REQUIRE_EQ(vss::gui::topology_text::node_detail(ports[1]),
-               QStringLiteral("rfc2217://10.0.0.2:4001"));
+               QStringLiteral("10.0.0.2 port 4001"));
     // Only a failure gets a chip; a try under way turns the icon.
     REQUIRE(!view.node_badges(2).contains(QStringLiteral("Failed")));
     REQUIRE(view.node_badges(3).contains(QStringLiteral("Failed")));
@@ -1861,6 +1861,8 @@ TEST_CASE("topology canvas: a manual view keeps its centre across resizes")
 TEST_CASE("topology canvas: zoom in, zoom out, Fit and Tidy through the shell")
 {
     clear_settings();
+    // A moved node is an unsaved change, so closing would ask.
+    QSettings().setValue(QStringLiteral("ui/askOnDiscard"), false);
     {
         pair_with_fixtures fixture;
         vss::gui::ShellWindow window(fixture.backend);
@@ -2227,4 +2229,90 @@ TEST_CASE("topology: a zoom button shows the focus ring for keyboard focus")
         found = image.pixelColor(image.width() / 2, y) == ring;
     REQUIRE(found);
     view.close();
+}
+
+TEST_CASE("topology canvas: the places of a setup are taken and given")
+{
+    pair_with_fixtures fixture;
+    topo::TopologyView view;
+    view.resize(1000, 700);
+    view.show();
+
+    using places = QHash<vss::endpoint_id, QPoint>;
+    int told = 0;
+    places last;
+    QObject::connect(&view, &topo::TopologyView::places_changed,
+                     [&](const places& now)
+                     {
+                         ++told;
+                         last = now;
+                     });
+
+    // The automatic layout is nothing to keep.
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    QApplication::processEvents();
+    REQUIRE_EQ(told, 0);
+
+    // One move keeps every node, as the others stay put from then on.
+    view.move_node(fixture.first, QPointF(-300.4, 90.0));
+    REQUIRE_EQ(told, 1);
+    REQUIRE_EQ(last.size(),
+               static_cast<qsizetype>(fixture.backend.ports().size()));
+    REQUIRE(last.value(fixture.first) == QPoint(-300, 90));
+    const places kept = last;
+
+    // A new view of the same setup, as after opening the file.
+    topo::TopologyView again;
+    again.resize(1000, 700);
+    again.show();
+    int again_told = 0;
+    QObject::connect(&again, &topo::TopologyView::places_changed,
+                     [&again_told](const places&) { ++again_told; });
+    again.set_places(kept);
+    again.set_topology(fixture.backend.ports(), fixture.backend.links());
+    QApplication::processEvents();
+    REQUIRE(again.is_arranged());
+    for (auto it = kept.cbegin(); it != kept.cend(); ++it)
+        REQUIRE(again.node_rect(it.key()).topLeft().toPoint() == it.value());
+    REQUIRE_EQ(again_told, 0);
+
+    // The same graph with other places moves the nodes.
+    places moved = kept;
+    moved[fixture.first] += QPoint(-60, 40);
+    again.set_places(moved);
+    again.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(again.node_rect(fixture.first).topLeft().toPoint() ==
+            moved.value(fixture.first));
+
+    // A node that joins gets a place, which is told.
+    static_cast<void>(vss_test::require_value(fixture.backend.create_mock_port(
+        QStringLiteral("late"), {}, QStringLiteral("scripted"))));
+    again.set_places(moved);
+    again.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE_EQ(again_told, 1);
+
+    // Tidy, and a setup without places, go back to the automatic layout.
+    view.tidy_layout();
+    REQUIRE(last.isEmpty());
+    again.set_places({});
+    again.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(!again.is_arranged());
+    view.close();
+    again.close();
+}
+
+TEST_CASE("topology: a port that starts to wait for its device shows it")
+{
+    pair_with_fixtures fixture;
+    topo::TopologyView view;
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(!view.node_spins(fixture.first));
+
+    fixture.backend.set_waiting_for_device(fixture.first, true);
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(view.node_spins(fixture.first));
+
+    fixture.backend.set_waiting_for_device(fixture.first, false);
+    view.set_topology(fixture.backend.ports(), fixture.backend.links());
+    REQUIRE(!view.node_spins(fixture.first));
 }

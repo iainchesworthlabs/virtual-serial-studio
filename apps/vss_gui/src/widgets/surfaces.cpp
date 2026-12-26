@@ -11,6 +11,7 @@
 #include "theme/theme.hpp"
 
 #include <QEnterEvent>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QPushButton>
@@ -66,7 +67,7 @@ PaneHeader::PaneHeader(const QString& title, QWidget* parent) : QFrame(parent)
 void PaneHeader::apply_theme()
 {
     const Theme& theme = Theme::instance();
-    setMinimumHeight(theme.metric(QStringLiteral("paneHeader")));
+    refresh_height();
     title_->setFont(theme.font(text_style::heading));
     count_->setFont(theme.font(text_style::caption));
     count_->setStyleSheet(
@@ -75,6 +76,26 @@ void PaneHeader::apply_theme()
                        "}")
             .arg(theme.colour(colour_role::fill).name(),
                  theme.colour(colour_role::ink3).name()));
+}
+
+void PaneHeader::refresh_height()
+{
+    bool empty = fill_ == nullptr;
+    for (int i = 0; empty && i < layout_->count(); ++i)
+    {
+        const QWidget* each = layout_->itemAt(i)->widget();
+        empty = each == nullptr || each->isHidden();
+    }
+    setMinimumHeight(
+        empty ? 0 : Theme::instance().metric(QStringLiteral("paneHeader")));
+    setMaximumHeight(empty ? 0 : QWIDGETSIZE_MAX);
+}
+
+bool PaneHeader::event(QEvent* event)
+{
+    if (event->type() == QEvent::LayoutRequest)
+        refresh_height();
+    return QFrame::event(event);
 }
 
 void PaneHeader::set_title(const QString& title)
@@ -125,11 +146,13 @@ void PaneHeader::set_fill(QWidget* widget)
     if (widget == nullptr)
     {
         layout_->setStretch(spacer, 1);
+        refresh_height();
         return;
     }
     layout_->insertWidget(leading_index_, widget, 1);
     layout_->setStretch(leading_index_ + 1, 0);
     fill_ = widget;
+    refresh_height();
 }
 
 int PaneHeader::lead_width() const

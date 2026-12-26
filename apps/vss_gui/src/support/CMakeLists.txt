@@ -15,6 +15,8 @@ add_library(vss_gui_support STATIC
   build_stamp.hpp
   bundle.cpp
   bundle.hpp
+  analysis_strip.cpp
+  analysis_strip.hpp
   bundle_settings_form.cpp
   bundle_settings_form.hpp
   check_row.cpp
@@ -40,6 +42,8 @@ add_library(vss_gui_support STATIC
   licence_text.hpp
   permission_dialog.cpp
   permission_dialog.hpp
+  plugin_cards.cpp
+  plugin_cards.hpp
   plugin_parts.cpp
   plugin_parts.hpp
   decoded_dialog.cpp

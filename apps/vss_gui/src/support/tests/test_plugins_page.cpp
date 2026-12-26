@@ -515,7 +515,7 @@ TEST_CASE("plugins page: only the host's own trust level shows the Virtual "
         REQUIRE_EQ(badge, trust == plugin_trust::official);
         // The trust line says what it is, not what it claims.
         const QString name =
-            dialog.list()->item(0)->data(Qt::AccessibleTextRole).toString();
+            dialog.list()->item(1)->data(Qt::AccessibleTextRole).toString();
         if (trust == plugin_trust::unsigned_plugin)
             REQUIRE(name.contains(QStringLiteral("Unsigned")));
         if (trust == plugin_trust::unknown_key)
@@ -765,6 +765,47 @@ TEST_CASE("plugins page: the header chip and the note on top follow the rules "
     REQUIRE_EQ(dialog.header_chip()->text(), QStringLiteral("1 on"));
 }
 
+TEST_CASE("plugins page: the plugins are listed by what they are for, and a "
+          "heading cannot be chosen")
+{
+    plugin_view decoder = fake_plugin_samples().front();
+    decoder.id = QStringLiteral("org.example.b");
+    decoder.name = QStringLiteral("B decoder");
+    decoder.theme = plugin_theme::decode;
+    plugin_view other_decoder = decoder;
+    other_decoder.id = QStringLiteral("org.example.a");
+    other_decoder.name = QStringLiteral("A decoder");
+    plugin_view tool = decoder;
+    tool.id = QStringLiteral("org.example.tool");
+    tool.name = QStringLiteral("0 tool");
+    tool.theme = plugin_theme::analyse;
+    fixture env({tool, decoder, other_decoder});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+
+    QStringList names;
+    for (int index = 0; index < dialog.list()->count(); ++index)
+        names << dialog.list()
+                     ->item(index)
+                     ->data(Qt::AccessibleTextRole)
+                     .toString()
+                     .section(QLatin1Char(','), 0, 0);
+    REQUIRE_EQ(
+        names,
+        QStringList({QStringLiteral("Decode"), QStringLiteral("A decoder"),
+                     QStringLiteral("B decoder"), QStringLiteral("Analyse"),
+                     QStringLiteral("0 tool")}));
+    REQUIRE_EQ(dialog.row_keys().size(), qsizetype{3});
+    // The first plugin is chosen, and the arrow keys pass the headings.
+    REQUIRE_EQ(dialog.list()->currentRow(), 1);
+    REQUIRE(!dialog.list()->item(3)->flags().testFlag(Qt::ItemIsSelectable));
+    dialog.list()->setCurrentRow(2);
+    QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QApplication::sendEvent(dialog.list(), &down);
+    REQUIRE_EQ(dialog.list()->currentRow(), 4);
+}
+
 TEST_CASE("plugins page: an empty list, a filter and Check again")
 {
     fixture env(std::vector<plugin_view>{});
@@ -798,10 +839,17 @@ TEST_CASE("plugins page: an empty list, a filter and Check again")
     REQUIRE_EQ(text->text(), QStringLiteral("No plugin matches zzz."));
     dialog.filter()->setText(QStringLiteral("loop"));
     settle();
-    int shown = 0;
+    // One row, under the heading of its theme.
+    QStringList shown;
     for (int index = 0; index < dialog.list()->count(); ++index)
-        shown += dialog.list()->item(index)->isHidden() ? 0 : 1;
-    REQUIRE_EQ(shown, 1);
+    {
+        const QListWidgetItem* item = dialog.list()->item(index);
+        if (!item->isHidden())
+            shown << item->data(Qt::UserRole).toString();
+    }
+    REQUIRE_EQ(shown.size(), qsizetype{2});
+    REQUIRE(shown.front().isEmpty());
+    REQUIRE(!shown.back().isEmpty());
 
     // Check again rescans, and says how many it found.
     dialog.filter()->clear();
@@ -2091,11 +2139,7 @@ TEST_CASE("plugins page: the list, the detail and the footer are reached by "
     settle();
     REQUIRE(dialog.list()->hasFocus());
 
-    // Tab goes from the list to the detail before it reaches the footer.
-    QWidget* scroll =
-        dialog.findChild<QWidget*>(QStringLiteral("pluginsDetailScroll"));
-    REQUIRE(scroll != nullptr);
-    bool reached_detail = false;
+    // Tab goes from the cards to the footer.
     bool reached_footer = false;
     for (int step = 0; step < 80 && !reached_footer; ++step)
     {
@@ -2103,14 +2147,11 @@ TEST_CASE("plugins page: the list, the detail and the footer are reached by "
         QWidget* walker = QApplication::focusWidget();
         if (walker == nullptr)
             break;
-        if (walker == scroll || dialog.detail()->isAncestorOf(walker))
-            reached_detail = true;
         if (walker == dialog.remove_button() ||
             walker == dialog.copy_details_button() ||
             walker == dialog.close_button())
             reached_footer = true;
     }
-    REQUIRE(reached_detail);
     REQUIRE(reached_footer);
 
     // Space on a switch toggles it.
@@ -2348,9 +2389,13 @@ TEST_CASE("plugins page: a row shows a state chip only for a state its switch "
         REQUIRE_EQ(chip->isVisibleTo(chip->parentWidget()), !said_by_switch);
         (said_by_switch ? without_chip : with_chip) += 1;
         // Whether it shows or not, a screen reader still hears the state.
-        const auto row = static_cast<int>(dialog.row_keys().indexOf(
-            each.id + QLatin1Char('|') + each.folder));
-        const QModelIndex index = dialog.list()->model()->index(row, 0);
+        const QAbstractItemModel* model = dialog.list()->model();
+        const QModelIndexList found =
+            model->match(model->index(0, 0), Qt::UserRole,
+                         QString(each.id + QLatin1Char('|') + each.folder), 1,
+                         Qt::MatchExactly);
+        REQUIRE_EQ(found.size(), qsizetype{1});
+        const QModelIndex index = found.front();
         REQUIRE(index.data(Qt::AccessibleTextRole)
                     .toString()
                     .endsWith(state_text(each.state)));

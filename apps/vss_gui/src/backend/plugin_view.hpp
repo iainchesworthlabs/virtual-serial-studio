@@ -20,6 +20,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonValue>
+#include <QMap>
 #include <QMetaType>
 #include <QString>
 #include <QStringList>
@@ -137,7 +138,27 @@ enum class plugin_setting_type
     /// Several ports or links of the setup, by name.
     places,
     /// A file or a folder of this computer.
-    path
+    path,
+    /// A length of time. The numbers of the view are milliseconds, and its
+    /// value is a text such as `1750us`.
+    duration
+};
+
+/// What a plugin is for, by which the Plugins page and "Decode as..." group
+/// what they list. It is the `theme` of the manifest, and for a plugin that
+/// has none it follows from what the plugin adds.
+enum class plugin_theme
+{
+    /// Reads traffic as the messages of a protocol.
+    decode,
+    /// Looks at a whole port or link. Its decoders are tools that are
+    /// switched on and off, never offered as a protocol.
+    analyse,
+    record,
+    simulate,
+    /// Works with Studio on another computer.
+    remote,
+    other
 };
 
 /// The text of the value of a setting that names several places
@@ -212,6 +233,8 @@ struct plugin_setting_view
     bool default_bool = false;
     bool has_minimum = false;
     bool has_maximum = false;
+    /// The setting has no default and must be given.
+    bool required = false;
     /// The setting has no default and the plugin says it can be left out
     /// (`"required": false`). The form marks it, starts it empty and sends no
     /// value for it while it is empty.
@@ -248,16 +271,18 @@ struct plugin_addition
     QString type_id;
     /// The type's own description, for a toolbox tile.
     QString description;
+    /// The plugin's own few words on what the type does, or empty.
+    QString summary{};
     /// How many instances of it the plugin allows.
     int max_instances = 1;
     /// Settings with no default that Studio asks for in a small dialog.
     std::vector<plugin_parameter_ask> asks{};
     /// Settings that the person may change but need not give: what the sheet
-    /// of a fixture type asks beside the ones in `asks`. Those that have a
-    /// default, and, for a fixture type only, those that have none and say
-    /// `"required": false` (`optional`) when the form can leave them empty: a
-    /// file or folder, text, bytes, a port or a link. Only the kinds a form
-    /// can draw.
+    /// of a fixture type and "Decode as..." ask beside the ones in `asks`.
+    /// Those that have a default, and, for a fixture type and a decoder,
+    /// those that have none and say `"required": false` (`optional`) when the
+    /// form can leave them empty: a file or folder, text, bytes, a port or a
+    /// link. Only the kinds a form can draw.
     std::vector<plugin_setting_view> options{};
     /// It has another setting with no default, which Studio cannot ask for
     /// yet, so Studio cannot make an instance of it.
@@ -299,6 +324,9 @@ struct plugin_instance_view
     QString reason;
     /// The ports and links its settings name, by name: what a decoder reads.
     QStringList places;
+    /// The settings that were chosen for it, as the text `add_instance`
+    /// takes. A setting that is not here has the plugin's default.
+    QMap<QString, QString> values;
     /// The plugin has older settings than the ones set.
     bool settings_pending = false;
     /// An instance of a decoder: what it found can be shown.
@@ -329,6 +357,10 @@ struct plugin_found
     std::vector<plugin_found_row> rows;
     /// How many rows the store holds in all, when more than `rows`.
     quint64 held = 0;
+    /// How many messages and how many problems it found since it started,
+    /// also those that the store no longer holds.
+    quint64 messages = 0;
+    quint64 problems = 0;
     quint64 dropped = 0;
     quint64 refused = 0;
     quint64 over_budget = 0;
@@ -452,6 +484,8 @@ struct plugin_panel_column
 {
     QString id;
     QString label;
+    /// The cells are numbers, so they line up at their end.
+    bool number = false;
 
     bool operator==(const plugin_panel_column&) const = default;
 };
@@ -461,6 +495,8 @@ struct plugin_panel_row
     QString id;
     /// One text for each column.
     QStringList cells;
+    /// The row to look at first.
+    bool attention = false;
 
     bool operator==(const plugin_panel_row&) const = default;
 };
@@ -488,6 +524,8 @@ struct plugin_panel_note
     QString text;
     /// Drawn in the fixed-width font.
     bool mono = false;
+    /// What the panel concludes, drawn as a card beside the lists.
+    bool finding = false;
 
     bool operator==(const plugin_panel_note&) const = default;
 };
@@ -538,6 +576,8 @@ struct plugin_panel_view
 {
     /// One line under the controls.
     QString status;
+    /// A few words for the tab, such as "1 finding".
+    QString badge;
     std::vector<plugin_panel_control> controls;
     std::vector<plugin_panel_list> lists;
     std::vector<plugin_panel_note> notes;
@@ -600,6 +640,8 @@ struct plugin_view
     QString version;
     QString author;
     QString description;
+    /// The plugin's own few words on what it does, or empty.
+    QString summary;
     QString folder;
 
     // -- what the host found
@@ -654,6 +696,7 @@ struct plugin_view
     // -- enumerators and numbers
     plugin_installed_for installed_for = plugin_installed_for::you_only;
     plugin_trust trust = plugin_trust::unsigned_plugin;
+    plugin_theme theme = plugin_theme::other;
     plugin_state state = plugin_state::off;
     plugin_note note = plugin_note::none;
     /// For Needs a licence.

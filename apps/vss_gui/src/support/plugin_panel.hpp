@@ -32,6 +32,7 @@
 class QCheckBox;
 class QComboBox;
 class QFrame;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -53,6 +54,8 @@ class NoteBanner;
 
 namespace vss::gui::support
 {
+
+class AnalysisStrip;
 
 class PluginPanel final : public QWidget
 {
@@ -97,6 +100,13 @@ public:
     /// name a place.
     void refresh_places();
 
+    /// For the panel of a tool that looks at a port or a link (Bus health):
+    /// shows that one. False when the panel has no such switch or the place is
+    /// not in the setup.
+    bool show_tool_place(const QString& place);
+    /// The line with the port or link and the switch, or null.
+    AnalysisStrip* tool_strip() const noexcept { return strip_; }
+
     /// Sends every change that waits for its pause now (a text or a number
     /// that is being typed).
     void send_pending();
@@ -132,6 +142,10 @@ Q_SIGNALS:
     /// The note of a plugin that is not running, or the Configure button,
     /// asked for the Plugins page, on this plugin.
     void plugins_requested(const QString& plugin_id);
+    /// "Settings..." of the tool that this panel switches.
+    void tool_settings_requested(const QString& plugin_id,
+                                 const QString& type_id, const QString& place,
+                                 quint64 instance);
 
 private:
     struct item
@@ -161,6 +175,11 @@ private:
     };
 
     void build_frame();
+    /// Makes the switch of a tool the first time its plugin is seen, and
+    /// brings it up to date.
+    void update_strip(const plugin_snapshot& snapshot,
+                      const plugin_view* plugin,
+                      const plugin_panel_decl* panel);
     void take_view(const plugin_snapshot& snapshot);
     void draw();
     void update_in_place();
@@ -180,6 +199,12 @@ private:
     void leave_field(const QString& id);
     QWidget* make_list(const plugin_panel_list& list, item& made);
     QWidget* make_note(const plugin_panel_note& note, item& made);
+    /// The card of a finding, beside the lists: the conclusion, the reasons
+    /// and, at its end, the status of the panel.
+    QFrame* make_finding(const plugin_panel_note& note, item& made);
+    /// The page of a tool begins with its switch, without the line that says
+    /// what the panel is for.
+    void set_tool_layout(bool tool);
     QWidget* make_action(const plugin_panel_action& action, item& made);
     void update_control(item& each, const plugin_panel_control& control);
     void update_list(item& each, const plugin_panel_list& list);
@@ -222,6 +247,11 @@ private:
     /// so a tab that nobody has opened costs nothing.
     bool stale_ = false;
 
+    AnalysisStrip* strip_ = nullptr;
+    /// The entry of a port's menu that tells the plugin which port or link
+    /// its panel shows.
+    QString place_action_;
+    QString told_place_;
     QLabel* heading_ = nullptr;
     QLabel* from_ = nullptr;
     QLabel* about_ = nullptr;
@@ -229,6 +259,14 @@ private:
     QScrollArea* scroll_ = nullptr;
     QWidget* content_ = nullptr;
     QBoxLayout* content_layout_ = nullptr;
+    /// The card of a finding, the line in it for the status, and the layout
+    /// of the card and the lists beside it. Null without a finding.
+    QFrame* card_ = nullptr;
+    QLabel* card_status_ = nullptr;
+    QBoxLayout* lead_ = nullptr;
+    QHBoxLayout* head_ = nullptr;
+    QHBoxLayout* foot_ = nullptr;
+    bool tool_layout_ = false;
     /// What `arrange_groups` changes: each group with its weight and the
     /// space at its end, and the space after the last group.
     struct group_slot

@@ -166,6 +166,9 @@ struct port_view
     /// Paused by the user (capability `port_pause`): closed like a stopped
     /// port, but a pause is saved in the setup.  Never set with `stopped`.
     bool paused = false;
+    /// The serial device went away, and the port opens again by itself when
+    /// the device is back.
+    bool waiting_for_device = false;
     /// The names of the ports on a shared link that run at a different baud
     /// rate or framing from this one.  Empty when they all agree or the
     /// formats are not known.
@@ -239,6 +242,35 @@ struct line_wiring
 
     friend bool operator==(const line_wiring&, const line_wiring&) = default;
 };
+
+/// The engine's wires for a wiring of the window, and back.
+inline vss::modem_wiring to_modem_wiring(const line_wiring& wiring)
+{
+    vss::modem_wiring out;
+    out.dtr_to_dsr = wiring.dtr_to_dsr;
+    out.dtr_to_cts = wiring.dtr_to_cts;
+    out.dtr_to_dcd = wiring.dtr_to_dcd;
+    out.dtr_to_ri = wiring.dtr_to_ri;
+    out.rts_to_dsr = wiring.rts_to_dsr;
+    out.rts_to_cts = wiring.rts_to_cts;
+    out.rts_to_dcd = wiring.rts_to_dcd;
+    out.rts_to_ri = wiring.rts_to_ri;
+    return out;
+}
+
+inline line_wiring to_line_wiring(const vss::modem_wiring& wiring)
+{
+    line_wiring out;
+    out.dtr_to_dsr = wiring.dtr_to_dsr;
+    out.dtr_to_cts = wiring.dtr_to_cts;
+    out.dtr_to_dcd = wiring.dtr_to_dcd;
+    out.dtr_to_ri = wiring.dtr_to_ri;
+    out.rts_to_dsr = wiring.rts_to_dsr;
+    out.rts_to_cts = wiring.rts_to_cts;
+    out.rts_to_dcd = wiring.rts_to_dcd;
+    out.rts_to_ri = wiring.rts_to_ri;
+    return out;
+}
 
 /// One captured chunk of traffic from the engine's bounded ring buffer.
 struct traffic_view

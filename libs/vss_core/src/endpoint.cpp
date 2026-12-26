@@ -8,6 +8,7 @@
 #include <vss/core/profile.hpp>
 #include <vss/core/hub.hpp>
 
+#include <boost/asio/bind_executor.hpp>
 #include <boost/asio/error.hpp>
 #include <boost/asio/post.hpp>
 
@@ -19,6 +20,15 @@
 #include <vector>
 
 namespace vss {
+
+namespace
+{
+
+/// How long one of DTR and RTS waits for the other, so that a board gets both
+/// in one step (endpoint::apply_program_lines).
+constexpr std::chrono::milliseconds k_lines_wait{250};
+
+} // namespace
 
 endpoint::endpoint(hub& owner, endpoint_id id, std::string name,
                    endpoint_kind kind, std::shared_ptr<transport> transport,
@@ -32,6 +42,7 @@ endpoint::endpoint(hub& owner, endpoint_id id, std::string name,
     , strand_(boost::asio::make_strand(owner.executor()))
     , read_buffer_(options_.read_buffer_size == 0 ? std::size_t{1}
                                                   : options_.read_buffer_size)
+    , lines_wait_(strand_)
 {
     stats_.started = clock_type::now();
     if (options_.max_write_queue_bytes == 0)
@@ -100,6 +111,7 @@ void endpoint::start()
     }
 
     {
+        const std::lock_guard update(line_update_mutex_);
         std::lock_guard lock(lines_mutex_);
         lines_ = current->lines();
     }
@@ -432,6 +444,18 @@ result<void> endpoint::reopen(std::shared_ptr<transport> fresh)
                         boost::asio::error::operation_aborted);
 
     start();
+    // The new transport has the settings it was opened with, not the ones a
+    // program set.
+    if (follows_format())
+    {
+        boost::asio::dispatch(strand_, [self = shared_from_this()]
+                              {
+                                  self->followed_lines_.reset();
+                                  self->lines_waiting_ = false;
+                                  self->lines_wait_.cancel();
+                              });
+        owner_.settle_formats();
+    }
     return state() == endpoint_state::open ? result<void>()
                                            : result<void>(make_error_code(
                                                  errc::not_open));
@@ -576,6 +600,7 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
         {
             refresh_lines();
             forward_format();
+            forward_program_lines();
         }
         do_read();
         return;
@@ -584,11 +609,15 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
     // The chunk's one time: for a stage, for a half-duplex bus and for the
     // data event.  Read before routing, so it does not include it.
     time_point read_at = owner_.now();
+    ninth_bit ninth = ninth_bit::unknown;
     // A transport that knows when the sender made these bytes says so (the
     // Windows driver stamps each WriteFile).  Never later than the read.
     if (const auto current = active_transport())
+    {
         if (const auto stamp = current->read_stamp())
             read_at = std::min(*stamp, read_at);
+        ninth = current->read_ninth_bit();
+    }
 
     {
         std::lock_guard lock(stats_mutex_);
@@ -605,9 +634,9 @@ void endpoint::on_read(std::uint64_t generation, boost::system::error_code ec,
 
     // Route on the I/O thread: the fast path does not wait for the event
     // dispatcher, and never copies for links with no subscriber.
-    owner_.route_data(id_, *chunk, read_at);
+    owner_.route_data(id_, data_view{*chunk, ninth}, read_at);
     if (options_.capture_traffic)
-        emit_data(data_direction::rx, std::move(chunk), read_at);
+        emit_data(data_direction::rx, std::move(chunk), ninth, read_at);
 
     do_read();
 }
@@ -642,10 +671,18 @@ void endpoint::handle_read_failure(std::uint64_t generation,
                                    const boost::system::error_code& ec,
                                    std::string_view what)
 {
-    if (ec == boost::asio::error::operation_aborted)
+    // A read that this endpoint cancels ends with `operation_aborted` too, but
+    // the endpoint stops running, moves to a new generation or closes the
+    // transport when it cancels one, and the state changes there.  With none
+    // of the three it was the system that ended the read: a Windows driver
+    // does so when its device goes away.  Taking that for a cancel of ours
+    // would leave a dead port open, with nothing to read it or reopen it.
+    const bool aborted = ec == boost::asio::error::operation_aborted;
+    if (aborted)
     {
-        // A cancel from stop()/close(); the state transition is handled there.
-        return;
+        const auto current = active_transport();
+        if (!current || !current->is_open())
+            return;
     }
 
     VSS_PROFILE_ZONE("endpoint.read_failure");
@@ -688,7 +725,13 @@ void endpoint::handle_read_failure(std::uint64_t generation,
     else
     {
         transition(endpoint_state::failed);
-        emit(ec, std::string(what) + " failed");
+        // The system's own text for an abort speaks of a request by the
+        // program, which nobody made.
+        if (aborted)
+            emit(make_error_code(errc::io_error),
+                 std::string(what) + " failed: the device ended it");
+        else
+            emit(ec, std::string(what) + " failed");
     }
 }
 
@@ -753,6 +796,9 @@ void endpoint::request_write()
 void endpoint::start_next_write(std::uint64_t generation)
 {
     VSS_PROFILE_ZONE("endpoint.arm_write");
+    // The bytes come after the lines that the program set before them.
+    if (lines_waiting_)
+        move_program_lines();
     std::shared_ptr<pending_write> next;
     {
         std::lock_guard lock(write_mutex_);
@@ -816,15 +862,40 @@ void endpoint::start_next_write(std::uint64_t generation)
     auto self = shared_from_this();
     // As in do_read: the std::function loses an executor binding, so the
     // completion enters the strand explicitly.
-    current->async_write_some(
-        boost::asio::buffer(*next->data) + next->offset,
-        [self, next, generation](boost::system::error_code ec,
-                                 std::size_t count) {
-            boost::asio::post(self->strand_, [self, next, generation, ec, count] {
-                if (generation == self->generation_.load())
-                    self->on_write(next, generation, ec, count);
-            });
-        });
+    const auto written = [self, next, generation](boost::system::error_code ec,
+                                                  std::size_t count)
+    {
+        boost::asio::post(self->strand_,
+                          [self, next, generation, ec, count]
+                          {
+                              if (generation == self->generation_.load())
+                                  self->on_write(next, generation, ec, count);
+                          });
+    };
+    const auto rest = boost::asio::buffer(*next->data) + next->offset;
+    if (next->ninth != ninth_bit::unknown)
+    {
+        if (current->carries_ninth_bit())
+        {
+            current->async_write_ninth(rest, next->ninth, written);
+            return;
+        }
+        note_ninth_bit_lost(next->ninth);
+        next->ninth = ninth_bit::unknown; // what goes out has none
+    }
+    current->async_write_some(rest, written);
+}
+
+void endpoint::note_ninth_bit_lost(ninth_bit ninth)
+{
+    const ninth_bit before = std::exchange(ninth_lost_, ninth);
+    if (ninth_lost_logged_ || !differs(before, ninth))
+        return;
+    ninth_lost_logged_ = true;
+    emit({},
+         "this port cannot carry the ninth bit (mark or space parity) of "
+         "the sender: the bytes go without it",
+         event_kind::log_message);
 }
 
 void endpoint::on_write(const std::shared_ptr<pending_write>& write,
@@ -899,7 +970,8 @@ void endpoint::on_write(const std::shared_ptr<pending_write>& write,
             if (options_.capture_traffic)
             {
                 auto done = std::shared_ptr<const byte_buffer>(write->data);
-                emit_data(data_direction::tx, std::move(done), written_at);
+                emit_data(data_direction::tx, std::move(done), write->ninth,
+                          written_at);
             }
         }
         if (finished)
@@ -920,8 +992,13 @@ void endpoint::write(bytes_view data, write_handler handler)
 
 void endpoint::write(byte_buffer data, write_handler handler)
 {
+    write_data({std::move(data)}, std::move(handler));
+}
+
+void endpoint::write_data(owned_data data, write_handler handler)
+{
     VSS_PROFILE_ZONE("endpoint.enqueue_write");
-    if (data.empty())
+    if (data.bytes.empty())
     {
         if (handler)
         {
@@ -930,7 +1007,7 @@ void endpoint::write(byte_buffer data, write_handler handler)
         return;
     }
 
-    auto chunk = std::make_shared<byte_buffer>(std::move(data));
+    auto chunk = std::make_shared<byte_buffer>(std::move(data.bytes));
     const std::size_t size = chunk->size();
 
     {
@@ -947,6 +1024,7 @@ void endpoint::write(byte_buffer data, write_handler handler)
         }
         auto pending = std::make_shared<pending_write>();
         pending->data = std::move(chunk);
+        pending->ninth = data.ninth;
         pending->handler = std::move(handler);
         write_queue_.push_back(std::move(pending));
         write_queue_bytes_ += size;
@@ -1005,9 +1083,10 @@ void endpoint::refresh_lines()
     if (!current)
         return;
 
-    current->refresh_lines();
     control_lines updated;
     {
+        const std::lock_guard update(line_update_mutex_);
+        current->refresh_lines();
         std::lock_guard lock(lines_mutex_);
         const control_lines before = lines_;
         lines_ = current->lines();
@@ -1016,7 +1095,7 @@ void endpoint::refresh_lines()
             return;
     }
     emit_lines();
-    owner_.route_lines(id_, updated);
+    owner_.route_lines(id_, for_peers(updated));
 }
 
 error_code endpoint::set_line(control_line line, bool state)
@@ -1028,16 +1107,16 @@ error_code endpoint::set_line(control_line line, bool state)
     if (!current->supports_control_lines())
         return make_error_code(errc::unsupported);
 
-    current->set_control_line(line, state);
-
     control_lines snapshot;
     {
+        const std::lock_guard update(line_update_mutex_);
+        current->set_control_line(line, state);
         std::lock_guard lock(lines_mutex_);
         lines_.set(line, state);
         snapshot = lines_;
     }
     emit_lines();
-    owner_.route_lines(id_, snapshot);
+    owner_.route_lines(id_, for_peers(snapshot));
     return {};
 }
 
@@ -1053,6 +1132,18 @@ void endpoint::set_peer_format(const line_format& format)
         current->apply_peer_format(format);
 }
 
+bool endpoint::follows_format() const
+{
+    const auto current = active_transport();
+    return current && current->follows_peer_format();
+}
+
+void endpoint::follow_format(const line_format& format)
+{
+    boost::asio::dispatch(strand_, [self = shared_from_this(), format]
+                          { self->set_peer_format(format); });
+}
+
 void endpoint::forward_format()
 {
     const auto format = peer_format();
@@ -1062,23 +1153,137 @@ void endpoint::forward_format()
     owner_.route_format(id_);
 }
 
+std::optional<control_lines> endpoint::program_lines() const
+{
+    const auto current = active_transport();
+    return current ? current->program_lines() : std::nullopt;
+}
+
+void endpoint::forward_program_lines()
+{
+    const auto lines = program_lines();
+    if (lines == forwarded_lines_)
+        return;
+    forwarded_lines_ = lines;
+    owner_.route_program_lines(id_);
+}
+
+void endpoint::follow_lines(const std::optional<control_lines>& program)
+{
+    boost::asio::dispatch(strand_, [self = shared_from_this(), program]
+                          { self->apply_program_lines(program); });
+}
+
+void endpoint::apply_program_lines(const std::optional<control_lines>& program)
+{
+    if (program == followed_lines_)
+        return;
+    // What waits is a reset (RTS alone) and DTR goes high: the program did
+    // mean that reset, so the device gets it first.
+    if (lines_waiting_ && followed_lines_ && !followed_lines_->dtr() &&
+        program && program->dtr())
+        move_program_lines();
+    const bool arrives = !followed_lines_;
+    followed_lines_ = program;
+    if (program)
+        unfollowed_logged_ = false;
+
+    // An upload tool ends the reset of an ESP32 board with two moves: DTR high,
+    // then RTS low.  The board starts its own program when more than a moment
+    // passes between them, and over the network 50 to 100 ms do.  So a device
+    // that is held in reset (RTS alone) gets DTR together with the move of RTS,
+    // or after a short time when RTS does not move.
+    //
+    // The same goes for a program that connects and turns both off, DTR first.
+    // Both are high until then, so the board would be in reset in between.
+    const control_lines now_on = lines();
+    const bool ends_reset = program && program->dtr() && program->rts() &&
+                            !now_on.dtr() && now_on.rts();
+    const bool turns_off = program && arrives && !program->dtr() &&
+                           program->rts() && now_on.dtr() && now_on.rts();
+    lines_waiting_ = ends_reset || turns_off;
+    if (!lines_waiting_)
+    {
+        lines_wait_.cancel();
+        move_program_lines();
+        return;
+    }
+    lines_wait_.expires_after(k_lines_wait);
+    lines_wait_.async_wait(boost::asio::bind_executor(
+        strand_,
+        [weak = weak_from_this()](error_code ec)
+        {
+            const auto self = weak.lock();
+            if (self && !ec && self->lines_waiting_)
+                self->move_program_lines();
+        }));
+}
+
+void endpoint::move_program_lines()
+{
+    lines_waiting_ = false;
+    const bool dtr = !followed_lines_ || followed_lines_->dtr();
+    const bool rts = !followed_lines_ || followed_lines_->rts();
+    const auto move = [this](control_line line, bool state)
+    {
+        if (lines().test(line) != state)
+            static_cast<void>(set_line(line, state));
+    };
+    // The lines move one at a time.  On an ESP32 board RTS alone holds the
+    // chip in reset, so the two never pass through that state on the way to
+    // another one.
+    if (dtr)
+    {
+        move(control_line::dtr, dtr);
+        move(control_line::rts, rts);
+    }
+    else
+    {
+        move(control_line::rts, rts);
+        move(control_line::dtr, dtr);
+    }
+}
+
+control_lines endpoint::for_peers(control_lines lines) const
+{
+    if (follows_format())
+    {
+        lines.set(control_line::dtr, true);
+        lines.set(control_line::rts, true);
+    }
+    return lines;
+}
+
+control_lines endpoint::lines_for_peers() const
+{
+    return for_peers(lines());
+}
+
+bool endpoint::first_unfollowed_lines()
+{
+    return !unfollowed_logged_.exchange(true);
+}
+
 void endpoint::set_peer_inputs(control_lines inputs)
 {
-    control_lines updated;
     {
-        std::lock_guard lock(lines_mutex_);
-        updated = with_peer_inputs(lines_, inputs);
-        if (updated == lines_)
-            return;
-        lines_ = updated;
-    }
+        const std::lock_guard update(line_update_mutex_);
+        control_lines updated;
+        {
+            std::lock_guard lock(lines_mutex_);
+            updated = with_peer_inputs(lines_, inputs);
+            if (updated == lines_)
+                return;
+            lines_ = updated;
+        }
 
-    if (const auto current = active_transport();
-        current && current->supports_control_lines())
-    {
-        current->set_control_line(control_line::cts, updated.cts());
-        current->set_control_line(control_line::dsr, updated.dsr());
-        current->set_control_line(control_line::dcd, updated.dcd());
+        if (const auto current = active_transport();
+            current && current->supports_control_lines())
+        {
+            current->set_control_line(control_line::cts, updated.cts());
+            current->set_control_line(control_line::dsr, updated.dsr());
+            current->set_control_line(control_line::dcd, updated.dcd());
+        }
     }
 
     emit_lines();
@@ -1194,7 +1399,7 @@ void endpoint::set_read_stage(std::shared_ptr<read_stage> stage,
 
 void endpoint::emit_data(data_direction direction,
                          std::shared_ptr<const byte_buffer> data,
-                         time_point when)
+                         ninth_bit ninth, time_point when)
 {
     endpoint_event event;
     event.kind = event_kind::data;
@@ -1202,6 +1407,7 @@ void endpoint::emit_data(data_direction direction,
     event.name = name();
     event.direction = direction;
     event.data = std::move(data);
+    event.ninth = ninth;
     event.when = when;
     owner_.publish(std::move(event));
 }

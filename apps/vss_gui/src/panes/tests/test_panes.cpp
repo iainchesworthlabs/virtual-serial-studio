@@ -6,6 +6,7 @@
 
 #include "test_framework.hpp"
 
+#include "backend/connection_text.hpp"
 #include "backend/fake_studio_backend.hpp"
 #include "panes/fixture_behaviour.hpp"
 #include "panes/fixture_panel.hpp"
@@ -18,11 +19,11 @@
 #include "panes/ports_panel.hpp"
 #include "panes/selection_service.hpp"
 #include "panes/send_panel.hpp"
+#include "panes/send_payload.hpp"
 #include "theme/theme.hpp"
 #include "widgets/chips.hpp"
 #include "widgets/notes.hpp"
 #include "widgets/port_menu.hpp"
-#include "theme/theme.hpp"
 #include "widgets/surfaces.hpp"
 
 #include <QAction>
@@ -34,6 +35,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QGuiApplication>
@@ -48,13 +50,14 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QSettings>
-#include <QToolButton>
 #include <QScrollBar>
+#include <QSettings>
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QStyledItemDelegate>
 #include <QTableView>
+#include <QTemporaryDir>
+#include <QToolButton>
 
 #include <algorithm>
 #include <chrono>
@@ -1039,7 +1042,7 @@ TEST_CASE("monitor: payloads kept for the capture export are bounded")
     REQUIRE_EQ(model.export_capture().records.size(), std::size_t{32});
 }
 
-TEST_CASE("monitor panel: Export capture is named and follows the rows")
+TEST_CASE("monitor panel: Export offers text and a capture, and follows the rows")
 {
     vss::gui::FakeStudioBackend backend;
     vss::gui::MonitorPanel panel(backend);
@@ -1051,13 +1054,16 @@ TEST_CASE("monitor panel: Export capture is named and follows the rows")
     QPushButton* button = nullptr;
     for (QPushButton* candidate : panel.findChildren<QPushButton*>())
     {
-        if (candidate->text() == QStringLiteral("Export capture"))
+        if (candidate->text() == QStringLiteral("Export"))
             button = candidate;
     }
     REQUIRE(button != nullptr);
-    REQUIRE_EQ(button->accessibleName(), QStringLiteral("Export capture"));
     REQUIRE(!button->accessibleDescription().isEmpty());
-    // Nothing to export yet, the same as the text export beside it.
+    REQUIRE(button->menu() != nullptr);
+    REQUIRE_EQ(button->menu()->actions().size(), qsizetype{2});
+    REQUIRE_EQ(button->menu()->actions().at(1)->text(),
+               QStringLiteral("Export capture..."));
+    // Nothing to export yet.
     REQUIRE(!button->isEnabled());
 
     panel.handle_events(
@@ -1228,7 +1234,7 @@ TEST_CASE("monitor panel: the controls share the title row when it fits")
     QPushButton* button = nullptr;
     for (QPushButton* candidate : pane.findChildren<QPushButton*>())
     {
-        if (candidate->text() == QStringLiteral("Export capture"))
+        if (candidate->text() == QStringLiteral("Export"))
             button = candidate;
     }
     REQUIRE(button != nullptr);
@@ -1321,6 +1327,160 @@ TEST_CASE("send: hex validation, CRLF and the fake backend")
             found_error = true;
     }
     REQUIRE(found_error);
+}
+
+namespace
+{
+
+/// Takes the choices of the Send panel out of the settings.
+struct send_settings_guard
+{
+    send_settings_guard() { clear(); }
+    ~send_settings_guard() { clear(); }
+    send_settings_guard(const send_settings_guard&) = delete;
+    send_settings_guard& operator=(const send_settings_guard&) = delete;
+
+    static void clear()
+    {
+        QSettings settings;
+        settings.remove(QStringLiteral("ui/sendEnding"));
+        settings.remove(QStringLiteral("ui/sendChecksum"));
+    }
+};
+
+QByteArray all_sent(const vss::gui::FakeStudioBackend& backend)
+{
+    QByteArray all;
+    for (const QByteArray& piece : backend.sent())
+        all += piece;
+    return all;
+}
+
+} // namespace
+
+TEST_CASE("send payload: the checksums have their published check values")
+{
+    using vss::gui::checksum_bytes;
+    using vss::gui::checksum_kind;
+    const QByteArray digits = QByteArrayLiteral("123456789");
+    REQUIRE_EQ(vss::gui::crc16_modbus(digits), 0x4B37);
+    // The request in the Modbus examples: read ten registers of unit 1.
+    REQUIRE_EQ(checksum_bytes(checksum_kind::crc16_modbus,
+                              QByteArray::fromHex("01030000000a")),
+               QByteArray::fromHex("c5cd"));
+    // 0x1DD is the sum of the digits; the low byte is kept.
+    REQUIRE_EQ(checksum_bytes(checksum_kind::sum8, digits),
+               QByteArray::fromHex("dd"));
+    REQUIRE_EQ(checksum_bytes(checksum_kind::xor8, digits),
+               QByteArray::fromHex("31"));
+    REQUIRE(checksum_bytes(checksum_kind::none, digits).isEmpty());
+}
+
+TEST_CASE("send: the checksum goes before the line ending, and both choices "
+          "are kept")
+{
+    using vss::gui::checksum_kind;
+    using vss::gui::line_ending;
+    const send_settings_guard guard;
+    vss::gui::FakeStudioBackend backend;
+    const auto id = backend.create_virtual_port(
+        QStringLiteral("send-test"), vss::virtual_port_kind::pty, true);
+    REQUIRE(id.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*id);
+    panel.set_text(QStringLiteral("AB"));
+    REQUIRE(panel.preview_text().isEmpty());
+
+    panel.set_line_ending(line_ending::cr);
+    panel.set_checksum(checksum_kind::xor8);
+    REQUIRE(panel.preview_text().contains(QStringLiteral("41 42 03 0D")));
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArrayLiteral("AB\x03\r"));
+
+    panel.set_line_ending(line_ending::lf);
+    panel.set_checksum(checksum_kind::none);
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArrayLiteral("AB\n"));
+    panel.set_line_ending(line_ending::none);
+    panel.set_checksum(checksum_kind::sum8);
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArray::fromHex("414283"));
+
+    // A new panel has the choices. Simple mode shows no checksum and adds
+    // none.
+    vss::gui::SendPanel later(backend);
+    later.set_selected_port(*id);
+    later.set_text(QStringLiteral("AB"));
+    later.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArrayLiteral("AB"));
+    later.set_advanced(true);
+    later.send_now();
+    REQUIRE_EQ(backend.sent().back(), QByteArray::fromHex("414283"));
+}
+
+TEST_CASE("send: a file goes out whole and as it is, at the pace of the port")
+{
+    const send_settings_guard guard;
+    QTemporaryDir directory;
+    QByteArray content;
+    for (int at = 0; at < 300'000; ++at)
+        content.append(static_cast<char>(at * 31));
+    const QString path = directory.filePath(QStringLiteral("image.bin"));
+    {
+        QFile file(path);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        REQUIRE_EQ(file.write(content), qint64{content.size()});
+    }
+    vss::gui::FakeStudioBackend backend;
+    const auto id = backend.create_virtual_port(
+        QStringLiteral("send-test"), vss::virtual_port_kind::pty, true);
+    REQUIRE(id.has_value());
+    vss::gui::SendPanel panel(backend);
+    panel.set_advanced(true);
+    panel.set_selected_port(*id);
+    panel.set_text(QStringLiteral("x"));
+    QStringList errors;
+    QObject::connect(&panel, &vss::gui::SendPanel::error_message, &panel,
+                     [&errors](const QString& text) { errors << text; });
+
+    REQUIRE(panel.send_file(path));
+    REQUIRE(!panel.send_file(path));
+    panel.file_tick();
+    const std::size_t pieces = backend.sent().size();
+    REQUIRE_EQ(pieces, std::size_t{1});
+    // The port is behind: nothing more is queued for it.
+    backend.set_queued_bytes(1'000'000);
+    for (int tick = 0; tick < 20; ++tick)
+        panel.file_tick();
+    REQUIRE_EQ(backend.sent().size(), pieces);
+    // Typed bytes cannot land in the middle of the file.
+    panel.send_now();
+    REQUIRE_EQ(backend.sent().size(), pieces);
+
+    backend.set_queued_bytes(0);
+    for (int tick = 0; tick < 1000 && panel.sending_file(); ++tick)
+        panel.file_tick();
+    REQUIRE(!panel.sending_file());
+    REQUIRE(panel.file_text().isEmpty());
+    REQUIRE(all_sent(backend) == content);
+    REQUIRE(errors.isEmpty());
+
+    // Stop, a port that goes away, and files that cannot be sent.
+    REQUIRE(panel.send_file(path));
+    panel.file_tick();
+    panel.stop_file();
+    const std::size_t stopped = backend.sent().size();
+    panel.file_tick();
+    REQUIRE_EQ(backend.sent().size(), stopped);
+    REQUIRE(!panel.send_file(directory.filePath(QStringLiteral("none"))));
+    REQUIRE(!panel.send_file(directory.path()));
+    REQUIRE_EQ(errors.size(), qsizetype{2});
+    REQUIRE(panel.send_file(path));
+    REQUIRE(static_cast<bool>(backend.remove_port(*id)));
+    QApplication::processEvents();
+    REQUIRE(!panel.sending_file());
+    REQUIRE_EQ(errors.size(), qsizetype{3});
 }
 
 TEST_CASE("ports panel: selection stays in sync with the service")
@@ -1591,18 +1751,28 @@ TEST_CASE("ports panel: the filter box is a full height input and Escape "
     clear_ports_layout_settings();
     vss::gui::FakeStudioBackend backend;
     vss::gui::SelectionService selection;
-    REQUIRE(backend
-                .create_virtual_port(QStringLiteral("one"),
-                                     vss::virtual_port_kind::pty, true)
-                .has_value());
+    const auto add_port = [&backend](int number)
+    {
+        REQUIRE(backend
+                    .create_virtual_port(QStringLiteral("port%1").arg(number),
+                                         vss::virtual_port_kind::pty, true)
+                    .has_value());
+        QApplication::processEvents();
+    };
+    for (int number = 1; number <= 5; ++number)
+        add_port(number);
     vss::gui::PortsPanel panel(backend, selection);
     panel.resize(360, 300);
     panel.set_advanced(true);
     panel.show();
     QApplication::processEvents();
 
+    // A few ports need no filter.
     QLineEdit* filter = panel.filter_edit();
     REQUIRE(filter != nullptr);
+    REQUIRE(!filter->isVisible());
+    add_port(6);
+    REQUIRE(filter->isVisible());
     // As tall as any input (the style sheet's 30 px), never under the 24 px
     // target, and with no margins of its own squeezing the text area.
     REQUIRE(filter->height() >= 30);
@@ -1624,7 +1794,7 @@ TEST_CASE("ports panel: the filter box is a full height input and Escape "
     QApplication::sendEvent(filter, &escape);
     QApplication::processEvents();
     REQUIRE(filter->text().isEmpty());
-    REQUIRE_EQ(panel.table()->model()->rowCount(), 1);
+    REQUIRE_EQ(panel.table()->model()->rowCount(), 6);
 
     // The dark theme and larger text keep the box as tall as its text needs.
     vss::gui::Theme& theme = vss::gui::Theme::instance();
@@ -2085,6 +2255,7 @@ TEST_CASE("inspector: a network client shows its connection")
     connection.target = QStringLiteral("tcp://10.0.0.9:9001");
     connection.phase = vss::gui::connect_phase::failed;
     connection.reason = QStringLiteral("Connection refused");
+    connection.attempts = 1;
     backend.set_connection(*id, connection);
     vss::gui::InspectorPanel panel(backend);
     panel.set_selected_port(*id);
@@ -2096,35 +2267,39 @@ TEST_CASE("inspector: a network client shows its connection")
         {
             if (label->accessibleName() == name &&
                 label->objectName() ==
-                    QStringLiteral("inspectorConnectionValue"))
+                    QStringLiteral("inspectorConnectionValue") &&
+                !label->parentWidget()->isHidden())
                 return label->text();
         }
         return QStringLiteral("<missing>");
     };
-    REQUIRE_EQ(value_of(QStringLiteral("Remote")),
-               QStringLiteral("10.0.0.9, port 9001"));
-    REQUIRE_EQ(value_of(QStringLiteral("Local")),
-               QStringLiteral("Not reported"));
-    REQUIRE_EQ(value_of(QStringLiteral("Connected at")),
-               QStringLiteral("Not connected"));
+    const QString missing = QStringLiteral("<missing>");
+    // The address stands under the name, in words.
+    bool address = false;
+    for (QLabel* label : panel.findChildren<QLabel*>())
+    {
+        if (label->text() == QStringLiteral("TCP, 10.0.0.9 port 9001"))
+            address = true;
+    }
+    REQUIRE(address);
+    REQUIRE_EQ(value_of(QStringLiteral("Connected")), missing);
+    REQUIRE_EQ(value_of(QStringLiteral("Tries since")), QStringLiteral("1"));
     REQUIRE_EQ(value_of(QStringLiteral("Last error")),
                QStringLiteral("Connection refused"));
-    REQUIRE_EQ(value_of(QStringLiteral("Reconnects")), QStringLiteral("0"));
 
     connection.phase = vss::gui::connect_phase::connected;
     connection.connected_at = QDateTime::currentDateTime();
     connection.reconnects = 2;
     backend.set_connection(*id, connection);
     QApplication::processEvents();
-    REQUIRE(value_of(QStringLiteral("Connected at")) !=
-            QStringLiteral("Not connected"));
-    REQUIRE(value_of(QStringLiteral("Received")).contains(QStringLiteral("0 B")));
+    REQUIRE(value_of(QStringLiteral("Connected")) != missing);
+    REQUIRE_EQ(value_of(QStringLiteral("Tries since")), missing);
     REQUIRE_EQ(value_of(QStringLiteral("Reconnects")), QStringLiteral("2"));
     // The last error stays after the connection is back.
     REQUIRE_EQ(value_of(QStringLiteral("Last error")),
                QStringLiteral("Connection refused"));
 
-    // The details are there in every state, never an empty panel.
+    // The section is there in every state, never an empty panel.
     for (const auto phase : {vss::gui::connect_phase::connecting,
                              vss::gui::connect_phase::failed,
                              vss::gui::connect_phase::retrying,
@@ -2133,33 +2308,37 @@ TEST_CASE("inspector: a network client shows its connection")
         connection.phase = phase;
         backend.set_connection(*id, connection);
         QApplication::processEvents();
-        REQUIRE_EQ(value_of(QStringLiteral("Remote")),
-                   QStringLiteral("10.0.0.9, port 9001"));
-        for (QLabel* label : panel.findChildren<QLabel*>())
-        {
-            if (label->objectName() == QStringLiteral("inspectorConnectionValue"))
-                REQUIRE(!label->isHidden());
-        }
+        REQUIRE(value_of(QStringLiteral("Last error")) != missing);
     }
 
-    // A flapping connection: the code, the next try and the short history.
+    // A flapping connection: the code, and the last events with their times.
     connection.phase = vss::gui::connect_phase::retrying;
     connection.connected_at = {};
     connection.error_code = QStringLiteral("system:10061");
     connection.next_try_at = QDateTime::currentDateTime().addSecs(4);
+    const QDateTime day(QDate(2026, 5, 4), QTime(8, 0));
     connection.history = {
-        {QDateTime::currentDateTime(), QStringLiteral("Connected")},
-        {QDateTime::currentDateTime(), QStringLiteral("Connection lost")}};
+        {day, vss::gui::connection_text::event_connected()},
+        {day.addSecs(3725), vss::gui::connection_text::event_lost()}};
     backend.set_connection(*id, connection);
     QApplication::processEvents();
     REQUIRE_EQ(value_of(QStringLiteral("Last error")),
                QStringLiteral("Connection refused (system:10061)"));
-    REQUIRE(value_of(QStringLiteral("Next try")) !=
-            QStringLiteral("None planned"));
-    const QString history = value_of(QStringLiteral("Recent events"));
-    REQUIRE(history.contains(QStringLiteral("Connected")));
-    REQUIRE(history.contains(QStringLiteral("Connection lost")));
-    REQUIRE_EQ(history.count(QLatin1Char('\n')), 1);
+    REQUIRE_EQ(value_of(QStringLiteral("Was up for")),
+               QStringLiteral("1 h 2 min"));
+    REQUIRE_EQ(value_of(QStringLiteral("08:00:00")),
+               vss::gui::connection_text::event_connected());
+    REQUIRE_EQ(value_of(QStringLiteral("09:02:05")),
+               vss::gui::connection_text::event_lost());
+    // The note says when it was lost and when Studio tries again.
+    bool lost = false;
+    for (QLabel* label : panel.findChildren<QLabel*>())
+    {
+        if (label->text() ==
+            QStringLiteral("The connection was lost at 09:02:05"))
+            lost = true;
+    }
+    REQUIRE(lost);
 }
 
 TEST_CASE("chips: the Inspector's state chip is the Ports table's chip")
@@ -2452,11 +2631,11 @@ TEST_CASE("inspector: waiting sentence and control line chips")
     REQUIRE_EQ(copy_path->copy_text(),
                vss_test::require_value(backend.port(*id)).path);
 
-    // The traffic row says that it shows totals.
+    // The traffic says which way the bytes went.
     bool total = false;
     for (QLabel* label : panel.findChildren<QLabel*>())
     {
-        if (label->text() == QStringLiteral("Total traffic"))
+        if (label->text().startsWith(QStringLiteral("In")))
             total = true;
     }
     REQUIRE(total);
@@ -2671,12 +2850,9 @@ TEST_CASE("inspector: breaks are counted beside the bytes once there is one")
     QApplication::processEvents();
     const auto traffic = [&panel]
     {
-        for (QLabel* label : panel.findChildren<QLabel*>())
-        {
-            if (label->text().startsWith(QStringLiteral("RX ")))
-                return label->text();
-        }
-        return QStringLiteral("<missing>");
+        const auto* label =
+            panel.findChild<QLabel*>(QStringLiteral("inspectorTotals"));
+        return label != nullptr ? label->text() : QStringLiteral("<missing>");
     };
     REQUIRE(!traffic().contains(QStringLiteral("breaks")));
     REQUIRE(backend.send_break(*loop, 100).has_value());
@@ -3027,7 +3203,8 @@ TEST_CASE("port menu: Send, Monitor, repeat and the fixture actions")
     REQUIRE_EQ(vss::gui::port_menu_labels(advanced),
                QStringList({QStringLiteral("Send bytes"),
                             QStringLiteral("Start repeat"),
-                            QStringLiteral("Open in monitor")}));
+                            QStringLiteral("Open in monitor"),
+                            QStringLiteral("Answer with a script...")}));
     advanced.repeating = true;
     REQUIRE(vss::gui::port_menu_labels(advanced).contains(
         QStringLiteral("Stop repeat")));
@@ -3039,25 +3216,72 @@ TEST_CASE("port menu: Send, Monitor, repeat and the fixture actions")
                QStringList({QStringLiteral("Send bytes"),
                             QStringLiteral("Start repeat"),
                             QStringLiteral("Open in monitor"),
-                            QStringLiteral("Start generator"),
-                            QStringLiteral("Echo received bytes")}));
+                            QStringLiteral("Simulate")}));
     fixture.generating = true;
-    REQUIRE(vss::gui::port_menu_labels(fixture).contains(
-        QStringLiteral("Stop generator")));
 
     // Echo is present but disabled when the build cannot do it.
     QMenu menu;
     vss::gui::add_port_menu_actions(&menu, &menu, fixture,
                                     [](vss::gui::port_menu_action) {});
-    QAction* echo = nullptr;
+    QMenu* simulate = nullptr;
     for (QAction* action : menu.actions())
     {
+        if (action->text() == QStringLiteral("Simulate"))
+            simulate = action->menu();
+    }
+    REQUIRE(simulate != nullptr);
+    QStringList simulated;
+    QAction* echo = nullptr;
+    for (QAction* action : simulate->actions())
+    {
+        simulated << action->text();
         if (action->text() == QStringLiteral("Echo received bytes"))
             echo = action;
     }
+    REQUIRE_EQ(simulated,
+               QStringList({QStringLiteral("Answer with a script..."),
+                            QStringLiteral("Stop generator"),
+                            QStringLiteral("Echo received bytes")}));
     REQUIRE(echo != nullptr);
     REQUIRE(!echo->isEnabled());
     REQUIRE_EQ(echo->toolTip(), QStringLiteral("Not available in this build"));
+}
+
+TEST_CASE("ports: an address in words, and what reads the port on its card")
+{
+    vss::gui::FakeStudioBackend backend;
+    const auto id = backend.create_virtual_port(
+        QStringLiteral("pool-bus"), vss::virtual_port_kind::loopback, true);
+    REQUIRE(id.has_value());
+    vss::gui::connection_view connection;
+    connection.target = QStringLiteral("rfc2217://192.168.1.50:4001");
+    connection.phase = vss::gui::connect_phase::connected;
+    backend.set_connection(*id, connection);
+    const auto port = vss_test::require_value(backend.port(*id));
+    REQUIRE_EQ(vss::gui::PortModel::place_text(port, false),
+               QStringLiteral("192.168.1.50 port 4001"));
+    REQUIRE_EQ(vss::gui::PortModel::place_text(port, true),
+               QStringLiteral("RFC 2217, 192.168.1.50 port 4001"));
+
+    vss::gui::SelectionService selection;
+    vss::gui::PortsPanel panel(backend, selection);
+    panel.set_advanced(true);
+    panel.resize(300, 300);
+    panel.show();
+    QApplication::processEvents();
+    QAbstractItemModel* model = panel.table()->model();
+    const auto decoding = [model]
+    {
+        return model->index(0, 0)
+            .data(vss::gui::PortModel::decoding_role)
+            .toString();
+    };
+    // Nothing is said before Studio knows what its plugins do.
+    REQUIRE(decoding().isEmpty());
+    panel.set_decoding({{*id, QStringLiteral("Modbus RTU, Bus health")}}, true);
+    REQUIRE_EQ(decoding(), QStringLiteral("Modbus RTU, Bus health"));
+    panel.set_decoding({}, true);
+    REQUIRE_EQ(decoding(), QStringLiteral("Not decoded"));
 }
 
 TEST_CASE("ports: a driver port shows both program states and nothing else")
@@ -3076,6 +3300,17 @@ TEST_CASE("ports: a driver port shows both program states and nothing else")
                QStringLiteral("Waiting for program"));
     REQUIRE(vss::gui::PortModel::state_kind(port) ==
             vss::gui::port_state_kind::waiting);
+
+    // Without its device the port waits, and is not called failed.
+    backend.set_waiting_for_device(id, true);
+    port = vss_test::require_value(backend.port(id));
+    REQUIRE_EQ(vss::gui::PortModel::state_text(port),
+               QStringLiteral("Waiting for device"));
+    REQUIRE(vss::gui::PortModel::state_kind(port) ==
+            vss::gui::port_state_kind::waiting);
+    REQUIRE(vss::gui::PortModel::status_text(port).contains(
+        QStringLiteral("opens again when the device is back")));
+    backend.set_waiting_for_device(id, false);
 
     backend.set_peer_state(id, vss::gui::peer_state::open);
     port = vss_test::require_value(backend.port(id));

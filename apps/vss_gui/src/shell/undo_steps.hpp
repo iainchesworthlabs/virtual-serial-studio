@@ -42,6 +42,11 @@ undo_step rename_step(StudioBackend& backend, vss::endpoint_id port,
                       const QString& before, const QString& after,
                       const QString& text);
 
+/// The script of a port, before and after; an empty text is no script.
+undo_step script_step(StudioBackend& backend, vss::endpoint_id port,
+                      const QString& before, const QString& after,
+                      const QString& text);
+
 } // namespace vss::gui
 
 #endif // VSS_GUI_SHELL_UNDO_STEPS_HPP

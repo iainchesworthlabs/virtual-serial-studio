@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Sign vss_gui.app and vss_cli with the hardened runtime, submit the app to
-# Apple's notary service and staple the ticket, so Gatekeeper opens the download
-# without a warning. Run it on a Mac, by the owner, after the Release workflow
-# has built the package (docs/releasing.md, "macOS signing and notarisation").
+# Sign vss_gui.app and the command line programs with the hardened runtime,
+# submit the app to Apple's notary service and staple the ticket, so Gatekeeper
+# opens the download without a warning. Run it on a Mac, by the owner, after the
+# Release workflow has built the package (docs/releasing.md, "macOS signing and notarisation").
 #
 #   tools/macos/sign-and-notarize.sh --app path/to/vss_gui.app \
-#       [--cli path/to/vss_cli] [--dry-run]
+#       [--cli path/to/vss_cli]... [--dry-run]
+#
+# --cli may be given more than once: vss_cli, vss_agent and vss_gate.
 #
 # What it needs comes from the environment. Nothing secret is in this repository
 # and the script never prints a secret:
@@ -26,14 +28,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 entitlements="${here}/../../apps/vss_gui/macos/vss_gui.entitlements"
 
 app=""
-cli=""
+clis=()
 dry_run=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --app) app="${2:?--app needs a path}"; shift 2 ;;
-    --cli) cli="${2:?--cli needs a path}"; shift 2 ;;
+    --cli) clis+=("${2:?--cli needs a path}"); shift 2 ;;
     --dry-run) dry_run=1; shift ;;
-    -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '3,24p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -76,8 +78,11 @@ else
   echo "not a directory: ${app}" >&2
   exit 1
 fi
-if [ -n "${cli}" ]; then
-  sign "${cli}"
+# The length first: the bash of macOS takes an empty array for one that is not set.
+if [ "${#clis[@]}" -gt 0 ]; then
+  for cli in "${clis[@]}"; do
+    sign "${cli}"
+  done
 fi
 
 run codesign --verify --deep --strict --verbose=2 "${app}"

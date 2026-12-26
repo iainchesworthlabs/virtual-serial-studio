@@ -141,6 +141,11 @@ VOID VssComEvtFileCleanup(_In_ WDFFILEOBJECT FileObject)
 
     if (file->Kind == VSSCOM_FILE_APP)
     {
+        // First, so that the pump ends the reads and writes of this handle, wherever
+        // they are, and none of them is there when the next program opens the port.
+        VssComLockAcquire(context->Lock);
+        file->Closed = TRUE;
+        VssComLockRelease(context->Lock);
         VssComResetPort(context);
         VssComLockAcquire(context->Lock);
         context->AppOpen = FALSE;
@@ -231,6 +236,8 @@ static VOID VssComFinishPipe(_In_ WDFREQUEST Request, _In_ NTSTATUS Status)
 static NTSTATUS VssComParkPipe(_In_ WDFREQUEST Request, _In_ WDFQUEUE Queue,
                                _In_ PVOID Buffer, _In_ ULONG Length)
 {
+    PVSSCOM_DEVICE_CONTEXT context =
+        VssComGetContext(WdfIoQueueGetDevice(Queue));
     PVSSCOM_PIPE_CONTEXT pipe = NULL;
     WDF_OBJECT_ATTRIBUTES attributes;
     NTSTATUS status;
@@ -243,6 +250,9 @@ static NTSTATUS VssComParkPipe(_In_ WDFREQUEST Request, _In_ WDFQUEUE Queue,
     pipe->Length = Length;
     pipe->Done = 0;
     pipe->CallTime = VssComQpc(NULL);
+    VssComLockAcquire(context->Lock);
+    pipe->CallParity = context->LineControl.Parity;
+    VssComLockRelease(context->Lock);
     return WdfRequestForwardToIoQueue(Request, Queue);
 }
 
@@ -710,19 +720,21 @@ BOOLEAN VssComServiceAppWrites(_In_ PVSSCOM_DEVICE_CONTEXT Context)
         BOOLEAN hub;
         BOOLEAN finished;
         BOOLEAN timed_out;
+        NTSTATUS gone;
 
         if (!NT_SUCCESS(WdfIoQueueRetrieveNextRequest(Context->AppWriteQueue,
                                                       &request)))
             return moved;
 
-        // A write of a handle that was revoked ends here, wherever it was when the
-        // revoke ran.
-        if (VssComRequestRevoked(request))
+        // A write of a handle that was revoked or closed ends here, wherever it was
+        // when that happened.
+        gone = VssComFileGoneStatus(WdfRequestGetFileObject(request));
+        if (!NT_SUCCESS(gone))
         {
             VssComLockAcquire(Context->Lock);
             Context->AppWritesPending--;
             VssComLockRelease(Context->Lock);
-            VssComFinishPipe(request, STATUS_DEVICE_REMOVED);
+            VssComFinishPipe(request, gone);
             moved = TRUE;
             continue;
         }
@@ -746,7 +758,7 @@ BOOLEAN VssComServiceAppWrites(_In_ PVSSCOM_DEVICE_CONTEXT Context)
             // A write mark for the first bytes of the call, with the time of
             // the call and not of the moment there was room.
             vsscom_marks_stored(&Context->Marks, stored, pipe->CallTime,
-                                pipe->Done == 0);
+                                pipe->CallParity, pipe->Done == 0);
             pipe->Done += stored;
         }
         finished = !hub || pipe->Done == pipe->Length;

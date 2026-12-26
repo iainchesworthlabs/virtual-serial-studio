@@ -37,8 +37,11 @@ public:
     using attempt_fn = std::function<result<void>(endpoint_id)>;
     /// Tells the user what is happening, such as "trying again in 2000 ms".
     using note_fn = std::function<void(endpoint_id, std::string)>;
+    /// True when the endpoint is closed or failed now.  Called with the
+    /// reconnector's lock held, so it must not call back.
+    using stopped_fn = std::function<bool(endpoint_id)>;
 
-    reconnector(attempt_fn attempt, note_fn note);
+    reconnector(attempt_fn attempt, note_fn note, stopped_fn stopped);
     ~reconnector();
 
     reconnector(const reconnector&) = delete;
@@ -50,12 +53,21 @@ public:
     /// Marks an endpoint as one the policy applies to (a client that connects
     /// out), or not.  Only allowed endpoints are retried.
     void allow(endpoint_id id);
+    /// Marks an endpoint as a device to wait for, whatever the policy: a try
+    /// is made every `every` until one succeeds.  Only the loss and the return
+    /// are announced, as a device can stay unplugged for hours.
+    void watch(endpoint_id id, std::chrono::milliseconds every);
     void disallow(endpoint_id id);
 
     /// An endpoint lost its connection: start a sequence for it.  Does
     /// nothing while the policy is off, the endpoint is not allowed, or a
     /// sequence is already running.
     void lost(endpoint_id id);
+
+    /// Starts a sequence for an endpoint that could not be opened when it was
+    /// made, and that need not be allowed: a server whose address was taken.
+    /// It ends when a try succeeds, and a later stop starts no other.
+    void begin(endpoint_id id);
 
     /// Cancels the sequence for an endpoint.
     void forget(endpoint_id id);
@@ -86,11 +98,18 @@ private:
         unsigned attempts = 0;
     };
 
+    /// What a sequence of one endpoint goes by.  Call with `mutex_` held, for
+    /// an allowed endpoint.
+    reconnect_policy policy_of_locked(endpoint_id id) const;
+    /// True for an endpoint given to #watch.  Call with `mutex_` held.
+    bool watched_locked(endpoint_id id) const;
+
     void run();
     void announce(endpoint_id id, const std::string& text) const;
 
     attempt_fn attempt_;
     note_fn note_;
+    stopped_fn stopped_;
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     reconnect_policy policy_;
@@ -100,6 +119,8 @@ private:
     std::map<endpoint_id, std::string> last_errors_;
     std::map<endpoint_id, std::string> last_codes_;
     std::set<endpoint_id> allowed_;
+    /// The devices among `allowed_`, with the time between tries of each.
+    std::map<endpoint_id, std::chrono::milliseconds> watched_;
     bool stopping_ = false;
     std::thread thread_;
 };

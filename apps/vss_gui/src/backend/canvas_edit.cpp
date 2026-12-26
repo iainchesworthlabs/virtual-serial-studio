@@ -749,11 +749,14 @@ port_entry_of(const StudioBackend& backend, const QString& name)
     return std::nullopt;
 }
 
-vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
-                                        const vss::config::port_entry& entry,
-                                        const QString& name)
+namespace
 {
-    VSS_PROFILE_ZONE("gui.backend.canvas.make_port");
+
+/// The port of an entry, without the script it answers with.
+vss::result<vss::endpoint_id>
+make_port_unscripted(StudioBackend& backend,
+                     const vss::config::port_entry& entry, const QString& name)
+{
     vss::result<vss::endpoint_id> made = failure();
     if (entry.kind == "mock")
     {
@@ -796,6 +799,21 @@ vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
     // again here, as Undo does.
     if (made)
         record_plugins(backend, *made, entry);
+    return made;
+}
+
+} // namespace
+
+vss::result<vss::endpoint_id> make_port(StudioBackend& backend,
+                                        const vss::config::port_entry& entry,
+                                        const QString& name)
+{
+    VSS_PROFILE_ZONE("gui.backend.canvas.make_port");
+    const auto made = make_port_unscripted(backend, entry, name);
+    // The script came from a running port, so it is one that can run.
+    if (made && !entry.script.empty())
+        static_cast<void>(backend.set_port_script(
+            *made, QString::fromStdString(entry.script)));
     return made;
 }
 
@@ -879,6 +897,153 @@ vss::result<bundle_made> duplicate_ports(StudioBackend& backend,
     return made;
 }
 
+namespace
+{
+
+/// The list of a link that ports can leave while the link goes on.
+enum class open_end
+{
+    members, ///< of a bus
+    sources, ///< of a one-way link, so of a join
+    targets  ///< of a two-way link, so of a share
+};
+
+open_end open_end_of(vss::link_mode mode)
+{
+    if (mode == vss::link_mode::bus)
+        return open_end::members;
+    return mode == vss::link_mode::one_way ? open_end::sources
+                                           : open_end::targets;
+}
+
+open_end open_end_of(link_shape shape)
+{
+    switch (shape)
+    {
+    case link_shape::bus:
+        return open_end::members;
+    case link_shape::one_way:
+    case link_shape::monitor:
+    case link_shape::join:
+        return open_end::sources;
+    case link_shape::two_way:
+    case link_shape::split:
+        break;
+    }
+    return open_end::targets;
+}
+
+/// The ports on `link` that are `going`, when the link can go on without them.
+/// Empty when none is, or when the link has to go as well.
+QVector<vss::endpoint_id> ports_leaving(const link_view& link,
+                                        const QSet<vss::endpoint_id>& going)
+{
+    const open_end end = open_end_of(link.mode);
+    const bool from_targets = end == open_end::targets;
+    const QVector<vss::endpoint_id>& ends =
+        from_targets ? link.targets : link.sources;
+    const QVector<vss::endpoint_id>& others =
+        from_targets ? link.sources : link.targets;
+    if (std::any_of(others.begin(), others.end(), [&going](vss::endpoint_id id)
+                    { return going.contains(id); }))
+        return {};
+    // A bus needs two members, and the other links one port at this end.
+    const qsizetype needed = end == open_end::members ? 2 : 1;
+    QVector<vss::endpoint_id> leaving;
+    for (const vss::endpoint_id id : ends)
+    {
+        if (going.contains(id))
+            leaving.append(id);
+    }
+    if (ends.size() - leaving.size() < needed)
+        return {};
+    return leaving;
+}
+
+/// The link of a departure once the ports have left it.  The shape changes with
+/// the number of ports (a join with one source left is a one-way link or a
+/// monitor), so only the kind of the link is compared.
+std::optional<link_view> find_departed(const StudioBackend& backend,
+                                       const link_departure& departure)
+{
+    const open_end end = open_end_of(departure.before.shape);
+    QStringList source_names = departure.before.sources;
+    QStringList target_names = departure.before.targets;
+    QStringList& ends = end == open_end::targets ? target_names : source_names;
+    for (const QString& name : departure.leaving)
+        ends.removeAll(name);
+    const auto sources = ids_of(backend, source_names);
+    const auto targets = ids_of(backend, target_names);
+    if (!sources || !targets)
+        return std::nullopt;
+    std::optional<link_view> found;
+    for (const link_view& link : backend.links())
+    {
+        if (open_end_of(link.mode) != end ||
+            sorted(link.sources) != sorted(*sources) ||
+            sorted(link.targets) != sorted(*targets))
+            continue;
+        // A monitor of the port that is left can have the same ends.
+        if (link.id == departure.id)
+            return link;
+        if (!found)
+            found = link;
+    }
+    return found;
+}
+
+vss::result<void> take_off(StudioBackend& backend,
+                           const link_departure& departure)
+{
+    const auto link = find_link(backend, departure.before);
+    if (!link)
+        return {};
+    const open_end end = open_end_of(link->mode);
+    for (const QString& name : departure.leaving)
+    {
+        const auto port = port_named(backend, name);
+        if (!port)
+            continue;
+        const auto done = end == open_end::members
+                              ? backend.remove_member(link->id, port->id)
+                          : end == open_end::sources
+                              ? backend.remove_source(link->id, port->id)
+                              : backend.remove_target(link->id, port->id);
+        if (!done)
+            return done;
+    }
+    return {};
+}
+
+vss::result<void> put_back(StudioBackend& backend,
+                           const link_departure& departure)
+{
+    if (find_link(backend, departure.before))
+        return {};
+    const auto link = find_departed(backend, departure);
+    if (!link)
+        return vss::make_error_code(vss::errc::not_found);
+    const open_end end = open_end_of(link->mode);
+    for (const QString& name : departure.leaving)
+    {
+        const auto port = port_named(backend, name);
+        if (!port)
+            return vss::make_error_code(vss::errc::not_found);
+        const auto done =
+            end == open_end::members   ? backend.add_member(link->id, port->id)
+            : end == open_end::sources ? backend.add_source(link->id, port->id)
+                                       : backend.add_target(link->id, port->id);
+        if (!done)
+            return done;
+        // The link lost its owner with the port.
+        if (name == departure.before.owner)
+            static_cast<void>(backend.set_owner(link->id, port->id));
+    }
+    return {};
+}
+
+} // namespace
+
 removal describe_removal(const StudioBackend& backend,
                          const QVector<vss::endpoint_id>& ports,
                          const QVector<vss::link_id>& links)
@@ -899,6 +1064,17 @@ removal describe_removal(const StudioBackend& backend,
     }
     for (const link_view& link : backend.links())
     {
+        const QVector<vss::endpoint_id> leaving = ports_leaving(link, going);
+        if (!leaving.isEmpty() && !links.contains(link.id))
+        {
+            link_departure departure;
+            departure.before = recipe_of(views, link);
+            departure.id = link.id;
+            for (const vss::endpoint_id id : leaving)
+                departure.leaving.append(name_of(views, id));
+            what.departures.append(std::move(departure));
+            continue;
+        }
         const bool touches =
             std::any_of(link.sources.begin(), link.sources.end(),
                         [&going](vss::endpoint_id id)
@@ -922,6 +1098,11 @@ vss::result<void> apply_removal(StudioBackend& backend, const removal& what)
             if (auto done = backend.disconnect(link->id); !done)
                 return done;
         }
+    }
+    for (const link_departure& departure : what.departures)
+    {
+        if (auto done = take_off(backend, departure); !done)
+            return done;
     }
     for (const auto& entry : what.ports)
     {
@@ -961,6 +1142,11 @@ vss::result<QVector<QStringList>> restore_removal(StudioBackend& backend,
             continue;
         if (const auto made = make_link(backend, recipe); !made)
             return made.error();
+    }
+    for (const link_departure& departure : what.departures)
+    {
+        if (const auto done = put_back(backend, departure); !done)
+            return done.error();
     }
     backend.refresh();
     return moved;

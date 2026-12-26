@@ -192,6 +192,9 @@ public:
     /// device behind it runs as the program that opened this port expects.
     /// Empty for TCP and UDP, and for an RFC 2217 port with neither.
     std::optional<line_format> peer_format() const override;
+    /// DTR and RTS as the last RFC 2217 client to command either set them,
+    /// until the last client leaves.
+    std::optional<control_lines> program_lines() const override;
 
     /// The port actually bound, which differs from the request when that was 0.
     std::uint16_t local_port() const noexcept;

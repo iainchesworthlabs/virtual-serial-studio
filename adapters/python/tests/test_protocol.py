@@ -18,9 +18,12 @@ import unittest.mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
 
 from vss_control import Client, ControlError, EngineError, TransportError  # noqa: E402
-from vss_control import _transport  # noqa: E402
+from vss_control import _token, _transport  # noqa: E402
 from vss_control._frame import FrameReader, encode_frame  # noqa: E402
 from vss_control._transport import SocketTransport  # noqa: E402
+
+# The form of a token.  Nothing made it.
+GOOD_TOKEN = "vsst2_" + "a" * 13 + "_" + "z" * 52
 
 HELLO = {
     "api": 1,
@@ -74,9 +77,9 @@ class Setup(unittest.TestCase):
         self.near = near
         self.transport = SocketTransport(near)
 
-    def greet(self, timeout=5.0, **more):
+    def greet(self, timeout=5.0):
         self.gateway.sendall(reply(1, "hello", **HELLO))
-        client = Client._greet(self.transport, timeout, "test", more.get("token"))
+        client = Client._greet(self.transport, timeout, "test", None)
         # Not `close`: it asks the gateway to end the session and would wait
         # for an answer that nothing here gives.
         self.addCleanup(client._abort)
@@ -125,25 +128,44 @@ class ConversationTests(Setup):
         self.assertEqual((first["id"], first["op"]), (2, "status"))
         self.assertEqual((second["id"], second["op"], second["port"]), (3, "ports.remove", "p_1"))
 
-    def test_the_hello_says_what_this_program_is_and_carries_the_token(self):
-        self.gateway.sendall(reply(1, "hello", **HELLO))
-        client = Client._greet(self.transport, 5.0, "my program", "vsst1_example")
+    def test_a_hello_with_a_token_names_it_and_signs_the_challenge(self):
+        secret = "b" * 52
+        self.gateway.sendall(reply(1, "challenge", challenge="05" * 32))
+        self.gateway.sendall(reply(2, "hello", **HELLO))
+        client = Client._greet(self.transport, 5.0, "my program", ("a" * 13, secret))
         self.addCleanup(client._abort)
-        header, _ = self.read_request()
-        self.assertEqual(header, {"id": 1, "op": "hello", "api": 1, "client": "my program", "token": "vsst1_example"})
-        # Nothing the client holds is the token.
-        self.assertNotIn("vsst1_example", repr(vars(client)))
-        self.assertNotIn("vsst1_example", repr(client))
+        first, _ = self.read_request()
+        self.assertEqual(first, {"id": 1, "op": "hello", "api": 1, "client": "my program", "token_id": "a" * 13})
+        second, _ = self.read_request()
+        wanted = _token.answer_challenge("a" * 13, secret, "local", b"\x05" * 32).hex()
+        self.assertEqual(second, {"id": 2, "op": "hello.prove", "signature": wanted})
+        # Nothing the client holds is the secret, and it was never sent.
+        for text in (repr(vars(client)), repr(client), repr(first), repr(second)):
+            self.assertNotIn(secret, text)
+
+    def expect_no_proof_after(self, answer):
+        self.gateway.sendall(answer)
+        with self.assertRaises(ControlError):
+            Client._greet(self.transport, 5.0, "test", ("a" * 13, "b" * 52))
+        self.read_request()
+        self.assertIsNone(self.reader.next())
+        self.assertEqual(self.gateway.recv(65536), b"")
+
+    def test_a_gateway_that_sends_no_challenge_gets_no_proof(self):
+        self.expect_no_proof_after(reply(1, "hello", **HELLO))
+
+    def test_a_challenge_of_the_wrong_size_gets_no_proof(self):
+        self.expect_no_proof_after(reply(1, "challenge", challenge="05" * 31))
 
     def test_no_token_means_no_token_field(self):
         self.greet()
         self.assertEqual(self.hello_header, {"id": 1, "op": "hello", "api": 1, "client": "test"})
 
     def test_a_refused_hello_raises_and_closes(self):
-        token = "vsst1_aaaaaaaaaaaaa_" + "b" * 52
+        token = "b" * 52
         self.gateway.sendall(error(1, "unauthenticated", "not authenticated"))
         with self.assertRaises(ControlError) as caught:
-            Client._greet(self.transport, 5.0, "test", token)
+            Client._greet(self.transport, 5.0, "test", ("a" * 13, token))
         self.assertEqual(caught.exception.code, "unauthenticated")
         self.assertNotIn(token, str(caught.exception))
         self.assertNotIn(token, repr(caught.exception))
@@ -725,21 +747,22 @@ class ConnectArgumentTests(unittest.TestCase):
         for arguments in (
             {"instance": "a b"},
             {"instance": "x" * 33},
-            {"token": "vsst1_zzz", "token_file": "f"},
+            {"token": GOOD_TOKEN, "token_file": "f"},
             {"timeout": 0},
             {"timeout": -1},
             {"token": ""},
             {"token": "x" * 200},
+            {"token": "vsst1_" + "a" * 13 + "_" + "a" * 52},
             # Over TCP a token is needed, and the port is a port.
             {"loopback_port": 5000},
             {"loopback_port": 5000, "token": None},
-            {"loopback_port": 0, "token": "vsst1_zzz"},
-            {"loopback_port": 65536, "token": "vsst1_zzz"},
-            {"loopback_port": -1, "token": "vsst1_zzz"},
-            {"loopback_port": "5000", "token": "vsst1_zzz"},
-            {"loopback_port": 5000.0, "token": "vsst1_zzz"},
-            {"loopback_port": True, "token": "vsst1_zzz"},
-            {"loopback_port": 5000, "token": "vsst1_zzz", "instance": "other"},
+            {"loopback_port": 0, "token": GOOD_TOKEN},
+            {"loopback_port": 65536, "token": GOOD_TOKEN},
+            {"loopback_port": -1, "token": GOOD_TOKEN},
+            {"loopback_port": "5000", "token": GOOD_TOKEN},
+            {"loopback_port": 5000.0, "token": GOOD_TOKEN},
+            {"loopback_port": True, "token": GOOD_TOKEN},
+            {"loopback_port": 5000, "token": GOOD_TOKEN, "instance": "other"},
         ):
             with self.assertRaises(ValueError, msg=arguments) as caught:
                 Client.connect(**arguments)
@@ -789,6 +812,15 @@ class LoopbackPrefaceTests(unittest.TestCase):
                     request = reader.next()
                 seen["request"] = json.loads(request.header.decode("utf-8"))
                 seen["left_over"] = reader.buffered
+                peer.sendall(reply(1, "challenge", challenge="05" * 32))
+                request = None
+                while request is None:
+                    chunk = peer.recv(4096)
+                    if not chunk:
+                        return
+                    reader.feed(chunk)
+                    request = reader.next()
+                seen["proof"] = json.loads(request.header.decode("utf-8"))
                 peer.sendall(answer)
                 # What comes after the hello is answered `done`, as the
                 # gateway answers `session.close`, until the client closes
@@ -815,8 +847,8 @@ class LoopbackPrefaceTests(unittest.TestCase):
         return seen, thread
 
     def test_the_server_sees_the_preface_and_then_a_frame_and_nothing_else(self):
-        seen, thread = self.start_server(reply(1, "hello", **HELLO))
-        token = "vsst1_" + "a" * 13 + "_" + "a" * 52
+        seen, thread = self.start_server(reply(2, "hello", **HELLO))
+        token = "vsst2_" + "a" * 13 + "_" + "a" * 52
         client = Client.connect(loopback_port=self.port, token=token, timeout=5.0)
         client.close()
         thread.join(10)
@@ -825,15 +857,19 @@ class LoopbackPrefaceTests(unittest.TestCase):
         self.assertEqual(seen["preface"], b"VSSCTL\x00\x01")
         self.assertEqual(seen["request"]["op"], "hello")
         self.assertEqual(seen["request"]["id"], 1)
-        self.assertEqual(seen["request"]["token"], token)
+        self.assertEqual(seen["request"]["token_id"], "a" * 13)
+        place = "loopback:%d" % self.port
+        wanted = _token.answer_challenge("a" * 13, "a" * 52, place, b"\x05" * 32).hex()
+        self.assertEqual(seen["proof"], {"id": 2, "op": "hello.prove", "signature": wanted})
+        self.assertNotIn("a" * 52, repr(seen))
         self.assertEqual(seen["left_over"], 0)
         self.assertEqual(client.hello["principal"], "local:1000")
         # Closing asked the gateway to end the session, over TCP as well.
         self.assertEqual(seen["later"], ["session.close"])
 
     def test_a_token_is_not_in_the_error_of_a_refused_hello(self):
-        seen, thread = self.start_server(error(1, "unauthenticated", "not authenticated"))
-        token = "vsst1_" + "b" * 13 + "_" + "b" * 52
+        seen, thread = self.start_server(error(2, "unauthenticated", "not authenticated"))
+        token = "vsst2_" + "b" * 13 + "_" + "b" * 52
         with self.assertRaises(ControlError) as caught:
             Client.connect(loopback_port=self.port, token=token, timeout=5.0)
         thread.join(10)
@@ -849,9 +885,9 @@ class LoopbackPrefaceTests(unittest.TestCase):
             connected.append(address)
             return real(sock, address)
 
-        _seen, thread = self.start_server(reply(1, "hello", **HELLO))
+        _seen, thread = self.start_server(reply(2, "hello", **HELLO))
         with unittest.mock.patch.object(socket.socket, "connect", spy):
-            Client.connect(loopback_port=self.port, token="vsst1_zzz", timeout=5.0).close()
+            Client.connect(loopback_port=self.port, token=GOOD_TOKEN, timeout=5.0).close()
         thread.join(10)
         self.assertEqual(connected, [("127.0.0.1", self.port)])
 

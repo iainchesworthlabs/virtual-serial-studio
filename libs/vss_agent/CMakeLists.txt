@@ -7,8 +7,11 @@
 
 add_library(vss_agent_core
   src/client.cpp
+  src/local_error.cpp
   src/local_stream.cpp
-  src/server.cpp)
+  src/remote_studio.cpp
+  src/server.cpp
+  src/studio_calls.cpp)
 add_library(Vss::agent_core ALIAS vss_agent_core)
 
 target_include_directories(vss_agent_core PUBLIC
@@ -16,7 +19,8 @@ target_include_directories(vss_agent_core PUBLIC
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_include_directories(vss_agent_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(vss_agent_core PUBLIC cxx_std_23)
-target_link_libraries(vss_agent_core PUBLIC vss_agent_proto vss_studio)
+target_link_libraries(vss_agent_core PUBLIC vss_agent_proto vss_studio
+  PRIVATE Vss::BoostJson)
 target_compile_definitions(vss_agent_core PRIVATE
   VSS_AGENT_VERSION="${PROJECT_VERSION}")
 icl_platform_sources(vss_agent_core)

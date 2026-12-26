@@ -29,6 +29,9 @@ public:
     static int state_chip_width(const QString& text);
 
     void set_compact(bool compact);
+    /// The rows of the narrow list in Advanced mode: the name and the state,
+    /// where the port is, and what decodes it.
+    void set_cards(bool cards) { cards_ = cards; }
     void set_table_mode(bool table) { table_ = table; }
     void set_copy_handler(std::function<void(vss::endpoint_id)> handler)
     {
@@ -52,7 +55,10 @@ protected:
                      const QModelIndex& index) override;
 
 private:
+    void paint_card_lines(QPainter* painter, const QStyleOptionViewItem& option,
+                          const QModelIndex& index) const;
     bool compact_ = false;
+    bool cards_ = false;
     bool table_ = false;
     mutable QRect copy_rect_;
     std::function<void(vss::endpoint_id)> copy_handler_;

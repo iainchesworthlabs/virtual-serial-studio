@@ -555,6 +555,7 @@ void PortsPanel::refresh()
     table_->horizontalScrollBar()->setValue(scrolled);
 
     Q_EMIT count_changed(static_cast<int>(ports.size()));
+    choose_view();
 
     if (ports.empty())
     {
@@ -594,15 +595,51 @@ void PortsPanel::set_advanced(bool advanced)
     if (advanced_ == advanced)
         return;
     advanced_ = advanced;
-    filter_row_->setVisible(advanced);
-    stack_->setCurrentWidget(advanced ? static_cast<QWidget*>(table_)
-                                      : static_cast<QWidget*>(simple_));
     if (advanced)
     {
         model_->set_filter(filter_->text());
         table_delegate_->set_compact(compact_);
     }
+    simple_delegate_->set_cards(advanced);
+    simple_->doItemsLayout();
+    choose_view();
     select_port(selection_.port());
+}
+
+// In Advanced mode a narrow pane has the list, whose rows say what matters at a
+// glance, and a wide one has the table with its columns. Simple mode always has
+// the list.
+void PortsPanel::choose_view()
+{
+    const bool table = advanced_ && width() >= kTableWidth;
+    QWidget* const wanted =
+        table ? static_cast<QWidget*>(table_) : static_cast<QWidget*>(simple_);
+    if (stack_->currentWidget() != wanted)
+    {
+        const bool had_focus = stack_->currentWidget()->hasFocus();
+        stack_->setCurrentWidget(wanted);
+        if (had_focus)
+            wanted->setFocus(Qt::OtherFocusReason);
+    }
+    // A few ports are found without a filter.
+    filter_row_->setVisible(
+        advanced_ && (table || !filter_->text().isEmpty() ||
+                      static_cast<int>(model_->ports().size()) >= kFilterFrom));
+}
+
+void PortsPanel::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    choose_view();
+}
+
+void PortsPanel::set_decoding(QHash<vss::endpoint_id, QString> decoding,
+                              bool known)
+{
+    const bool lines = known != model_->decoding_known();
+    model_->set_decoding(std::move(decoding), known);
+    if (lines)
+        simple_->doItemsLayout();
 }
 
 void PortsPanel::set_compact(bool compact)
@@ -697,7 +734,11 @@ void PortsPanel::open_menu(QAbstractItemView* view, const QPoint& position)
     }
     const vss::endpoint_id id = model_->port_id(index.row());
     selection_.select_port(id);
+    show_port_menu(id, global);
+}
 
+void PortsPanel::show_port_menu(vss::endpoint_id id, const QPoint& global)
+{
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->setAccessibleName(tr("Port actions"));
@@ -707,19 +748,20 @@ void PortsPanel::open_menu(QAbstractItemView* view, const QPoint& position)
                           menu_state_ ? menu_state_(id) : port_menu_state{},
                           [this, id](port_menu_action action)
                           { Q_EMIT port_action_requested(id, action); });
-    const auto port = model_->port_at(index.row());
+    const auto port = backend_.port(id);
     if (port && !port->path.isEmpty())
     {
         menu->addAction(tr("Copy path"), this,
-                        [this] { copy_selected_path(); });
+                        [this, path = port->path] { copy_path(path); });
     }
     menu->popup(global);
 }
 
 int PortsPanel::current_row() const
 {
-    const QModelIndex current =
-        advanced_ ? table_->currentIndex() : simple_->currentIndex();
+    const QModelIndex current = stack_->currentWidget() == table_
+                                    ? table_->currentIndex()
+                                    : simple_->currentIndex();
     return current.isValid() ? current.row() : -1;
 }
 
@@ -729,11 +771,15 @@ void PortsPanel::copy_selected_path()
     if (row < 0)
         return;
     const auto port = model_->port_at(row);
-    if (!port || port->path.isEmpty())
-        return;
-    QApplication::clipboard()->setText(port->path);
-    Q_EMIT path_copied(port->path);
-    Q_EMIT status_message(tr("Copied %1.").arg(port->path));
+    if (port && !port->path.isEmpty())
+        copy_path(port->path);
+}
+
+void PortsPanel::copy_path(const QString& path)
+{
+    QApplication::clipboard()->setText(path);
+    Q_EMIT path_copied(path);
+    Q_EMIT status_message(tr("Copied %1.").arg(path));
 }
 
 bool PortsPanel::eventFilter(QObject* watched, QEvent* event)

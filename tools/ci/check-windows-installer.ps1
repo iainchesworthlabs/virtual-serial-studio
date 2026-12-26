@@ -95,27 +95,38 @@ function Invoke-Bounded([string] $File, [string[]] $Arguments, [string] $What) {
 }
 
 # Starts a program from the install folder that runs until it is stopped, as a Studio in the notification area
-# does. Windows cannot replace or delete a program that runs, so the upgrade and the uninstall must close it.
+# does. Windows cannot replace or delete a program that runs, so the upgrade and the uninstall must close it. The agent
+# and the control gateway run until they are stopped too.
 function Start-Held([string] $before) {
-  $process = Start-Process -FilePath (Join-Path $folder 'bin\vss_cli.exe') -ArgumentList @('virtual', '--kind=loopback') -PassThru -WindowStyle Hidden
-  Start-Sleep -Seconds 3
-  if ($process.HasExited) { throw "vss_cli virtual ended by itself with exit code $($process.ExitCode), so there was no running program to close before the $before." }
-  Write-Host "vss_cli (process $($process.Id)) runs from the install folder before the $before."
-  return $process
+  $programs = [ordered]@{ 'vss_cli.exe' = @('virtual', '--kind=loopback'); 'vss_agent.exe' = @(); 'vss_gate.exe' = @() }
+  $held = @()
+  foreach ($name in $programs.Keys) {
+    $start = @{ FilePath = (Join-Path $folder "bin\$name"); PassThru = $true; WindowStyle = 'Hidden' }
+    if ($programs[$name].Count -gt 0) { $start.ArgumentList = $programs[$name] }
+    $process = Start-Process @start
+    Start-Sleep -Seconds 3
+    if ($process.HasExited) { throw "$name ended by itself with exit code $($process.ExitCode), so it was not running before the $before." }
+    Write-Host "$name (process $($process.Id)) runs from the install folder before the $before."
+    $held += $process
+  }
+  return $held
 }
 
-function Assert-Closed($process, [string] $after) {
-  if (-not $process.WaitForExit(30000)) {
-    & taskkill.exe /F /PID $process.Id | Out-Null
-    throw "The $after left a program running from the install folder."
+function Assert-Closed($held, [string] $after) {
+  foreach ($process in $held) {
+    if (-not $process.WaitForExit(30000)) {
+      & taskkill.exe /F /PID $process.Id | Out-Null
+      throw "The $after left a program running from the install folder (process $($process.Id))."
+    }
   }
-  Write-Host "The $after closed the program that ran from the install folder."
+  Write-Host "The $after closed the programs that ran from the install folder."
 }
 
 function Assert-Studio([string] $when) {
-  foreach ($file in 'bin\vss_gui.exe', 'bin\vss_cli.exe', 'plugins\platforms\qoffscreen.dll', 'bin\driver\setup-driver.ps1', 'bin\driver\driver\vsscom_um.cat', 'bin\driver\helper\vsscom_helper.exe', 'Uninstall.exe') {
+  foreach ($file in 'bin\vss_gui.exe', 'bin\vss_cli.exe', 'bin\vss_agent.exe', 'bin\vss_gate.exe', 'plugins\platforms\qoffscreen.dll', 'bin\driver\setup-driver.ps1', 'bin\driver\driver\vsscom_um.cat', 'bin\driver\helper\vsscom_helper.exe', 'Uninstall.exe') {
     if (-not (Test-Path -LiteralPath (Join-Path $folder $file))) { throw "$file is missing after the $when." }
   }
+  if (-not (Test-Path -Path (Join-Path $folder 'share\virtual_serial_studio\python\vss_control-*.whl'))) { throw "The wheel of the Python client is missing after the $when." }
   if (-not (Test-Path -LiteralPath $key)) { throw "No Apps & features entry after the $when." }
 }
 

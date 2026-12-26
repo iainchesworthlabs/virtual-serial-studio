@@ -10,17 +10,29 @@
 
 #include <vss/core/profile.hpp>
 
+#include <QHash>
 #include <QLocale>
 #include <QStringList>
 #include <QTime>
+#include <QTimeZone>
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <utility>
 #include <vector>
 
 namespace vss::gui
 {
+namespace
+{
+
+/// The engine time given to offset zero of a capture file. It is not the
+/// clock's own zero, which means that a row has no engine time.
+constexpr vss::time_point kCaptureOrigin =
+    vss::time_point{} + std::chrono::hours(1);
+
+} // namespace
 
 QByteArrayView traffic_row::preview() const noexcept
 {
@@ -263,6 +275,73 @@ void MonitorModel::clear()
     endResetModel();
 }
 
+void MonitorModel::load_capture(const vss::capture_file& capture)
+{
+    VSS_PROFILE_ZONE("gui.monitor.load_capture");
+    beginResetModel();
+    queued_.clear();
+    raw_ = {};
+    frames_ = {};
+    retained_bytes_ = 0;
+    max_rows_ = std::numeric_limits<int>::max();
+    max_retained_bytes_ = std::numeric_limits<qint64>::max();
+    capture_ports_.clear();
+    capture_started_ =
+        capture.started.value_or(std::chrono::system_clock::now());
+    const QDateTime start =
+        capture.started
+            ? QDateTime::fromMSecsSinceEpoch(
+                  std::chrono::duration_cast<std::chrono::milliseconds>(
+                      capture.started->time_since_epoch())
+                      .count())
+            : QDateTime(QDate(2000, 1, 1), QTime(0, 0), QTimeZone::UTC);
+    QHash<QString, vss::endpoint_id> ids;
+    for (const vss::capture_record& record : capture.records)
+    {
+        const std::int64_t offset = vss::capture_offset_ns(record);
+        traffic_row row;
+        row.port = QString::fromStdString(record.port);
+        vss::endpoint_id& id = ids[row.port];
+        if (id == 0)
+        {
+            id = static_cast<vss::endpoint_id>(ids.size());
+            capture_ports_.emplace_back(id, row.port);
+        }
+        row.endpoint = id;
+        row.time = start.addMSecs(offset / 1'000'000);
+        row.when = kCaptureOrigin +
+                   std::chrono::duration_cast<vss::clock_type::duration>(
+                       std::chrono::nanoseconds(offset));
+        row.direction = record.direction == vss::data_direction::tx
+                            ? traffic_direction::tx
+                            : traffic_direction::rx;
+        if (record.kind == vss::capture_record_kind::line_break)
+        {
+            row.is_break = true;
+            row.length = std::chrono::nanoseconds(record.duration_ns);
+            // A break the capture stopped in was at least this long.
+            row.measured = record.measured && !record.open;
+        }
+        else
+        {
+            row.data = event_payload(
+                QByteArray(reinterpret_cast<const char*>(record.data.data()),
+                           static_cast<qsizetype>(record.data.size())));
+            row.bytes = record.data.size();
+            retained_bytes_ += row.data.size();
+        }
+        row.order = next_order_++;
+        raw_.rows.push_back(std::move(row));
+    }
+    rebuild_visible();
+    endResetModel();
+}
+
+QString MonitorModel::port_text(const QString& name)
+{
+    return name.isEmpty() ? tr("Unnamed port") : name;
+}
+
 void MonitorModel::set_max_rows(int rows)
 {
     max_rows_ = std::max(rows, 1);
@@ -325,7 +404,7 @@ void MonitorModel::set_selected_port(vss::endpoint_id id)
     selected_ = id;
     if (!visible_.isEmpty())
     {
-        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 4),
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, column_count - 1),
                            {Qt::BackgroundRole});
     }
 }
@@ -433,6 +512,123 @@ bool MonitorModel::matches(const traffic_row& row, bool decoded) const
     return true;
 }
 
+void MonitorModel::set_highlights(const std::vector<highlight_rule>& rules)
+{
+    highlights_.clear();
+    for (const highlight_rule& rule : rules)
+    {
+        if (auto matcher = highlight_matcher::make(rule))
+            highlights_.push_back(std::move(*matcher));
+    }
+    ++highlight_set_;
+    if (!visible_.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, column_count - 1),
+                           {row_colour_role, Qt::AccessibleTextRole});
+    }
+}
+
+const highlight_matcher*
+MonitorModel::highlight_of(const traffic_row& row) const
+{
+    if (highlights_.empty() || row.is_break || row.dropped)
+        return nullptr;
+    if (row.highlight_set != highlight_set_)
+    {
+        row.highlight_set = highlight_set_;
+        row.highlight = -1;
+        const auto found =
+            std::find_if(highlights_.begin(), highlights_.end(),
+                         [&row](const highlight_matcher& matcher)
+                         {
+                             return row.is_frame
+                                        ? matcher.matches(row.decoded)
+                                        : matcher.matches(row.data.view());
+                         });
+        if (found != highlights_.end())
+            row.highlight = static_cast<int>(found - highlights_.begin());
+    }
+    return row.highlight < 0
+               ? nullptr
+               : &highlights_[static_cast<std::size_t>(row.highlight)];
+}
+
+void MonitorModel::toggle_bookmark(int row)
+{
+    if (row < 0 || row >= rowCount())
+        return;
+    const entry value = visible_[row];
+    ring& from = ring_of(is_frame_entry(value));
+    traffic_row& chosen =
+        from.rows[static_cast<std::size_t>(number_of(value) - from.first)];
+    chosen.bookmarked = !chosen.bookmarked;
+    Q_EMIT dataChanged(index(row, 0), index(row, column_count - 1),
+                       {bookmark_role, Qt::AccessibleTextRole});
+}
+
+bool MonitorModel::bookmarked(int row) const
+{
+    const traffic_row* found = row_at(row);
+    return found != nullptr && found->bookmarked;
+}
+
+int MonitorModel::find_bookmark(int row, bool forward) const
+{
+    const int count = rowCount();
+    if (count == 0)
+        return -1;
+    int at = row >= 0 && row < count ? row : (forward ? count - 1 : 0);
+    // The row itself is looked at last, so a lone mark is found from itself.
+    for (int step = 0; step < count; ++step)
+    {
+        at = forward ? (at + 1) % count : (at + count - 1) % count;
+        if (bookmarked(at))
+            return at;
+    }
+    return -1;
+}
+
+void MonitorModel::clear_bookmarks()
+{
+    for (ring* each : {&raw_, &frames_})
+    {
+        for (traffic_row& row : each->rows)
+            row.bookmarked = false;
+    }
+    if (!visible_.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, column_count - 1),
+                           {bookmark_role, Qt::AccessibleTextRole});
+    }
+}
+
+QString MonitorModel::gap_text(int row) const
+{
+    const vss::time_point when = row_for(visible_[row]).when;
+    if (when == vss::time_point{})
+        return {};
+    // Drops and decoded frames have no engine time and are passed over. The
+    // look back is bounded, because this runs for every row that is painted.
+    constexpr int kLookBack = 256;
+    const int last = std::max(0, row - kLookBack);
+    for (int before = row - 1; before >= last; --before)
+    {
+        const vss::time_point earlier = row_for(visible_[before]).when;
+        if (earlier == vss::time_point{})
+            continue;
+        // Rows are in the order they arrived. A write is stamped when it
+        // completes, so its time can be a little before the row above.
+        const double milliseconds = std::max(
+            0.0,
+            std::chrono::duration<double, std::milli>(when - earlier).count());
+        if (milliseconds < 1000.0)
+            return tr("%1 ms").arg(QLocale().toString(milliseconds, 'f', 3));
+        return tr("%1 s").arg(
+            QLocale().toString(milliseconds / 1000.0, 'f', 3));
+    }
+    return {};
+}
+
 int MonitorModel::rowCount(const QModelIndex& parent) const
 {
     return parent.isValid() ? 0 : static_cast<int>(visible_.size());
@@ -440,7 +636,7 @@ int MonitorModel::rowCount(const QModelIndex& parent) const
 
 int MonitorModel::columnCount(const QModelIndex& parent) const
 {
-    return parent.isValid() ? 0 : 5;
+    return parent.isValid() ? 0 : column_count;
 }
 
 QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
@@ -451,13 +647,15 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
     const traffic_row& row = row_for(visible_[index.row()]);
     switch (item_role)
     {
+    // The words of the cell. The numbers are those of the columns in the
+    // model, which are not the order on the screen.
     case Qt::DisplayRole:
         switch (index.column())
         {
         case 0:
             return row.time.toString(QStringLiteral("HH:mm:ss.zzz"));
         case 1:
-            return row.port;
+            return port_text(row.port);
         case 2:
             switch (row.direction)
             {
@@ -475,15 +673,18 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
             return QLocale().toString(static_cast<qulonglong>(row.bytes));
         case 4:
             return preview_for(row);
+        case gap_column:
+            return gap_text(index.row());
         default:
             return {};
         }
     case Qt::FontRole:
-        if (index.column() == 0 || index.column() == 3 || index.column() == 4)
+        if (index.column() == 0 || index.column() == 3 || index.column() == 4 ||
+            index.column() == gap_column)
             return Theme::instance().font(text_style::data);
         return {};
     case Qt::TextAlignmentRole:
-        if (index.column() == 3)
+        if (index.column() == 3 || index.column() == gap_column)
             return QVariant::fromValue(Qt::AlignRight | Qt::AlignVCenter);
         return QVariant::fromValue(Qt::AlignLeft | Qt::AlignVCenter);
     case Qt::BackgroundRole:
@@ -505,15 +706,25 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
             row.direction == traffic_direction::rx   ? tr("received")
             : row.direction == traffic_direction::tx ? tr("sent")
                                                      : tr("dropped");
-        if (row.is_break)
-            return tr("%1, %2, %3, %4")
-                .arg(row.time.toString(QStringLiteral("HH:mm:ss.zzz")),
-                     row.port, dir, preview_for(row));
-        return tr("%1, %2, %3, %4 bytes, %5")
-            .arg(row.time.toString(QStringLiteral("HH:mm:ss.zzz")), row.port,
-                 dir, QLocale().toString(static_cast<qulonglong>(row.bytes)),
-                 preview_for(row));
+        const QString when = row.time.toString(QStringLiteral("HH:mm:ss.zzz"));
+        QString text =
+            row.is_break
+                ? tr("%1, %2, %3, %4")
+                      .arg(when, port_text(row.port), dir, preview_for(row))
+                : tr("%1, %2, %3, %4 bytes, %5")
+                      .arg(when, port_text(row.port), dir,
+                           QLocale().toString(
+                               static_cast<qulonglong>(row.bytes)),
+                           preview_for(row));
+        // The mark and the colour are said in words as well.
+        if (row.bookmarked)
+            text = tr("%1, bookmarked").arg(text);
+        if (const highlight_matcher* match = highlight_of(row))
+            text =
+                tr("%1, highlighted for %2").arg(text, match->rule().pattern);
+        return text;
     }
+    // Facts about the row that are not shown as words.
     case endpoint_role:
         return QVariant::fromValue<qulonglong>(row.endpoint);
     case direction_role:
@@ -522,6 +733,13 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
         return row.dropped;
     case bytes_role:
         return QVariant::fromValue<qulonglong>(row.bytes);
+    case bookmark_role:
+        return row.bookmarked;
+    case row_colour_role:
+        if (const highlight_matcher* match = highlight_of(row))
+            return Theme::instance().colour(
+                highlight_role(match->rule().colour));
+        return {};
     default:
         return {};
     }
@@ -530,6 +748,14 @@ QVariant MonitorModel::data(const QModelIndex& index, int item_role) const
 QVariant MonitorModel::headerData(int section, Qt::Orientation orientation,
                                   int item_role) const
 {
+    if (orientation == Qt::Horizontal && section == gap_column &&
+        item_role == Qt::ToolTipRole)
+        return tr("The time since the row above.");
+    if (orientation == Qt::Horizontal && item_role == Qt::TextAlignmentRole)
+        return QVariant::fromValue((section == 3 || section == gap_column
+                                        ? Qt::AlignRight
+                                        : Qt::AlignLeft) |
+                                   Qt::AlignVCenter);
     if (orientation != Qt::Horizontal || item_role != Qt::DisplayRole)
         return QAbstractTableModel::headerData(section, orientation, item_role);
     switch (section)
@@ -544,6 +770,8 @@ QVariant MonitorModel::headerData(int section, Qt::Orientation orientation,
         return tr("Bytes");
     case 4:
         return tr("Preview");
+    case gap_column:
+        return tr("Gap");
     default:
         return {};
     }
@@ -690,12 +918,18 @@ capture_export MonitorModel::export_capture() const
         return out;
     }
 
-    // The wall clock at offset zero: how long ago the first row happened,
-    // counted back from now on both clocks.
-    out.started =
-        std::chrono::system_clock::now() -
-        std::chrono::duration_cast<std::chrono::system_clock::duration>(
-            vss::clock_type::now() - origin);
+    // The wall clock at offset zero. Rows of a file count from the file's own
+    // start. For live rows it is how long ago the first one happened, counted
+    // back from now on both clocks.
+    const auto wall = [](vss::clock_type::duration length)
+    {
+        return std::chrono::duration_cast<std::chrono::system_clock::duration>(
+            length);
+    };
+    out.started = capture_started_
+                      ? *capture_started_ + wall(origin - kCaptureOrigin)
+                      : std::chrono::system_clock::now() -
+                            wall(vss::clock_type::now() - origin);
 
     for (const traffic_row& row : raw_.rows)
     {

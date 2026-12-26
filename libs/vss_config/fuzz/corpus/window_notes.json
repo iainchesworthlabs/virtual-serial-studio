@@ -1,0 +1,31 @@
+{
+    "version": 1,
+    "ports": [
+        {
+            "name": "a",
+            "kind": "virtual"
+        },
+        {
+            "name": "b",
+            "kind": "virtual"
+        }
+    ],
+    "links": [],
+    "window": {
+        "diagram": [
+            {
+                "port": "a",
+                "x": -40,
+                "y": 60
+            }
+        ],
+        "jobs": [
+            {
+                "port": "b",
+                "name": "Scale",
+                "type_here": true,
+                "show_data": false
+            }
+        ]
+    }
+}

@@ -350,6 +350,7 @@ unsigned session::set_control(unsigned request, feed_result& result)
     case 8:
     case 9:
         outputs_.set(control_line::dtr, request == 8);
+        result.commanded.set(control_line::dtr, true);
         result.outputs_changed = true;
         break;
     case 10:
@@ -358,6 +359,7 @@ unsigned session::set_control(unsigned request, feed_result& result)
     case 11:
     case 12:
         outputs_.set(control_line::rts, request == 11);
+        result.commanded.set(control_line::rts, true);
         result.outputs_changed = true;
         break;
     case 13:
@@ -472,6 +474,16 @@ void session::command(unsigned char code, const std::string& value,
     default:
         break; // flow control suspend and resume, and anything unknown
     }
+}
+
+std::optional<control_lines> session::commanded_lines() const noexcept
+{
+    if (commanded_ == control_lines{})
+        return std::nullopt;
+    control_lines out;
+    for (const control_line line : {control_line::dtr, control_line::rts})
+        out.set(line, !commanded_.test(line) || outputs_.test(line));
+    return out;
 }
 
 std::string session::modem_state(control_lines inputs, bool force)

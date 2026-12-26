@@ -336,7 +336,7 @@ public:
     /// Turning the lines on makes it a redirect in the saved topology
     /// (`studio::snapshot()` tells the two apart by that flag), and every
     /// combination of options is a valid saved link, so none is refused for
-    /// that reason.  The wiring is not saved at all.
+    /// that reason.  The wiring is saved while the lines are on.
     ///
     /// - **Merge policy.**  Whether each route of the link is arbitrated is
     ///   worked out again for the new policy.  Into `owner`, the link is owned
@@ -423,7 +423,7 @@ public:
 
     /// Routes a chunk that `from` read at `when`, a time of the hub's clock.
     /// It is the chunk's time for a half-duplex bus and for a fault event.
-    void route_data(endpoint_id from, bytes_view data, time_point when);
+    void route_data(endpoint_id from, data_view data, time_point when);
     /// The same, for a chunk read now.
     void route_data(endpoint_id from, bytes_view data);
     /// Routes a break that `from` received, in order with the bytes it
@@ -433,8 +433,27 @@ public:
     void route_break(endpoint_id from, const line_break& item);
     void route_lines(endpoint_id from, control_lines lines);
     /// Passes the format the program at `from` has set (#endpoint::peer_format)
-    /// on to the endpoints it has a route to.
+    /// on to the endpoints it has a route to.  One that takes its format from
+    /// a single program (#transport::follows_peer_format) gets it only when
+    /// `from` is the one port that can write to it; otherwise the log says
+    /// that it keeps its own.
     void route_format(endpoint_id from);
+    /// Gives each endpoint that takes its format from a single program the
+    /// format of the one port that can write to it.  That is the only port
+    /// with a route to it, or the owner of a link with `merge_policy::owner`.
+    /// With none or several the endpoint keeps what it has.  Called when the
+    /// links or an owner change, and when such an endpoint opens again.
+    /// DTR and RTS are settled with it (#settle_lines).
+    void settle_formats();
+    /// The program at `from` moved DTR or RTS (#endpoint::program_lines).  A
+    /// device that follows it does the same.  One that would follow it, but
+    /// that other ports can write to as well, says once in the log that it
+    /// does not.
+    void route_program_lines(endpoint_id from);
+    /// Gives each endpoint that follows a single program the DTR and RTS of
+    /// the program at the one port that can write to it, over a link that
+    /// carries control lines.  Without one, both are high.
+    void settle_lines();
     void publish(endpoint_event event);
 
 private:
@@ -447,6 +466,13 @@ private:
         /// The link's owner policy decides whether this route forwards.
         bool arbitrated = false;
     };
+
+    /// The one endpoint whose bytes can reach `target` now, or 0 when there is
+    /// none or more than one.  The caller holds `mutex_`.
+    endpoint_id sole_writer(endpoint_id target) const;
+    /// True when a link from `from` to `target` carries control lines.  The
+    /// caller holds `mutex_`.
+    bool carries_lines(endpoint_id from, endpoint_id target) const;
 
     struct link_record
     {

@@ -17,6 +17,7 @@
 #include "flows/port_ready_dialog.hpp"
 #include "flows/release_port_dialog.hpp"
 #include "flows/rename_dialog.hpp"
+#include "flows/script_dialog.hpp"
 #include "flows/watch_dialog.hpp"
 #include "shell/canvas_controller.hpp"
 #include "shell/launcher.hpp"
@@ -35,21 +36,23 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
-#include <QListWidget>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDir>
-#include <QPointer>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSpinBox>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -2194,4 +2197,80 @@ TEST_CASE("flows: a click anywhere on a pick card selects it")
         second->mapTo(&host, QPoint(second->width() / 2, second->height() / 2));
     vss_test::click_at(&host, inside);
     REQUIRE(second->radio()->isChecked());
+}
+
+TEST_CASE("flows: a script is checked as it is typed, applied and removed")
+{
+    clear_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps;
+    caps.port_scripts = true;
+    backend.set_capabilities(caps);
+    const auto device =
+        backend.create_auto_port(QStringLiteral("device"), true);
+    REQUIRE(device.has_value());
+
+    {
+        // A port with no script starts from an example that can run.
+        vss::gui::ScriptDialog dialog(backend, *device);
+        dialog.show();
+        settle();
+        REQUIRE(dialog.remove_button() == nullptr);
+        REQUIRE(dialog.primary_button()->isEnabled());
+        REQUIRE_EQ(dialog.status_text(), QStringLiteral("Rules: 1."));
+
+        dialog.editor()->setPlainText(
+            QStringLiteral(R"({"rules":[{"match":"01","replay":"02"}]})"));
+        settle();
+        REQUIRE(!dialog.primary_button()->isEnabled());
+        REQUIRE(dialog.status_text().contains(QStringLiteral("replay")));
+
+        dialog.editor()->setPlainText(
+            QStringLiteral(R"({"rules":[{"match":"01","reply":"02"}],)"
+                           R"("poll":{"steps":[{"send":"05"}]}})"));
+        settle();
+        REQUIRE_EQ(dialog.status_text(),
+                   QStringLiteral("Rules: 1. Poll steps: 1."));
+
+        // The text goes to a file and comes back from it.
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("device.json"));
+        const QString text = dialog.editor()->toPlainText();
+        REQUIRE(dialog.save_file(path));
+        dialog.editor()->clear();
+        REQUIRE(!dialog.primary_button()->isEnabled());
+        REQUIRE(dialog.open_file(path));
+        REQUIRE_EQ(dialog.editor()->toPlainText(), text);
+        REQUIRE(
+            !dialog.open_file(folder.filePath(QStringLiteral("nothing.json"))));
+
+        dialog.primary_button()->click();
+        REQUIRE_EQ(dialog.result(), QDialog::Accepted);
+        REQUIRE(dialog.old_script().isEmpty());
+        REQUIRE_EQ(dialog.new_script(), backend.port_script(*device));
+        REQUIRE(!dialog.new_script().isEmpty());
+    }
+    {
+        vss::gui::ScriptDialog dialog(backend, *device);
+        dialog.show();
+        settle();
+        REQUIRE(dialog.remove_button() != nullptr);
+        dialog.remove_button()->click();
+        REQUIRE_EQ(dialog.result(), QDialog::Accepted);
+        REQUIRE(backend.port_script(*device).isEmpty());
+    }
+
+    // An echo and a script would both answer, and the dialog says so.
+    caps.fixture_echo = true;
+    backend.set_capabilities(caps);
+    const auto fixture = backend.create_mock_port(QStringLiteral("fixture"), {},
+                                                  QStringLiteral("scripted"));
+    REQUIRE(fixture.has_value());
+    REQUIRE(backend.set_echo(*fixture, true).has_value());
+    vss::gui::ScriptDialog refused(backend, *fixture);
+    refused.show();
+    settle();
+    refused.primary_button()->click();
+    REQUIRE(refused.result() != QDialog::Accepted);
+    REQUIRE(refused.status_text().contains(QStringLiteral("echo")));
 }

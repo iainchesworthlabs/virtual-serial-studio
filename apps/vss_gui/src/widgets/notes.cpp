@@ -230,7 +230,10 @@ NoteBanner::NoteBanner(QWidget* parent) : QFrame(parent)
     text_->setWordWrap(true);
     text_->setFont(Theme::instance().font(text_style::body));
     text_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    layout->addWidget(text_, 1);
+    words_ = new QVBoxLayout();
+    words_->setSpacing(6);
+    words_->addWidget(text_);
+    layout->addLayout(words_, 1);
 
     apply_kind();
     repaint_on_theme_change(this);
@@ -273,17 +276,65 @@ QString NoteBanner::text() const
     return text_->text();
 }
 
+void NoteBanner::set_title(const QString& title)
+{
+    if (title_ == nullptr)
+    {
+        title_ = new QLabel(this);
+        title_->setObjectName(QStringLiteral("noteTitle"));
+        title_->setTextFormat(Qt::PlainText);
+        title_->setWordWrap(true);
+        title_->setFont(semibold(Theme::instance().font(text_style::body)));
+        words_->insertWidget(0, title_);
+        buttons_ = new QHBoxLayout();
+        buttons_->setSpacing(8);
+        buttons_->addStretch(1);
+        words_->addLayout(buttons_);
+        icon_->hide();
+        layout()->setContentsMargins(12, 12, 12, 12);
+    }
+    if (title_->text() == title)
+        return;
+    title_->setText(title);
+    refresh_accessible_name();
+}
+
+QString NoteBanner::title() const
+{
+    return title_ != nullptr ? title_->text() : QString();
+}
+
+QPushButton* NoteBanner::add_primary_action(const QString& text,
+                                            std::function<void()> callback)
+{
+    auto* button = new QPushButton(text, this);
+    set_role(button, "primary");
+    button->setProperty("compact", true);
+    button->setCursor(Qt::PointingHandCursor);
+    polish(button);
+    connect(button, &QPushButton::clicked, this,
+            [callback = std::move(callback)] { callback(); });
+    if (buttons_ != nullptr)
+        buttons_->insertWidget(0, button);
+    else
+        layout()->addWidget(button);
+    return button;
+}
+
 void NoteBanner::set_action(const QString& text, std::function<void()> callback)
 {
     if (action_ == nullptr)
     {
         action_ = new QPushButton(this);
-        set_role(action_, "quiet");
-        action_->setProperty("size", QStringLiteral("small"));
+        set_role(action_, buttons_ != nullptr ? "outline" : "quiet");
+        action_->setProperty("compact", true);
         polish(action_);
         action_->setCursor(Qt::PointingHandCursor);
-        auto* layout = qobject_cast<QHBoxLayout*>(this->layout());
-        layout->addWidget(action_, 0, Qt::AlignVCenter);
+        if (buttons_ != nullptr)
+            buttons_->insertWidget(buttons_->count() - 1, action_);
+        else
+            qobject_cast<QHBoxLayout*>(layout())->addWidget(action_, 0,
+                                                            Qt::AlignVCenter);
         connect(action_, &QPushButton::clicked, this,
                 &NoteBanner::action_triggered);
     }
@@ -305,8 +356,10 @@ void NoteBanner::clear_action()
 
 void NoteBanner::refresh_accessible_name()
 {
-    const QString plain =
+    QString plain =
         accessible_text_.isEmpty() ? text_->text() : accessible_text_;
+    if (title_ != nullptr && !title_->text().isEmpty())
+        plain = title_->text() + QStringLiteral(". ") + plain;
     if (kind_ == kind::warn)
         setAccessibleName(tr("Warning: %1").arg(plain));
     else if (kind_ == kind::danger)
@@ -320,6 +373,9 @@ void NoteBanner::apply_kind()
 {
     setProperty("note", property_for(kind_));
     polish(this);
+    // The colour of the words comes from the kind too.
+    for (QLabel* label : findChildren<QLabel*>())
+        polish(label);
     icon_->setPixmap(IconProvider::instance()
                          .icon(icon_for(kind_), colour_for(kind_), 16)
                          .pixmap(16, 16));

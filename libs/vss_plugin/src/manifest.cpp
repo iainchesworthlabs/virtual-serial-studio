@@ -462,6 +462,13 @@ constexpr std::array place_kind_names{
     std::pair{"port"sv, panel_place_kind::port},
     std::pair{"link"sv, panel_place_kind::link}};
 
+constexpr std::array theme_names{
+    std::pair{"decode"sv, plugin_theme::decode},
+    std::pair{"analyse"sv, plugin_theme::analyse},
+    std::pair{"record"sv, plugin_theme::record},
+    std::pair{"simulate"sv, plugin_theme::simulate},
+    std::pair{"remote"sv, plugin_theme::remote}};
+
 constexpr std::array timeout_action_names{
     std::pair{"fail_open"sv, timeout_action::fail_open},
     std::pair{"fail_closed"sv, timeout_action::fail_closed}};
@@ -1532,6 +1539,9 @@ extension_point read_extension_point(context& ctx, const json::value& value,
         out.description =
             read_localized(ctx, *description, reader.at("description"),
                            max_description_length);
+    if (const json::value* const summary = reader.take("summary"))
+        out.summary = read_localized(ctx, *summary, reader.at("summary"),
+                                     max_summary_length);
     const json::value* const timing = reader.take("timing");
     if (timing != nullptr)
         out.timing = read_timing(ctx, *timing, reader.at("timing"));
@@ -1870,6 +1880,8 @@ manifest read_manifest(context& ctx, const json::value& root)
     if (ctx.failed())
         return out;
 
+    // Who the plugin is: the id is what Studio keeps its settings under, the
+    // rest is shown to people.
     if (const json::value* const id = reader.need("id"))
     {
         const std::string_view text = read_word(ctx, *id, "id");
@@ -1893,8 +1905,19 @@ manifest read_manifest(context& ctx, const json::value& root)
     if (const json::value* const description = reader.take("description"))
         out.description =
             read_text(ctx, *description, "description", max_description_length);
+    if (const json::value* const summary = reader.take("summary"))
+        out.summary = read_text(ctx, *summary, "summary", max_summary_length);
     if (const json::value* const license = reader.take("license"))
         out.license = read_text(ctx, *license, "license", max_name_length);
+    if (const json::value* const theme = reader.take("theme"))
+    {
+        const std::string_view text = read_word(ctx, *theme, "theme");
+        if (const auto known = find_named(theme_names, text))
+            out.theme = *known;
+        else if (!ctx.failed())
+            ctx.invalid("theme", "unknown value " + in_quotes(text));
+    }
+    // Both dates are optional, and a date that cannot be read is refused.
     const auto read_day =
         [&](std::string_view key,
             std::optional<std::chrono::year_month_day>& into) {
@@ -1907,6 +1930,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         };
     read_day("not_after", out.not_after);
     read_day("released", out.released);
+    // What it needs, how it is started and what it may do.
     if (const json::value* const needs = reader.need("requires"))
         out.needs = read_needs(ctx, *needs, "requires");
     if (const json::value* const run = reader.need("run"))
@@ -1917,6 +1941,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         out.extension_points = read_items<extension_point>(
             ctx, *points, "extension_points", max_extension_points,
             read_extension_point);
+    // What it adds to Studio: sections of a bundle and panels.
     if (const json::value* const contributes = reader.take("contributes"))
     {
         object_reader inner(ctx, *contributes, "contributes");
@@ -1941,6 +1966,7 @@ manifest read_manifest(context& ctx, const json::value& root)
         }
     }
     reader.finish();
+    // The rules between keys make sense only when every key was read.
     if (!ctx.failed())
         check_whole(ctx, out);
     return out;
@@ -2024,6 +2050,12 @@ std::string_view to_string(extension_kind value) noexcept
 std::string_view to_string(timing_class value) noexcept
 {
     return name_of(timing_class_names, value);
+}
+
+std::string_view to_string(plugin_theme value) noexcept
+{
+    return value == plugin_theme::none ? std::string_view{}
+                                       : name_of(theme_names, value);
 }
 
 std::string_view to_string(panel_place_kind value) noexcept

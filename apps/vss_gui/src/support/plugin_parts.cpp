@@ -603,11 +603,19 @@ plugin_toolbox_tiles(const plugin_snapshot& snapshot, bool fixtures_can_run)
 
 // -- decoders -----------------------------------------------------------------
 
-std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
+namespace
+{
+
+/// The decoders of the plugins that are on: the tools of `analyse` plugins, or
+/// the protocols of all the others.
+std::vector<decoder_choice> choices_of(const plugin_snapshot& snapshot,
+                                       bool tools)
 {
     std::vector<decoder_choice> out;
     for (const plugin_view& plugin : snapshot.plugins)
     {
+        if ((plugin.theme == plugin_theme::analyse) != tools)
+            continue;
         QString reason;
         bool enabled = false;
         const QString name = plain_text(plugin.name);
@@ -650,24 +658,53 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
             choice.plugin_name = name;
             choice.type_id = addition.type_id;
             choice.type_name = plain_text(addition.type_name);
-            bool other_setting = addition.needs_settings;
+            choice.description = plain_text(addition.description);
+            choice.summary = plain_text(addition.summary);
+            choice.official = plugin.trust == plugin_trust::official;
+            // The first setting that names a place is the port to read, and
+            // the port is known. Every other one is asked for.
             for (const plugin_parameter_ask& ask : addition.asks)
             {
                 if (ask.place_name && choice.place_setting.isEmpty())
                 {
                     choice.place_setting = ask.id;
                     choice.place_multiple = ask.multiple;
+                    continue;
                 }
+                plugin_setting_view asked;
+                if (ask.has_typed)
+                    asked = ask.typed;
                 else
-                    other_setting = true;
+                {
+                    asked.id = ask.id;
+                    asked.label = ask.label;
+                    asked.help = ask.help;
+                    asked.type = ask.place_name ? plugin_setting_type::place
+                                                : plugin_setting_type::text;
+                }
+                asked.required = true;
+                choice.settings.push_back(std::move(asked));
+            }
+            for (const plugin_setting_view& option : addition.options)
+            {
+                const bool place = option.type == plugin_setting_type::place ||
+                                   option.type == plugin_setting_type::places;
+                if (place && choice.place_setting.isEmpty())
+                {
+                    choice.place_setting = option.id;
+                    choice.place_multiple =
+                        option.type == plugin_setting_type::places;
+                    continue;
+                }
+                choice.settings.push_back(option);
             }
             // A decoder that does not name a setting for the place is given
             // the place as `place`, which the host adds to its settings.
             if (choice.place_setting.isEmpty())
                 choice.place_setting = QStringLiteral("place");
-            choice.usable = enabled && !other_setting;
+            choice.usable = enabled && !addition.needs_settings;
             choice.reason = reason;
-            if (enabled && other_setting)
+            if (enabled && addition.needs_settings)
                 choice.reason = QCoreApplication::translate(
                                     "PluginToolbox",
                                     "%1 needs settings that are set in Plugins.")
@@ -689,6 +726,98 @@ std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
     return out;
 }
 
+/// What reads `place`, of the plugins whose theme is `analyse` or of the
+/// others.
+std::vector<decoder_in_use> readers_of(const plugin_snapshot& snapshot,
+                                       const QString& place, bool tools)
+{
+    std::vector<decoder_in_use> out;
+    if (place.isEmpty())
+        return out;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        if ((plugin.theme == plugin_theme::analyse) != tools)
+            continue;
+        for (const plugin_instance_view& instance : plugin.instances)
+        {
+            if (!instance.decoder || !instance.places.contains(place))
+                continue;
+            decoder_in_use use;
+            use.plugin_id = plugin.id;
+            use.plugin_name = plain_text(plugin.name);
+            use.type_id = instance.point_id;
+            use.type_name = plain_text(instance.point_name);
+            use.values = instance.values;
+            use.instance = instance.number;
+            use.state = instance.state;
+            for (const plugin_addition& each : plugin.adds)
+            {
+                if (each.type_id == instance.point_id)
+                    use.has_settings = std::any_of(
+                        each.options.begin(), each.options.end(),
+                        [](const plugin_setting_view& option)
+                        {
+                            return option.type != plugin_setting_type::place &&
+                                   option.type != plugin_setting_type::places;
+                        });
+            }
+            out.push_back(std::move(use));
+        }
+    }
+    return out;
+}
+
+/// A plugin says how many places one of its decoders reads at a time. Those
+/// that have no room for one more cannot be used, and say so.
+void limit_choices(std::vector<decoder_choice>& choices,
+                   const plugin_snapshot& snapshot,
+                   const QString& replaced_plugin, quint64 replaced_instance)
+{
+    for (decoder_choice& choice : choices)
+    {
+        if (!choice.usable)
+            continue;
+        const auto plugin =
+            std::find_if(snapshot.plugins.begin(), snapshot.plugins.end(),
+                         [&choice](const plugin_view& each)
+                         { return each.id == choice.plugin_id; });
+        if (plugin == snapshot.plugins.end())
+            continue;
+        const auto type = std::find_if(
+            plugin->adds.begin(), plugin->adds.end(),
+            [&choice](const plugin_addition& each)
+            { return each.decoder && each.type_id == choice.type_id; });
+        const auto running =
+            std::count_if(plugin->instances.begin(), plugin->instances.end(),
+                          [&](const plugin_instance_view& each)
+                          {
+                              return each.point_id == choice.type_id &&
+                                     !each.transient &&
+                                     !(choice.plugin_id == replaced_plugin &&
+                                       each.number == replaced_instance);
+                          });
+        if (type == plugin->adds.end() || running < type->max_instances)
+            continue;
+        choice.usable = false;
+        choice.reason =
+            QCoreApplication::translate(
+                "PluginToolbox", "%1 reads as many ports as it can at a time.")
+                .arg(choice.type_name);
+    }
+}
+
+} // namespace
+
+std::vector<decoder_choice> decoder_choices(const plugin_snapshot& snapshot)
+{
+    return choices_of(snapshot, false);
+}
+
+QString decoder_key(const decoder_choice& choice)
+{
+    return choice.plugin_id + QLatin1Char('/') + choice.type_id;
+}
+
 decode_availability decode_availability_of(const plugin_snapshot& snapshot)
 {
     decode_availability out;
@@ -707,25 +836,319 @@ decode_availability decode_availability_of(const plugin_snapshot& snapshot)
 std::vector<decoder_in_use> decoders_reading(const plugin_snapshot& snapshot,
                                              const QString& place)
 {
-    std::vector<decoder_in_use> out;
-    if (place.isEmpty())
-        return out;
+    return readers_of(snapshot, place, false);
+}
+
+std::vector<decoder_choice> decoder_choices_for(const plugin_snapshot& snapshot,
+                                                const QString& place,
+                                                const QString& replaced_plugin,
+                                                quint64 replaced_instance)
+{
+    std::vector<decoder_choice> out = decoder_choices(snapshot);
+    for (const decoder_in_use& use : decoders_reading(snapshot, place))
+    {
+        if (use.plugin_id == replaced_plugin &&
+            use.instance == replaced_instance)
+            continue;
+        for (decoder_choice& choice : out)
+        {
+            // A decoder that cannot be used for another reason keeps it.
+            if (!choice.usable || choice.plugin_id != use.plugin_id ||
+                choice.type_id != use.type_id)
+                continue;
+            choice.usable = false;
+            choice.reason = QCoreApplication::translate(
+                                "PluginToolbox", "%1 is already decoded as %2.")
+                                .arg(place, choice.type_name);
+        }
+    }
+    limit_choices(out, snapshot, replaced_plugin, replaced_instance);
+    return out;
+}
+
+// -- tools that look at a whole port or link ----------------------------------
+
+std::vector<analysis_tool> analysis_tools_for(const plugin_snapshot& snapshot,
+                                              const QString& place)
+{
+    std::vector<decoder_choice> choices = choices_of(snapshot, true);
+    limit_choices(choices, snapshot, {}, 0);
+    const std::vector<decoder_in_use> reading =
+        readers_of(snapshot, place, true);
+    std::vector<analysis_tool> out;
+    for (decoder_choice& choice : choices)
+    {
+        analysis_tool tool;
+        for (const plugin_view& plugin : snapshot.plugins)
+        {
+            if (plugin.id == choice.plugin_id && !plugin.panels.empty())
+                tool.panel_id = plugin.panels.front().id;
+        }
+        const auto use =
+            std::find_if(reading.begin(), reading.end(),
+                         [&choice](const decoder_in_use& each)
+                         {
+                             return each.plugin_id == choice.plugin_id &&
+                                    each.type_id == choice.type_id;
+                         });
+        if (use != reading.end())
+        {
+            tool.on = true;
+            tool.instance = use->instance;
+            tool.state = use->state;
+            tool.values = use->values;
+            // What runs can always be switched off.
+            choice.usable = true;
+            choice.reason.clear();
+        }
+        tool.choice = std::move(choice);
+        out.push_back(std::move(tool));
+    }
+    return out;
+}
+
+QString tool_purpose(const decoder_choice& tool)
+{
+    return tool.summary.isEmpty() ? tool.description : tool.summary;
+}
+
+QString tool_finding(const plugin_snapshot& snapshot, const analysis_tool& tool)
+{
     for (const plugin_view& plugin : snapshot.plugins)
     {
-        for (const plugin_instance_view& instance : plugin.instances)
+        if (plugin.id != tool.choice.plugin_id)
+            continue;
+        qsizetype places = 0;
+        for (const plugin_instance_view& each : plugin.instances)
         {
-            if (!instance.decoder || !instance.places.contains(place))
+            if (each.decoder)
+                places += each.places.size();
+        }
+        if (places != 1)
+            return {};
+        for (const plugin_panel_decl& panel : plugin.panels)
+        {
+            if (panel.id != tool.panel_id)
                 continue;
-            decoder_in_use use;
-            use.plugin_id = plugin.id;
-            use.plugin_name = plain_text(plugin.name);
-            use.type_name = plain_text(instance.point_name);
-            use.instance = instance.number;
-            use.state = instance.state;
-            out.push_back(std::move(use));
+            for (const plugin_panel_note& note : panel.view.notes)
+            {
+                if (note.finding)
+                    return plain_text(note.label);
+            }
+        }
+    }
+    return {};
+}
+
+const std::vector<plugin_theme>& plugin_themes()
+{
+    static const std::vector<plugin_theme> themes = {
+        plugin_theme::decode,   plugin_theme::analyse, plugin_theme::record,
+        plugin_theme::simulate, plugin_theme::remote,  plugin_theme::other};
+    return themes;
+}
+
+QString theme_name(plugin_theme theme)
+{
+    switch (theme)
+    {
+    case plugin_theme::decode:
+        return QCoreApplication::translate("PluginTheme", "Decode");
+    case plugin_theme::analyse:
+        return QCoreApplication::translate("PluginTheme", "Analyse");
+    case plugin_theme::record:
+        return QCoreApplication::translate("PluginTheme", "Record and replay");
+    case plugin_theme::simulate:
+        return QCoreApplication::translate("PluginTheme", "Simulate");
+    case plugin_theme::remote:
+        return QCoreApplication::translate("PluginTheme", "Other computers");
+    case plugin_theme::other:
+        break;
+    }
+    return QCoreApplication::translate("PluginTheme", "Other");
+}
+
+QString theme_summary(plugin_theme theme)
+{
+    switch (theme)
+    {
+    case plugin_theme::decode:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Read the traffic as messages");
+    case plugin_theme::analyse:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Look at a whole line");
+    case plugin_theme::record:
+        return QCoreApplication::translate(
+            "PluginTheme", "Keep the traffic and play it again");
+    case plugin_theme::simulate:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Stand in for a device");
+    case plugin_theme::remote:
+        return QCoreApplication::translate("PluginTheme",
+                                           "Reach a second Studio");
+    case plugin_theme::other:
+        break;
+    }
+    return {};
+}
+
+bool panel_in_use(const plugin_view& plugin)
+{
+    return plugin.adds.empty() || !plugin.instances.empty();
+}
+
+std::vector<place_panel_entry>
+panel_entries_for(const plugin_snapshot& snapshot, bool for_link,
+                  const QString& place)
+{
+    std::vector<place_panel_entry> out;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        if (plugin.state != plugin_state::available)
+            continue;
+        // The tools of a port have their own menu, "Analyse", which leads to
+        // their panels.
+        if (!for_link && plugin.theme == plugin_theme::analyse)
+            continue;
+        // The panel of a decoder has nothing to show about a place that the
+        // plugin does not decode.
+        if (plugin.theme == plugin_theme::decode && !place.isEmpty() &&
+            std::none_of(plugin.instances.begin(), plugin.instances.end(),
+                         [&place](const plugin_instance_view& each) {
+                             return each.decoder && each.places.contains(place);
+                         }))
+            continue;
+        for (const plugin_panel_decl& panel : plugin.panels)
+        {
+            for (const plugin_place_action& each : panel.place_actions)
+            {
+                const bool fits =
+                    each.kinds == plugin_place_kind::any ||
+                    each.kinds == (for_link ? plugin_place_kind::link
+                                            : plugin_place_kind::port);
+                if (!fits)
+                    continue;
+                place_panel_entry made;
+                made.entry.plugin_id = plugin.id;
+                made.entry.panel_id = panel.id;
+                made.entry.action_id = each.id;
+                made.entry.label = plain_text(each.label);
+                made.entry.plugin_name = plain_text(plugin.name);
+                made.theme = plugin.theme;
+                out.push_back(std::move(made));
+            }
         }
     }
     return out;
+}
+
+std::optional<analysis_tool>
+unknown_protocol_tool(const plugin_snapshot& snapshot, const QString& place)
+{
+    const std::vector<analysis_tool> tools =
+        analysis_tools_for(snapshot, place);
+    const auto found = std::find_if(
+        tools.begin(), tools.end(),
+        [](const analysis_tool& each)
+        {
+            return each.choice.usable &&
+                   each.choice.plugin_id ==
+                       QLatin1String("com.virtualserialstudio.detective");
+        });
+    if (found == tools.end())
+        return std::nullopt;
+    return *found;
+}
+
+std::optional<decoder_to_change> find_decoder(const plugin_snapshot& snapshot,
+                                              const QString& plugin_id,
+                                              const QString& type_id,
+                                              quint64 instance)
+{
+    decoder_to_change out;
+    bool found = false;
+    for (const bool tools : {false, true})
+    {
+        for (decoder_choice& each : choices_of(snapshot, tools))
+        {
+            if (each.plugin_id != plugin_id || each.type_id != type_id)
+                continue;
+            out.choice = std::move(each);
+            found = true;
+        }
+    }
+    if (!found)
+        return std::nullopt;
+    for (const plugin_view& plugin : snapshot.plugins)
+    {
+        if (plugin.id != plugin_id)
+            continue;
+        for (const plugin_instance_view& each : plugin.instances)
+        {
+            if (each.number != instance || each.point_id != type_id)
+                continue;
+            out.values = each.values;
+            return out;
+        }
+    }
+    return std::nullopt;
+}
+
+QMap<QString, QString>
+suggested_values(const std::vector<plugin_setting_view>& settings,
+                 const plugin_snapshot& snapshot, const QString& place)
+{
+    QMap<QString, QString> out;
+    const std::vector<decoder_in_use> decoders =
+        decoders_reading(snapshot, place);
+    for (const plugin_setting_view& each : settings)
+    {
+        if (each.type != plugin_setting_type::choice)
+            continue;
+        for (const decoder_in_use& decoder : decoders)
+        {
+            const bool known =
+                std::any_of(each.choices.begin(), each.choices.end(),
+                            [&decoder](const plugin_setting_choice& option)
+                            { return option.value == decoder.type_id; });
+            if (!known)
+                continue;
+            if (each.default_text != decoder.type_id)
+                out.insert(each.id, decoder.type_id);
+            break;
+        }
+    }
+    return out;
+}
+
+void start_decoder(PluginBackend& host, const decoder_choice& choice,
+                   const QString& place, QMap<QString, QString> values)
+{
+    if (!choice.place_setting.isEmpty())
+        values.insert(choice.place_setting,
+                      choice.place_multiple
+                          ? plugin_list_value(QStringList{place})
+                          : place);
+    host.add_instance(choice.plugin_id, choice.type_id, values);
+}
+
+void switch_analysis(PluginBackend& host, const plugin_snapshot& snapshot,
+                     const QString& plugin_id, const QString& type_id,
+                     const QString& place, bool on)
+{
+    for (const analysis_tool& each : analysis_tools_for(snapshot, place))
+    {
+        if (each.choice.plugin_id != plugin_id ||
+            each.choice.type_id != type_id || each.on == on)
+            continue;
+        if (!on)
+            host.remove_instance(plugin_id, each.instance);
+        else if (each.choice.usable)
+            start_decoder(
+                host, each.choice, place,
+                suggested_values(each.choice.settings, snapshot, place));
+    }
 }
 
 // -- placing a plugin's fixture type ------------------------------------------

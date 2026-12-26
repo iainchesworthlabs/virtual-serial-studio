@@ -16,6 +16,7 @@
 #include <QVector>
 #include <QString>
 
+#include <atomic>
 #include <chrono>
 #include <map>
 #include <memory>
@@ -27,9 +28,7 @@ class QTimer;
 
 namespace vss
 {
-class studio;
-struct endpoint_info;
-struct link_info;
+class studio_access;
 } // namespace vss
 
 namespace vss::gui
@@ -47,7 +46,18 @@ class EngineStudioBackend final : public StudioBackend
 public:
     explicit EngineStudioBackend(vss::studio& studio,
                                  QObject* parent = nullptr);
+    /// Over a studio that may be in another process.
+    explicit EngineStudioBackend(std::unique_ptr<vss::studio_access> studio,
+                                 QObject* parent = nullptr);
     ~EngineStudioBackend() override;
+
+    /// The studio is in the background agent: `caps()` says so, and the agent
+    /// opens an unplugged device again as a window does.
+    void set_background_agent(bool on);
+    /// The studio in the agent has gone, or there is one again.  Both on the
+    /// GUI thread.
+    void note_engine_lost();
+    void note_engine_back();
 
     capabilities caps() const override;
 
@@ -87,16 +97,16 @@ public:
     std::vector<device_view> devices() const override;
     std::optional<std::vector<unsigned>> reserved_com_numbers() const override
     {
-        return studio_.reserved_com_numbers();
+        return vss::unavailable_com_numbers();
     }
     std::optional<std::vector<unsigned>> kept_com_numbers() const override
     {
-        return studio_.kept_com_numbers();
+        return vss::reserved_com_numbers();
     }
     std::optional<std::vector<vss::com_number_holder>>
     com_number_holders() const override
     {
-        return studio_.com_number_holders();
+        return vss::com_number_holders();
     }
     std::vector<traffic_view> traffic(int limit) const override;
     setup_facts facts() const override;
@@ -163,6 +173,7 @@ public:
 
     vss::result<void> send(vss::endpoint_id id,
                            const QByteArray& data) override;
+    qint64 queued_bytes(vss::endpoint_id id) const override;
     vss::result<void> set_line(vss::endpoint_id id, vss::control_line line,
                                bool state) override;
     void refresh_lines(vss::endpoint_id id) override;
@@ -180,8 +191,16 @@ public:
     vss::result<void> send_break(vss::endpoint_id id, int length_us) override;
     vss::result<void> set_echo(vss::endpoint_id id, bool on) override;
     bool echo(vss::endpoint_id id) const override;
+    vss::result<void> set_port_script(vss::endpoint_id id,
+                                      const QString& script) override;
+    QString port_script(vss::endpoint_id id) const override;
+    std::optional<vss::port_script_counts>
+    port_script_stats(vss::endpoint_id id) const override;
 
     vss::config::document snapshot() const override;
+    vss::config::window_notes window_notes() const override;
+    vss::result<void>
+    set_window_notes(const vss::config::window_notes& notes) override;
     vss::result<void> apply(const vss::config::document& document,
                             bool rollback_on_error) override;
     vss::result<void> replace(const vss::config::document& document) override;
@@ -189,7 +208,8 @@ public:
     vss::result<share_view> share_serial(const QString& uri,
                                          int listeners) override;
     vss::result<vss::link_id> bridge(const QString& from_uri,
-                                     const QString& to_uri) override;
+                                     const QString& to_uri,
+                                     bool follow_program) override;
     vss::result<network_attach_view> attach_network(vss::endpoint_id existing,
                                                     const QString& name,
                                                     const QString& uri,
@@ -213,21 +233,22 @@ public:
 private:
     /// Makes a virtual port, asking the Windows driver for a COM number that
     /// is not a legacy port (see `com_numbers.hpp`) where it has one to give.
-    vss::result<std::shared_ptr<vss::endpoint>>
+    vss::result<vss::endpoint_id>
     create_port_with_com_number(const QString& name,
-                                vss::virtual_port_kind kind,
-                                const vss::endpoint_options& options);
+                                vss::virtual_port_kind kind, bool capture);
 
     void rebuild();
     /// Remembers why a network client failed, from an engine event.
     void note_failure(const gui_event& event);
     /// The target and state of a network client, or empty for any other port.
-    std::optional<connection_view> connection_of(const port_view& port);
+    std::optional<connection_view>
+    connection_of(const port_view& port,
+                  const std::optional<vss::studio::connection_status>& status);
     /// Looks at the engine soon, once for however many batches arrive until
     /// then.  The slices of a flood would otherwise each pay for a look.
     void schedule_rebuild();
 
-    vss::studio& studio_;
+    std::unique_ptr<vss::studio_access> studio_;
     std::unique_ptr<EventBridge> bridge_;
     /// Looks for a program that opened a pseudo terminal; null where the
     /// platform cannot tell.
@@ -269,6 +290,10 @@ private:
         port_plugins_;
     QTimer* licence_timer_ = nullptr;
     bool rebuild_scheduled_ = false;
+    bool background_agent_ = false;
+    /// Between a studio that went and the window that knows of the next one:
+    /// its empty lists are not what the window shows yet.  Workers read it.
+    std::atomic<bool> away_{false};
     /// Guards `ports_` and `links_`: a job that runs off the GUI thread (making
     /// a port installs a device and takes seconds) rebuilds them too.
     mutable std::mutex snapshot_mutex_;
@@ -278,6 +303,9 @@ private:
     /// for it instead of taking another number.
     std::mutex removed_mutex_;
     std::map<unsigned, std::chrono::steady_clock::time_point> removed_numbers_;
+    /// The last setup the studio gave, for when it is in another process and
+    /// has gone: a window must not save an empty setup over it.
+    mutable vss::config::document last_snapshot_;
     std::vector<port_view> ports_;
     std::vector<link_view> links_;
 };

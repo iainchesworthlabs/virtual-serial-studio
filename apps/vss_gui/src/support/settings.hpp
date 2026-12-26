@@ -37,6 +37,10 @@ struct ui_settings
     /// background (`ui/closeAction` is `background`), or stops them and
     /// quits (`quit`).
     bool keep_running_on_close = true;
+    /// The background agent runs the ports, so that they stay when the window
+    /// stops unexpectedly (`ui/portsInAgent`).  A change applies at the next
+    /// start.  See `docs/gui-design/docs/10-running-in-the-background.md`.
+    bool ports_in_agent = false;
     /// Record a performance trace from the start (`ui/profileOnStart`).
     /// Recording listens on this computer only; see `docs/profiling.md`.
     bool profile_on_start = false;

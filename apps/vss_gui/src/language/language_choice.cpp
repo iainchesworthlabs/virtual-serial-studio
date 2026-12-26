@@ -118,6 +118,38 @@ private:
     QTranslator inner_;
 };
 
+/// English has no catalogue: the texts in the code are English. A text with a
+/// number has both forms in one, such as "%n port(s)", and this gives the one
+/// that fits the number.
+class english_translator final : public QTranslator
+{
+public:
+    using QTranslator::QTranslator;
+
+    [[nodiscard]] QString translate(const char* context,
+                                    const char* source_text,
+                                    const char* disambiguation = nullptr,
+                                    int n = -1) const override
+    {
+        static_cast<void>(context);
+        static_cast<void>(disambiguation);
+        if (n < 0 || source_text == nullptr ||
+            std::string_view(source_text).find("(s)") == std::string_view::npos)
+            return {};
+        QString text = QString::fromUtf8(source_text);
+        if (n == 1)
+        {
+            text.replace(QLatin1String("(s) are "), QLatin1String(" is "));
+            text.remove(QLatin1String("(s)"));
+        }
+        else
+            text.replace(QLatin1String("(s)"), QLatin1String("s"));
+        return text;
+    }
+
+    [[nodiscard]] bool isEmpty() const override { return false; }
+};
+
 /// The application owns it through its Qt parent.
 QTranslator* make_pseudo_translator(QObject* parent)
 {
@@ -130,6 +162,11 @@ QString catalogue_path(const QString& code)
 }
 
 } // namespace
+
+QTranslator* make_english_translator(QObject* parent)
+{
+    return new english_translator(parent);
+}
 
 QStringList supported_languages()
 {
@@ -286,7 +323,9 @@ language_choice apply_language()
     g_translator.reset();
     if (pseudo)
         g_translator.reset(make_pseudo_translator(nullptr));
-    else if (choice.code != QStringLiteral("en"))
+    else if (choice.code == QStringLiteral("en"))
+        g_translator.reset(make_english_translator(nullptr));
+    else
         g_translator.reset(
             make_catalogue_translator(catalogue_path(choice.code), nullptr));
     if (g_translator != nullptr)

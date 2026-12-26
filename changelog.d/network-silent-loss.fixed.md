@@ -1,0 +1,1 @@
+**A network client notices a serial server that has lost its power or its cable.** The port stayed **Open** with no data for up to two hours. Studio now treats the connection as lost about 30 seconds after the server stops answering, and then connects again. An RFC 2217 client also gives up on a connection try after 10 seconds.
