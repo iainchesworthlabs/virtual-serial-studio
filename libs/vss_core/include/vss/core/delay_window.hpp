@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-#ifndef VSS_CORE_DELAY_WINDOW_HPP
-#define VSS_CORE_DELAY_WINDOW_HPP
+#pragma once
 
 #include <vss/core/stats.hpp>
 
@@ -56,7 +55,7 @@ public:
 
 private:
     using period_type = std::chrono::seconds::rep;
-    static constexpr std::chrono::seconds period_length{5};
+    static constexpr std::chrono::seconds period_length_{5};
 
     struct slot
     {
@@ -67,7 +66,7 @@ private:
 
     static period_type period_of(time_point now)
     {
-        return now.time_since_epoch() / period_length;
+        return now.time_since_epoch() / period_length_;
     }
 
     /// Twelve whole periods and the one that has begun.
@@ -75,5 +74,3 @@ private:
 };
 
 } // namespace vss
-
-#endif // VSS_CORE_DELAY_WINDOW_HPP
