@@ -2897,10 +2897,10 @@ TEST_CASE("ports panel: a layout saved before a column was added is kept")
 {
     clear_ports_layout_settings();
     using vss::gui::PortModel;
-    constexpr int known = PortModel::delay_column;
+    constexpr int kSavedColumns = PortModel::delay_column;
     QStringList widths;
     QStringList order;
-    for (int column = 0; column < known; ++column)
+    for (int column = 0; column < kSavedColumns; ++column)
     {
         widths.push_back(QString::number(100 + column));
         order.push_front(QString::number(column));
@@ -2915,9 +2915,9 @@ TEST_CASE("ports panel: a layout saved before a column was added is kept")
     vss::gui::PortsPanel panel(backend, selection);
     panel.set_advanced(true);
     const QHeaderView* header = panel.table()->horizontalHeader();
-    for (int column = 0; column < known; ++column)
-        REQUIRE_EQ(header->visualIndex(column), known - 1 - column);
-    REQUIRE_EQ(header->visualIndex(PortModel::delay_column), known);
+    for (int column = 0; column < kSavedColumns; ++column)
+        REQUIRE_EQ(header->visualIndex(column), kSavedColumns - 1 - column);
+    REQUIRE_EQ(header->visualIndex(PortModel::delay_column), kSavedColumns);
     REQUIRE_EQ(panel.table()->columnWidth(PortModel::rx_column),
                100 + PortModel::rx_column);
     clear_ports_layout_settings();
