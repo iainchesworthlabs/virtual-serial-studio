@@ -239,7 +239,9 @@ plugin has room for one more. Plugins is where the rest are added. See
 
 A fixture can do two things by itself. In the Inspector, or in the context menu
 of the port, **Echo received bytes** sends every byte that is written to the
-fixture straight back. The **Generator** sends **Text line**, **Fixed pattern**
+fixture straight back. Do not use it on a shared bus with a real device: the
+echo goes out on the wire of the device, over the replies. Studio warns you when
+an echo gets to a real device or a network port over a bus. The **Generator** sends **Text line**, **Fixed pattern**
 (hex), **Counter** or **Random bytes** at a chosen rate. It sends until you press
 **Stop generator**.
 

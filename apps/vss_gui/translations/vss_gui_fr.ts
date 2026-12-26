@@ -2724,6 +2724,11 @@ Réseaux : %5</translation>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>Un script répond sur ce port. Supprimez le script, puis activez l'écho.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>Cet écho est envoyé à du matériel réel. Tout ce qui passe sur le bus y est renvoyé une seconde fois, par-dessus les réponses des autres appareils. Désactivez l'écho ou retirez la fixture du bus.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -23108,6 +23113,11 @@ Réseaux : %5</translation>
             <location filename="../src/shell/canvas_controller.cpp" line="729" />
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>L'adresse de %1 est inconnue, ses paramètres ne peuvent donc pas être affichés.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 renvoie ce qu'il reçoit. Tout ce qui passe sur le bus est envoyé une seconde fois au matériel réel. Désactivez son écho.</translation>
         </message>
     </context>
     <context>

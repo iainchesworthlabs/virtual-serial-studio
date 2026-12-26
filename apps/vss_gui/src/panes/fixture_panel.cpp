@@ -10,6 +10,7 @@
 #include "panes/format.hpp"
 #include "theme/theme.hpp"
 #include "widgets/common.hpp"
+#include "widgets/notes.hpp"
 
 #include <vss/core/profile.hpp>
 
@@ -67,6 +68,9 @@ void FixturePanel::build()
 
     echo_ = new QCheckBox(tr("Echo received bytes"), this);
     layout->addWidget(echo_);
+    echo_note_ = new NoteBanner(NoteBanner::kind::warn, {}, this);
+    echo_note_->hide();
+    layout->addWidget(echo_note_);
 
     // Label and field pairs, one per row; the field column takes the slack.
     auto* grid = new QGridLayout();
@@ -256,6 +260,10 @@ void FixturePanel::sync()
     echo_->setEnabled(echo_ok);
     echo_->setToolTip(echo_ok ? QString() : tr("Not available in this build"));
     echo_->setChecked(behaviours_.echoing(port_));
+    const QString warning = behaviours_.echo_warning(port_);
+    if (echo_note_->text() != warning)
+        echo_note_->set_text(warning);
+    echo_note_->setVisible(!warning.isEmpty());
     syncing_ = false;
 }
 

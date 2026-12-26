@@ -967,6 +967,34 @@ TEST_CASE("canvas: a port's menu offers the network and a bus, and a line to a "
     REQUIRE(!network_server);
 }
 
+TEST_CASE("canvas: an echoing fixture put on a bus with equipment is said")
+{
+    clear_canvas_settings();
+    vss::gui::FakeStudioBackend backend;
+    vss::gui::capabilities caps = backend.caps();
+    caps.shared_bus = true;
+    caps.fixture_echo = true;
+    backend.set_capabilities(caps);
+    const auto a = *backend.create_mock_port(QStringLiteral("a"), {},
+                                             QStringLiteral("scripted"));
+    const auto echo = *backend.create_mock_port(QStringLiteral("echo"), {},
+                                                QStringLiteral("scripted"));
+    const auto server = *backend.attach_serial(
+        QStringLiteral("server"), QStringLiteral("rfc2217://192.0.2.1:4001"),
+        {}, false);
+    const auto bus = backend.bus({a, server}, {});
+    REQUIRE(bus.has_value());
+    REQUIRE(backend.set_echo(echo, true).has_value());
+
+    vss::gui::UndoService undo;
+    vss::gui::CanvasController canvas(backend, undo, nullptr, nullptr, nullptr);
+    QString said;
+    QObject::connect(&canvas, &vss::gui::CanvasController::message,
+                     [&said](const QString& text) { said = text; });
+    REQUIRE(canvas.extend_bus(echo, *bus));
+    REQUIRE(said.contains(QStringLiteral("echo echoes.")));
+}
+
 TEST_CASE("canvas: a bus is extended in place and the step is undone")
 {
     clear_canvas_settings();

@@ -2724,6 +2724,11 @@ Networks: %5</source>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>אַ סקריפּט ענטפֿערט אויף דעם פּאָרט. נעמט אַוועק דעם סקריפּט, און שאַלט דעמאָלט אײַן דעם ווידערהילך.</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>דער ווידערהילך גייט אַרויס צו עכטע אַפּאַראַטן. אַלץ אויפֿן באַס ווערט דאָרטן געשיקט נאָך אַ מאָל, איבער די ענטפֿערס פֿון אַנדערע אַפּאַראַטן. לעשט אויס דעם ווידערהילך, אָדער נעמט אַראָפּ דעם פֿיקסטור פֿון באַס.</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -23108,6 +23113,11 @@ Networks: %5</source>
             <location filename="../src/shell/canvas_controller.cpp" line="729" />
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>די אדרעס פון %1 איז נישט באקאנט, דעריבער קען מען נישט ווייזן זיינע סעטינגס.</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 שיקט צוריק וואָס עס באַקומט. אַלץ אויפֿן באַס ווערט נאָך אַ מאָל געשיקט צו עכטע אַפּאַראַטן. לעשט אויס זײַן ווידערהילך.</translation>
         </message>
     </context>
     <context>

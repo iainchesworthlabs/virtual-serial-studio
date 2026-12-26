@@ -2724,6 +2724,11 @@ Networks: %5</source>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>このポートではスクリプトが応答します。スクリプトを削除してから、エコーをオンにしてください。</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>このエコーは実際の機器に送られます。バス上のすべてのデータがもう一度そこに送信され、ほかのデバイスの応答と重なります。エコーをオフにするか、フィクスチャをバスから外してください。</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -23078,6 +23083,11 @@ Networks: %5</source>
             <location filename="../src/shell/canvas_controller.cpp" line="729" />
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>%1 のアドレスが分からないため、設定を表示できません。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 は受信したデータを返します。バス上のすべてのデータが実際の機器にもう一度送信されます。エコーをオフにしてください。</translation>
         </message>
     </context>
     <context>

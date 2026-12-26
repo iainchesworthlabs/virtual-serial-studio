@@ -2724,6 +2724,11 @@ Networks: %5</source>
             <source>A script answers on this port. Remove the script, then turn the echo on.</source>
             <translation>脚本正在此端口上应答。请先移除脚本，再开启回显。</translation>
         </message>
+        <message>
+            <location filename="../src/panes/fixture_behaviour.cpp" line="229" />
+            <source>This echo goes out to real equipment. Everything on the bus is sent there again, over the replies of other devices. Turn the echo off, or take the fixture off the bus.</source>
+            <translation>此回显会发送到真实设备。总线上的所有数据都会再次发送到那里，与其他设备的回复重叠。请关闭回显，或将模拟设备从总线移除。</translation>
+        </message>
     </context>
     <context>
         <name>FixturePanel</name>
@@ -23078,6 +23083,11 @@ Networks: %5</source>
             <location filename="../src/shell/canvas_controller.cpp" line="729" />
             <source>The address of %1 is not known, so its settings cannot be shown.</source>
             <translation>不知道 %1 的地址，因此无法显示其设置。</translation>
+        </message>
+        <message>
+            <location filename="../src/shell/canvas_controller.cpp" line="555" />
+            <source>%1 echoes. Everything on the bus is sent to real equipment again. Turn its echo off.</source>
+            <translation>%1 会回显收到的数据。总线上的所有数据都会再次发送到真实设备。请关闭其回显。</translation>
         </message>
     </context>
     <context>

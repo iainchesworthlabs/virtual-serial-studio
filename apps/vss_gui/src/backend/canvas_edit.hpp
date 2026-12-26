@@ -148,6 +148,12 @@ bool has_line_format(const port_view& port);
 QVector<vss::endpoint_id> connected_set(const StudioBackend& backend,
                                         vss::endpoint_id port);
 
+/// True when what `port` sends goes over a shared bus and gets to a real
+/// device or a network port, directly or over other links.  An echo there
+/// repeats the traffic of the bus on the wire of real equipment.
+bool sends_to_equipment_on_bus(const StudioBackend& backend,
+                               vss::endpoint_id port);
+
 /// True when every port in `ports` that has a line format runs at the same
 /// baud rate, data bits, parity and stop bits.
 bool same_line_format(const StudioBackend& backend,

@@ -86,6 +86,9 @@ public:
 
     bool echo_available() const;
     bool echoing(vss::endpoint_id id) const;
+    /// What to say while the echo of a fixture gets to real equipment on a
+    /// shared bus, or nothing.
+    QString echo_warning(vss::endpoint_id id) const;
     bool set_echo(vss::endpoint_id id, bool on);
     void toggle_echo(vss::endpoint_id id);
 
