@@ -889,7 +889,6 @@ void make_decoder_plugin(const fs::path& plugins)
 
 TEST_CASE("service backend: a decoder goes on under the new name of its port")
 {
-    namespace host = vss::plugin::host;
     QTemporaryDir dir;
     const fs::path root = fs::path(dir.path().toStdWString());
     const fs::path plugins = root / "plugins";
