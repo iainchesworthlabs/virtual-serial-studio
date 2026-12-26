@@ -68,6 +68,15 @@ the setup's page. A port that is *Failed* or *Closed* does not carry traffic. Us
 **Help → Why is nothing arriving?** In Advanced, also use the **Log** tab. It
 records state changes and errors.
 
+**Replies come too late.** Select the port (Advanced) and read **Longest delay in
+the last minute** in the Inspector. It is the longest time that data for the port
+waited inside Studio. A delay that you set on a link does not count. To compare the
+ports, add the **Longest delay** column to the Ports table.
+
+- **Under a few milliseconds:** Studio is not the cause. Look at the network, the
+  adapter and the device.
+- **Tens of milliseconds or more:** look for a program that keeps this computer busy.
+
 **A port failed while running.** The row shows *Failed*, and Studio keeps the
 links to it. Fix the cause. Then choose
 **Stop** and **Start** in the port's menu on the diagram or in the Inspector

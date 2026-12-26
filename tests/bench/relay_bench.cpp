@@ -19,6 +19,7 @@
 //
 //   vss_relay_bench [--rounds=N] [--gap-ms=N] [--load=N] [--viewer] [--nagle]
 //                   [--flood] [--busy=N] [--device=HOST:PORT]
+//                   [--normal-priority]
 //
 //   --load=N   N threads of normal priority that never stop computing, as the
 //              compilers of a build are. The device and the program run above
@@ -34,6 +35,9 @@
 //   --flood    With or without --load: two linked loopback ports that send each
 //              other's bytes back for ever, for three seconds. Prints what went
 //              through and how far the event dispatcher fell behind.
+//   --normal-priority
+//              The threads of Studio get no higher priority
+//              (`hub_options::prompt_io`).
 //   --nagle    The device sends each frame in two parts and leaves Nagle's
 //              algorithm on, as a small serial server may.
 //
@@ -84,6 +88,7 @@ struct arguments
     bool viewer = false;
     bool nagle = false;
     bool flood = false;
+    bool normal_priority = false;
 };
 
 arguments parse(int argc, char** argv)
@@ -107,6 +112,8 @@ arguments parse(int argc, char** argv)
             out.nagle = true;
         else if (text == "--flood")
             out.flood = true;
+        else if (text == "--normal-priority")
+            out.normal_priority = true;
         else if (text.starts_with("--device="))
             out.device = text.substr(std::string_view("--device=").size());
         else if (!number(text, "--rounds=", out.rounds) &&
@@ -298,7 +305,9 @@ int run(const arguments& wanted)
     const auto local = boost::asio::ip::address_v4::loopback();
     tcp::acceptor acceptor(io, tcp::endpoint(local, 0));
 
-    vss::studio app;
+    vss::studio_options options;
+    options.hub.prompt_io = !wanted.normal_priority;
+    vss::studio app(options);
     const auto client = app.attach_serial(
         "device", "rfc2217://127.0.0.1:" +
                       std::to_string(acceptor.local_endpoint().port()));
@@ -422,6 +431,11 @@ int run(const arguments& wanted)
 
     loaded.count_down();
     sender.join();
+    // What Studio shows for the same time, when the run is under a minute.
+    for (const auto& port : {*client, *server})
+        std::cout << "SHOWN " << port->name() << " worst_ms="
+                  << milliseconds(port->stats().worst_delay.value_or(0us))
+                  << "\n";
     stopping = true;
     boost::system::error_code ignored;
     device.shutdown(tcp::socket::shutdown_both, ignored);

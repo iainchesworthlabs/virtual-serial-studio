@@ -3384,6 +3384,16 @@ Networks: %5</source>
             <translation>总计 RX %1，TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>最近一分钟内的最长延迟：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>最近一分钟内，此串口的数据在 Studio 内等待的最长时间。其他程序让这台计算机繁忙时，该时间会变长。不包括线路、网络和设备中的时间，也不包括您在链接上设置的延迟。</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>发送…</translation>
@@ -6359,6 +6369,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>错误</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>最长延迟</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15713,6 +15728,16 @@ Networks: %5</source>
             <translation>总计 RX %1，TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>最近一分钟内的最长延迟：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>最近一分钟内，此串口的数据在 Studio 内等待的最长时间。其他程序让这台计算机繁忙时，该时间会变长。不包括线路、网络和设备中的时间，也不包括您在链接上设置的延迟。</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>发送…</translation>
@@ -17385,6 +17410,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>错误</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>最长延迟</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />

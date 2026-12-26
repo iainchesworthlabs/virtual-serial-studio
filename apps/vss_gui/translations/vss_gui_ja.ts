@@ -3384,6 +3384,16 @@ Networks: %5</source>
             <translation>合計 RX %1、TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>直近 1 分間の最長の遅延: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>直近 1 分間に、このポートのデータが Studio の中で待った最長の時間です。ほかのプログラムがこのコンピューターを占有していると長くなります。回線、ネットワーク、機器での時間や、リンクに設定した遅延は含みません。</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>送信…</translation>
@@ -6359,6 +6369,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="322" />
             <source>Errors</source>
             <translation>エラー</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>最長の遅延</translation>
         </message>
         <message>
             <location filename="../src/panes/port_model.cpp" line="462" />
@@ -15713,6 +15728,16 @@ Networks: %5</source>
             <translation>合計 RX %1、TX %2</translation>
         </message>
         <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="1731" />
+            <source>Longest delay in the last minute: %1</source>
+            <translation>直近 1 分間の最長の遅延: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/inspector_panel.cpp" line="546" />
+            <source>The longest time in the last minute that data for this port waited inside Studio. It is long when other programs keep this computer busy. The time on the wire, in the network and in the device is not in it, nor a delay that you set on a link.</source>
+            <translation>直近 1 分間に、このポートのデータが Studio の中で待った最長の時間です。ほかのプログラムがこのコンピューターを占有していると長くなります。回線、ネットワーク、機器での時間や、リンクに設定した遅延は含みません。</translation>
+        </message>
+        <message>
             <location filename="../src/panes/inspector_panel.cpp" line="642" />
             <source>Send...</source>
             <translation>送信…</translation>
@@ -17385,6 +17410,11 @@ Networks: %5</source>
             <location filename="../src/panes/port_model.cpp" line="500" />
             <source>Errors</source>
             <translation>エラー</translation>
+        </message>
+        <message>
+            <location filename="../src/panes/port_model.cpp" line="534" />
+            <source>Longest delay</source>
+            <translation>最長の遅延</translation>
         </message>
         <message>
             <location filename="../src/panes/tests/test_panes.cpp" line="1201" />

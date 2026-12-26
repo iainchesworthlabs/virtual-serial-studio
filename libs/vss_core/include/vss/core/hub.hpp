@@ -9,6 +9,7 @@
 
 #include <vss/core/bytes.hpp>
 #include <vss/core/control_lines.hpp>
+#include <vss/core/delay_window.hpp>
 #include <vss/core/endpoint.hpp>
 #include <vss/core/error.hpp>
 #include <vss/core/event.hpp>
@@ -19,9 +20,12 @@
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/asio/strand.hpp>
 
 #include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -101,6 +105,14 @@ public:
     /// event's `when`) and every time it acts on (a link's delay, a
     /// half-duplex bus) is read here.  Safe from any thread.
     time_point now() const;
+
+    /// The longest time in the last minute that work waited for a worker
+    /// thread, zero when nothing was measured.  It is long when other programs
+    /// keep the processors busy and the system does not let the engine run.
+    /// The engine cannot see how long bytes were there before it read them, so
+    /// it measures this wait in their place, every 50 ms while a port reads
+    /// data.  Safe from any thread.
+    std::chrono::microseconds worst_wait() const;
 
     // -- endpoints ---------------------------------------------------------
 
@@ -433,6 +445,10 @@ public:
     void route_data(endpoint_id from, data_view data, time_point when);
     /// The same, for a chunk read now.
     void route_data(endpoint_id from, bytes_view data);
+
+    /// Called by an endpoint that read data: measures the waits for a worker
+    /// thread (#worst_wait) for the next second.
+    void watch_waits();
     /// Routes a break that `from` received, in order with the bytes it
     /// routed before it, over the same links and buses and by the same rules
     /// as bytes (see #route_data).  The time of the break is its own
@@ -570,6 +586,8 @@ private:
     /// faster than the dispatcher gets a turn to deliver them.
     void set_dispatcher_pace(std::size_t waiting);
     void endpoint_closed();
+    /// Measures one wait and sets the timer for the next, on the dispatcher.
+    void measure_wait(std::uint64_t session);
 
     hub_options options_;
     boost::asio::io_context io_;
@@ -586,6 +604,14 @@ private:
     /// Whether the dispatcher runs at the priority of the worker threads
     /// (#set_dispatcher_pace).  Only the dispatcher uses it.
     bool dispatcher_raised_ = false;
+    /// For #worst_wait.  The session tells what an earlier run of the hub left
+    /// in the queues from what belongs to this one.
+    std::atomic<std::uint64_t> wait_session_{0};
+    std::atomic<bool> watching_waits_{false};
+    std::atomic<clock_type::rep> last_read_{0};
+    boost::asio::steady_timer wait_timer_{events_};
+    mutable std::mutex waits_mutex_;
+    delay_window waits_;
     /// The request for fine timers (`hub_options::fine_timers`), held from
     /// start() to join().  Its type is the platform layer's.
     std::shared_ptr<void> timer_period_;

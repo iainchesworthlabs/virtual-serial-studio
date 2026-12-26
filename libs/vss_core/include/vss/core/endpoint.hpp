@@ -8,6 +8,7 @@
 #define VSS_CORE_ENDPOINT_HPP
 
 #include <vss/core/control_lines.hpp>
+#include <vss/core/delay_window.hpp>
 #include <vss/core/event.hpp>
 #include <vss/core/ninth_bit.hpp>
 #include <vss/core/serial_settings.hpp>
@@ -275,6 +276,9 @@ private:
         ninth_bit ninth = ninth_bit::unknown;
         std::size_t offset = 0;
         write_handler handler;
+        /// When the bytes were read at the port they come from; empty for
+        /// bytes that a link held on purpose or that no port read.
+        std::optional<time_point> read_at;
         /// Set for a break: `data` is empty and the item is shown to the
         /// transport in its place in the queue.
         std::optional<line_break> item;
@@ -316,6 +320,10 @@ private:
     void on_write(const std::shared_ptr<pending_write>& write,
                   std::uint64_t generation, boost::system::error_code ec,
                   std::size_t count);
+    /// What #write_data does.  With `read_at` the time from then until the
+    /// bytes go to the transport counts for `stats().worst_delay`.
+    void queue_data(owned_data data, write_handler handler,
+                    std::optional<time_point> read_at);
     void on_line_error(const boost::system::error_code& ec);
     /// Passes the format of the transport's program on to the linked endpoints
     /// when it has changed (on the strand only).
@@ -431,6 +439,8 @@ private:
 
     mutable std::mutex stats_mutex_;
     endpoint_stats stats_;
+    /// What `worst_delay` is read from (under `stats_mutex_`).
+    delay_window delays_;
 
     /// Held while the lines go to the transport or come from it, so that
     /// `lines_` and the transport's lines change together: a refresh in the

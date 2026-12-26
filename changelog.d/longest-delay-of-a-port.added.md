@@ -1,0 +1,1 @@
+**The longest delay of each port.** The Inspector shows the longest time in the last minute that data for the port waited inside Studio. The Ports table has a column for it, **Longest delay**, which you can add from the menu of the headings. It tells whether late replies come from Studio and a busy computer, or from the network and the device.

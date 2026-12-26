@@ -205,7 +205,8 @@ bool same_port(const port_view& left, const port_view& right)
            left.stats.errors == right.stats.errors &&
            left.stats.dropped == right.stats.dropped &&
            left.stats.breaks_rx == right.stats.breaks_rx &&
-           left.stats.breaks_tx == right.stats.breaks_tx;
+           left.stats.breaks_tx == right.stats.breaks_tx &&
+           left.stats.worst_delay == right.stats.worst_delay;
 }
 
 /// Everything about a link except its traffic counters.
