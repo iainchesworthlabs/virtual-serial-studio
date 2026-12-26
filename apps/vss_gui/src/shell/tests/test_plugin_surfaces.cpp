@@ -937,6 +937,87 @@ TEST_CASE("plugin parts: the setup's ports are matched to their plugins, and "
                false);
 }
 
+TEST_CASE("plugin parts: a plugin that sends to real equipment on a bus warns")
+{
+    FakeStudioBackend backend;
+    capabilities caps = backend.caps();
+    caps.plugins = true;
+    caps.shared_bus = true;
+    backend.set_capabilities(caps);
+    backend.fake_plugins().set_plugins(fake_plugin_samples());
+    backend.fake_plugins().flush();
+    const auto mock = [&](const QString& name)
+    {
+        return *backend.create_mock_port(name, vss::serial_settings{},
+                                         QStringLiteral("scripted"));
+    };
+    const auto fixture = mock(QStringLiteral("meter-1"));
+    const auto other = mock(QStringLiteral("other"));
+    const auto server = backend.attach_serial(
+        QStringLiteral("server"), QStringLiteral("rfc2217://192.0.2.1:4001"),
+        {}, false);
+    REQUIRE(server.has_value());
+    vss::config::plugin_binding binding;
+    binding.id = "com.virtualserialstudio.modbus";
+    binding.kind = "fixture";
+    binding.type = "meter";
+    binding.name = "Modbus";
+    backend.set_port_plugins(QStringLiteral("meter-1"), {binding});
+
+    ShellWindow window(backend);
+    window.show();
+    settle();
+    auto* inspector = window.findChild<InspectorPanel*>();
+    auto* canvas = window.findChild<CanvasController*>();
+    REQUIRE(inspector != nullptr);
+    REQUIRE(canvas != nullptr);
+    inspector->set_selected_port(fixture);
+    const auto warned = [&]
+    {
+        settle();
+        return inspector->plugin_bus_note()->isVisibleTo(inspector);
+    };
+    QString said;
+    QObject::connect(canvas, &CanvasController::message, canvas,
+                     [&said](const QString& text) { said = text; });
+    REQUIRE(inspector->plugin_block()->isVisibleTo(inspector));
+    REQUIRE(!warned());
+
+    // One device with no bus is what a fixture is for.
+    const auto pair = backend.connect_ports(fixture, *server, {});
+    REQUIRE(pair.has_value());
+    REQUIRE(!warned());
+    REQUIRE(backend.disconnect(*pair).has_value());
+
+    // The window follows a change of the links by itself.
+    const auto bus = backend.bus({other, *server}, {});
+    REQUIRE(bus.has_value());
+    REQUIRE(!warned());
+    REQUIRE(canvas->extend_bus(fixture, *bus));
+    REQUIRE(said.contains(QStringLiteral("real equipment")));
+    REQUIRE(warned());
+    REQUIRE(inspector->plugin_bus_note()->text().contains(
+        QStringLiteral("real equipment")));
+
+    // A plugin that is off sends nothing, and says so in its own note.
+    const auto set_state = [&](plugin_state state)
+    {
+        backend.fake_plugins().change(
+            QStringLiteral("com.virtualserialstudio.modbus"),
+            [state](plugin_view& each) { each.state = state; });
+        backend.fake_plugins().flush();
+    };
+    set_state(plugin_state::off);
+    REQUIRE(!warned());
+    REQUIRE(inspector->plugin_note()->isVisibleTo(inspector));
+    set_state(plugin_state::available);
+    REQUIRE(warned());
+
+    // Without the network port the bus has fixtures only.
+    REQUIRE(backend.remove_member(*bus, *server).has_value());
+    REQUIRE(!warned());
+}
+
 // -- the chip in the status bar -----------------------------------------------
 
 TEST_CASE("plugin chip: Recording or Reading data, named for a screen reader, "

@@ -555,9 +555,26 @@ bool CanvasController::extend_bus(vss::endpoint_id port, vss::link_id bus)
         Q_EMIT message(tr("%1 echoes. Everything on the bus is sent to real "
                           "equipment again. Turn its echo off.")
                            .arg(name));
+    else if (plugin_sends_to_equipment(port))
+        Q_EMIT message(tr("A plugin runs %1. What it sends now goes out to "
+                          "real equipment on the bus.")
+                           .arg(name));
     else
         Q_EMIT message(tr("Put %1 on the bus with %2.").arg(name, anchor_name));
     return true;
+}
+
+bool CanvasController::plugin_sends_to_equipment(vss::endpoint_id port) const
+{
+    PluginBackend* host = backend_.plugin_backend();
+    const plugin_snapshot_ptr plugins =
+        host != nullptr ? host->snapshot() : nullptr;
+    if (!plugins)
+        return false;
+    auto parts = support::describe_port_parts(backend_.ports(),
+                                              backend_.snapshot(), *plugins);
+    support::warn_of_equipment(parts, backend_);
+    return !parts.value(port).bus_warning.isEmpty();
 }
 
 bool CanvasController::remove_bus_member(vss::endpoint_id port,
