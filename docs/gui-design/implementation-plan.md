@@ -56,7 +56,7 @@ The adapter calls these symbols; screens never do.
 | Owner arbitration | `vss::hub::set_owner(link_id, endpoint_id)`, `release_owner(link_id)`; the studio facade does not expose them, the adapter reaches `studio::engine()` | `hub.hpp:110-112`; `studio.hpp:32` |
 | Send bytes | `vss::endpoint::write(bytes_view, write_handler)`; the buffer is copied into a `shared_ptr` before the handler runs | `endpoint.hpp:102-107`; `libs/vss_core/src/endpoint.cpp:335-351` |
 | Control lines | `vss::endpoint::set_line(control_line, bool)`, `lines()`, `refresh_lines()`, `supports_control_lines` | `endpoint.hpp:109-118`; `endpoint_info` fields at `endpoint.hpp:47-60` |
-| Events | `vss::hub::subscribe(event_filter, event_sink)` / `unsubscribe`; sink runs on the hub event strand | `hub.hpp:114-134` |
+| Events | `vss::hub::subscribe(event_filter, event_sink)` / `unsubscribe`; sink runs on the hub dispatcher thread | `hub.hpp:114-134` |
 | Counters and traffic ring | `endpoint_info.stats`, `link_info.stats`, `hub::traffic(limit)`, `hub::clear_traffic()` | `hub.hpp:136-137`; `libs/vss_core/include/vss/core/stats.hpp:19-39`; `traffic_log.hpp:21-54` |
 | Topology JSON | `vss::config::to_json/from_json/validate/load_file/save_file`; `studio::snapshot()` / `apply()` | `libs/vss_config/include/vss/config/document.hpp:62-73`; `studio.hpp:112-114` |
 | Share a device with rollback | `vss::studio::share_serial(uri, listeners)`; cleans up listeners and the source on failure | `studio.hpp:103`; `studio.cpp:482-521` |

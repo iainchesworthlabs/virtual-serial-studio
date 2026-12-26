@@ -56,7 +56,7 @@ followed.
 | `StudioBackend` is the one interface between the window and the engine: about 55 operations and 5 signals | `apps/vss_gui/src/backend/studio_backend.hpp` | It is the seam. A `RemoteStudioBackend` replaces `EngineStudioBackend` and no screen changes |
 | Most operations are quick calls. Seven can take seconds and are already called from worker threads: `create_driver_port` and every create that reaches the driver, `set_com_number`, `set_port_settings`, `recreate_lost_ports`, `run_benchmark`, `attach_serial` and `share_serial` and `bridge` (a device or a network connection opens), `apply` | the same file; `vcom_driver_windows.cpp` waits up to 30 s for a port to appear | The protocol needs requests that answer late, with progress and cancel, and a client must never wait for one on its GUI thread |
 | `ports()` and `links()` are caches. The adapter rebuilds them from the engine after each change and 50 ms after a batch of events, compares, and emits `ports_changed`, `links_changed` or `stats_changed` | `engine_studio_backend.cpp` (`rebuild`) | The remote backend keeps the same cache and the same comparison; only where the snapshot comes from changes |
-| Events reach the GUI thread through `EventBridge`: a sink on the hub's dispatcher strand pushes into a queue of at most 8192 events (the oldest is dropped and counted), and a timer on the GUI thread takes them every 250 ms (50 to 5000). Nothing is merged: "coalescing" is batching by interval | `event_bridge.cpp` | The agent does the same per client, on its side of the connection |
+| Events reach the GUI thread through `EventBridge`: a sink on the hub's dispatcher thread pushes into a queue of at most 8192 events (the oldest is dropped and counted), and a timer on the GUI thread takes them every 250 ms (50 to 5000). Nothing is merged: "coalescing" is batching by interval | `event_bridge.cpp` | The agent does the same per client, on its side of the connection |
 | Large results: `traffic(limit)` (up to 8192 records with their bytes), `snapshot()` and `apply()` (a topology document), `ports()` | `studio_backend.hpp`, `hub_options::traffic_capacity` | Bytes travel outside the JSON; a frame has a size limit, so traffic history is paged |
 | Some operations are composed in the GUI from several backend calls, with their own rollback: `add_program_port` (make a port, replace the link), `build_bundle`, `duplicate_ports`, the undo steps, and the search for a free COM number in `create_port_with_com_number` | `share_edit.cpp`, `canvas_edit.cpp`, `engine_studio_backend.cpp` | With more than one client these sequences can interleave, and a client that dies half-way leaves half a change. Section 5 moves them into the agent |
 | Some operations do not touch the studio at all: `devices()`, `facts()`, `check_driver()`, `create_com0com_pair()` (which shows an elevation prompt) | `engine_studio_backend.cpp` | They stay in the client |
@@ -345,7 +345,7 @@ connection is explained as it is today.
 agent:  {"event": "batch", "revision": 12, "dropped": 0, "events": [ ... ]} + blob
 ```
 
-- **Coalescing.** A sink on the hub's dispatcher strand copies each event into a queue for that client (2048 events
+- **Coalescing.** A sink on the hub's dispatcher thread copies each event into a queue for that client (2048 events
   and 512 KiB of bytes). A timer on the agent's client thread sends what the queue holds as one frame, every
   interval the client asked for (10 ms to 10 s, 250 ms when it does not say, as the window today). This is the
   window's `EventBridge` moved to the other side of the connection.
@@ -466,7 +466,7 @@ clients are not ordered against each other. **[paper]**
 
 | Thread | What runs on it |
 |---|---|
-| The hub's threads | The engine, as today: each endpoint on its strand, events on the dispatcher strand. The only agent code they run is the sink that copies one event into a client's queue under a short lock. It never does I/O and never waits for a client |
+| The hub's threads | The engine, as today: each endpoint on its strand, events on the dispatcher thread. The only agent code they run is the sink that copies one event into a client's queue under a short lock. It never does I/O and never waits for a client |
 | The agent's client thread | Every read from and write to a client, the timers, and all the state of a connection |
 | The request pool (2 threads) | The requests that call the studio. One client's requests run in order on a strand; different clients run side by side. A request that takes seconds holds up neither the client thread nor the hub |
 

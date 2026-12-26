@@ -104,7 +104,7 @@ Read from the code, because the design builds on it.
 | A link's delay and jitter are whole milliseconds, drawn uniformly, one timer and one strand for each route; due times never go backwards | `libs/vss_core/src/delay_line.cpp` | The shape (a queue, one timer, its own strand, weak handlers, `close()` that waits for a write) is the one the rule scheduler reuses. The unit is too coarse for a turn-around time |
 | The jitter generator of a delay line is seeded from `std::random_device` and cannot be given a seed | the same file | A run with link jitter cannot be repeated today |
 | `vss::responder` is a scripted device already: masked byte patterns matched as a stream, a reply after a delay with jitter, a poll list, an optional seed | `libs/vss_studio/src/responder.cpp` | It is the starting point, and it is replaced by the fixture of slice 3. It has no counts, sequences, faults, line changes, events or limits, and it cannot be changed while it runs |
-| The responder hears bytes as events on the dispatcher strand, after routing, and times a reply from the event's `when` | the same file, `endpoint::on_read` | Its reply waits behind every other event in the hub. A busy capture delays a reply |
+| The responder hears bytes as events on the dispatcher thread, after routing, and times a reply from the event's `when` | the same file, `endpoint::on_read` | Its reply waits behind every other event in the hub. A busy capture delays a reply |
 | The `when` of a data event for received bytes is the time the chunk was read (a transmit event is stamped when the write completes): `endpoint::on_read` reads the hub's clock once, before routing, and the matcher, the half-duplex line and the event use that one time | `endpoint::on_read`, `endpoint::emit_data` | "End of the frame" has the time of the read that completed it. This is built (see [One clock](#one-clock)) |
 | `hub_options::clock` lets a test move time by hand. The half-duplex bus, the delay line, the rule scheduler and the `when` of every event the hub and its endpoints publish read it through `hub::now`. The queue of the responder and of replay, capture, the reconnector and an endpoint's `last_activity` still read the steady clock directly | `hub::now`, `bus_wire.cpp`, `delay_line.cpp`, `timed_queue.hpp` | A hand-moved clock moves a delay line and a rule set, and does not move the responder, replay, capture or the reconnector |
 | `std::uniform_int_distribution` and the other standard distributions give different numbers on different standard libraries | the C++ standard | A seed alone does not repeat a run on another platform |
@@ -581,7 +581,7 @@ terminal). It is never approximated silently.
 read-only view in the window. `rule_stats` is built, on `vss::studio`, and a
 `mark` action publishes a log message.
 
-Every fired rule is an event, published on the dispatcher strand like every
+Every fired rule is an event, published on the dispatcher thread like every
 other, after the path of the bytes has moved on.
 
 | Event | Carries |
