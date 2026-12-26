@@ -108,6 +108,9 @@ arguments parse(int argc, char** argv)
     return out;
 }
 
+/// The size of a frame, `<dddddd>`.
+constexpr std::size_t frame_size = 8;
+
 /// Finds the frames `<dddddd>` in a stream, however it was cut up.
 class frame_scanner
 {
@@ -133,8 +136,6 @@ public:
             pending_.erase(0, open + frame_size);
         }
     }
-
-    static constexpr std::size_t frame_size = 8;
 
 private:
     std::string pending_;
