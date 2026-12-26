@@ -312,7 +312,10 @@ void MonitorPanel::build()
     tabs_->setAccessibleName(tr("Monitor tabs"));
     root->addWidget(tabs_);
 
+    // The page is a tab before it is filled, because a move into the tab widget
+    // styles every widget of the page again.
     monitor_page_ = new QWidget(tabs_);
+    tabs_->addTab(monitor_page_, tr("Monitor"));
     auto* page_layout = new QVBoxLayout(monitor_page_);
     page_layout->setContentsMargins(0, 0, 0, 0);
     page_layout->setSpacing(0);
@@ -526,7 +529,6 @@ void MonitorPanel::build()
     content_->addWidget(table_);
     content_->addWidget(empty_);
     page_layout->addWidget(content_, 1);
-    tabs_->addTab(monitor_page_, tr("Monitor"));
 
     // The log tab keeps only the newest 10,000 lines so it cannot grow without
     // bound.

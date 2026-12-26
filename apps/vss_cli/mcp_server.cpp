@@ -768,10 +768,10 @@ std::string mcp_server::answer(std::string_view message,
     if (failed)
         return failure(nullptr, parse_error, "This is not JSON");
     const json::object* asked = parsed.if_object();
-    const json::value* id =
-        asked == nullptr ? nullptr : asked->if_contains("id");
-    const auto method =
-        asked == nullptr ? std::nullopt : text_in(*asked, "method");
+    if (asked == nullptr)
+        return failure(nullptr, invalid_request, "This is not a request");
+    const json::value* id = asked->if_contains("id");
+    const auto method = text_in(*asked, "method");
     if (!method || text_in(*asked, "jsonrpc") != "2.0" ||
         (id != nullptr && !id->is_string() && !id->is_number()))
         return failure(nullptr, invalid_request, "This is not a request");
@@ -790,7 +790,8 @@ std::string mcp_server::answer(std::string_view message,
         return failure(
             *id, unsupported_version, "Unsupported protocol version",
             {{"supported", version_list()}, {"requested", *version}});
-    if (modern && object_in(*meta, capabilities_key) == nullptr)
+    if (meta != nullptr && modern &&
+        object_in(*meta, capabilities_key) == nullptr)
         return failure(*id, invalid_params,
                        "The request does not say what the client can do");
 

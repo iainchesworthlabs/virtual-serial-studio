@@ -1243,7 +1243,8 @@ void ShellWindow::build_central()
 /// there are no float or close buttons; View shows and hides the panes and
 /// Reset layout puts them back.
 QDockWidget* ShellWindow::make_pane_dock(const QString& object_name,
-                                         const QString& title, QWidget* page,
+                                         const QString& title,
+                                         const page_maker& make_page,
                                          PaneHeader** header)
 {
     auto* dock = new QDockWidget(title, this);
@@ -1253,19 +1254,34 @@ QDockWidget* ShellWindow::make_pane_dock(const QString& object_name,
     dock->setTitleBarWidget(new QWidget(dock));
     auto* pane = new Pane(title, dock);
     pane->setObjectName(object_name + QStringLiteral("Pane"));
-    pane->set_body(page);
+    // The dock takes the pane while it is empty, and the page is made inside
+    // the pane. The dock lays out what it is given at once, and a page that is
+    // moved into its pane has every widget in it styled a second time: both
+    // are work for nothing before the window is shown.
+    dock->setWidget(pane);
+    pane->set_body(make_page(pane));
     if (header != nullptr)
         *header = pane->header();
-    dock->setWidget(pane);
     return dock;
 }
 
 void ShellWindow::build_docks()
 {
-    ports_panel_ = new PortsPanel(backend_, selection_, this);
-    inspector_panel_ = new InspectorPanel(backend_, this);
-    send_panel_ = new SendPanel(backend_, this);
-    monitor_panel_ = new MonitorPanel(backend_, this);
+    ports_dock_ = make_pane_dock(
+        QStringLiteral("portsDock"), tr("Ports"), [this](QWidget* pane)
+        { return ports_panel_ = new PortsPanel(backend_, selection_, pane); },
+        &ports_header_);
+    inspector_dock_ = make_pane_dock(
+        QStringLiteral("inspectorDock"), tr("Inspector"), [this](QWidget* pane)
+        { return inspector_panel_ = new InspectorPanel(backend_, pane); },
+        &inspector_header_);
+    send_dock_ = make_pane_dock(
+        QStringLiteral("sendDock"), tr("Send"), [this](QWidget* pane)
+        { return send_panel_ = new SendPanel(backend_, pane); }, &send_header_);
+    monitor_dock_ = make_pane_dock(
+        QStringLiteral("monitorDock"), tr("Monitor"), [this](QWidget* pane)
+        { return monitor_panel_ = new MonitorPanel(backend_, pane); },
+        &monitor_header_);
     {
         const ui_settings saved = load_ui_settings();
         monitor_panel_->set_history_rows(saved.monitor_rows);
@@ -1274,16 +1290,6 @@ void ShellWindow::build_docks()
     }
     behaviours_ = new FixtureBehaviours(backend_, this);
     inspector_panel_->set_behaviours(behaviours_);
-
-    ports_dock_ = make_pane_dock(QStringLiteral("portsDock"), tr("Ports"),
-                                 ports_panel_, &ports_header_);
-    inspector_dock_ =
-        make_pane_dock(QStringLiteral("inspectorDock"), tr("Inspector"),
-                       inspector_panel_, &inspector_header_);
-    send_dock_ = make_pane_dock(QStringLiteral("sendDock"), tr("Send"),
-                                send_panel_, &send_header_);
-    monitor_dock_ = make_pane_dock(QStringLiteral("monitorDock"), tr("Monitor"),
-                                   monitor_panel_, &monitor_header_);
 
     // The dock title bar already names each pane, so the pane headers do not
     // repeat it: Inspector and Send have nothing else in theirs and drop it,
@@ -1495,7 +1501,6 @@ void ShellWindow::build_docks()
 
     // Advanced bottom tabs.  Log and Topology JSON are tabified with the
     // Monitor dock; WP3 owns the Monitor pane, this package owns these two.
-    event_log_ = new EventLogPanel(this);
     // The canvas went back to the processor after start-up.
     connect(&rendering::render_events::instance(),
             &rendering::render_events::fell_back, this,
@@ -1510,23 +1515,25 @@ void ShellWindow::build_docks()
     // The Log is a pane like the Monitor it is tabbed with: one title row,
     // with Clear on it, and the table straight under.
     PaneHeader* log_header = nullptr;
-    log_dock_ = make_pane_dock(QStringLiteral("logDock"), tr("Log"),
-                               event_log_, &log_header);
+    log_dock_ = make_pane_dock(
+        QStringLiteral("logDock"), tr("Log"), [this](QWidget* pane)
+        { return event_log_ = new EventLogPanel(pane); }, &log_header);
     event_log_->attach_header(log_header);
     log_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
 
     // The Plot is a tab beside the Monitor, closed until it is asked for:
     // while it is closed it reads no traffic.
-    plot_ = new PlotPanel(backend_, this);
     PaneHeader* plot_header = nullptr;
-    plot_dock_ = make_pane_dock(QStringLiteral("plotDock"), tr("Plot"), plot_,
-                                &plot_header);
+    plot_dock_ = make_pane_dock(
+        QStringLiteral("plotDock"), tr("Plot"), [this](QWidget* pane)
+        { return plot_ = new PlotPanel(backend_, pane); }, &plot_header);
     plot_->attach_header(plot_header);
     plot_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
 
-    json_editor_ = new TopologyJsonEditor(backend_, this);
+    json_dock_ = new QDockWidget(tr("Topology JSON"), this);
+    json_editor_ = new TopologyJsonEditor(backend_, json_dock_);
     connect(json_editor_, &TopologyJsonEditor::message, this,
             [this](const QString& text)
             {
@@ -1535,7 +1542,6 @@ void ShellWindow::build_docks()
             });
     connect(json_editor_, &TopologyJsonEditor::applied, this,
             [this] { log_local(tr("Applied the topology JSON.")); });
-    json_dock_ = new QDockWidget(tr("Topology JSON"), this);
     json_dock_->setObjectName(QStringLiteral("jsonDock"));
     json_dock_->setAllowedAreas(Qt::AllDockWidgetAreas);
     json_dock_->setWidget(json_editor_);
@@ -1544,11 +1550,12 @@ void ShellWindow::build_docks()
 
     // The Debug access tab is the fourth of them, there only while debug
     // access is on.  It has no pane header: the tab names it.
-    debug_panel_ = new support::DebugAccessPanel(this);
     PaneHeader* debug_header = nullptr;
-    debug_dock_ =
-        make_pane_dock(QStringLiteral("debugAccessDock"), tr("Debug access"),
-                       debug_panel_, &debug_header);
+    debug_dock_ = make_pane_dock(
+        QStringLiteral("debugAccessDock"), tr("Debug access"),
+        [this](QWidget* pane)
+        { return debug_panel_ = new support::DebugAccessPanel(pane); },
+        &debug_header);
     debug_header->hide();
     debug_dock_->setMinimumHeight(
         Theme::instance().metric(QStringLiteral("layout.monitor.min")));
@@ -4208,11 +4215,16 @@ void ShellWindow::sync_plugin_docks()
                 continue;
             }
             changed = true;
-            auto* page =
-                new support::PluginPanel(*host, plugin.id, panel.id, nullptr);
+            support::PluginPanel* page = nullptr;
             PaneHeader* header = nullptr;
             QDockWidget* dock = make_pane_dock(
-                panel_object_name(plugin.id, panel.id), title, page, &header);
+                panel_object_name(plugin.id, panel.id), title,
+                [&](QWidget* pane)
+                {
+                    return page = new support::PluginPanel(*host, plugin.id,
+                                                           panel.id, pane);
+                },
+                &header);
             // The dock's title bar already names the panel.
             if (header != nullptr)
                 header->hide();
