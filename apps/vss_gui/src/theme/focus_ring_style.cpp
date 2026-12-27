@@ -368,7 +368,14 @@ QSize FocusRingStyle::sizeFromContents(ContentsType type,
     // box (border and padding) is the frame, and it already counts it, so
     // with a style sheet the spin box is the size of a line edit.
     if (type == CT_SpinBox && !qApp->styleSheet().isEmpty())
+    {
         result.setHeight(size.height());
+        // The room beside the value and for the arrows.  The style sheet
+        // cannot give it as padding of the box, because the version of Qt
+        // decides whether that padding also moves the value.
+        constexpr int kSpinBoxRoom = 34;
+        result.rwidth() += kSpinBoxRoom;
+    }
     return result;
 }
 
