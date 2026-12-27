@@ -432,7 +432,6 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
     from_->setText(
         wrappable_text(QCoreApplication::translate("PluginPanel", "From %1")
                            .arg(plugin_name_)));
-    from_->setVisible(!plugin_name_.isEmpty());
     from_->setAccessibleName(
         QCoreApplication::translate("PluginPanel", "From the plugin %1")
             .arg(plugin_name_));
@@ -452,6 +451,12 @@ void PluginPanel::take_view(const plugin_snapshot& snapshot)
             .arg(title_text_, plugin_name_));
 
     update_strip(snapshot, plugin, panel);
+    // A tool with the name of its plugin has said whose words these are. This
+    // is settled once for each update: a line that is shown and hidden again
+    // takes room from the contents for a moment, which is seen as a flicker.
+    const bool said = tool_layout_ && strip_ != nullptr &&
+                      strip_->tool_name() == plugin_name_;
+    from_->setVisible(!plugin_name_.isEmpty() && !said);
 
     const bool had_view = has_view_;
     const bool changed =
@@ -524,9 +529,6 @@ void PluginPanel::update_strip(const plugin_snapshot& snapshot,
                 });
     }
     strip_->update_from(snapshot, names_for(plugin_place_kind::any));
-    // A tool with the name of its plugin has said whose words these are.
-    if (strip_->tool_name() == plugin_name_)
-        from_->hide();
 }
 
 bool PluginPanel::show_tool_place(const QString& place)
