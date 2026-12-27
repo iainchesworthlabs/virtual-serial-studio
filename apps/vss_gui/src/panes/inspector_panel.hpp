@@ -240,6 +240,9 @@ private:
     QString analyse_signature_;
     QString record_signature_;
     QString links_signature_;
+    /// Owns the rows taken out until they are deleted. It has no parent and is
+    /// never shown.
+    QWidget removed_rows_;
     std::vector<found_row> found_rows_;
     /// The rows of a network client's connection: some while it is up, the
     /// others while it is not.

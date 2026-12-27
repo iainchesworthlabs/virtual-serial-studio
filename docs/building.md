@@ -27,7 +27,7 @@ python tools/fetch_boost.py --dest .cache/boost-root
 cmake -S . -B build \
   -DCMAKE_BUILD_TYPE=Release \
   -DVSS_BOOST_ROOT="$PWD/.cache/boost-root" \
-  -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.0/msvc2022_64   # optional; Qt is auto-detected
+  -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/msvc2022_64   # optional; Qt is auto-detected
 
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -92,13 +92,13 @@ is the per-machine setting that the other projects of the organisation share:
 
 ```bash
 # Linux example
-export VSS_QT_ROOT=$HOME/Qt/6.12.0/gcc_64
+export VSS_QT_ROOT=$HOME/Qt/6.12.1/gcc_64
 cmake --preset linux-release-gui
 cmake --build --preset linux-release-gui
 ctest --preset linux-release-gui
 
 # Windows (from a vcvars64 prompt)
-set VSS_QT_ROOT=C:\Qt\6.12.0\msvc2022_64
+set VSS_QT_ROOT=C:\Qt\6.12.1\msvc2022_64
 cmake --preset windows-msvc-release-gui
 cmake --build --preset windows-msvc-release-gui
 ```
