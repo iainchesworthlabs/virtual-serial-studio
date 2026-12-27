@@ -734,3 +734,96 @@ TEST_CASE("plugin panel: a finding is a card beside the lists, and the row to "
     REQUIRE((table->item(0, 1)->textAlignment() &
              int(Qt::AlignTrailing | Qt::AlignRight)) != 0);
 }
+
+TEST_CASE("plugin panel: new values of a tool leave the room of its contents "
+          "alone")
+{
+    // A tool with the name of its plugin has no "From ..." line at the foot.
+    // Showing that line for a moment with every update takes a strip from the
+    // contents and gives it back, which a person sees as a flickering bar.
+    plugin_addition tool;
+    tool.kind = plugin_addition_kind::link_behaviour;
+    tool.type_id = QStringLiteral("bus-health");
+    tool.type_name = QStringLiteral("Bus health");
+    tool.decoder = true;
+    tool.max_instances = 4;
+    plugin_panel_decl decl;
+    decl.id = QStringLiteral("overview");
+    decl.title = QStringLiteral("Bus health");
+    plugin_view plugin;
+    plugin.id = QStringLiteral("org.example.health");
+    plugin.name = QStringLiteral("Bus health");
+    plugin.state = plugin_state::available;
+    plugin.theme = plugin_theme::analyse;
+    plugin.adds.push_back(tool);
+    plugin.panels.push_back(decl);
+
+    plugin_panel_list list;
+    list.id = QStringLiteral("line");
+    list.label = QStringLiteral("Whole line");
+    list.columns = {{QStringLiteral("what"), QStringLiteral("What")},
+                    {QStringLiteral("is"), QStringLiteral("Is")}};
+    for (int row = 0; row < 40; ++row)
+        list.rows.push_back(
+            {QString::number(row), {QString::number(row), QString()}});
+    plugin_panel_view view;
+    view.lists.push_back(list);
+
+    FakePluginBackend backend;
+    backend.set_plugins({plugin});
+    backend.set_place_names({QStringLiteral("bus")});
+    backend.set_panel_view(plugin.id, decl.id, view);
+    backend.flush();
+    PluginPanel panel(backend, plugin.id, decl.id);
+    panel.resize(900, 400);
+    panel.show();
+    const auto settle = []
+    {
+        for (int pass = 0; pass < 5; ++pass)
+            QApplication::processEvents();
+    };
+    settle();
+
+    auto* from = panel.findChild<QLabel*>(QStringLiteral("panelPlugin"));
+    auto* room = panel.findChild<QWidget*>(QStringLiteral("panelScroll"));
+    REQUIRE(from != nullptr);
+    REQUIRE(room != nullptr);
+    REQUIRE(!from->isVisible());
+
+    /// Counts what happens to a widget between two updates.
+    class Watcher final : public QObject
+    {
+    public:
+        int resized = 0;
+        int shown = 0;
+        bool eventFilter(QObject* watched, QEvent* event) override
+        {
+            resized += event->type() == QEvent::Resize ? 1 : 0;
+            shown += event->type() == QEvent::Show ? 1 : 0;
+            return QObject::eventFilter(watched, event);
+        }
+    };
+    Watcher of_room;
+    Watcher of_line;
+    room->installEventFilter(&of_room);
+    from->installEventFilter(&of_line);
+    for (int update = 0; update < 3; ++update)
+    {
+        view.lists[0].rows[0].cells[1] = QString::number(update);
+        backend.set_panel_view(plugin.id, decl.id, view);
+        backend.flush();
+        settle();
+    }
+    REQUIRE_EQ(panel.list_table(list.id)->item(0, 1)->text(),
+               QStringLiteral("2"));
+    REQUIRE_EQ(of_room.resized, 0);
+    REQUIRE_EQ(of_line.shown, 0);
+
+    // A plugin with another name than its tool still says whose words these
+    // are.
+    plugin.name = QStringLiteral("Line tools");
+    backend.set_plugins({plugin});
+    backend.flush();
+    settle();
+    REQUIRE(from->isVisible());
+}

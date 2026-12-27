@@ -1,0 +1,1 @@
+**The bottom of a tool's panel, such as Bus health, no longer flickers.** Each update of the values showed a hidden line for a moment, which took a strip from the contents across the whole width and gave it back.
