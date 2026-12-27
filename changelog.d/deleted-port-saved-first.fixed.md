@@ -1,0 +1,1 @@
+**A decoder or fixture that went with its port stays gone if Studio stops at that moment:** Studio now saves the change before the window shows it. The same holds for a decoder that follows a renamed port.
