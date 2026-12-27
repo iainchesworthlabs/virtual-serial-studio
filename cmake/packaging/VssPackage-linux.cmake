@@ -31,7 +31,7 @@
 #
 # Qt is bundled, not a dependency
 #   vss_gui is built and tested against the Qt kit pinned in
-#   .github/toolchain-versions.json (6.12.0), which is newer than the Qt the
+#   .github/toolchain-versions.json (6.12.1), which is newer than the Qt the
 #   distributions this package targets ship. The programs would need a
 #   matching Qt from the distribution, and the package would run something
 #   other than what the release job tested. The cost is the size of the package
