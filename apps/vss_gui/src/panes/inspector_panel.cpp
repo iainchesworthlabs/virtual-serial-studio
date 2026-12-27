@@ -153,16 +153,17 @@ QString link_text(link_shape shape)
     return {};
 }
 
-/// Takes everything out of a layout. A widget is hidden and given no parent at
-/// once, so it does not show for the frame that waits for its deletion.
-void clear_rows(QLayout* rows)
+/// Takes everything out of a layout. A widget is hidden and moved to `holder`,
+/// which is never shown, at once, so it does not show for the frame that waits
+/// for its deletion. The holder deletes it when no such frame comes.
+void clear_rows(QLayout* rows, QWidget* holder)
 {
     while (QLayoutItem* item = rows->takeAt(0))
     {
         if (QWidget* gone = item->widget())
         {
             gone->hide();
-            gone->setParent(nullptr);
+            gone->setParent(holder);
             gone->deleteLater();
         }
         delete item;
@@ -981,7 +982,7 @@ void InspectorPanel::update_decoding(const plugin_snapshot* snapshot)
     QWidget* const body = decoding_section_->body();
     QVBoxLayout* const rows = decoding_section_->body_layout();
     const QStringList focused = focused_control(body);
-    clear_rows(rows);
+    clear_rows(rows, &removed_rows_);
     for (const support::decoder_in_use& each : in_use)
         add_decoder_rows(each, in_use.size() > 1);
     add_panel_entries(rows, body, entries);
@@ -1214,7 +1215,7 @@ void InspectorPanel::update_analyse(const plugin_snapshot* snapshot)
     QWidget* const body = analyse_section_->body();
     QVBoxLayout* const rows = analyse_section_->body_layout();
     const QStringList focused = focused_control(body);
-    clear_rows(rows);
+    clear_rows(rows, &removed_rows_);
     for (const support::analysis_tool& each : tools)
     {
         auto* row = new QWidget(body);
@@ -1310,7 +1311,7 @@ void InspectorPanel::update_record(const plugin_snapshot* snapshot)
     record_signature_ = std::move(signature);
     QWidget* const body = record_section_->body();
     const QStringList focused = focused_control(body);
-    clear_rows(record_section_->body_layout());
+    clear_rows(record_section_->body_layout(), &removed_rows_);
     add_panel_entries(record_section_->body_layout(), body, entries);
     focus_again(body, focused);
 }
@@ -1365,7 +1366,7 @@ void InspectorPanel::update_links()
     QWidget* const body = links_section_->body();
     QVBoxLayout* const rows = links_section_->body_layout();
     const QStringList focused = focused_control(body);
-    clear_rows(rows);
+    clear_rows(rows, &removed_rows_);
     if (ends.empty())
         rows->addWidget(row_text(tr("Not linked to another port."), true,
                                  "inspectorLinkNone", body));
