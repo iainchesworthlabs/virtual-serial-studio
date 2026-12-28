@@ -11,7 +11,7 @@ Not built yet, and kept here so the next change has them: Add to the split and A
 - The flows stay in Advanced too. A toolbox bundle is the quick way; a flow is the guided way, for example Share, which has to find the real device first.
 
 ## Layout
-The topology dock gains a toolbox rail on its left edge, 84 px wide and the width of a scroll bar more, with the `sunken` fill and a 1 px `line` edge on its right. It is a vertical list of tiles in two groups, each under a small group label (12 px, `ink3`): **Ports** and **Bundles**. A tile is 72 by 56: an icon from `IconProvider` (20 px) over a one-word label (12 px, `ink2`). The rail scrolls when the dock is short. View, Show toolbox (Ctrl+Shift+B) hides and shows it; the choice is kept in `QSettings`.
+The topology dock gains a toolbox rail on its left edge, 84 px wide and the width of a scroll bar more, with the `sunken` fill and a 1 px `line` edge on its right. It is a vertical list of tiles in two groups, each under a small group label (12 px, `ink3`): **Ports** and **Bundles**. A tile is 72 by 56: an icon from `IconProvider` (20 px) over a label (12 px, `ink2`). A label that is too wide wraps between words, over three lines at most, and the tiles of its group get taller together; what still does not fit is cut at the end. The tooltip starts with the whole name. Dragging the edge between the rail and the canvas makes the rail wider: its tiles get wider, and there is one more column each time every tile can still be 72 px wide, up to four. A group label keeps a row to itself. The width is kept in `QSettings`, and View, Reset layout sets it back to one column. The rail scrolls when the dock is short. View, Show toolbox (Ctrl+Shift+B) hides and shows it; the choice is kept in `QSettings`.
 
 Below 500 px of dock width (the compact canvas) the rail shows icons only, 40 px wide, and each tile's label becomes its tooltip and accessible name.
 
@@ -146,7 +146,7 @@ Deleting a port is undone by making it again with the same name, kind, settings,
 | Key | Does |
 |---|---|
 | F6 / Shift+F6 | Move between the toolbox, the canvas and the other docks |
-| Up, Down (toolbox) | Move between tiles |
+| Up, Down, Left, Right (toolbox) | Move between tiles |
 | Enter, Space (toolbox) | Open the Add sheet for the tile at a free spot |
 | Tab, Shift+Tab (canvas) | Nodes, then links, as in `03` |
 | Enter | Inspect |

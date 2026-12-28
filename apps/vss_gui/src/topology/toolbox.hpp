@@ -11,6 +11,7 @@
 
 #include <QByteArray>
 #include <QListWidget>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 
@@ -63,7 +64,8 @@ struct plugin_tile
 /// The Advanced canvas toolbox: a rail of port and bundle tiles to drag onto
 /// the canvas, or to add with Enter, Space or a double-click.  A plugin's tile
 /// is dragged the same way when it is enabled.  A tile the build cannot make is
-/// disabled with "Not available in this build".  See
+/// disabled with "Not available in this build".  The tiles go into more columns
+/// as the rail gets wider.  See
 /// `docs/gui-design/docs/screens/07-canvas-editor.md`.
 class Toolbox final : public QListWidget
 {
@@ -73,6 +75,13 @@ public:
     explicit Toolbox(QWidget* parent = nullptr);
 
     void set_capabilities(const capabilities& caps);
+
+    /// The width of the rail that gives this many columns of the narrowest
+    /// tiles. The rail starts with one column.
+    int width_for_columns(int columns) const;
+    /// How many columns the tiles have at the present width.
+    int columns() const;
+    QSize sizeHint() const override;
 
     /// The tiles in order, for the tests.
     QStringList tile_labels() const;
@@ -103,9 +112,12 @@ protected:
     QMimeData* mimeData(const QList<QListWidgetItem*>& items) const override;
     QStringList mimeTypes() const override;
     void keyPressEvent(QKeyEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     void rebuild();
+    /// Fits the tiles to the width of the rail and to their names.
+    void size_tiles();
 
     capabilities caps_;
     std::vector<plugin_tile> plugin_tiles_;
