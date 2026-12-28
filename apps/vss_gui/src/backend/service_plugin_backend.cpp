@@ -1735,7 +1735,7 @@ void ServicePluginBackend::drop_instances_at(
     // Undo goes back over a limited number of steps, so no more than this is
     // of use to it.
     constexpr std::size_t kDroppedKept = 256;
-    bool changed = false;
+    std::vector<std::string> changed;
     for (auto& [id, kept] : instances_)
     {
         const auto taken = std::erase_if(
@@ -1751,17 +1751,20 @@ void ServicePluginBackend::drop_instances_at(
                     dropped_.push_back({id, spec, std::move(places)});
                 return true;
             });
-        if (taken == 0)
-            continue;
-        changed = true;
-        service_->set_instances(id, kept.list);
+        if (taken != 0)
+            changed.push_back(id);
     }
     if (dropped_.size() > kDroppedKept)
         dropped_.erase(dropped_.begin(),
                        dropped_.end() -
                            static_cast<std::ptrdiff_t>(kDroppedKept));
-    if (changed)
-        save_instances();
+    if (changed.empty())
+        return;
+    // Saved before the service says that they went, so that what the window
+    // shows as gone does not come back when Studio ends at that moment.
+    save_instances();
+    for (const std::string& id : changed)
+        service_->set_instances(id, instances_[id].list);
 }
 
 void ServicePluginBackend::places_came_back(const QStringList& names)
@@ -1837,7 +1840,7 @@ void ServicePluginBackend::follow_renamed_places(
     // The settings of an instance name its ports. A decoder keeps the settings
     // it was started with, so it starts again, as an instance of its own.
     const auto now = service_->snapshot();
-    bool changed = false;
+    std::vector<std::string> changed;
     for (auto& [id, kept] : instances_)
     {
         std::vector<plug::extension_point> points;
@@ -1865,11 +1868,14 @@ void ServicePluginBackend::follow_renamed_places(
             mine = true;
         }
         if (mine)
-            service_->set_instances(id, kept.list);
-        changed = changed || mine;
+            changed.push_back(id);
     }
-    if (changed)
-        save_instances();
+    if (changed.empty())
+        return;
+    // Saved first, as in drop_instances_at.
+    save_instances();
+    for (const std::string& id : changed)
+        service_->set_instances(id, instances_[id].list);
 }
 
 std::vector<std::unique_ptr<host::extension_handler>>
