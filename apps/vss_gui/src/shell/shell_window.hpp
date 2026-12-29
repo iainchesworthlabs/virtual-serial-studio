@@ -32,6 +32,7 @@ class QDockWidget;
 class QLabel;
 class QLineEdit;
 class QMenu;
+class QSplitter;
 class QStackedWidget;
 class QProgressBar;
 class QThread;
@@ -448,6 +449,8 @@ private:
 
     void save_layout();
     void restore_layout();
+    /// Sets how wide the canvas toolbox is; 0 is the width it starts with.
+    void set_toolbox_width(int width);
     void apply_dock_sizes();
     void hide_all_docks();
     QAction* pane_action(const QDockWidget* dock) const;
@@ -486,6 +489,10 @@ private:
     QWidget* workspace_ = nullptr;
     topology::TopologyView* topology_ = nullptr;
     topology::Toolbox* toolbox_ = nullptr;
+    /// The toolbox and the canvas, side by side.
+    QSplitter* canvas_split_ = nullptr;
+    /// The width the user gave the toolbox, or 0.
+    int toolbox_width_ = 0;
     CanvasController* canvas_ = nullptr;
     topology::LinksList* links_ = nullptr;
     QDockWidget* ports_dock_ = nullptr;

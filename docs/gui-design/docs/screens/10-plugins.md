@@ -372,7 +372,7 @@ A plugin that was granted `traffic.tap` and asks Studio to record names the plac
 ## Toolbox (Advanced mode)
 Context `Toolbox`, extending `screens/07-canvas-editor.md`. A third group under **Ports** and **Bundles**, with the group label **Plugins**. The group is absent when it would be empty. One tile for each fixture type of each plugin that is installed and on, ordered by plugin name, then type name.
 
-A tile is the same 64 by 56 tile: the fixture icon, the type's name as its label (elided in the middle when it does not fit), and the **plugin mark**: the `plugin` icon from `IconProvider`, 12 px, in the tile's top right corner, in `ink3`. The mark is a shape, so it reads without colour.
+A tile is the same 64 by 56 tile: the fixture icon, the type's name as its label (it wraps, as `07-canvas-editor.md` says), and the **plugin mark**: the `plugin` icon from `IconProvider`, 12 px, in the tile's top right corner, in `ink3`. The mark is a shape, so it reads without colour.
 
 - Accessible name: "<type name>, plugin". Accessible description: "Fixture from the plugin <plugin name>. <trust line>." then the type's description.
 - Tooltip, three lines: the type's name; "From the plugin <plugin name>"; the trust line.
@@ -380,7 +380,7 @@ A tile is the same 64 by 56 tile: the fixture icon, the type's name as its label
 
 Recommendation, and the rule: **hide what the user switched off or cannot switch on; show disabled, with the reason, what the user switched on and cannot use right now.**
 
-| Plugin state | Tile | Reason, as tooltip and accessible description |
+| Plugin state | Tile | Reason, as accessible description and, under the type's name, as tooltip |
 |---|---|---|
 | Available | Enabled | none |
 | Starting | Disabled | "<plugin name> is starting." |

@@ -12,6 +12,7 @@
 #include <vss/core/profile.hpp>
 
 #include <QCoreApplication>
+#include <QFontMetrics>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
@@ -20,6 +21,8 @@
 #include <QPainter>
 #include <QStyle>
 #include <QStyledItemDelegate>
+#include <QTextLayout>
+#include <QTextOption>
 
 #include <algorithm>
 #include <array>
@@ -33,9 +36,22 @@ constexpr int kRole = Qt::UserRole + 1;
 /// A plugin tile carries the plugin's id and the type's id.
 constexpr int kPluginRole = Qt::UserRole + 2;
 constexpr int kTypeRole = Qt::UserRole + 3;
+/// The name as the tile draws it; the item's text stays the whole name.
+constexpr int kDrawnNameRole = Qt::UserRole + 4;
+/// The narrowest a tile gets. The rail gains a column when each of its tiles
+/// can still be this wide.
 constexpr int kTileWidth = 72;
+/// The height of a tile whose name takes one line.
 constexpr int kTileHeight = 56;
+/// The room above a name of one line, which a longer name starts in.
+constexpr int kNameRoom = 8;
 constexpr int kGroupHeight = 24;
+constexpr int kSpacing = 2;
+/// The room at the sides of the tiles, without the scroll bar.
+constexpr int kSideRoom = 10;
+constexpr int kMaxColumns = 4;
+/// A name takes this many lines at most; what is left of it is cut at the end.
+constexpr int kMaxNameLines = 3;
 
 constexpr std::array kPorts = {canvas_item::port, canvas_item::fixture,
                                canvas_item::loopback, canvas_item::device,
@@ -66,7 +82,67 @@ public:
                    QRect(option.rect.right() - 14, option.rect.top() + 2, 12,
                          12));
     }
+
+protected:
+    void initStyleOption(QStyleOptionViewItem* option,
+                         const QModelIndex& index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        const QVariant drawn = index.data(kDrawnNameRole);
+        if (drawn.isValid())
+            option->text = drawn.toString();
+    }
 };
+
+/// Whether a row is the heading of a group, not a tile.
+bool is_group(const QListWidgetItem* row)
+{
+    return !row->data(kRole).isValid() && !row->data(kPluginRole).isValid();
+}
+
+/// A name as a tile draws it.
+struct drawn_name
+{
+    QString text;
+    int lines = 1;
+};
+
+/// Fits a name to the text width of a tile: it wraps between words, and what
+/// does not fit on the last line is cut at the end.
+drawn_name fit_name(const QString& name, const QFont& font, int width)
+{
+    QTextOption option;
+    option.setWrapMode(QTextOption::WordWrap);
+    QTextLayout layout(name, font);
+    layout.setTextOption(option);
+    layout.beginLayout();
+    drawn_name drawn{name, 0};
+    while (true)
+    {
+        QTextLine line = layout.createLine();
+        if (!line.isValid())
+            break;
+        line.setLineWidth(width);
+        if (++drawn.lines < kMaxNameLines)
+            continue;
+        const int start = line.textStart();
+        drawn.text = name.first(start) +
+                     QFontMetrics(font).elidedText(name.sliced(start),
+                                                   Qt::ElideRight, width);
+        break;
+    }
+    layout.endLayout();
+    drawn.lines = std::max(drawn.lines, 1);
+    return drawn;
+}
+
+/// A tile's tooltip starts with its whole name, because the tile can cut it.
+QString tooltip_with_name(const QString& name, const QString& text)
+{
+    if (text.startsWith(name))
+        return text;
+    return name + QLatin1Char('\n') + text;
+}
 
 } // namespace
 
@@ -236,26 +312,27 @@ Toolbox::Toolbox(QWidget* parent) : QListWidget(parent)
     setAccessibleDescription(
         tr("Drag a tile onto the canvas, or press Enter on it."));
     setViewMode(QListView::IconMode);
-    setFlow(QListView::TopToBottom);
-    setWrapping(false);
+    // The tiles fill the width of the rail, row by row.
+    setFlow(QListView::LeftToRight);
+    setWrapping(true);
     setMovement(QListView::Static);
     setResizeMode(QListView::Adjust);
     setUniformItemSizes(false);
-    setSpacing(2);
+    setSpacing(kSpacing);
     setIconSize(QSize(20, 20));
     setSelectionMode(QAbstractItemView::SingleSelection);
     setDragEnabled(true);
     setDragDropMode(QAbstractItemView::DragOnly);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setFrameShape(QFrame::NoFrame);
-    // The scroll bar has its own room, so it does not cut the names.
-    setFixedWidth(
-        kTileWidth + 12 +
-        style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this));
+    setMinimumWidth(width_for_columns(1));
+    setMaximumWidth(width_for_columns(kMaxColumns));
     setProperty("surface", QStringLiteral("sunken"));
     setItemDelegate(new TileDelegate(this));
-    // A long type name is cut in the middle, so both ends can be read.
-    setTextElideMode(Qt::ElideMiddle);
+    // A long name wraps. Only what does not fit then is cut, at the end, and
+    // the tooltip has the whole name.
+    setWordWrap(true);
+    setTextElideMode(Qt::ElideRight);
     setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             [this](const QPoint& where)
@@ -307,7 +384,6 @@ void Toolbox::rebuild()
         auto* group = new QListWidgetItem(text, this);
         group->setFlags(Qt::NoItemFlags);
         group->setFont(label_font);
-        group->setSizeHint(QSize(kTileWidth, kGroupHeight));
         group->setData(Qt::AccessibleTextRole, text);
     };
     const auto add_tile = [this, &label_font](canvas_item item)
@@ -320,8 +396,6 @@ void Toolbox::rebuild()
             item_label(item), this);
         tile->setData(kRole, static_cast<int>(item));
         tile->setFont(label_font);
-        tile->setTextAlignment(Qt::AlignCenter);
-        tile->setSizeHint(QSize(kTileWidth, kTileHeight));
         tile->setData(Qt::AccessibleTextRole, item_label(item));
         tile->setData(
             Qt::AccessibleDescriptionRole,
@@ -330,13 +404,16 @@ void Toolbox::rebuild()
         {
             tile->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable |
                            Qt::ItemIsDragEnabled);
-            tile->setToolTip(item_description(item));
+            tile->setToolTip(
+                tooltip_with_name(item_label(item), item_description(item)));
         }
         else
         {
             tile->setFlags(Qt::ItemIsSelectable);
-            tile->setToolTip(QCoreApplication::translate(
-                "Advanced", "Not available in this build"));
+            tile->setToolTip(tooltip_with_name(
+                item_label(item),
+                QCoreApplication::translate("Advanced",
+                                            "Not available in this build")));
         }
     };
 
@@ -348,9 +425,8 @@ void Toolbox::rebuild()
         add_tile(item);
 
     // The third group is there only while a plugin has a tile.
-    if (plugin_tiles_.empty())
-        return;
-    add_group(tr("Plugins"));
+    if (!plugin_tiles_.empty())
+        add_group(tr("Plugins"));
     for (const plugin_tile& each : plugin_tiles_)
     {
         auto* tile = new QListWidgetItem(
@@ -362,12 +438,10 @@ void Toolbox::rebuild()
         tile->setData(kPluginRole, each.plugin_id);
         tile->setData(kTypeRole, each.type_id);
         tile->setFont(label_font);
-        tile->setTextAlignment(Qt::AlignCenter);
-        tile->setSizeHint(QSize(kTileWidth, kTileHeight));
         tile->setData(Qt::AccessibleTextRole, each.accessible_name);
         tile->setData(Qt::AccessibleDescriptionRole,
                       each.accessible_description);
-        tile->setToolTip(each.tooltip);
+        tile->setToolTip(tooltip_with_name(each.label, each.tooltip));
         // A disabled tile still takes focus, so its reason can be read, and it
         // cannot be dragged.
         tile->setFlags(each.enabled ? (Qt::ItemIsEnabled |
@@ -375,6 +449,83 @@ void Toolbox::rebuild()
                                        Qt::ItemIsDragEnabled)
                                     : Qt::ItemIsSelectable);
     }
+    size_tiles();
+}
+
+int Toolbox::width_for_columns(int columns) const
+{
+    // The scroll bar has its own room, so it does not cut the names and the
+    // tiles stay where they are when it comes and goes.
+    return kSideRoom + columns * (kTileWidth + kSpacing) +
+           style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this);
+}
+
+int Toolbox::columns() const
+{
+    const int room = width() - width_for_columns(0);
+    return std::clamp(room / (kTileWidth + kSpacing), 1, kMaxColumns);
+}
+
+void Toolbox::size_tiles()
+{
+    const int room =
+        std::max(width() - width_for_columns(0), kTileWidth + kSpacing);
+    const int tile_width = room / columns() - kSpacing;
+    // The style keeps a margin at each side of the text.
+    const int margin =
+        style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, this) + 1;
+    const int text_width =
+        tile_width - 2 * (margin + Theme::instance().space(0));
+    const auto resize_to = [](QListWidgetItem* tile, const QSize& size)
+    {
+        if (tile->sizeHint() != size)
+            tile->setSizeHint(size);
+    };
+
+    // The tiles of one group are equally high, so its rows are even.
+    int row = 0;
+    while (row < count())
+    {
+        resize_to(item(row), QSize(room - kSpacing, kGroupHeight));
+        const int first = ++row;
+        int lines = 1;
+        for (; row < count() && !is_group(item(row)); ++row)
+        {
+            const drawn_name name =
+                fit_name(item(row)->text(), item(row)->font(), text_width);
+            item(row)->setData(kDrawnNameRole, name.text);
+            lines = std::max(lines, name.lines);
+        }
+        if (first == row)
+            continue;
+        // Names of different lengths start at the same height.
+        int height = kTileHeight;
+        Qt::Alignment align = Qt::AlignCenter;
+        if (lines > 1)
+        {
+            height +=
+                (lines - 1) * QFontMetrics(item(first)->font()).lineSpacing() -
+                kNameRoom;
+            align = Qt::AlignHCenter | Qt::AlignTop;
+        }
+        for (int each = first; each < row; ++each)
+        {
+            resize_to(item(each), QSize(tile_width, height));
+            item(each)->setTextAlignment(align);
+        }
+    }
+}
+
+void Toolbox::resizeEvent(QResizeEvent* event)
+{
+    // First, so the list lays the tiles out once, with their new sizes.
+    size_tiles();
+    QListWidget::resizeEvent(event);
+}
+
+QSize Toolbox::sizeHint() const
+{
+    return {width_for_columns(1), QListWidget::sizeHint().height()};
 }
 
 void Toolbox::set_plugin_tiles(std::vector<plugin_tile> tiles)
