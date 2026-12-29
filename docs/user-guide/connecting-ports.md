@@ -11,7 +11,10 @@ makes the same ports and links as the dialogs. Use the method that you prefer.
   **Redirect**, **Monitor**, **Share** and **Bench**. A **Switch** is for
   several programs that send to one port, one owner at a time. A **Bench** is
   several fixtures, and each fixture is paired with its own port. Use **View →
-  Show toolbox** (`Ctrl+Shift+B`) to hide or show the toolbox.
+  Show toolbox** (`Ctrl+Shift+B`) to hide or show the toolbox. Drag the edge
+  between the toolbox and the diagram to make the toolbox wider. The tiles then
+  go into two or more columns. Hold the pointer over a tile to see its full name
+  and what it does.
 - **Add a tile.** Drag the tile onto the diagram, or select it and press
   `Enter`. A small **Add** sheet opens. The sheet asks for a name and for each
   end. An end can be a new port, a new fixture, a loopback or a port that you
