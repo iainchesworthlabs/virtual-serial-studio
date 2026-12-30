@@ -100,6 +100,6 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 
 <section class="icl-section icl-cta"><div class="icl-wrap">
 <h2>Tell us which protocol you need</h2>
-<p class="icl-lead">Pro costs $49.99 USD per seat per year. A seat is two computers.</p>
+<p class="icl-lead">Pro costs $49.99 USD per seat, and you pay once. You get a year of support and new versions. A seat is two computers.</p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a href="../">What else Pro adds</a></div>
 </div></section>

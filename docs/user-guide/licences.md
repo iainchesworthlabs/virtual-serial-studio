@@ -121,9 +121,8 @@ left. A notice at the top of the window also says when the licence ends.
 **Dismiss** hides it until the last day. **Licence**, on the notice, opens the
 Licence page.
 
-An annual or Enterprise licence then has a grace period, normally 28 days.
-Official plugins keep working, and the notice says how many days are left. You
-cannot dismiss it for good. **Remind me tomorrow** brings it back the next
+An annual or Enterprise licence can then have a grace period. Official plugins
+keep working, and the notice says how many days are left. You cannot dismiss it for good. **Remind me tomorrow** brings it back the next
 day. A trial has no grace period.
 
 After that Studio is the Community edition, and a notice says so once. Your
@@ -133,8 +132,8 @@ before.
 A licence can also carry a date for new releases (a version window). After such
 a licence ends, an official plugin whose release date is on or before that date
 keeps working. A plugin that is released later needs a current licence. A
-licence without the date ends as described above. Annual licences are issued
-without it.
+licence without the date ends as described above. A Pro licence that you buy has
+the date, and it is the last day of your year. A trial does not have it.
 
 ## Renewing
 

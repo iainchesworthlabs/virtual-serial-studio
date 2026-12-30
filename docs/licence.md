@@ -40,7 +40,7 @@ The guide has [where the licence files go](user-guide/licences.md) on each syste
 
 A licence never limits ports, setups, capture or files. Your ports, links, setups, captures and saved files work the same in each of four cases. The cases are no licence, a good licence, a licence that ended and a licence that is broken.
 
-Studio tells you when a licence is about to end. It tells you 30 days before for a normal licence and 3 days before for a trial. An annual or Enterprise licence can have a grace period after its end, and a trial has none. After that Studio is the Community edition and says so once. Nothing you made is lost or locked.
+Studio tells you when a licence is about to end. It tells you 30 days before for a normal licence and 3 days before for a trial. An annual or Enterprise licence can have a grace period after its end, and a trial has none. After that Studio is the Community edition and says so once. The official plugins that we released during the year of a Pro licence continue to work. Nothing you made is lost or locked.
 
 If the date on your computer is more than 48 hours earlier than the latest time Studio saw, Studio shows "Check the date". The message stays until the date is right.
 
