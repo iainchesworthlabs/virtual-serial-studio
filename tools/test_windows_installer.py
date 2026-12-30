@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "cmake" / "packaging"
 TEMPLATE_CMAKE = PACKAGING / "windows" / "nsis-template.cmake"
 DRIVER_NSH = PACKAGING / "windows" / "driver.nsh"
+SIGNING_CMAKE = PACKAGING / "windows" / "nsis-signing.cmake"
 PACKAGE_CMAKE = PACKAGING / "VssPackage-windows.cmake"
 CMAKE = shutil.which("cmake")
 MAKENSIS = shutil.which("makensis") or next((str(p) for p in (Path("C:/Program Files (x86)/NSIS/Bin/makensis.exe"),) if p.exists()), None)
@@ -131,6 +133,79 @@ class NsisTemplate(unittest.TestCase):
         text = PACKAGE_CMAKE.read_text(encoding="utf-8")
         self.assertIn("vss_write_nsis_template(", text)
         self.assertIn('set(CPACK_MODULE_PATH "${VSS_NSIS_TEMPLATE_DIR}")', text)
+
+
+@unittest.skipUnless(CMAKE, "needs cmake")
+class SignedParts(unittest.TestCase):
+    """What nsis-signing.cmake adds to the NSIS script for the options of the release."""
+
+    def defines(self, options: dict[str, str], generator: str = "NSIS") -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "run.cmake"
+            script.write_text(
+                f'set(CPACK_GENERATOR "{generator}")\nset(CPACK_NSIS_DEFINES "!define FIRST")\n'
+                f'include("{SIGNING_CMAKE.as_posix()}")\nfile(WRITE "{(Path(tmp) / "out").as_posix()}" "${{CPACK_NSIS_DEFINES}}")\n',
+                encoding="utf-8",
+            )
+            arguments = [CMAKE, *(f"-D{name}={value}" for name, value in options.items()), "-P", str(script)]
+            result = subprocess.run(arguments, capture_output=True, text=True, timeout=60, check=False)
+            made = Path(tmp) / "out"
+            result.stdout = made.read_text(encoding="utf-8") if made.exists() else ""
+        return result
+
+    def test_without_an_option_nothing_changes(self) -> None:
+        self.assertEqual(self.defines({}).stdout, "!define FIRST")
+
+    def test_another_generator_is_left_alone(self) -> None:
+        self.assertEqual(self.defines({"VSS_UNINSTALLER_EXPORT": "/x/u.exe"}, "ZIP").stdout, "!define FIRST")
+
+    def test_a_missing_file_or_both_options_stop_the_build(self) -> None:
+        for options in (
+            {"VSS_UNINSTALLER_SIGNED": "/nowhere/u.exe"},
+            {"VSS_NSIS_PLUGIN_DIR": "/nowhere"},
+            {"VSS_UNINSTALLER_SIGNED": "/nowhere/u.exe", "VSS_UNINSTALLER_EXPORT": "/x/u.exe"},
+        ):
+            with self.subTest(options=options):
+                self.assertNotEqual(self.defines(options).returncode, 0)
+
+    def test_the_folder_of_the_helper_dlls_comes_before_the_scripts_that_call_them(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for target in ("x86-unicode", "x86-ansi"):
+                (Path(tmp) / target).mkdir()
+                (Path(tmp) / target / "System.dll").touch()
+            made = self.defines({"VSS_NSIS_PLUGIN_DIR": Path(tmp).as_posix()}).stdout
+        self.assertEqual(made.count("!addplugindir /x86-"), 2)
+        self.assertLess(made.rindex("!addplugindir"), made.index("!define FIRST"))
+
+    @unittest.skipUnless(MAKENSIS, "needs makensis")
+    def test_the_file_that_was_signed_is_the_one_packed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            exported, signed, seen = folder / "exported.exe", folder / "signed.exe", folder / "seen.exe"
+
+            def build(options: dict[str, str], extra: str = "") -> None:
+                script = folder / "t.nsi"
+                script.write_text(
+                    f'Unicode true\n{self.defines(options).stdout}\n{extra}\nName t\nOutFile "{folder / "t.exe"}"\n'
+                    'Section\n  WriteUninstaller "$INSTDIR\\Uninstall.exe"\nSectionEnd\nSection Uninstall\nSectionEnd\n',
+                    encoding="utf-8",
+                )
+                result = subprocess.run([MAKENSIS, str(script)], capture_output=True, text=True, timeout=120, check=False)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            build({"VSS_UNINSTALLER_EXPORT": exported.as_posix()})
+            self.assertEqual(exported.read_bytes()[:2], b"MZ")
+            # Signing appends to the file. A second hook, after ours, shows what NSIS is about to pack.
+            signed.write_bytes(exported.read_bytes() + b"signature")
+            copy = "copy /b /y" if sys.platform == "win32" else "cp"
+            build({"VSS_UNINSTALLER_SIGNED": signed.as_posix()}, f"!uninstfinalize '{copy} \"%1\" \"{seen}\"' = 0")
+            self.assertEqual(seen.read_bytes(), signed.read_bytes())
+
+    def test_the_package_settings_and_the_release_use_it(self) -> None:
+        self.assertIn("windows/nsis-signing.cmake", PACKAGE_CMAKE.read_text(encoding="utf-8"))
+        release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        for name in ("VSS_NSIS_PLUGIN_DIR", "VSS_UNINSTALLER_EXPORT", "VSS_UNINSTALLER_SIGNED", "check-installer-contents.ps1"):
+            self.assertIn(name, release)
 
 
 class UninstallerScript(unittest.TestCase):

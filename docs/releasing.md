@@ -55,7 +55,7 @@ when there is no SBOM. For the same reason the deb of a pre-release is named
 
 | System | State |
 |---|---|
-| Windows | The `SIGN_WINDOWS` repository variable chooses: `false` (the default) leaves the files unsigned and names the package `-unsigned`, `test` signs with a leaf certificate from the owner's own certificate authority (`-testsigned`), and `production` is reserved for a signing service, which is a later goal: none has been chosen, and 1.0.0 ships in `test` mode. `vss_gui.exe`, `vss_cli.exe` and any `vss_*.dll` are signed before the zip and the installer are made, as are the driver files in `bin/driver` (`vsscom_um.dll`, its catalog and `vsscom_helper.exe`, signed by the same action the `driver` job of `ci.yml` uses). The installer is built from those signed files, and then the installer `.exe` itself is signed. Every signature is verified; a run without the secrets leaves them all unsigned and says so in the job summary. The `Uninstall.exe` that the installer writes on the machine is not signed ([the installer](#the-windows-installer)) |
+| Windows | The `SIGN_WINDOWS` repository variable chooses: `false` (the default) leaves the files unsigned and names the package `-unsigned`, `test` signs with a leaf certificate from the owner's own certificate authority (`-testsigned`), and `production` is reserved for a signing service, which is a later goal: none has been chosen, and 1.0.0 ships in `test` mode. `vss_gui.exe`, `vss_cli.exe` and any `vss_*.dll` are signed before the zip and the installer are made, as are the driver files in `bin/driver` (`vsscom_um.dll`, its catalog and `vsscom_helper.exe`, signed by the same action the `driver` job of `ci.yml` uses). The installer is built from those signed files, and then the installer `.exe` itself is signed. Every signature is verified; a run without the secrets leaves them all unsigned and says so in the job summary. So are the uninstaller and the helper DLLs that NSIS puts in the installer, and any other program or DLL that its maker left unsigned; the Qt and Microsoft files keep the signatures of their makers. A signed run unpacks the installer and fails if anything in it is unsigned ([the installer](#the-windows-installer)) |
 | macOS | Not signed or notarised yet, so the `.dmg` and the tar.gz are unsigned and Gatekeeper asks the user to allow the app (see "Installing on macOS"). The `SIGN_MACOS` repository variable turns signing on once the owner has added the certificate and notary secrets (below); until then the job summary says the package is unsigned |
 | Linux | Not signed beyond the GPG signature on the file |
 
@@ -513,8 +513,11 @@ service.
    the zip as well.
 4. The programs are signed, and `cpack -G NSIS` packs that signed tree
    (`CPACK_INSTALLED_DIRECTORIES` names it, and an empty `CPACK_INSTALL_CMAKE_PROJECTS`
-   stops CPack installing unsigned copies over it). The installer `.exe` is then signed
-   and verified.
+   stops CPack installing unsigned copies over it). When the run signs, `cpack` runs twice:
+   the first run writes the uninstaller out, which is then signed, and the second packs the
+   signed file (`cmake/packaging/windows/nsis-signing.cmake`). The installer `.exe` is then
+   signed and verified, and `tools/ci/check-installer-contents.ps1` unpacks it and fails if a
+   program, DLL or catalog in it is unsigned.
 5. On the runner the installer is run silently twice (the first with `/ADDTOPATH=1`), the
    second time as an upgrade, then
    `vss_cli selftest`, `vss_gui --version` and `vss_gui --check-tls` run from `%ProgramFiles%\Virtual Serial Studio`,
@@ -786,9 +789,8 @@ desktop and `pnputil` refused at once, which is why it was not seen there. Now:
   certificate and attestation signing, in `docs/windows-com-driver.md`).
 - ARM64: the release builds x64 only. `stage-package.ps1 -Platform ARM64` and the CPack
   file know the name, and the installer is untried on ARM64.
-- The `Uninstall.exe` that the installer writes into the install folder is not signed.
-  NSIS makes it at install time, and signing it needs a second build pass that runs the
-  installer. The installer, and every program and driver file in it, is signed.
+- The PowerShell scripts in the package are not signed. Studio and the installer start them
+  with an execution policy that does not ask for a signature.
 - The installer does not offer to trust the certificate authority. That would need the
   authority's public certificates in the package and a page that explains what trusting a
   root means; the existing script does it, with its checks, from the command line.

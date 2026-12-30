@@ -35,6 +35,9 @@
 .PARAMETER SummaryFile
   A file to append a Markdown note to. In CI this is $env:GITHUB_STEP_SUMMARY.
 
+.PARAMETER RequireSignedUninstaller
+  The installed Uninstall.exe must carry a signature that is intact (Install). For a build that was signed.
+
 .PARAMETER Seconds
   The limit for one run of the installer or the uninstaller. Default 600.
 #>
@@ -43,7 +46,8 @@ param(
   [Parameter(Mandatory)][ValidateSet('Install', 'Uninstall')][string]$Phase,
   [string]$Installer,
   [string]$SummaryFile = '',
-  [int]$Seconds = 600
+  [int]$Seconds = 600,
+  [switch]$RequireSignedUninstaller
 )
 
 $ErrorActionPreference = 'Stop'
@@ -128,6 +132,14 @@ function Assert-Studio([string] $when) {
   }
   if (-not (Test-Path -Path (Join-Path $folder 'share\virtual_serial_studio\python\vss_control-*.whl'))) { throw "The wheel of the Python client is missing after the $when." }
   if (-not (Test-Path -LiteralPath $key)) { throw "No Apps & features entry after the $when." }
+  if ($RequireSignedUninstaller) {
+    # The installer writes this file, so only the copy on the machine shows that the signature survived.
+    $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $folder 'Uninstall.exe')
+    if (-not $signature.SignerCertificate -or [string]$signature.Status -in 'NotSigned', 'HashMismatch', 'Incompatible') {
+      throw "Uninstall.exe is not signed, or its signature is damaged, after the $when ($($signature.Status))."
+    }
+    Write-Host "Uninstall.exe is signed by $($signature.SignerCertificate.Subject) ($($signature.Status))."
+  }
 }
 
 try {

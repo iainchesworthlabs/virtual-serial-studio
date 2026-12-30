@@ -22,6 +22,10 @@
   runner with test signing off the files are refused at the signature check, as in a pull request run, and the
   rehearsal then adds nothing.
 
+  It also signs the uninstaller and the NSIS helper DLLs with the same certificate, in the two runs of cpack that a
+  release makes (cmake/packaging/windows/nsis-signing.cmake), and checks that nothing in the installer is unsigned and
+  that the installed uninstaller still carries its signature and works.
+
   The installer is not published and the certificate never leaves the runner.
 
 .PARAMETER Stage
@@ -49,28 +53,51 @@ $tree = Join-Path $work 'stage'
 Copy-Item -LiteralPath (Resolve-Path $Stage).Path -Destination $tree -Recurse
 
 $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Studio installer rehearsal (trusted by nobody)' -CertStoreLocation Cert:\CurrentUser\My
+$out = Join-Path $work 'dist'
+$plugins = Join-Path $work 'plugins'
+$uninstaller = Join-Path $work 'Uninstall.exe'
+
+function Add-Signature([string] $path) {
+  $result = Set-AuthenticodeSignature -LiteralPath $path -Certificate $certificate -HashAlgorithm SHA256
+  if (-not $result.SignerCertificate) { throw "Could not sign $path ($($result.StatusMessage))." }
+  Write-Host "signed $path ($($result.Status))"
+}
+
+# Makes the installer from the copy. The option is what nsis-signing.cmake does with the uninstaller.
+function Invoke-Pack([string] $uninstallerOption) {
+  & cpack --config (Resolve-Path $CPackConfig).Path -G NSIS -B $out `
+    -D "CPACK_INSTALLED_DIRECTORIES=$((Resolve-Path $tree).Path -replace '\\', '/');/" `
+    -D 'CPACK_INSTALL_CMAKE_PROJECTS=' `
+    -D 'CPACK_PACKAGE_FILE_NAME=rehearsal' `
+    -D "VSS_NSIS_PLUGIN_DIR=$($plugins -replace '\\', '/')" `
+    -D "$uninstallerOption=$($uninstaller -replace '\\', '/')"
+  if ($LASTEXITCODE -ne 0) { throw "cpack failed with $LASTEXITCODE ($uninstallerOption)." }
+}
+
+$installer = Join-Path $out 'rehearsal.exe'
 try {
-  foreach ($file in 'bin\driver\driver\vsscom_um.dll', 'bin\driver\driver\vsscom_um.cat', 'bin\driver\helper\vsscom_helper.exe') {
-    $path = Join-Path $tree $file
-    $result = Set-AuthenticodeSignature -LiteralPath $path -Certificate $certificate -HashAlgorithm SHA256
-    if (-not $result.SignerCertificate) { throw "Could not sign $file ($($result.StatusMessage))." }
-    Write-Host "signed $file ($($result.Status))"
+  # Everything in the tree that carries no signature, which on a run that cannot sign is Studio and the driver.
+  Get-ChildItem -LiteralPath $tree -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll', '.cat' } |
+    Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' } |
+    ForEach-Object { Add-Signature $_.FullName }
+  New-Item -ItemType Directory -Path $plugins | Out-Null
+  foreach ($target in 'x86-unicode', 'x86-ansi') {
+    Copy-Item -Recurse (Join-Path ${env:ProgramFiles(x86)} "NSIS\Plugins\$target") $plugins
   }
+  Get-ChildItem -LiteralPath $plugins -Recurse -Filter *.dll | ForEach-Object { Add-Signature $_.FullName }
+
+  Invoke-Pack 'VSS_UNINSTALLER_EXPORT'
+  if (-not (Test-Path -LiteralPath $uninstaller)) { throw 'cpack did not write the uninstaller out.' }
+  Add-Signature $uninstaller
+  Invoke-Pack 'VSS_UNINSTALLER_SIGNED'
+  if (-not (Test-Path -LiteralPath $installer)) { throw 'cpack did not make the rehearsal installer.' }
 }
 finally {
   Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
 }
 
-$out = Join-Path $work 'dist'
-& cpack --config (Resolve-Path $CPackConfig).Path -G NSIS -B $out `
-  -D "CPACK_INSTALLED_DIRECTORIES=$((Resolve-Path $tree).Path -replace '\\', '/');/" `
-  -D 'CPACK_INSTALL_CMAKE_PROJECTS=' `
-  -D 'CPACK_PACKAGE_FILE_NAME=rehearsal'
-if ($LASTEXITCODE -ne 0) { throw "cpack failed with $LASTEXITCODE." }
-$installer = Join-Path $out 'rehearsal.exe'
-if (-not (Test-Path -LiteralPath $installer)) { throw 'cpack did not make the rehearsal installer.' }
-
-& (Join-Path $PSScriptRoot 'check-windows-installer.ps1') -Phase Install -Installer $installer -SummaryFile $SummaryFile
+& (Join-Path $PSScriptRoot 'check-installer-contents.ps1') -Installer $installer -Mode test -SkipTimestamp -SummaryFile $SummaryFile
+& (Join-Path $PSScriptRoot 'check-windows-installer.ps1') -Phase Install -Installer $installer -SummaryFile $SummaryFile -RequireSignedUninstaller
 & (Join-Path $PSScriptRoot 'check-windows-installer.ps1') -Phase Uninstall
 
 if ($SummaryFile) {

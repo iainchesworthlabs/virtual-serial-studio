@@ -218,10 +218,13 @@ jobs:
         shell: pwsh
         run: ./drivers/windows/stage-package.ps1 -Out stage/bin/driver -Platform x64
 
-      # Every first-party program and library in the package is signed, so a new one is
-      # covered without a change here. The Qt DLLs and plugins are the Qt Company's and
-      # ship as they were built. A dry run on a pull request never signs: the signing
-      # secrets are for tagged, manual and scheduled runs only.
+      # Every first-party program and library in the package is signed, and so is any other that
+      # its maker left unsigned, so a new one is covered without a change here. The Qt and
+      # Microsoft files carry the signatures of their makers and ship as they were built. The
+      # NSIS helper DLLs that the installer and the uninstaller run are unsigned, so copies of
+      # them are signed too, for nsis-signing.cmake to pack. The driver files are signed above. A
+      # dry run on a pull request never signs: the signing secrets are for tagged, manual and
+      # scheduled runs only.
       - name: List the Windows binaries to sign
         id: binaries
         if: runner.os == 'Windows'
@@ -233,6 +236,15 @@ jobs:
           foreach ($name in 'vss_gui.exe', 'vss_cli.exe', 'vss_agent.exe', 'vss_gate.exe') {
             if ($files -notcontains "stage/bin/$name") { throw "The package lacks $name." }
           }
+          $driver = (Resolve-Path stage/bin/driver).Path
+          $files += Get-ChildItem stage -Recurse -File |
+            Where-Object { $_.Extension -in '.exe', '.dll' -and $_.Name -notmatch '^vss_' -and -not $_.FullName.StartsWith($driver) } |
+            Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' } | ForEach-Object { $_.FullName }
+          $plugins = New-Item -ItemType Directory -Force 'nsis-signed/plugins'
+          foreach ($target in 'x86-unicode', 'x86-ansi') {
+            Copy-Item -Recurse (Join-Path ${env:ProgramFiles(x86)} "NSIS\Plugins\$target") $plugins
+          }
+          $files += Get-ChildItem $plugins -Recurse -Filter *.dll | ForEach-Object { $_.FullName }
           "files<<EOF`n" + ($files -join "`n") + "`nEOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Sign and verify the Windows binaries
@@ -261,6 +273,36 @@ jobs:
           MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
         run: tools/macos/ci-signing.sh stage/vss_gui.app stage/bin/vss_cli stage/bin/vss_agent stage/bin/vss_gate
 
+      # NSIS makes the uninstaller while it builds the installer. This first run only writes it out, so that it can be
+      # signed; the run below packs the signed file (cmake/packaging/windows/nsis-signing.cmake).
+      - name: Build the uninstaller
+        id: uninstaller
+        if: runner.os == 'Windows' && steps.sign.outputs.mode != 'false'
+        shell: bash
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          set -euo pipefail
+          cpack --config "build/$PRESET/CPackConfig.cmake" -G NSIS -B nsis-signed/first \
+            -D "CPACK_INSTALLED_DIRECTORIES=$(cygpath -m "$PWD/stage");/" \
+            -D "CPACK_INSTALL_CMAKE_PROJECTS=" \
+            -D "CPACK_PACKAGE_FILE_NAME=first" \
+            -D "VSS_NSIS_PLUGIN_DIR=$(cygpath -m "$PWD/nsis-signed/plugins")" \
+            -D "VSS_UNINSTALLER_EXPORT=$(cygpath -m "$PWD/nsis-signed/Uninstall.exe")"
+          rm -rf nsis-signed/first
+          test -f nsis-signed/Uninstall.exe
+          echo "path=nsis-signed/Uninstall.exe" >> "$GITHUB_OUTPUT"
+
+      - name: Sign and verify the uninstaller
+        if: runner.os == 'Windows' && steps.sign.outputs.mode != 'false'
+        uses: ./.github/actions/sign-windows-binaries
+        with:
+          mode: ${{ steps.sign.outputs.mode }}
+          files: ${{ steps.uninstaller.outputs.path }}
+          installer: "true"
+          pfx-base64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
+          pfx-password: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
+
       # The installer is made from the signed stage tree, so it holds the files that were just signed, and is then
       # signed itself. Its name carries the same -unsigned or -testsigned suffix as the zip.
       - name: Build the Windows installer
@@ -271,6 +313,7 @@ jobs:
           PRESET: ${{ matrix.preset }}
           NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          SIGN_MODE: ${{ steps.sign.outputs.mode }}
         run: |
           set -euo pipefail
           # The version Apps & features shows (DisplayVersion) is the tag's, pre-release label included, as the Pro
@@ -278,13 +321,18 @@ jobs:
           # depend on it (CPACK_PACKAGE_INSTALL_REGISTRY_KEY), so an upgrade still finds the earlier install.
           version_args=()
           if [ -n "$TAG" ]; then version_args+=(-D "CPACK_PACKAGE_VERSION=${TAG#v}"); fi
+          signed_args=()
+          if [ "$SIGN_MODE" != false ]; then
+            signed_args+=(-D "VSS_NSIS_PLUGIN_DIR=$(cygpath -m "$PWD/nsis-signed/plugins")"
+                          -D "VSS_UNINSTALLER_SIGNED=$(cygpath -m "$PWD/nsis-signed/Uninstall.exe")")
+          fi
           # CPACK_INSTALLED_DIRECTORIES packages the stage tree; the empty CPACK_INSTALL_CMAKE_PROJECTS keeps CPack from
           # installing unsigned copies of the programs over it (cmake/packaging/VssPackage-windows.cmake).
           cpack --config "build/$PRESET/CPackConfig.cmake" -G NSIS -B dist \
             -D "CPACK_INSTALLED_DIRECTORIES=$(cygpath -m "$PWD/stage");/" \
             -D "CPACK_INSTALL_CMAKE_PROJECTS=" \
             -D "CPACK_PACKAGE_FILE_NAME=$NAME" \
-            ${version_args[@]+"${version_args[@]}"}
+            ${signed_args[@]+"${signed_args[@]}"} ${version_args[@]+"${version_args[@]}"}
           rm -rf dist/_CPack_Packages
           test -f "dist/$NAME.exe"
           echo "path=dist/$NAME.exe" >> "$GITHUB_OUTPUT"
@@ -299,6 +347,15 @@ jobs:
           pfx-base64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
           pfx-password: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
 
+      # Everything in the installer, whoever made it, has to be signed. A new unsigned file stops the release here.
+      - name: Check that everything in the Windows installer is signed
+        if: runner.os == 'Windows' && steps.sign.outputs.mode != 'false'
+        shell: pwsh
+        env:
+          INSTALLER: ${{ steps.installer.outputs.path }}
+          SIGN_MODE: ${{ steps.sign.outputs.mode }}
+        run: ./tools/ci/check-installer-contents.ps1 -Installer $env:INSTALLER -Mode $env:SIGN_MODE -SummaryFile $env:GITHUB_STEP_SUMMARY
+
       # The runner is an administrator, so this is the real per-machine install. The first install leaves the driver
       # out (/DRIVER=0); the second is an upgrade over it, with the driver, which is the default. A hosted runner
       # trusts neither an unsigned nor a test-signed driver and the installer adds no certificate, so the expected
@@ -310,7 +367,10 @@ jobs:
         timeout-minutes: 20
         env:
           INSTALLER: ${{ steps.installer.outputs.path }}
-        run: ./tools/ci/check-windows-installer.ps1 -Phase Install -Installer $env:INSTALLER -SummaryFile $env:GITHUB_STEP_SUMMARY
+          SIGN_MODE: ${{ steps.sign.outputs.mode }}
+        run: >-
+          ./tools/ci/check-windows-installer.ps1 -Phase Install -Installer $env:INSTALLER
+          -SummaryFile $env:GITHUB_STEP_SUMMARY -RequireSignedUninstaller:($env:SIGN_MODE -ne 'false')
 
       - name: Run the programs from the installed Windows folder
         if: runner.os == 'Windows'
