@@ -472,7 +472,11 @@ for a licence with a window.
 | For the owner | Renewal is needed, so income is steadier | Renewal has to be earned by updates and support. Old versions stay in use and unsupported |
 | Complexity | None | Plugins must compare a date. The "expired" screens need a second variant |
 
-**Recommendation.** Ship the field, leave it absent on Annual licences, and
+**Decision, 25 December 2026.** The owner chose the version window for Pro: a Pro
+licence sets `updates_until` to its `expires_at`. A trial does not set it. This
+replaces the recommendation below.
+
+**Earlier recommendation.** Ship the field, leave it absent on Annual licences, and
 offer it in Enterprise agreements. That keeps the decided behaviour (an expired
 licence returns Studio to Community) as the one behaviour to explain and test
 for Pro, and lets the owner say yes to a lab that needs a frozen rig without a
@@ -735,7 +739,8 @@ The owner accepted the recommendations of this page on 13 November 2026:
 1. **Seats.** Pro is counted by the terms, with the licensee named in the
    file. Enterprise may name computers. No hardware fingerprint.
 2. **Version window.** The `updates_until` field exists. Annual licences do not
-   set it, and Enterprise agreements may.
+   set it, and Enterprise agreements may. Replaced on 25 December 2026: a paid Pro
+   licence sets it to the end of its year.
 3. **Trials.** Issued by the owner only, one for each organisation, with no
    grace period.
 4. **Where the code lives.** The library and `vss_license`, including `issue`,

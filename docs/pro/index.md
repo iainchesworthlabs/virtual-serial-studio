@@ -2,15 +2,15 @@
 template: marketing.html
 title: What Pro adds
 title_tag: "What Pro adds: official plugins for Virtual Serial Studio"
-description: "Four official plugins for Studio: find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench. $49.99 USD per seat per year."
+description: "Four official plugins for Studio: find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench. $49.99 USD per seat, paid once."
 ---
-<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All four plugins are in the Pro release 1.0.0-beta.9. The price is the one on the Pricing page ($49.99 USD per seat per year, decided by the owner on 2026-12-12). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" are in the scope of Pro 1.0.0 (owner, 2026-12-24) and in no published release, so they are marked as planned. -->
+<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All four plugins are in the Pro release 1.0.0-beta.9. The price is the one on the Pricing page ($49.99 USD per seat, paid once, decided by the owner on 2026-12-25). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" are in the scope of Pro 1.0.0 (owner, 2026-12-24) and in no published release, so they are marked as planned. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pro</p>
 <h1>What Pro adds</h1>
 <p class="icl-lead">Community is the whole of Studio, and it is free. Pro adds four official plugins. They find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench on another computer.</p>
 <div class="icl-actions"><a class="icl-button" href="../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../pricing/">Compare the editions</a></div>
-<ul class="icl-tags"><li>$49.99 USD per seat, per year</li><li>A seat is two computers</li><li>Windows and Linux</li></ul>
+<ul class="icl-tags"><li>$49.99 USD per seat, paid once</li><li>A year of support and new versions</li><li>A seat is two computers</li><li>Windows and Linux</li></ul>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -140,12 +140,12 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <div class="vss-intro">
 <h2>What you pay, and what you risk</h2>
-<p>Pro costs $49.99 USD per seat per year. A seat is two computers. Enterprise is the same plugins with terms written for your organisation.</p>
+<p>Pro costs $49.99 USD per seat, and you pay once. You get a year of support and new versions. A seat is two computers. Enterprise is the same plugins with terms written for your organisation.</p>
 </div>
 <div class="vss-two">
 <ul class="vss-ticks">
 <li><strong>No server and no activation.</strong> Studio checks your licence file on your computer. It sends nothing about you or your computer.</li>
-<li><strong>Nothing is locked.</strong> When a licence ends, Studio becomes the Community edition. Your ports, setups and files stay as they are.</li>
+<li><strong>Nothing is locked.</strong> When your year ends, the official plugins that we released in that year continue to work. Your ports, setups and files stay as they are.</li>
 <li><strong>Studio stays free.</strong> A licence never limits ports, setups, captures or files. It covers the official plugins and support.</li>
 </ul>
 <ul class="vss-ticks">
@@ -164,7 +164,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <details><summary>Can I try Pro first?</summary><p>Ask us. The terms of a trial are not fixed yet. You can try Studio itself today, because Community is the whole application. <a href="../support/#talk-to-us">Talk to us</a>.</p></details>
 <details><summary>How do I get the plugins?</summary><p>Studio never downloads a plugin. We send the files to Pro customers, with the licence file. The files are a Windows installer and a Linux package that hold all the plugins, or a zip file for each plugin. <a href="../guide/plugins/#installing-the-official-plugins">Installing the official plugins</a>.</p></details>
 <details><summary>Which systems do the plugins run on?</summary><p>Windows and Linux, on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span> On Windows, Studio runs each plugin in a sandbox. On Linux, Studio does not keep a plugin apart yet. The Plugins page says so for each plugin.</p></details>
-<details><summary>What happens when my licence ends?</summary><p>Studio becomes the Community edition and tells you once. The official plugins do not work until you renew, and Studio says why. Your ports, setups and files are not lost or locked.</p></details>
+<details><summary>What happens after the first year?</summary><p>The official plugins that we released in your year continue to work, and you pay nothing more for them. Support and new versions stop, and Studio shows the Community edition. A plugin that we release later needs a current licence. Your ports, setups and files are not lost or locked.</p></details>
 <details><summary>What does Enterprise add?</summary><p>Enterprise has no plugin of its own. It adds terms written for your organisation: the number of seats and computers, for how long, and a support agreement. <a href="../pricing/">Pricing</a>.</p></details>
 </div>
 </div></section>
