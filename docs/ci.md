@@ -332,8 +332,8 @@ hand cannot deploy, because the role the company stack creates trusts only a pus
 **What the owner does** (the company stack and this repository's settings are not changed by a pull request here):
 
 1. In `iainchesworthlabs/icl-site`, merge the pull request that adds the `virtual-serial-studio` entry to `infra/lib/apps.ts`, then from
-   `main` run `npx cdk diff` and `npx cdk deploy` in its `infra` folder. The outputs include `DeployRoleArnVirtualSerialStudio` and
-   `PreviewRoleArnVirtualSerialStudio`.
+   `main` run its `deploy-infra` workflow. To deploy from the owner's computer instead, use the AWS profile `icl-site`. The outputs
+   include `DeployRoleArnVirtualSerialStudio` and `PreviewRoleArnVirtualSerialStudio`.
 2. Customise this repository's OIDC subject claim (immutable subject, claim keys `repo`, `context`, `event_name`), as the icl-site README says.
 3. Set the four repository secrets `DOCS_ROLE_ARN`, `DOCS_PREVIEW_ROLE_ARN`, `DOCS_BUCKET` and `DOCS_DISTRIBUTION_ID` from the stack outputs
    (`DeployRoleArnVirtualSerialStudio`, `PreviewRoleArnVirtualSerialStudio`, `BucketName`, `DistributionId`).
