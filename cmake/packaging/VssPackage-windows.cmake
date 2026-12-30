@@ -56,6 +56,9 @@
 #
 #   cpack ... -D "CPACK_INSTALLED_DIRECTORIES=<absolute path of stage>;/"
 #             -D "CPACK_INSTALL_CMAKE_PROJECTS="
+#
+# When it signs, it runs that twice, because the uninstaller is made by the first run and
+# has to be signed before the second one packs it (windows/nsis-signing.cmake).
 
 if(NOT WIN32)
   return()
@@ -96,6 +99,9 @@ set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
 include("${CMAKE_CURRENT_LIST_DIR}/windows/nsis-template.cmake")
 vss_write_nsis_template("${CMAKE_CURRENT_BINARY_DIR}/nsis-template")
 set(CPACK_MODULE_PATH "${VSS_NSIS_TEMPLATE_DIR}")
+# Read when cpack runs: the release passes -D options that put a signed uninstaller and
+# signed copies of the NSIS helper DLLs in the installer.
+set(CPACK_PROJECT_CONFIG_FILE "${CMAKE_CURRENT_LIST_DIR}/windows/nsis-signing.cmake")
 # CPack's own PATH code is off: it keeps the PATH in an NSIS string of at most 1024
 # characters, shows "PATH too long installer unable to modify PATH!" for a longer one
 # and can cut a long PATH short when it takes the folder out. driver.nsh has its own

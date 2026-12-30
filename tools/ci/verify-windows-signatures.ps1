@@ -32,6 +32,10 @@
   The files are installers, whose manifest may ask for requireAdministrator or highestAvailable.
   Everything else is checked as before.
 
+.PARAMETER SkipTimestamp
+  Accept a signature that has no timestamp. For the rehearsal with a throwaway certificate only
+  (rehearse-signed-windows-installer.ps1), never for a file that is published.
+
 .PARAMETER SummaryFile
   A file to append a Markdown table to. In CI this is $env:GITHUB_STEP_SUMMARY.
 #>
@@ -40,7 +44,8 @@ param(
   [Parameter(Mandatory)][ValidateSet('false', 'test', 'production')][string]$Mode,
   [Parameter(Mandatory)][string[]]$Files,
   [string]$SummaryFile = '',
-  [switch]$AllowElevation
+  [switch]$AllowElevation,
+  [switch]$SkipTimestamp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -98,7 +103,7 @@ else {
     if ($null -eq $sig.SignerCertificate) { $problems.Add('not signed') }
     else {
       if ($status -in @('HashMismatch', 'NotSigned', 'Incompatible')) { $problems.Add("signature is $status") }
-      if ($null -eq $sig.TimeStamperCertificate) { $problems.Add('no timestamp') }
+      if (-not $SkipTimestamp -and $null -eq $sig.TimeStamperCertificate) { $problems.Add('no timestamp') }
       if ($Mode -eq 'production') {
         if ($status -ne 'Valid') { $problems.Add("status $status, not Valid") }
         elseif ($signtool) {

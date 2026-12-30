@@ -38,6 +38,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QElapsedTimer>
+#include <QHelpEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
@@ -51,8 +52,10 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QSettings>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QTimer>
+#include <QToolTip>
 
 #include <algorithm>
 #include <memory>
@@ -478,6 +481,125 @@ QListWidgetItem* tile_named(topo::Toolbox& toolbox, const QString& label)
 
 } // namespace
 
+TEST_CASE("canvas: a long tile name goes on to a second line")
+{
+    topo::Toolbox toolbox;
+    toolbox.set_plugin_tiles(
+        {plugin_tile_for(QStringLiteral("Advanced fixture"), true),
+         plugin_tile_for(QStringLiteral("Recorded device"), false)});
+    toolbox.resize(toolbox.width_for_columns(1), 1200);
+    toolbox.show();
+    QApplication::processEvents();
+
+    const QListWidgetItem* pair = tile_named(toolbox, QStringLiteral("Pair"));
+    const QListWidgetItem* advanced =
+        tile_named(toolbox, QStringLiteral("Advanced fixture"));
+    const QListWidgetItem* recorded =
+        tile_named(toolbox, QStringLiteral("Recorded device"));
+    REQUIRE(pair != nullptr);
+    REQUIRE(advanced != nullptr);
+    REQUIRE(recorded != nullptr);
+    REQUIRE(advanced->sizeHint().height() > pair->sizeHint().height());
+    REQUIRE_EQ(recorded->sizeHint().height(), advanced->sizeHint().height());
+
+    // The tooltip has the whole name, also on a tile that is not enabled.
+    for (const QListWidgetItem* tile : {pair, advanced, recorded})
+    {
+        REQUIRE(tile->toolTip().startsWith(tile->text()));
+        const QPoint where = toolbox.visualItemRect(tile).center();
+        QHelpEvent help(QEvent::ToolTip, where,
+                        toolbox.viewport()->mapToGlobal(where));
+        QApplication::sendEvent(toolbox.viewport(), &help);
+        REQUIRE_EQ(QToolTip::text(), tile->toolTip());
+    }
+    QToolTip::hideText();
+}
+
+TEST_CASE("canvas: a wider toolbox puts its tiles in more columns")
+{
+    topo::Toolbox toolbox;
+    toolbox.resize(toolbox.width_for_columns(1), 400);
+    toolbox.show();
+    const QListWidgetItem* pair = tile_named(toolbox, QStringLiteral("Pair"));
+    const QListWidgetItem* split = tile_named(toolbox, QStringLiteral("Split"));
+    const QListWidgetItem* join = tile_named(toolbox, QStringLiteral("Join"));
+    REQUIRE(pair != nullptr);
+    REQUIRE(split != nullptr);
+    REQUIRE(join != nullptr);
+    const auto top = [&toolbox](const QListWidgetItem* tile)
+    {
+        QApplication::processEvents();
+        return toolbox.visualItemRect(tile).top();
+    };
+
+    REQUIRE_EQ(toolbox.columns(), 1);
+    REQUIRE(top(split) > top(pair));
+    // Up to the next column, the tiles get wider.
+    const int narrow = pair->sizeHint().width();
+    toolbox.resize(toolbox.width_for_columns(2) - 1, 400);
+    REQUIRE_EQ(toolbox.columns(), 1);
+    REQUIRE(top(split) > top(pair));
+    REQUIRE(pair->sizeHint().width() > narrow);
+
+    toolbox.resize(toolbox.width_for_columns(2), 400);
+    REQUIRE_EQ(toolbox.columns(), 2);
+    REQUIRE_EQ(top(split), top(pair));
+    REQUIRE(top(join) > top(pair));
+
+    toolbox.resize(toolbox.width_for_columns(3), 400);
+    REQUIRE_EQ(toolbox.columns(), 3);
+    REQUIRE_EQ(top(join), top(pair));
+    // A heading keeps a row to itself.
+    REQUIRE(top(tile_named(toolbox, QStringLiteral("Bundles"))) < top(pair));
+    REQUIRE(top(tile_named(toolbox, QStringLiteral("Bundles"))) >
+            top(tile_named(toolbox, QStringLiteral("Network"))));
+
+    toolbox.resize(toolbox.width_for_columns(1), 400);
+    REQUIRE(top(split) > top(pair));
+}
+
+TEST_CASE("canvas: the toolbox can be made wider and stays that wide")
+{
+    clear_canvas_settings();
+    const auto width_in = [](int drag_by)
+    {
+        vss::gui::FakeStudioBackend backend;
+        vss::gui::ShellWindow window(backend);
+        window.resize(1280, 800);
+        window.show();
+        QAction* advanced =
+            window.findChild<QAction*>(QStringLiteral("view.advanced"));
+        REQUIRE(advanced != nullptr);
+        if (!advanced->isChecked())
+            advanced->trigger();
+        QApplication::processEvents();
+        auto* split =
+            window.findChild<QSplitter*>(QStringLiteral("canvasSplit"));
+        REQUIRE(split != nullptr);
+        if (drag_by != 0)
+        {
+            QWidget* handle = split->handle(1);
+            const QPoint from = handle->rect().center();
+            const QPoint to = from + QPoint(drag_by, 0);
+            mouse(handle, QEvent::MouseButtonPress, from, Qt::LeftButton,
+                  Qt::LeftButton);
+            mouse(handle, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton);
+            mouse(handle, QEvent::MouseButtonRelease, to, Qt::LeftButton,
+                  Qt::NoButton);
+            QApplication::processEvents();
+        }
+        const int width = window.findChild<topo::Toolbox*>()->width();
+        window.close();
+        return width;
+    };
+    const int before = width_in(0);
+    REQUIRE_EQ(before, topo::Toolbox().width_for_columns(1));
+    const int dragged = width_in(80);
+    REQUIRE_EQ(dragged, before + 80);
+    REQUIRE_EQ(width_in(0), dragged);
+    clear_canvas_settings();
+}
+
 TEST_CASE("canvas: an enabled plugin tile can be dragged and carries its ids")
 {
     topo::Toolbox toolbox;
@@ -493,7 +615,7 @@ TEST_CASE("canvas: an enabled plugin tile can be dragged and carries its ids")
     REQUIRE((ready->flags() & Qt::ItemIsDragEnabled) != 0);
     REQUIRE((off->flags() & Qt::ItemIsDragEnabled) == 0);
     REQUIRE((off->flags() & Qt::ItemIsSelectable) != 0);
-    REQUIRE_EQ(off->toolTip(), QStringLiteral("Switched off"));
+    REQUIRE_EQ(off->toolTip(), QStringLiteral("Off\nSwitched off"));
     // A built-in tile is still draggable.
     REQUIRE((tile_named(toolbox, QStringLiteral("Pair"))->flags() &
              Qt::ItemIsDragEnabled) != 0);

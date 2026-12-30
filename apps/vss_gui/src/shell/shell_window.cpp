@@ -134,6 +134,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStringList>
@@ -1114,11 +1115,20 @@ void ShellWindow::build_central()
     auto* canvas_layout = new QHBoxLayout;
     const int inset = Theme::instance().space(1);
     canvas_layout->setContentsMargins(inset, 0, inset, inset);
-    canvas_layout->setSpacing(inset);
-    toolbox_ = new topology::Toolbox(card);
+    // The gap between the two is the edge that makes the toolbox wider.
+    canvas_split_ = new QSplitter(Qt::Horizontal, card);
+    canvas_split_->setObjectName(QStringLiteral("canvasSplit"));
+    canvas_split_->setChildrenCollapsible(false);
+    canvas_split_->setHandleWidth(inset);
+    toolbox_ = new topology::Toolbox(canvas_split_);
     toolbox_->setVisible(false);
-    canvas_layout->addWidget(toolbox_);
-    canvas_layout->addWidget(topology_, 1);
+    canvas_split_->addWidget(toolbox_);
+    canvas_split_->addWidget(topology_);
+    canvas_split_->setStretchFactor(0, 0);
+    canvas_split_->setStretchFactor(1, 1);
+    connect(canvas_split_, &QSplitter::splitterMoved, this,
+            [this] { toolbox_width_ = toolbox_->width(); });
+    canvas_layout->addWidget(canvas_split_);
     card_layout->addLayout(canvas_layout, 1);
     layout->addWidget(card, 1);
 
@@ -5148,6 +5158,18 @@ void ShellWindow::save_layout()
     opened.sort();
     settings.setValue(QStringLiteral("ui/panelsOpened"), opened);
     settings.setValue(QStringLiteral("ui/layoutCustom"), layout_customised_);
+    if (toolbox_width_ > 0)
+        settings.setValue(QStringLiteral("ui/toolboxWidth"), toolbox_width_);
+    else
+        settings.remove(QStringLiteral("ui/toolboxWidth"));
+}
+
+void ShellWindow::set_toolbox_width(int width)
+{
+    toolbox_width_ = width;
+    // The canvas takes all the room that the toolbox does not ask for.
+    canvas_split_->setSizes(
+        {width > 0 ? width : toolbox_->sizeHint().width(), 1});
 }
 
 void ShellWindow::restore_layout()
@@ -5170,6 +5192,8 @@ void ShellWindow::restore_layout()
         layout_customised_ =
             settings.value(QStringLiteral("ui/layoutCustom"), false).toBool();
     }
+    set_toolbox_width(
+        settings.value(QStringLiteral("ui/toolboxWidth"), 0).toInt());
     // The panels of plugins are shown while something feeds them, unless the
     // user closed them, and while the user keeps them open.
     closed_panels_.clear();
@@ -5260,6 +5284,7 @@ void ShellWindow::reset_layout()
     tabifyDockWidget(inspector_dock_, send_dock_);
     inspector_dock_->raise();
     layout_customised_ = false;
+    set_toolbox_width(0);
     // The sizes depend on whether the window is compact; apply that again.
     compact_ = !compact_;
     apply_compact();

@@ -716,7 +716,8 @@ TEST_CASE("plugin tiles: the toolbox has a third group only while there is a "
         tiles[0].accessible_description);
     QApplication::sendEvent(&toolbox, &space);
     REQUIRE_EQ(added.size(), 1);
-    REQUIRE_EQ(toolbox.currentItem()->toolTip(), tiles[0].tooltip);
+    REQUIRE_EQ(toolbox.currentItem()->toolTip(),
+               tiles[0].label + QLatin1Char('\n') + tiles[0].tooltip);
 
     // Switching a plugin off takes its tiles away at once.
     toolbox.set_plugin_tiles({});
