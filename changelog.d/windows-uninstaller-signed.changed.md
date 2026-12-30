@@ -1,0 +1,1 @@
+**The Windows uninstaller is signed.** `Uninstall.exe` now carries the same certificate as the installer and the programs, and so do the helper DLLs that the installer runs. A release fails if any program or DLL in the installer is unsigned. In 1.0.0 the certificate is still the test certificate, so Windows shows an unknown publisher until a PC trusts it.
