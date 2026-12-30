@@ -152,8 +152,8 @@ What to know:
 
 ### The signature on the Windows files
 
-The Windows build is test-signed. The installer, the programs and the virtual COM
-port driver carry a certificate from a test certificate authority of Iain
+The Windows build is test-signed. The installer, the uninstaller, the programs and the
+virtual COM port driver carry a certificate from a test certificate authority of Iain
 Chesworth Labs. Windows does not know this authority. The names of the files end
 with `-testsigned`. A signature that Windows trusts on every PC is planned.
 
