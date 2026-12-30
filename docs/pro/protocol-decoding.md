@@ -178,6 +178,6 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 
 <section class="icl-section icl-cta"><div class="icl-wrap">
 <h2>Find the next bad frame faster</h2>
-<p class="icl-lead">Pro costs $49.99 USD per seat per year. A seat is two computers.</p>
+<p class="icl-lead">Pro costs $49.99 USD per seat, and you pay once. You get a year of support and new versions. A seat is two computers.</p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a href="../">What else Pro adds</a></div>
 </div></section>

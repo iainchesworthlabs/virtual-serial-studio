@@ -89,6 +89,6 @@ description: "Pair one other computer with this one over TLS 1.3 and watch or co
 
 <section class="icl-section icl-section--tint icl-cta"><div class="icl-wrap">
 <h2>Reach the bench from your desk</h2>
-<p class="icl-lead">Pro costs $49.99 USD per seat per year. A seat is two computers.</p>
+<p class="icl-lead">Pro costs $49.99 USD per seat, and you pay once. You get a year of support and new versions. A seat is two computers.</p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a href="../">What else Pro adds</a></div>
 </div></section>

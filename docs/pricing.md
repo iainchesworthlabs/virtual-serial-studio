@@ -2,13 +2,13 @@
 template: marketing.html
 title: Pricing
 title_tag: "Pricing and editions: Virtual Serial Studio"
-description: "Community is free under the GPL and is the whole application. Pro is $49.99 USD per seat per year. Enterprise is quoted on request. What each edition gives you, and what is planned."
+description: "Community is free under the GPL and is the whole application. Pro is $49.99 USD per seat, paid once, with a year of support and new versions. Enterprise is quoted on request. What each edition gives you, and what is planned."
 ---
-<!-- OWNER DECISION: the Pro plugins are described on the pages under /pro/. All four are in the Pro release 1.0.0-beta.9, which is a pre-release. The editions follow docs/editions.md and docs/licensing.md, corrected against the code. Nothing below is decided in the repository except that Community is free under GPL-3.0-or-later. The owner set the Pro price at $49.99 USD per seat per year on 2026-12-12 (docs/editions.md says an annual licence). A seat is two computers, as docs/editions.md and Studio's Licence page say. Undecided and shown here as "Price on request" or "details on request": the Enterprise price; the terms and length of a trial; the support channel, the hours and the response times; the supported versions; the update policy; the warranty and liability wording; the sales channel; which Pro features ship first; and the terms of an Enterprise agreement. Settle all of it before this page is relied on. -->
+<!-- OWNER DECISION: the Pro plugins are described on the pages under /pro/. All four are in the Pro release 1.0.0-beta.9, which is a pre-release. The editions follow docs/editions.md and docs/licensing.md, corrected against the code. Nothing below is decided in the repository except that Community is free under GPL-3.0-or-later. The owner decided on 2026-12-25 that Pro is $49.99 USD per seat, paid once, with a year of support and new versions, and that the versions released in that year keep working. The price of another year of support is not on this page yet. A seat is two computers, as docs/editions.md and Studio's Licence page say. Undecided and shown here as "Price on request" or "details on request": the Enterprise price; the terms and length of a trial; the support channel, the hours and the response times; the supported versions; the update policy; the warranty and liability wording; the sales channel; which Pro features ship first; and the terms of an Enterprise agreement. Settle all of it before this page is relied on. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pricing</p>
 <h1>Three editions</h1>
-<p class="icl-lead">Community is the whole application, and it is free. Pro adds a licence file and support, and costs $49.99 USD per seat per year. Enterprise adds terms written for your organisation, and its price is on request.</p>
+<p class="icl-lead">Community is the whole application, and it is free. Pro adds a licence file and support. It costs $49.99 USD per seat, paid once, with a year of support and new versions. Enterprise adds terms written for your organisation, and its price is on request.</p>
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
@@ -34,11 +34,12 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <p class="vss-kicker">For a test lab</p>
 <h3>Pro</h3>
 <p class="vss-plan__for">Your lab depends on Studio every day, and you want a licence on file and someone to ask.</p>
-<p class="vss-plan__price">$49.99 USD<small>per seat, per year. A seat is two computers.</small></p>
+<p class="vss-plan__price">$49.99 USD<small>per seat, paid once. A seat is two computers.</small></p>
 <ul>
 <li>Everything in Community</li>
 <li>A licence file that you import into Studio. It is checked on your computer, with no server and no activation</li>
-<li>Support, details on request</li>
+<li>A year of support and new versions. Ask us for the details of support</li>
+<li>The official plugins that we release in your year continue to work after it ends</li>
 <li>Official plugins: Protocol decoding and triggers, Diagnostics and replay, Remote control and monitoring, and Advanced fixture, in the beta Pro release 1.0.0-beta.9. <a href="../pro/">What they do</a></li>
 <li>Nine more official plugins for one field of work or for any protocol, in Pro 1.0.0 <span class="vss-chip vss-chip--plan">Planned</span> <a href="../pro/more-plugins/">Nine more plugins</a></li>
 <li>A Windows driver signed by Microsoft <span class="vss-chip vss-chip--plan">Planned</span></li>
@@ -87,7 +88,8 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <tr class="vss-group"><th scope="colgroup" colspan="4">Licence and support</th></tr>
 <tr><th scope="row">GNU General Public License, version 3 or later</th><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td><td><span class="vss-yes"><span class="icl-sr">Included</span></span></td></tr>
 <tr><th scope="row">Licence file</th><td>None needed</td><td>Imported in Studio</td><td>Imported in Studio</td></tr>
-<tr><th scope="row">Price</th><td>Free</td><td>$49.99 USD per seat, per year</td><td>Price on request</td></tr>
+<tr><th scope="row">Price</th><td>Free</td><td>$49.99 USD per seat, paid once</td><td>Price on request</td></tr>
+<tr><th scope="row">New versions</th><td>Each release, free</td><td>For a year. The official plugins released in that year continue to work after it</td><td>Agreed with you</td></tr>
 <tr><th scope="row">Seats and computers</th><td>Not counted</td><td>One seat is two computers. The number of seats is written into the licence file</td><td>Agreed with you</td></tr>
 <tr><th scope="row">Support</th><td>Help on GitHub, with no promised response time</td><td>Details on request</td><td>Details on request</td></tr>
 <tr><th scope="row">Fixes for</th><td>The newest release only</td><td>Details on request</td><td>Details on request</td></tr>
@@ -100,7 +102,8 @@ description: "Community is free under the GPL and is the whole application. Pro 
 <div class="icl-faq">
 <details><summary>Does a licence change what Studio does?</summary><p>Only for the official plugins. A licence never limits ports, setups, capture or files. Studio reads the licence file, shows your edition and says what the licence covers. An official plugin does not start unless your licence covers it.</p></details>
 <details><summary>Can I use the Community edition at work?</summary><p>Yes. The GNU General Public License lets anyone use, change and share the code. <a href="../licensing/">Licensing</a> has the detail. Get your own advice for your case.</p></details>
-<details><summary>What happens when a licence ends?</summary><p>Studio becomes the Community edition and tells you once. Your ports, setups and files are not lost or locked.</p></details>
+<details><summary>Do I pay for Pro each year?</summary><p>No. You pay once for each seat, and nothing renews by itself. The price includes a year of support and new versions. If you want support and new versions after that, <a href="../support/#talk-to-us">ask us</a> about another year.</p></details>
+<details><summary>What happens when a licence ends?</summary><p>For Pro, support and new versions stop after a year. The official plugins that we released in that year continue to work. A plugin that we release later needs a current licence. Studio shows the Community edition and tells you once. For Enterprise, your agreement says what happens. Your ports, setups and files are not lost or locked.</p></details>
 <details><summary>Can I try Pro first?</summary><p>Ask us. Community is the whole application, so you can try the software itself today. <a href="../support/#talk-to-us">Talk to us</a>.</p></details>
 <details><summary>How do I buy?</summary><p>Tell us which edition you want and how many people and computers will use it. <a href="../support/#talk-to-us">Talk to us</a> has the form and the address.</p></details>
 </div>

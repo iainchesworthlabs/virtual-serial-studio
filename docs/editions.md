@@ -64,8 +64,8 @@ driver and no support offer yet.
 
 | | Community | Pro | Enterprise |
 |---|---|---|---|
-| Price | Free | Annual licence | Negotiated |
-| Term | None | 1 year | Negotiated |
+| Price | Free | Paid once for each seat | Negotiated |
+| Term | None | 1 year of support and new versions. The versions released in that year keep working | Negotiated |
 | Seats | Unlimited | One licence is one seat: two computers, the one you work at and one other that you control or monitor from it | Negotiated |
 | Licence of the code | GPL-3.0-or-later | Commercial terms for the Pro parts | Commercial terms and a support agreement |
 | Studio and command line tool | Yes | Yes | Yes |
@@ -132,13 +132,13 @@ for every edition and sends no licence.
 | Licence | Term | Notes |
 |---|---|---|
 | Trial | 14 days | Full Pro features, issued on request |
-| Annual | 1 year | Renewed by sending a new file |
+| Annual (Pro) | 1 year | Sets `updates_until` to the end of the year, so the versions released in it keep working. Another year is a new file |
 | Enterprise | Negotiated | The same plugins as Pro. What it covers, how long it runs and the price are negotiated with each customer |
 
 When a licence expires (the official plugins are the Pro features that switch off),
 the Pro features switch off with a visible "licence
 expired" notice and a renew link, and Studio falls back to Community. It keeps
-every port, topology and file. A grace period of 28 days follows expiry before the plugins switch off. Studio
+every port, topology and file. A grace period can follow expiry before the plugins switch off. With a version window (`updates_until`), the plugins released in time do not switch off. Studio
 remembers the latest date it has seen and refuses to go backwards, as a
 deterrent only.
 
@@ -322,8 +322,8 @@ It follows the design tokens of the application.
    built-in ones. (The window answers it for now: the toolbox has a **Plugins**
    group with a tile for each fixture type of a plugin that is switched on, and
    the tile is disabled, with the reason, while the engine cannot run it.)
-3. Whether an expired Annual licence keeps working with the Pro versions
-   released during its term.
+3. Decided on 25 December 2026: an expired Annual licence keeps working with the
+   Pro versions released during its term ([the version window](licensing.md#the-version-window)).
 4. How a seat is counted when there is no server: by trust, by the terms and
    by a machine name in the file.
 5. Whether remote monitoring sends a live view or a recording.
