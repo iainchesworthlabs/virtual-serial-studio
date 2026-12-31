@@ -63,7 +63,7 @@ jobs:
       contents: read
     steps:
       - name: Prune
-        uses: iainchesworthlabs/icl-common-infra/actions/prune-actions-cache@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+        uses: iainchesworthlabs/icl-common-infra/actions/prune-actions-cache@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
         with:
           # A manual run defaults to a dry run; every other trigger deletes.
           dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}

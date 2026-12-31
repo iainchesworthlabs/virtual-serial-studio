@@ -69,7 +69,7 @@ runs:
 
     - name: Sign
       id: sign
-      uses: iainchesworthlabs/icl-common-infra/actions/sign-windows@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
+      uses: iainchesworthlabs/icl-common-infra/actions/sign-windows@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
       with:
         mode: ${{ steps.decide.outputs.mode }}
         files: ${{ inputs.files }}
