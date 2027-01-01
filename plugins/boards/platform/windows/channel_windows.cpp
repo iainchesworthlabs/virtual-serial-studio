@@ -3,9 +3,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Studio can open the handle for overlapped I/O or not.  Every transfer is made
-// with an OVERLAPPED structure and waited for, which suits both, and lets one
-// thread write while another reads.
+// Studio opens the handle for synchronous I/O.  Windows then does one thing at
+// a time with it, so a read that waits for data would hold up each write of
+// the other threads.  A read is therefore only made when there is something to
+// read.  Every transfer has an OVERLAPPED structure, so a handle opened for
+// overlapped I/O works too.
 //
 
 #include "../channel.hpp"
@@ -15,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <string_view>
 #include <system_error>
 
@@ -25,6 +28,9 @@ namespace
 {
 
 constexpr std::size_t largest_transfer = 65536;
+/// CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, which the headers only have for
+/// Windows 10 and later.  Where the system has no such timer, making it fails.
+constexpr DWORD high_resolution = 0x2;
 
 class event_handle
 {
@@ -43,11 +49,65 @@ private:
     HANDLE value_;
 };
 
+/// Waits for about a millisecond.  Sleep would take up to 16.
+class short_wait
+{
+public:
+    short_wait()
+        : timer_(::CreateWaitableTimerExW(nullptr, nullptr, high_resolution,
+                                          TIMER_ALL_ACCESS))
+    {
+    }
+    ~short_wait()
+    {
+        if (timer_ != nullptr)
+            static_cast<void>(::CloseHandle(timer_));
+    }
+    short_wait(const short_wait&) = delete;
+    short_wait& operator=(const short_wait&) = delete;
+
+    void wait() const
+    {
+        // In units of 100 ns; below zero is from now on.
+        LARGE_INTEGER due{};
+        due.QuadPart = -10000;
+        if (timer_ == nullptr ||
+            !::SetWaitableTimer(timer_, &due, 0, nullptr, nullptr, FALSE) ||
+            ::WaitForSingleObject(timer_, INFINITE) != WAIT_OBJECT_0)
+            ::Sleep(1);
+    }
+
+private:
+    HANDLE timer_;
+};
+
 HANDLE as_handle(std::intptr_t value)
 {
     // The number is a HANDLE the operating system gave out.
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     return reinterpret_cast<HANDLE>(value);
+}
+
+/// Waits until there is something to read.  False when Studio is gone.
+bool wait_for_data(HANDLE channel)
+{
+    using clock = std::chrono::steady_clock;
+    const short_wait pause;
+    const auto began = clock::now();
+    for (;;)
+    {
+        DWORD there = 0;
+        if (!::PeekNamedPipe(channel, nullptr, 0, nullptr, &there, nullptr))
+            return false;
+        if (there != 0)
+            return true;
+        // While a board is busy the next message comes soon.  After a quiet
+        // second nobody notices a few milliseconds.
+        if (clock::now() - began < std::chrono::seconds(1))
+            pause.wait();
+        else
+            ::Sleep(10);
+    }
 }
 
 } // namespace
@@ -70,6 +130,8 @@ std::optional<std::intptr_t> channel()
 
 std::size_t read(std::intptr_t channel, std::uint8_t* into, std::size_t size)
 {
+    if (!wait_for_data(as_handle(channel)))
+        return 0;
     const event_handle event;
     OVERLAPPED overlapped{};
     overlapped.hEvent = event.get();

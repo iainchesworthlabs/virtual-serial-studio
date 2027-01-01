@@ -576,6 +576,10 @@ definition in code, and where the reference and this section differ the referenc
   with every other descriptor closed in the child before the program runs). There is no listening socket and no
   way for another process to connect. The plugin is told the handle number in its environment variable
   `VSS_PLUGIN_CHANNEL`.
+- **On Windows the plugin's handle is for synchronous I/O**, so that a plain `ReadFile` works. Windows then does one
+  operation at a time on it: a read that waits for data holds up a write of another thread until the next message
+  comes. A plugin that reads and writes on different threads asks `PeekNamedPipe` first, and reads only when there is
+  something to read.
 - **The Windows pipe has a name for a moment, and the name is no way in.** Only a named pipe can be read without a
   thread for each plugin (overlapped I/O), so the host makes one with a name of 128 random bits, as the first and
   only instance, for this user only and no remote client, and opens the one client end itself at once, before

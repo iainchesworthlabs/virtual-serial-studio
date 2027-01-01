@@ -389,6 +389,10 @@ add_executable(vss_system_tests ${VSS_SYSTEM_TEST_SOURCES})
 if(VSS_BUILD_PLUGINS)
   target_link_libraries(vss_system_tests PRIVATE vss_plugin_boards_core
     board_flasher_simulated)
+  # One test starts the program itself.
+  add_dependencies(vss_system_tests vss_plugin_boards)
+  target_compile_definitions(vss_system_tests PRIVATE
+    VSS_BOARDS_PLUGIN_FOLDER="${CMAKE_BINARY_DIR}/plugins/com.iainchesworthlabs.boards")
 endif()
 target_include_directories(vss_system_tests PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
