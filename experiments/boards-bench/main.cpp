@@ -18,11 +18,17 @@
 //   about:<text>                the same for the note "about", which has the MAC
 //                               address
 //   sleep:<milliseconds>
+//   rows                        shows the first list
+//
+// A file "licence" in the work folder is offered to the plugin as the licence
+// of this computer.
 
 #include "backend/plugin_device_owner.hpp"
 
+#include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/host/device_point.hpp>
 #include <vss/plugin/host/file_point.hpp>
+#include <vss/plugin/host/licence_point.hpp>
 #include <vss/plugin/host/panel_point.hpp>
 #include <vss/plugin/host/service.hpp>
 #include <vss/plugin/host/sandbox.hpp>
@@ -38,7 +44,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <future>
+#include <iterator>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -125,7 +134,17 @@ int run(const std::vector<std::string>& args)
     options.plan.seed = 1;
     options.plan.capabilities = {
         std::string(plug::device_session_capability),
-        std::string(plug::chosen_files_capability)};
+        std::string(plug::chosen_files_capability),
+        std::string(plug::licence_file_capability)};
+    std::optional<vss::byte_buffer> licence;
+    if (std::ifstream file(work / "licence", std::ios::binary); file)
+    {
+        const std::string text{std::istreambuf_iterator<char>(file), {}};
+        licence.emplace();
+        for (const char each : text)
+            licence->push_back(static_cast<vss::byte_buffer::value_type>(each));
+    }
+    line(licence ? "licence file offered" : "no licence file");
     options.extensions = [&](const host::extension_context& context)
     {
         std::vector<std::unique_ptr<host::extension_handler>> out;
@@ -134,6 +153,8 @@ int run(const std::vector<std::string>& args)
         out.push_back(
             host::make_file_point(context, chosen, slow.get_executor()));
         out.push_back(hub->make_point(context));
+        out.push_back(
+            host::make_licence_point(context, [&licence] { return licence; }));
         return out;
     };
     auto service = host::plugin_service::create(
@@ -219,6 +240,19 @@ int run(const std::vector<std::string>& args)
             {
                 std::this_thread::sleep_for(
                     std::chrono::milliseconds(std::stoi(rest)));
+                continue;
+            }
+            if (what == "rows")
+            {
+                const auto now = view();
+                if (now && !now->lists.empty())
+                    for (const auto& row : now->lists.front().rows)
+                    {
+                        std::string text = "  ";
+                        for (const auto& cell : row.cells)
+                            text += cell + " | ";
+                        line(text);
+                    }
                 continue;
             }
             if (what == "wait" || what == "log" || what == "about")
