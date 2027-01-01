@@ -1,0 +1,1 @@
+**Builds with profiling support use Tracy 0.15.1.** To connect to one, use the Tracy profiler or `tracy-capture` of the same version: version 0.14 speaks an older network protocol. The release packages do not contain Tracy.
