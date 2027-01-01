@@ -421,6 +421,15 @@ target_compile_definitions(vss_system_tests PRIVATE
 add_test(NAME system COMMAND vss_system_tests
   --verbose --junit=${CMAKE_BINARY_DIR}/system-tests.xml)
 set_tests_properties(system PROPERTIES TIMEOUT 600)
+if(VSS_BUILD_PLUGINS AND TARGET vss_cli)
+  # The folder a person installs is whole: the manifest is right and names the
+  # program file as it is on this system. The command ends with an error for
+  # any unsigned plugin, so its text is looked at.
+  add_test(NAME boards_plugin_folder COMMAND vss_cli plugin verify
+    "${CMAKE_BINARY_DIR}/plugins/com.iainchesworthlabs.boards")
+  set_tests_properties(boards_plugin_folder PROPERTIES TIMEOUT 60
+    PASS_REGULAR_EXPRESSION "Trust: +Unsigned")
+endif()
 if(NOT WIN32 AND TARGET vss_cli)
   add_dependencies(vss_system_tests vss_cli)
   target_compile_definitions(vss_system_tests PRIVATE

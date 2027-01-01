@@ -267,7 +267,7 @@ struct stage
         };
         if (!changed.wait_for(lock, 10s, look))
             throw vss_test::failure("no " + what + " came");
-        return std::move(*out);
+        return std::move(out).value();
     }
 
     api_message answer_to(std::uint64_t id)
@@ -292,7 +292,14 @@ struct plugin_side
 
     ~plugin_side()
     {
-        where.on_strand([this] { handler.reset(); });
+        try
+        {
+            where.on_strand([this] { handler.reset(); });
+        }
+        catch (...)
+        {
+            // best effort: nobody is left to tell.
+        }
     }
 
     plugin_side(const plugin_side&) = delete;

@@ -53,6 +53,6 @@ private:
 std::unique_ptr<extension_handler>
 make_file_point(const extension_context& context,
                 std::shared_ptr<chosen_paths> chosen,
-                boost::asio::any_io_executor slow);
+                const boost::asio::any_io_executor& slow);
 
 } // namespace vss::plugin::host

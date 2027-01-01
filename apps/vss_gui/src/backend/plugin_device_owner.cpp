@@ -53,20 +53,20 @@ std::optional<std::uint32_t> number_after(std::string_view id,
 /// the socket in place of the serial number where there is none.
 void read_linux_identity(std::string_view identity, plugin::listed_device& out)
 {
-    constexpr std::string_view mark = "usb:";
+    constexpr std::string_view kMark = "usb:";
     // The vendor, a colon, the product, and the sign after it.
-    constexpr std::size_t numbers = 4 + 1 + 4;
-    if (!identity.starts_with(mark))
+    constexpr std::size_t kNumbers = 4 + 1 + 4;
+    if (!identity.starts_with(kMark))
         return;
-    identity.remove_prefix(mark.size());
-    if (identity.size() <= numbers)
+    identity.remove_prefix(kMark.size());
+    if (identity.size() <= kNumbers)
         return;
     out.vid = hex_of(identity.substr(0, 4));
     out.pid = hex_of(identity.substr(5, 4));
-    if (identity[numbers] != ':')
+    if (identity[kNumbers] != ':')
         return;
     // A serial number can hold colons, so the two last parts are cut off.
-    std::string_view serial = identity.substr(numbers + 1);
+    std::string_view serial = identity.substr(kNumbers + 1);
     for (int part = 0; part < 2; ++part)
     {
         const auto colon = serial.rfind(':');
@@ -79,8 +79,9 @@ void read_linux_identity(std::string_view identity, plugin::listed_device& out)
 
 /// `USB\VID_1A86&PID_55D3\5C84366241`.  Windows makes up the last part of a
 /// device without a serial number, and of one interface of a device with
-/// several; what it makes up has an `&` in it.
-void read_windows_identity(std::string_view identity,
+/// several; what it makes up has an `&` in it.  The serial number of a device
+/// with several interfaces is in the id of the whole device, `parent`.
+void read_windows_identity(std::string_view identity, std::string_view parent,
                            std::string_view hardware_id,
                            plugin::listed_device& out)
 {
@@ -91,9 +92,10 @@ void read_windows_identity(std::string_view identity,
         if (!out.pid)
             out.pid = number_after(from, "PID_");
     }
-    if (!identity.starts_with("USB\\"))
+    const std::string_view whole = parent.empty() ? identity : parent;
+    if (!whole.starts_with("USB\\"))
         return;
-    const std::string_view last = identity.substr(identity.rfind('\\') + 1);
+    const std::string_view last = whole.substr(whole.rfind('\\') + 1);
     if (last.find('&') == std::string_view::npos)
         out.serial = std::string(last);
 }
@@ -138,7 +140,8 @@ plugin::listed_device device_for_plugin(const serial_device_info& device)
     if (device.identity.starts_with("usb:"))
         read_linux_identity(device.identity, out);
     else
-        read_windows_identity(device.identity, device.hardware_id, out);
+        read_windows_identity(device.identity, device.parent_identity,
+                              device.hardware_id, out);
     return out;
 }
 
@@ -168,9 +171,9 @@ make_device_owner(studio& studio, hub& hub,
         }
         return out;
     };
-    owner.open =
-        [](const transport::executor_type& executor, const std::string& path,
-           std::uint32_t baud) -> result<std::shared_ptr<transport>>
+    owner.open = [](const transport::executor_type& executor,
+                    const std::string& path,
+                    std::uint32_t baud) -> result<std::shared_ptr<transport>>
     {
         serial_settings settings;
         settings.baud_rate = baud;
