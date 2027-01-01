@@ -28,7 +28,7 @@ jobs:
           cmake -S . -B build/proof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           -DVSS_BUILD_TESTS=OFF -DVSS_BUILD_TOOLS=OFF -DVSS_BUILD_GUI=OFF -DVSS_ESP32_PROOF=ON
       - name: Build
-        run: cmake --build build/proof --target esp32_proof
+        run: cmake --build build/proof --target esp32_proof -- -k 0
       - name: It starts
         run: build/proof/bin/esp32_proof.exe list
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -10,6 +10,8 @@ FetchContent_Declare(esp_serial_flasher
   GIT_REPOSITORY https://github.com/espressif/esp-serial-flasher.git
   GIT_TAG 00a147df784c5556a89b6db6aa3c6f98dbe55961)
 FetchContent_MakeAvailable(esp_serial_flasher)
+# It uses _Static_assert, which MSVC takes only as C11.
+set_target_properties(flasher PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 
 add_executable(esp32_proof main.cpp)
 target_compile_features(esp32_proof PRIVATE cxx_std_23)
