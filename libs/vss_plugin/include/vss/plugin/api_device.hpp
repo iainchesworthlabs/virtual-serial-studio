@@ -90,20 +90,25 @@ struct device_list_message
     static constexpr api_side from() noexcept { return api_side::plugin; }
     static constexpr api_role role() noexcept { return api_role::request; }
 
-    friend bool operator==(const device_list_message&, const device_list_message&) = default;
+    friend bool operator==(const device_list_message&,
+                           const device_list_message&) = default;
 };
 
 /// The answer to `device.list`.
 struct device_list_result_message
 {
-    static constexpr std::string_view op() noexcept { return "device.list_result"; }
+    static constexpr std::string_view op() noexcept
+    {
+        return "device.list_result";
+    }
     static constexpr api_side from() noexcept { return api_side::host; }
     static constexpr api_role role() noexcept { return api_role::answer; }
 
     /// At most `max_listed_devices`.
     std::vector<listed_device> devices;
 
-    friend bool operator==(const device_list_result_message&, const device_list_result_message&) = default;
+    friend bool operator==(const device_list_result_message&,
+                           const device_list_result_message&) = default;
 };
 
 /// Takes a serial device for the plugin alone, until `device.close`.  Needs
@@ -129,7 +134,8 @@ struct device_open_message
     /// again when the session ends.  Without it the answer is `refused`.
     bool take_over = false;
 
-    friend bool operator==(const device_open_message&, const device_open_message&) = default;
+    friend bool operator==(const device_open_message&,
+                           const device_open_message&) = default;
 };
 
 /// The answer to `device.open` and to `device.reopen`.
@@ -146,7 +152,8 @@ struct device_opened_message
     /// The port of Studio that was stopped for the session, or empty.
     std::string took_over;
 
-    friend bool operator==(const device_opened_message&, const device_opened_message&) = default;
+    friend bool operator==(const device_opened_message&,
+                           const device_opened_message&) = default;
 };
 
 /// Bytes for the device.  The `ok` comes when the operating system has taken
@@ -161,7 +168,8 @@ struct device_write_message
     /// 1 to `max_device_write` bytes.
     byte_buffer data;
 
-    friend bool operator==(const device_write_message&, const device_write_message&) = default;
+    friend bool operator==(const device_write_message&,
+                           const device_write_message&) = default;
 };
 
 /// Bytes from the device, or an error on its line, or both.
@@ -180,7 +188,8 @@ struct device_data_message
     /// Up to `max_device_data` bytes; empty only with `line_error`.
     byte_buffer data;
 
-    friend bool operator==(const device_data_message&, const device_data_message&) = default;
+    friend bool operator==(const device_data_message&,
+                           const device_data_message&) = default;
 };
 
 /// The plugin has dealt with this many bytes of `device.data`.  The host stops
@@ -194,7 +203,8 @@ struct device_ack_message
     std::uint64_t session = 0;
     std::uint32_t bytes = 0;
 
-    friend bool operator==(const device_ack_message&, const device_ack_message&) = default;
+    friend bool operator==(const device_ack_message&,
+                           const device_ack_message&) = default;
 };
 
 /// Changes the speed or the lines, or drops what the device sent so far.  What
@@ -211,7 +221,8 @@ struct device_set_message
     std::optional<bool> rts;
     bool discard = false;
 
-    friend bool operator==(const device_set_message&, const device_set_message&) = default;
+    friend bool operator==(const device_set_message&,
+                           const device_set_message&) = default;
 };
 
 /// Steps that the host carries out and times, such as the reset into a
@@ -227,7 +238,8 @@ struct device_steps_message
     /// 1 to `max_device_steps`, with waits of `max_device_steps_ms` in all.
     std::vector<device_step> steps;
 
-    friend bool operator==(const device_steps_message&, const device_steps_message&) = default;
+    friend bool operator==(const device_steps_message&,
+                           const device_steps_message&) = default;
 };
 
 /// Closes the device, waits for the same device to be there and opens it again,
@@ -242,11 +254,12 @@ struct device_reopen_message
     std::uint64_t session = 0;
     std::uint32_t timeout_ms = 10000;
 
-    friend bool operator==(const device_reopen_message&, const device_reopen_message&) = default;
+    friend bool operator==(const device_reopen_message&,
+                           const device_reopen_message&) = default;
 };
 
-/// Ends the session.  The `ok` comes when the device is closed and the port that
-/// was stopped for it was told to start again.
+/// Ends the session.  The `ok` comes when the device is closed and the port
+/// that was stopped for it was told to start again.
 struct device_close_message
 {
     static constexpr std::string_view op() noexcept { return "device.close"; }
@@ -255,7 +268,8 @@ struct device_close_message
 
     std::uint64_t session = 0;
 
-    friend bool operator==(const device_close_message&, const device_close_message&) = default;
+    friend bool operator==(const device_close_message&,
+                           const device_close_message&) = default;
 };
 
 /// The session ended, and the plugin did not ask for it.
@@ -270,56 +284,82 @@ struct device_closed_message
     /// One plain line.
     std::string reason;
 
-    friend bool operator==(const device_closed_message&, const device_closed_message&) = default;
+    friend bool operator==(const device_closed_message&,
+                           const device_closed_message&) = default;
 };
 
 template <>
-result<device_list_message> decode_as<device_list_message>(const api_message&, std::string*);
+result<device_list_message> decode_as<device_list_message>(const api_message&,
+                                                           std::string*);
 template <>
-result<api_message> encode_as<device_list_message>(const device_list_message&, std::uint64_t);
+result<api_message> encode_as<device_list_message>(const device_list_message&,
+                                                   std::uint64_t);
 template <>
-result<device_list_result_message> decode_as<device_list_result_message>(const api_message&, std::string*);
+result<device_list_result_message>
+decode_as<device_list_result_message>(const api_message&, std::string*);
 template <>
-result<api_message> encode_as<device_list_result_message>(const device_list_result_message&, std::uint64_t);
+result<api_message>
+encode_as<device_list_result_message>(const device_list_result_message&,
+                                      std::uint64_t);
 template <>
-result<device_open_message> decode_as<device_open_message>(const api_message&, std::string*);
+result<device_open_message> decode_as<device_open_message>(const api_message&,
+                                                           std::string*);
 template <>
-result<api_message> encode_as<device_open_message>(const device_open_message&, std::uint64_t);
+result<api_message> encode_as<device_open_message>(const device_open_message&,
+                                                   std::uint64_t);
 template <>
-result<device_opened_message> decode_as<device_opened_message>(const api_message&, std::string*);
+result<device_opened_message>
+decode_as<device_opened_message>(const api_message&, std::string*);
 template <>
-result<api_message> encode_as<device_opened_message>(const device_opened_message&, std::uint64_t);
+result<api_message>
+encode_as<device_opened_message>(const device_opened_message&, std::uint64_t);
 template <>
-result<device_write_message> decode_as<device_write_message>(const api_message&, std::string*);
+result<device_write_message> decode_as<device_write_message>(const api_message&,
+                                                             std::string*);
 template <>
-result<api_message> encode_as<device_write_message>(const device_write_message&, std::uint64_t);
+result<api_message> encode_as<device_write_message>(const device_write_message&,
+                                                    std::uint64_t);
 template <>
-result<device_data_message> decode_as<device_data_message>(const api_message&, std::string*);
+result<device_data_message> decode_as<device_data_message>(const api_message&,
+                                                           std::string*);
 template <>
-result<api_message> encode_as<device_data_message>(const device_data_message&, std::uint64_t);
+result<api_message> encode_as<device_data_message>(const device_data_message&,
+                                                   std::uint64_t);
 template <>
-result<device_ack_message> decode_as<device_ack_message>(const api_message&, std::string*);
+result<device_ack_message> decode_as<device_ack_message>(const api_message&,
+                                                         std::string*);
 template <>
-result<api_message> encode_as<device_ack_message>(const device_ack_message&, std::uint64_t);
+result<api_message> encode_as<device_ack_message>(const device_ack_message&,
+                                                  std::uint64_t);
 template <>
-result<device_set_message> decode_as<device_set_message>(const api_message&, std::string*);
+result<device_set_message> decode_as<device_set_message>(const api_message&,
+                                                         std::string*);
 template <>
-result<api_message> encode_as<device_set_message>(const device_set_message&, std::uint64_t);
+result<api_message> encode_as<device_set_message>(const device_set_message&,
+                                                  std::uint64_t);
 template <>
-result<device_steps_message> decode_as<device_steps_message>(const api_message&, std::string*);
+result<device_steps_message> decode_as<device_steps_message>(const api_message&,
+                                                             std::string*);
 template <>
-result<api_message> encode_as<device_steps_message>(const device_steps_message&, std::uint64_t);
+result<api_message> encode_as<device_steps_message>(const device_steps_message&,
+                                                    std::uint64_t);
 template <>
-result<device_reopen_message> decode_as<device_reopen_message>(const api_message&, std::string*);
+result<device_reopen_message>
+decode_as<device_reopen_message>(const api_message&, std::string*);
 template <>
-result<api_message> encode_as<device_reopen_message>(const device_reopen_message&, std::uint64_t);
+result<api_message>
+encode_as<device_reopen_message>(const device_reopen_message&, std::uint64_t);
 template <>
-result<device_close_message> decode_as<device_close_message>(const api_message&, std::string*);
+result<device_close_message> decode_as<device_close_message>(const api_message&,
+                                                             std::string*);
 template <>
-result<api_message> encode_as<device_close_message>(const device_close_message&, std::uint64_t);
+result<api_message> encode_as<device_close_message>(const device_close_message&,
+                                                    std::uint64_t);
 template <>
-result<device_closed_message> decode_as<device_closed_message>(const api_message&, std::string*);
+result<device_closed_message>
+decode_as<device_closed_message>(const api_message&, std::string*);
 template <>
-result<api_message> encode_as<device_closed_message>(const device_closed_message&, std::uint64_t);
+result<api_message>
+encode_as<device_closed_message>(const device_closed_message&, std::uint64_t);
 
 } // namespace vss::plugin

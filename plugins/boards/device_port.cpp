@@ -30,9 +30,9 @@ device_port::~device_port()
     close();
 }
 
-host_link::waiting device_port::patience(milliseconds time) const
+waiting device_port::patience(milliseconds time) const
 {
-    host_link::waiting out;
+    waiting out;
     out.patience = time;
     out.meanwhile = meanwhile_;
     return out;
@@ -125,8 +125,7 @@ std::size_t device_port::read(std::uint8_t* into, std::size_t size,
             break;
         }
         if (session_ == 0)
-            throw device_lost(lost_.empty() ? "the device is not open"
-                                            : lost_);
+            throw device_lost(lost_.empty() ? "the device is not open" : lost_);
         if (left <= 0ms)
             return 0;
     }
@@ -260,8 +259,8 @@ void device_port::closed(const device_closed_message& body)
         break;
     case device_closed_code::failed:
     case device_closed_code::host_stopped:
-        lost_ = body.reason.empty() ? "Studio ended the connection"
-                                    : body.reason;
+        lost_ =
+            body.reason.empty() ? "Studio ended the connection" : body.reason;
         break;
     }
     changed_.notify_all();

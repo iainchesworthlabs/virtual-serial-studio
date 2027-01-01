@@ -303,8 +303,7 @@ private:
 
     void notify(api_message message) const
     {
-        asio::post(home_.home,
-                   [link = home_.link, message = std::move(message)]
+        asio::post(home_.home, [link = home_.link, message = std::move(message)]
                    { link.notify(message); });
     }
 
@@ -318,8 +317,8 @@ private:
         return false;
     }
 
-    static const listed_device*
-    find(const std::vector<listed_device>& devices, const std::string& path)
+    static const listed_device* find(const std::vector<listed_device>& devices,
+                                     const std::string& path)
     {
         const auto found =
             std::ranges::find(devices, path, &listed_device::path);
@@ -453,8 +452,8 @@ private:
         reading_ = true;
         transport_->async_read_some(
             asio::buffer(*input_),
-            [self = shared_from_this(), from = transport_, into = input_](
-                boost::system::error_code ec, std::size_t size)
+            [self = shared_from_this(), from = transport_,
+             into = input_](boost::system::error_code ec, std::size_t size)
             { self->on_read(from, ec, size); });
     }
 
@@ -492,8 +491,9 @@ private:
         out_->line_error = out_->line_error || line_error;
         if (std::exchange(out_->posted, true))
             return;
-        asio::post(home_.home, [out = out_, link = home_.link,
-                                session = number_] { send(*out, link, session); });
+        asio::post(home_.home,
+                   [out = out_, link = home_.link, session = number_]
+                   { send(*out, link, session); });
     }
 
     static void send(delivery& out, const plugin_link& link,
@@ -512,7 +512,8 @@ private:
         std::size_t at = 0;
         while (at < data.size() || body.line_error)
         {
-            const std::size_t size = std::min(data.size() - at, max_device_data);
+            const std::size_t size =
+                std::min(data.size() - at, max_device_data);
             const auto from = data.begin() + static_cast<std::ptrdiff_t>(at);
             body.data.assign(from, from + static_cast<std::ptrdiff_t>(size));
             if (auto written = encode_as(body))
@@ -554,8 +555,8 @@ private:
         transport_->async_write_some(
             asio::buffer(now.data->data() + now.sent,
                          now.data->size() - now.sent),
-            [self = shared_from_this(), from = transport_, kept = now.data](
-                boost::system::error_code ec, std::size_t size)
+            [self = shared_from_this(), from = transport_,
+             kept = now.data](boost::system::error_code ec, std::size_t size)
             { self->on_written(from, ec, size); });
     }
 
@@ -628,8 +629,7 @@ private:
             {
                 if (ec || self->state_ != state::lost)
                     return;
-                const bool there =
-                    find(self->list(), self->path_) != nullptr;
+                const bool there = find(self->list(), self->path_) != nullptr;
                 self->end(there ? device_closed_code::failed
                                 : device_closed_code::unplugged,
                           there ? "the device stopped answering"
@@ -675,13 +675,14 @@ private:
     void try_reopen()
     {
         const std::vector<listed_device> devices = list();
-        const auto found = std::ranges::find_if(
-            devices,
-            [this](const listed_device& each)
-            {
-                return identity_.empty() ? each.path == path_
-                                         : each.identity == identity_;
-            });
+        const auto found =
+            std::ranges::find_if(devices,
+                                 [this](const listed_device& each)
+                                 {
+                                     return identity_.empty()
+                                                ? each.path == path_
+                                                : each.identity == identity_;
+                                 });
         if (found != devices.end() && move_to(found->path) && !open_transport())
         {
             opened(std::exchange(reopen_id_, 0));
@@ -791,8 +792,7 @@ public:
                 { to.write(id, std::move(asked.data)); });
         else if (message.op == device_ack_message::op())
             pass<device_ack_message>(
-                message,
-                [](device_session& to, const device_ack_message& asked)
+                message, [](device_session& to, const device_ack_message& asked)
                 { to.ack(asked.bytes); });
         else if (message.op == device_set_message::op())
             pass<device_set_message>(
@@ -945,8 +945,7 @@ device_hub::~device_hub()
     }
     for (const auto& each : all)
         static_cast<void>(each->post(
-            [](device_session& session)
-            {
+            [](device_session& session) {
                 session.end(device_closed_code::host_stopped,
                             "Studio is closing", true);
             }));

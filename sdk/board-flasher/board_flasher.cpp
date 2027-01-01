@@ -41,9 +41,8 @@ std::vector<std::uint8_t> board::read(std::uint32_t at, std::uint32_t size,
     // Whole sectors are read, and what was not asked for is cut off.
     const std::uint32_t sector = info_.sector_size;
     const std::uint32_t from = at / sector * sector;
-    const auto to = static_cast<std::uint32_t>(
-        std::min<std::uint64_t>((end + sector - 1) / sector * sector,
-                                info_.flash_size));
+    const auto to = static_cast<std::uint32_t>(std::min<std::uint64_t>(
+        (end + sector - 1) / sector * sector, info_.flash_size));
     std::vector<std::uint8_t> out(to - from);
     do_read(from, out.data(), to - from,
             [&](std::uint32_t done, std::uint32_t)
@@ -51,7 +50,8 @@ std::vector<std::uint8_t> board::read(std::uint32_t at, std::uint32_t size,
                 if (tell)
                     tell(std::min(done, size), size);
             });
-    out.erase(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(at - from));
+    out.erase(out.begin(),
+              out.begin() + static_cast<std::ptrdiff_t>(at - from));
     out.resize(size);
     return out;
 }

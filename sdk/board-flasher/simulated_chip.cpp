@@ -107,7 +107,8 @@ protected:
     {
         for (std::size_t i = 0; i < size; ++i)
         {
-            const std::uint32_t where = round(at + static_cast<std::uint32_t>(i));
+            const std::uint32_t where =
+                round(at + static_cast<std::uint32_t>(i));
             flash_[where] = static_cast<std::uint8_t>(flash_[where] & data[i]);
             if (faults.bad_cell && *faults.bad_cell == where)
                 flash_[where] = static_cast<std::uint8_t>(~data[i]);
@@ -141,9 +142,9 @@ public:
     {
         const std::uint32_t fuses = s3 ? 0x60007000U : 0x600B0800U;
         const std::uint32_t spi = s3 ? 0x60002000U : 0x60003000U;
-        registers_[fuses + 0x44] =
-            std::uint32_t{mac[2]} << 24 | std::uint32_t{mac[3]} << 16 |
-            std::uint32_t{mac[4]} << 8 | mac[5];
+        registers_[fuses + 0x44] = std::uint32_t{mac[2]} << 24 |
+                                   std::uint32_t{mac[3]} << 16 |
+                                   std::uint32_t{mac[4]} << 8 | mac[5];
         registers_[fuses + 0x48] = std::uint32_t{mac[0]} << 8 | mac[1];
         spi_command_ = spi;
         spi_data_ = spi + 0x58;
@@ -325,8 +326,9 @@ private:
                 // The only flash command that is used: read the ID.
                 registers_[spi_command_] = 0;
                 registers_[spi_data_] =
-                    std::uint32_t{size_code(
-                        static_cast<std::uint32_t>(flash_.size()))} << 16 |
+                    std::uint32_t{
+                        size_code(static_cast<std::uint32_t>(flash_.size()))}
+                        << 16 |
                     0x40EF;
             }
             answer(code);
@@ -354,8 +356,7 @@ private:
                 answer(code, 0, {}, 0xC4);
                 break;
             }
-            erase(write_at_,
-                  (get32(data, 0) + sector - 1) / sector * sector);
+            erase(write_at_, (get32(data, 0) + sector - 1) / sector * sector);
             answer(code);
             break;
         case flash_data:
@@ -493,13 +494,14 @@ private:
                 is_long ? in_[5] | std::size_t{in_[6]} << 8 : in_[3];
             if (in_.size() < head + size)
                 return;
-            const bytes body(
-                in_.begin() + static_cast<std::ptrdiff_t>(head),
-                in_.begin() + static_cast<std::ptrdiff_t>(head + size));
+            const bytes body(in_.begin() + static_cast<std::ptrdiff_t>(head),
+                             in_.begin() +
+                                 static_cast<std::ptrdiff_t>(head + size));
             in_.erase(in_.begin(),
                       in_.begin() + static_cast<std::ptrdiff_t>(head + size));
             if (!body.empty())
-                take(body.front(), bytes(body.begin() + 1, body.end()), is_long);
+                take(body.front(), bytes(body.begin() + 1, body.end()),
+                     is_long);
             if (!listening_)
                 return;
         }
@@ -515,8 +517,8 @@ private:
                                    static_cast<std::uint8_t>(size),
                                    static_cast<std::uint8_t>(size >> 8)});
         else
-            out.insert(out.end(), {static_cast<std::uint8_t>(size + 3), 0x01,
-                                   0xE0, 0xFC});
+            out.insert(out.end(),
+                       {static_cast<std::uint8_t>(size + 3), 0x01, 0xE0, 0xFC});
         out.push_back(code);
         out.insert(out.end(), data.begin(), data.end());
         say(out, at_speed);
@@ -699,7 +701,10 @@ void simulated_port::discard_input()
     waiting_.clear();
 }
 
-void simulated_port::set_speed(std::uint32_t baud) { chip_.set_speed(baud); }
+void simulated_port::set_speed(std::uint32_t baud)
+{
+    chip_.set_speed(baud);
+}
 
 void simulated_port::set_lines(const std::vector<line_step>& steps)
 {

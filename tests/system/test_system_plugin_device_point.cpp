@@ -354,9 +354,10 @@ struct computer
             const std::scoped_lock lock(mutex);
             return devices;
         };
-        owner.open = [this](const transport::executor_type& executor,
-                            const std::string& path, std::uint32_t baud)
-            -> result<std::shared_ptr<transport>>
+        owner.open =
+            [this](const transport::executor_type& executor,
+                   const std::string& path,
+                   std::uint32_t baud) -> result<std::shared_ptr<transport>>
         {
             log->add("open " + path);
             auto made = std::make_shared<echo_device>(executor, log, baud);
@@ -395,9 +396,9 @@ struct computer
         std::string out;
         while (out.size() < size)
         {
-            const auto data = decode_as<device_data_message>(where.wait_for(
-                [](const api_message& each) { return each.op == "device.data"; },
-                "data"));
+            const auto data = decode_as<device_data_message>(
+                where.wait_for([](const api_message& each)
+                               { return each.op == "device.data"; }, "data"));
             REQUIRE(data.has_value());
             out.append(data->data.begin(), data->data.end());
         }
@@ -457,8 +458,9 @@ TEST_CASE("plugin device: a session carries bytes, speed and lines")
     set.baud = 12345;
     REQUIRE_EQ(pc.side.result_of(set), std::string("refused"));
 
-    REQUIRE_EQ(pc.side.result_of(device_close_message{.session = opened.session}),
-               std::string("ok"));
+    REQUIRE_EQ(
+        pc.side.result_of(device_close_message{.session = opened.session}),
+        std::string("ok"));
     REQUIRE(pc.log->has("close"));
     REQUIRE_EQ(pc.side.result_of(writing(opened.session, "x")),
                std::string("refused"));
@@ -535,9 +537,8 @@ TEST_CASE("plugin device: steps keep their order and time, and bytes go on")
     REQUIRE(!pc.log->has("dtr+"));
     REQUIRE_EQ(pc.where.answer_to(id).op, std::string("ok"));
     REQUIRE(std::chrono::steady_clock::now() - before >= 200ms);
-    const std::vector<std::string> wanted{"open COM5", "dtr-", "rts+",
-                                          "dtr+",      "rts-", "baud 74880",
-                                          "dtr-"};
+    const std::vector<std::string> wanted{
+        "open COM5", "dtr-", "rts+", "dtr+", "rts-", "baud 74880", "dtr-"};
     REQUIRE(pc.log->all() == wanted);
 }
 
@@ -619,9 +620,9 @@ TEST_CASE("plugin device: a line error is told and the session goes on")
     REQUIRE_EQ(pc.bytes(1), std::string("a"));
     std::this_thread::sleep_for(50ms);
     pc.device()->line_error();
-    const auto data = decode_as<device_data_message>(pc.where.wait_for(
-        [](const api_message& each) { return each.op == "device.data"; },
-        "line error"));
+    const auto data = decode_as<device_data_message>(
+        pc.where.wait_for([](const api_message& each)
+                          { return each.op == "device.data"; }, "line error"));
     REQUIRE(data.has_value());
     REQUIRE(data->line_error);
     REQUIRE_EQ(pc.side.result_of(writing(session, "b")), std::string("ok"));
@@ -657,10 +658,9 @@ struct folder
 {
     folder()
         : path(fs::temp_directory_path() /
-               ("vss-files-" +
-                std::to_string(std::chrono::steady_clock::now()
-                                   .time_since_epoch()
-                                   .count())))
+               ("vss-files-" + std::to_string(std::chrono::steady_clock::now()
+                                                  .time_since_epoch()
+                                                  .count())))
     {
         fs::create_directories(path);
     }
@@ -732,13 +732,13 @@ TEST_CASE("plugin files: only what the user picked can be read and written")
         file_read_message{.file = opened.file, .offset = 4, .size = 100});
     REQUIRE_EQ(std::string(part.data.begin(), part.data.end()),
                std::string("ware"));
-    REQUIRE(side.answer<file_data_message>(
-                    file_read_message{
-                        .file = opened.file, .offset = 8, .size = 1})
-                .data.empty());
-    REQUIRE_EQ(side.result_of(file_write_message{.file = opened.file,
-                                                 .data = {1}}),
-               std::string("refused"));
+    REQUIRE(
+        side.answer<file_data_message>(
+                file_read_message{.file = opened.file, .offset = 8, .size = 1})
+            .data.empty());
+    REQUIRE_EQ(
+        side.result_of(file_write_message{.file = opened.file, .data = {1}}),
+        std::string("refused"));
     REQUIRE_EQ(side.result_of(file_close_message{.file = opened.file}),
                std::string("ok"));
     REQUIRE_EQ(side.result_of(file_close_message{.file = opened.file}),
@@ -754,9 +754,8 @@ TEST_CASE("plugin files: a written file is there only once it is whole")
     const auto chosen = std::make_shared<chosen_paths>();
     const std::string home = dir.file("");
     chosen->add(home, file_access::write, true);
-    side.handler =
-        make_file_point(where.context({permission::fs_write}), chosen,
-                        where.io.get_executor());
+    side.handler = make_file_point(where.context({permission::fs_write}),
+                                   chosen, where.io.get_executor());
 
     const auto wanted = opening(home, file_access::write, "backup.bin");
     auto file = side.answer<file_opened_message>(wanted).file;
@@ -764,8 +763,9 @@ TEST_CASE("plugin files: a written file is there only once it is whole")
     const file_write_message more{.file = file, .data = {'n', 'e', 'w'}};
     REQUIRE_EQ(side.result_of(more), std::string("ok"));
     REQUIRE_EQ(dir.get("backup.bin"), std::string("old"));
-    REQUIRE_EQ(side.result_of(file_close_message{.file = file, .commit = false}),
-               std::string("ok"));
+    REQUIRE_EQ(
+        side.result_of(file_close_message{.file = file, .commit = false}),
+        std::string("ok"));
     REQUIRE_EQ(dir.get("backup.bin"), std::string("old"));
     REQUIRE(!fs::exists(dir.path / "backup.bin.vss-part"));
 
