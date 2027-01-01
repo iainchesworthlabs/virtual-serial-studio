@@ -15,6 +15,8 @@
 //   row:<action>[=<text>]       the same, for a button that works on a row
 //   wait:<start of the status>  waits for it, 15 minutes at most
 //   log:<text>                  waits until the note "log" has this text
+//   about:<text>                the same for the note "about", which has the MAC
+//                               address
 //   sleep:<milliseconds>
 
 #include "backend/plugin_device_owner.hpp"
@@ -219,7 +221,7 @@ int run(const std::vector<std::string>& args)
                     std::chrono::milliseconds(std::stoi(rest)));
                 continue;
             }
-            if (what == "wait" || what == "log")
+            if (what == "wait" || what == "log" || what == "about")
             {
                 const auto began = steady::now();
                 const bool seen = wait_for(
@@ -232,11 +234,11 @@ int run(const std::vector<std::string>& args)
                             return now->status.starts_with(rest);
                         return std::ranges::any_of(
                             now->notes, [&](const plug::panel_note& each)
-                            { return each.id == "log" &&
+                            { return each.id == what &&
                                      each.text.find(rest) !=
                                          std::string::npos; });
                     },
-                    15min);
+                    what == "about" ? steady::duration(5s) : 15min);
                 const auto took =
                     std::chrono::duration_cast<std::chrono::milliseconds>(
                         steady::now() - began)
