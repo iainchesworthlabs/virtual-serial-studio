@@ -322,12 +322,27 @@ private:
         info_.flash_size = 1U << flash[4];
     }
 
-    /// An address after the end goes round to the start.
+    /// An address after the end goes round to the start, so a sector and the
+    /// one a whole flash size further on are the same one.  A blank sector
+    /// proves nothing: it is equal to every other blank one.
     std::uint32_t size_by_wrapping()
     {
-        const bytes sample = read_sector(program_start);
+        bytes sample;
+        std::uint32_t at = program_start;
+        for (; at < program_start + 32 * sector; at += sector)
+        {
+            sample = read_sector(at);
+            if (std::any_of(sample.begin(), sample.end(),
+                            [&](std::uint8_t each)
+                            { return each != sample.front(); }))
+                break;
+        }
+        // Blank everywhere.  Every BK7231T that is known has 2 MiB.  Were
+        // there more, a write would fail its check and harm nothing.
+        if (at == program_start + 32 * sector)
+            return 0x200000;
         for (const std::uint32_t size : {0x200000U, 0x400000U, 0x800000U})
-            if (read_sector(size + program_start) == sample)
+            if (read_sector(size + at) == sample)
                 return size;
         throw flash_error(problem::bad_answer, "no flash memory size");
     }

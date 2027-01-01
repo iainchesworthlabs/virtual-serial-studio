@@ -25916,6 +25916,10 @@ Networks: %5</source>
             <translation>عرض قائمة الأجهزة التسلسلية في هذا الكمبيوتر.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>استخدام جهاز تسلسلي في هذا الحاسوب بمفرده: الإرسال إليه وإعادة ضبطه وتغيير سرعته.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>قراءة الملفات في مجلد تختاره.</translation>

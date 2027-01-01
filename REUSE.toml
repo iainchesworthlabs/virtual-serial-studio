@@ -46,6 +46,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Virtual Serial Studio contributors"
 SPDX-License-Identifier = "BSD-2-Clause"
 
+# The board flashing library may be copied too (sdk/board-flasher/README.md).
+[[annotations]]
+path = "sdk/board-flasher/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "2027 Virtual Serial Studio contributors"
+SPDX-License-Identifier = "BSD-2-Clause"
+
 # The licence test vectors, made by tests/support/licence_vectors.cpp and signed
 # with the published RFC 8032 test key only. Test data for anyone to use.
 [[annotations]]

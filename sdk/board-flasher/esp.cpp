@@ -209,7 +209,10 @@ private:
         loader_ = {};
         esp_loader_error_t result =
             esp_loader_init_serial(&loader_, &link_.base);
-        esp_loader_connect_args_t arguments = ESP_LOADER_CONNECT_DEFAULT();
+        // ESP_LOADER_CONNECT_DEFAULT, which C++17 can't read.
+        esp_loader_connect_args_t arguments{};
+        arguments.sync_timeout = 100;
+        arguments.trials = 10;
         if (result == ESP_LOADER_SUCCESS)
             result = esp_loader_connect(&loader_, &arguments);
         if (result == ESP_LOADER_SUCCESS)

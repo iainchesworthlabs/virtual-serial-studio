@@ -64,6 +64,8 @@ option(VSS_BUILD_PERF
   "Build the performance measurement suite" OFF)
 option(VSS_BUILD_TOOLS
   "Build the auxiliary developer tools" ${VSS_IS_TOP_LEVEL})
+option(VSS_BUILD_PLUGINS
+  "Build the plugins that are in this repository" ${VSS_BUILD_TESTS})
 option(VSS_COVERAGE
   "Instrument the libraries for statement and branch coverage" OFF)
 # Tracy is compiled into every build that can find it, Debug and Release alike.
@@ -127,7 +129,6 @@ enable_language(C)
 add_subdirectory(third_party/monocypher)
 add_subdirectory(libs)
 add_subdirectory(sdk/licence-reader)
-add_subdirectory(sdk/board-flasher)
 
 # The driver core is built for the tests only.
 if(VSS_BUILD_TESTS)
@@ -143,6 +144,13 @@ endif()
 
 if(VSS_BUILD_GUI)
   add_subdirectory(apps/vss_gui)
+endif()
+
+# The plugins that are in this repository.  sdk/board-flasher downloads
+# Espressif's flashing library, so a build without plugins does not have it.
+if(VSS_BUILD_PLUGINS)
+  add_subdirectory(sdk/board-flasher)
+  add_subdirectory(plugins/boards)
 endif()
 
 if(VSS_BUILD_TESTS)
@@ -217,6 +225,7 @@ message(STATUS "  Boost        : ${VSS_BOOST_INCLUDE_DIR}")
 message(STATUS "  virtualserial: ${VSS_VIRTUAL_SERIAL_DIR}")
 message(STATUS "  tests        : ${VSS_BUILD_TESTS}")
 message(STATUS "  gui          : ${VSS_BUILD_GUI} (Qt found: ${VSS_QT_FOUND})")
+message(STATUS "  plugins      : ${VSS_BUILD_PLUGINS}")
 message(STATUS "  perf         : ${VSS_BUILD_PERF}")
 message(STATUS "  coverage     : ${VSS_COVERAGE}")
 message(STATUS "")

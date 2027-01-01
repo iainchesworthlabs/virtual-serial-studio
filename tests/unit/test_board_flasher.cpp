@@ -326,3 +326,18 @@ TEST_CASE("board flasher: the USB port inside a chip has its own reset")
     REQUIRE(board->restart(115200));
     REQUIRE_EQ(text_after_restart(on), std::string("program started\r\n"));
 }
+
+TEST_CASE("board flasher: a blank BK7231T is not taken for a small one")
+{
+    // The size is found by comparing sectors, and blank ones are all equal.
+    for (const std::uint32_t marked : {0x11000U, 0x15000U})
+    {
+        const auto chip =
+            simulated_chip::make(simulated_kind::bk7231t, 4U << 20);
+        simulated_port port(*chip);
+        connect_options options;
+        options.kind = family::beken;
+        chip->flash().at(marked + 7) = 0x5A;
+        REQUIRE_EQ(board::connect(port, options)->info().flash_size, 4U << 20);
+    }
+}

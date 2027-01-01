@@ -49,6 +49,7 @@ The options are:
 - `VSS_GUI_REQUIRED`
 - `VSS_BUILD_TOOLS`
 - `VSS_BUILD_PERF`
+- `VSS_BUILD_PLUGINS` (the plugins in `plugins/`; on when the tests are)
 - `VSS_TRACY`
 - `VSS_COVERAGE`
 - `VSS_INSTALL`
