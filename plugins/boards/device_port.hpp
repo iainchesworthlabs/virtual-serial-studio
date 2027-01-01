@@ -69,8 +69,7 @@ public:
     void write(const std::uint8_t* data, std::size_t size) override;
     void discard_input() override;
     void set_speed(std::uint32_t baud) override;
-    void
-    set_lines(const std::vector<board_flasher::line_step>& steps) override;
+    void set_lines(const std::vector<board_flasher::line_step>& steps) override;
     void reopen(std::chrono::milliseconds timeout) override;
 
     // From the thread that reads the channel.
@@ -83,7 +82,7 @@ private:
     void opened(const vss::plugin::api_message& message);
     /// The session, or throws when it is over.
     std::uint64_t session() const;
-    host_link::waiting patience(std::chrono::milliseconds time) const;
+    waiting patience(std::chrono::milliseconds time) const;
     void acknowledge(std::size_t bytes);
 
     host_link& link_;

@@ -43,9 +43,8 @@ board_names::board_names(const std::filesystem::path& folder)
         return;
     const std::string text{std::istreambuf_iterator<char>(in), {}};
     boost::system::error_code failed;
-    const json::value all = text.size() > most_read
-                                ? json::value()
-                                : json::parse(text, failed);
+    const json::value all =
+        text.size() > most_read ? json::value() : json::parse(text, failed);
     const json::object* const root = all.if_object();
     if (failed || root == nullptr)
         return;
@@ -94,9 +93,9 @@ void board_names::identified(const std::string& identity, known_board board)
 {
     const known_board before = at(identity);
     // Another board than last time does not take the name of that one.
-    const bool same = before.mac.empty() ? before.chip.empty() ||
-                                               before.chip == board.chip
-                                         : before.mac == board.mac;
+    const bool same = before.mac.empty()
+                          ? before.chip.empty() || before.chip == board.chip
+                          : before.mac == board.mac;
     board.name = same ? before.name : std::string();
     if (!board.mac.empty())
     {
@@ -124,8 +123,8 @@ void board_names::save() const
     json::object names;
     for (const auto& [mac, name] : names_)
         names[mac] = json::object{{"name", name}};
-    const std::string text = json::serialize(
-        json::object{{"devices", devices}, {"boards", names}});
+    const std::string text =
+        json::serialize(json::object{{"devices", devices}, {"boards", names}});
 
     // Names are a convenience: when they can't be saved, the work goes on.
     std::filesystem::path fresh = file_;

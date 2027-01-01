@@ -94,8 +94,8 @@ public:
             on_->chip->receive(static_cast<const std::uint8_t*>(buffer.data()),
                                buffer.size());
         }
-        boost::asio::post(executor_, [handler = std::move(handler),
-                                      size = buffer.size()]
+        boost::asio::post(executor_,
+                          [handler = std::move(handler), size = buffer.size()]
                           { handler({}, size); });
         look();
     }
@@ -152,9 +152,8 @@ private:
                     static_cast<std::uint8_t*>(into_.data()));
         waiting_.erase(waiting_.begin(),
                        waiting_.begin() + static_cast<std::ptrdiff_t>(size));
-        boost::asio::post(executor_,
-                          [handler = std::exchange(reader_, nullptr), size]
-                          { handler({}, size); });
+        boost::asio::post(executor_, [handler = std::exchange(reader_, nullptr),
+                                      size] { handler({}, size); });
     }
 
     executor_type executor_;
@@ -172,10 +171,11 @@ struct scratch_folder
 {
     scratch_folder()
     {
-        path = fs::temp_directory_path() /
-               ("vss-boards-" +
-                std::to_string(
-                    std::chrono::steady_clock::now().time_since_epoch().count()));
+        path =
+            fs::temp_directory_path() /
+            ("vss-boards-" +
+             std::to_string(
+                 std::chrono::steady_clock::now().time_since_epoch().count()));
         fs::create_directories(path);
     }
     ~scratch_folder()
@@ -212,9 +212,9 @@ public:
             const std::scoped_lock lock(mutex_);
             return devices;
         };
-        owner.open = [this](const transport::executor_type& executor,
-                            const std::string&, std::uint32_t baud)
-            -> result<std::shared_ptr<transport>>
+        owner.open =
+            [this](const transport::executor_type& executor, const std::string&,
+                   std::uint32_t baud) -> result<std::shared_ptr<transport>>
         {
             return std::shared_ptr<transport>(
                 std::make_shared<chip_transport>(executor, chip, baud));
@@ -339,8 +339,7 @@ public:
 
     static std::string note(const panel_view& view, const std::string& id)
     {
-        const auto found =
-            std::ranges::find(view.notes, id, &panel_note::id);
+        const auto found = std::ranges::find(view.notes, id, &panel_note::id);
         return found == view.notes.end() ? std::string() : found->text;
     }
 
@@ -511,8 +510,7 @@ TEST_CASE("boards plugin: back up, write and restore an ESP32, with its log")
     on.set("listen", "true");
     on.wait_for_status("Reading the log");
 
-    on.press("back_up",
-             quoted(on.pick("backup.bin", file_access::write)));
+    on.press("back_up", quoted(on.pick("backup.bin", file_access::write)));
     on.wait_for_status("Saved all 1 MB of the ESP32-C6 in backup.bin");
     REQUIRE(file_bytes(folder.path / "backup.bin") == before);
 
@@ -523,10 +521,10 @@ TEST_CASE("boards plugin: back up, write and restore an ESP32, with its log")
     on.press("write");
     on.wait_for_status("Wrote app.bin to the ESP32-C6 at 0x10000");
     const auto& flash = on.chip->chip->flash();
-    REQUIRE(std::equal(program.begin(), program.end(),
-                       flash.begin() + 0x10000));
-    REQUIRE(std::equal(before.begin(), before.begin() + 0x10000,
-                       flash.begin()));
+    REQUIRE(
+        std::equal(program.begin(), program.end(), flash.begin() + 0x10000));
+    REQUIRE(
+        std::equal(before.begin(), before.begin() + 0x10000, flash.begin()));
 
     // The log went on by itself: what was done, then the new program.
     on.see("the log of the new program",
@@ -566,9 +564,9 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
             std::this_thread::sleep_for(100ms);
             try
             {
-                static_cast<void>(on.see(
-                    "an answer", [](const panel_view& view)
-                    { return view.badge != "waiting for you"; }));
+                static_cast<void>(
+                    on.see("an answer", [](const panel_view& view)
+                           { return view.badge != "waiting for you"; }));
                 break;
             }
             catch (const vss_test::failure&)
@@ -592,8 +590,8 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
     on.see("the refusal", [](const panel_view& view)
            { return !view.status.starts_with("Wrote") && view.badge.empty(); });
     const auto& flash = on.chip->chip->flash();
-    REQUIRE(std::equal(before.begin(), before.begin() + 0x11000,
-                       flash.begin()));
+    REQUIRE(
+        std::equal(before.begin(), before.begin() + 0x11000, flash.begin()));
 }
 
 TEST_CASE("boards plugin: the port that uses a board is stopped only when the "
@@ -661,10 +659,8 @@ TEST_CASE("boards plugin: a board keeps its name")
         on.identify("ESP32-C6");
     }
     bench on(simulated_kind::esp32_c6, small_flash, folder.path);
-    const auto view =
-        on.see("a view", [](const auto&) { return true; });
-    REQUIRE_EQ(view.lists.at(0).rows.at(0).cells.at(1),
-               std::string("Kitchen"));
+    const auto view = on.see("a view", [](const auto&) { return true; });
+    REQUIRE_EQ(view.lists.at(0).rows.at(0).cells.at(1), std::string("Kitchen"));
     REQUIRE_EQ(view.lists.at(0).rows.at(0).cells.at(2),
                std::string("ESP32-C6 02:00:00:00:00:01"));
 }

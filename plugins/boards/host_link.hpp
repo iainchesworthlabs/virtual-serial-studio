@@ -41,25 +41,26 @@ private:
     std::string value_;
 };
 
+/// Looks at the answer on the thread that reads the channel, before the message
+/// after it is taken.
+using answer_hook = std::function<void(const vss::plugin::api_message&)>;
+
+/// How to wait for an answer.
+struct waiting
+{
+    std::chrono::milliseconds patience{10000};
+    /// Called about every 50 milliseconds; it may throw to stop waiting.
+    std::function<void()> meanwhile;
+    /// Not called for an error.
+    answer_hook on_answer;
+};
+
 class host_link
 {
 public:
     /// `send` writes one message to the channel and is called by one thread
     /// at a time.  False: the channel is gone.
-    using send_function =
-        std::function<bool(const vss::plugin::api_message&)>;
-    /// Looks at the answer on the thread that reads the channel, before the
-    /// message after it is taken.
-    using answer_hook = std::function<void(const vss::plugin::api_message&)>;
-
-    struct waiting
-    {
-        std::chrono::milliseconds patience{10000};
-        /// Called about every 50 milliseconds; it may throw to stop waiting.
-        std::function<void()> meanwhile;
-        /// Not called for an error.
-        answer_hook on_answer;
-    };
+    using send_function = std::function<bool(const vss::plugin::api_message&)>;
 
     explicit host_link(send_function send) : send_(std::move(send)) {}
 
@@ -82,8 +83,7 @@ public:
     /// Sends a request and waits for an answer of the kind `A`.
     template <class A, class M> A ask_for(const M& body, waiting how = {})
     {
-        auto out =
-            vss::plugin::decode_as<A>(request<M>(body, std::move(how)));
+        auto out = vss::plugin::decode_as<A>(request<M>(body, std::move(how)));
         if (!out)
             throw host_error("bad_request", "Studio's answer can't be read");
         return std::move(*out);

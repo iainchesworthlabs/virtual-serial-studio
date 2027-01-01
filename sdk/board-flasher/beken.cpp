@@ -164,15 +164,17 @@ private:
         {
             const bool big = (at + done) % block == 0 && size - done >= block;
             const std::uint32_t part = big ? block : sector;
-            again([&] {
-                erase_part(at + done, big);
-                const bytes blank(part, 0xFF);
-                if (range_crc(at + done, at + done + part) !=
-                    crc32(blank.data(), blank.size()))
-                    throw flash_error(problem::verify_failed,
-                                      "the flash memory was not erased; it "
-                                      "may be protected");
-            });
+            again(
+                [&]
+                {
+                    erase_part(at + done, big);
+                    const bytes blank(part, 0xFF);
+                    if (range_crc(at + done, at + done + part) !=
+                        crc32(blank.data(), blank.size()))
+                        throw flash_error(problem::verify_failed,
+                                          "the flash memory was not erased; it "
+                                          "may be protected");
+                });
             done += part;
             if (tell)
                 tell(done, size);
@@ -187,18 +189,22 @@ private:
         for (std::uint32_t done = 0; done < size; done += sector)
         {
             const std::uint8_t* const part = data.data() + done;
-            const bool blank = std::all_of(
-                part, part + sector, [](std::uint8_t each) { return each == 0xFF; });
-            again([&] {
-                erase_part(at + done, false);
-                if (!blank)
-                    write_sector(at + done, part);
-                if (range_crc(at + done, at + done + sector) !=
-                    crc32(part, sector))
-                    throw flash_error(problem::verify_failed,
-                                      "the flash memory does not hold what was "
-                                      "written");
-            });
+            const bool blank =
+                std::all_of(part, part + sector,
+                            [](std::uint8_t each) { return each == 0xFF; });
+            again(
+                [&]
+                {
+                    erase_part(at + done, false);
+                    if (!blank)
+                        write_sector(at + done, part);
+                    if (range_crc(at + done, at + done + sector) !=
+                        crc32(part, sector))
+                        throw flash_error(
+                            problem::verify_failed,
+                            "the flash memory does not hold what was "
+                            "written");
+                });
             tell(done + sector, size);
         }
     }
@@ -274,9 +280,9 @@ private:
     {
         // The flash size is not known yet, so nothing goes around the end.
         const std::uint32_t boot_crc = crc_of(0, 256);
-        const auto known = std::find_if(
-            known_boots.begin(), known_boots.end(),
-            [&](const known_boot& each) { return each.crc == boot_crc; });
+        const auto known = std::find_if(known_boots.begin(), known_boots.end(),
+                                        [&](const known_boot& each)
+                                        { return each.crc == boot_crc; });
         info_.boot_known = known != known_boots.end();
         if (info_.boot_known)
             rom_ = known->rom;
@@ -332,8 +338,7 @@ private:
         for (; at < program_start + 32 * sector; at += sector)
         {
             sample = read_sector(at);
-            if (std::any_of(sample.begin(), sample.end(),
-                            [&](std::uint8_t each)
+            if (std::any_of(sample.begin(), sample.end(), [&](std::uint8_t each)
                             { return each != sample.front(); }))
                 break;
         }
@@ -351,8 +356,9 @@ private:
     {
         if (!rom_ || unprotected_)
             return;
-        const auto is_in = [this](const auto& list)
-        { return std::find(list.begin(), list.end(), flash_id_) != list.end(); };
+        const auto is_in = [this](const auto& list) {
+            return std::find(list.begin(), list.end(), flash_id_) != list.end();
+        };
         const bool one = is_in(one_byte_status);
         if (!one && !is_in(two_byte_status))
             throw flash_error(problem::unsupported,
@@ -390,8 +396,7 @@ private:
     }
 
     /// Runs `work` again when the chip did not do it.
-    template <class Work>
-    void again(const Work& work)
+    template <class Work> void again(const Work& work)
     {
         for (int attempt = 1;; ++attempt)
         {
@@ -412,12 +417,14 @@ private:
     bytes checked_sector(std::uint32_t at)
     {
         bytes out;
-        again([&] {
-            out = read_sector(at);
-            if (range_crc(at, at + sector) != crc32(out.data(), out.size()))
-                throw flash_error(problem::verify_failed,
-                                  "the flash memory could not be read");
-        });
+        again(
+            [&]
+            {
+                out = read_sector(at);
+                if (range_crc(at, at + sector) != crc32(out.data(), out.size()))
+                    throw flash_error(problem::verify_failed,
+                                      "the flash memory could not be read");
+            });
         return out;
     }
 

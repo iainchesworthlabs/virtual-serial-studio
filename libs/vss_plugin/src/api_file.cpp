@@ -138,73 +138,88 @@ std::string_view to_string(file_access value) noexcept
 }
 
 template <>
-result<file_open_message> decode_as<file_open_message>(const api_message& message, std::string* explain)
+result<file_open_message>
+decode_as<file_open_message>(const api_message& message, std::string* explain)
 {
     return decode_with<file_open_message>(message, explain, read_file_open);
 }
 
 template <>
-result<api_message> encode_as<file_open_message>(const file_open_message& body, std::uint64_t number)
+result<api_message> encode_as<file_open_message>(const file_open_message& body,
+                                                 std::uint64_t number)
 {
     return encode_with(body, number, write_file_open);
 }
 
 template <>
-result<file_opened_message> decode_as<file_opened_message>(const api_message& message, std::string* explain)
+result<file_opened_message>
+decode_as<file_opened_message>(const api_message& message, std::string* explain)
 {
     return decode_with<file_opened_message>(message, explain, read_file_opened);
 }
 
 template <>
-result<api_message> encode_as<file_opened_message>(const file_opened_message& body, std::uint64_t number)
+result<api_message>
+encode_as<file_opened_message>(const file_opened_message& body,
+                               std::uint64_t number)
 {
     return encode_with(body, number, write_file_opened);
 }
 
 template <>
-result<file_read_message> decode_as<file_read_message>(const api_message& message, std::string* explain)
+result<file_read_message>
+decode_as<file_read_message>(const api_message& message, std::string* explain)
 {
     return decode_with<file_read_message>(message, explain, read_file_read);
 }
 
 template <>
-result<api_message> encode_as<file_read_message>(const file_read_message& body, std::uint64_t number)
+result<api_message> encode_as<file_read_message>(const file_read_message& body,
+                                                 std::uint64_t number)
 {
     return encode_with(body, number, write_file_read);
 }
 
 template <>
-result<file_data_message> decode_as<file_data_message>(const api_message& message, std::string* explain)
+result<file_data_message>
+decode_as<file_data_message>(const api_message& message, std::string* explain)
 {
     return decode_with<file_data_message>(message, explain, read_file_data);
 }
 
 template <>
-result<api_message> encode_as<file_data_message>(const file_data_message& body, std::uint64_t number)
+result<api_message> encode_as<file_data_message>(const file_data_message& body,
+                                                 std::uint64_t number)
 {
     return encode_with(body, number, write_file_data);
 }
 
 template <>
-result<file_write_message> decode_as<file_write_message>(const api_message& message, std::string* explain)
+result<file_write_message>
+decode_as<file_write_message>(const api_message& message, std::string* explain)
 {
     return decode_with<file_write_message>(message, explain, read_file_write);
 }
 
 template <>
-result<api_message> encode_as<file_write_message>(const file_write_message& body, std::uint64_t number)
+result<api_message>
+encode_as<file_write_message>(const file_write_message& body,
+                              std::uint64_t number)
 {
     return encode_with(body, number, write_file_write);
 }
 
 template <>
-result<file_close_message> decode_as<file_close_message>(const api_message& message, std::string* explain)
+result<file_close_message>
+decode_as<file_close_message>(const api_message& message, std::string* explain)
 {
     return decode_with<file_close_message>(message, explain, read_file_close);
 }
 
 template <>
-result<api_message> encode_as<file_close_message>(const file_close_message& body, std::uint64_t number)
+result<api_message>
+encode_as<file_close_message>(const file_close_message& body,
+                              std::uint64_t number)
 {
     return encode_with(body, number, write_file_close);
 }

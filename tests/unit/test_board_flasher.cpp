@@ -42,10 +42,10 @@ struct bench
           port(*chip)
     {
         chip->flash() = noise(kTwoMegabytes, 1);
-        options.kind = kind == simulated_kind::bk7231n ||
-                               kind == simulated_kind::bk7231t
-                           ? family::beken
-                           : family::esp;
+        options.kind =
+            kind == simulated_kind::bk7231n || kind == simulated_kind::bk7231t
+                ? family::beken
+                : family::esp;
     }
     std::unique_ptr<board> connect() { return board::connect(port, options); }
 
@@ -55,8 +55,7 @@ struct bench
 };
 
 /// The reason of the `flash_error` that `work` throws.
-template <class Work>
-std::string refusal(const Work& work)
+template <class Work> std::string refusal(const Work& work)
 {
     try
     {
@@ -108,9 +107,9 @@ TEST_CASE("board flasher: every chip is identified")
         REQUIRE_EQ(board->info().mac.has_value(), esp);
         if (esp)
             REQUIRE_EQ(mac_text(*board->info().mac),
-                     std::string("02:00:00:00:00:07"));
+                       std::string("02:00:00:00:00:07"));
         REQUIRE_EQ(board->info().write_from,
-                 kind == simulated_kind::bk7231t ? kProgramStart : 0u);
+                   kind == simulated_kind::bk7231t ? kProgramStart : 0u);
     }
 }
 
@@ -133,8 +132,9 @@ TEST_CASE("board flasher: a whole flash memory is read, erased and put back")
         REQUIRE_EQ(told, kTwoMegabytes);
         // Not on the sectors.
         const auto some = board->read(0x12345, 77);
-        REQUIRE(some == std::vector<std::uint8_t>(before.begin() + 0x12345,
-                                                before.begin() + 0x12345 + 77));
+        REQUIRE(some ==
+                std::vector<std::uint8_t>(before.begin() + 0x12345,
+                                          before.begin() + 0x12345 + 77));
 
         const std::uint32_t from = board->info().write_from;
         board->erase_all();
@@ -143,7 +143,7 @@ TEST_CASE("board flasher: a whole flash memory is read, erased and put back")
         REQUIRE_EQ(int{on.chip->flash().back()}, 0xFF);
         // The start-up program of a BK7231T is never touched.
         REQUIRE(std::equal(before.begin(), before.begin() + from,
-                         on.chip->flash().begin()));
+                           on.chip->flash().begin()));
 
         board->write(from, {backup.begin() + from, backup.end()});
         REQUIRE(on.chip->flash() == before);
@@ -174,26 +174,28 @@ TEST_CASE("board flasher: what must not be written is refused")
     const auto before = on.chip->flash();
     const auto board = on.connect();
     const std::vector<std::uint8_t> data(4096, 1);
-    REQUIRE_EQ(refusal([&] { board->write(0, data); }), std::string("bad_range"));
+    REQUIRE_EQ(refusal([&] { board->write(0, data); }),
+               std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(0x10000, data); }),
-             std::string("bad_range"));
+               std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->erase(0, kTwoMegabytes); }),
-             std::string("bad_range"));
+               std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(0x11001, data); }),
-             std::string("bad_range"));
+               std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(kTwoMegabytes, data); }),
-             std::string("bad_range"));
+               std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(0xFFFFF000, data); }),
-             std::string("bad_range"));
+               std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->read(kTwoMegabytes - 1, 2); }),
-             std::string("bad_range"));
+               std::string("bad_range"));
     REQUIRE(on.chip->flash() == before);
 
     bench locked(simulated_kind::esp32_s3);
     locked.chip->faults.secured = true;
     const auto secured = locked.connect();
     REQUIRE(secured->info().secured);
-    REQUIRE_EQ(refusal([&] { secured->write(0, data); }), std::string("secured"));
+    REQUIRE_EQ(refusal([&] { secured->write(0, data); }),
+               std::string("secured"));
     REQUIRE_EQ(refusal([&] { secured->erase_all(); }), std::string("secured"));
     REQUIRE(locked.chip->flash() == before);
 }
@@ -206,7 +208,7 @@ TEST_CASE("board flasher: a flash memory that does not keep data is found out")
         on.chip->faults.bad_cell = 0x20010;
         const auto board = on.connect();
         REQUIRE_EQ(refusal([&] { board->write(0x20000, noise(4096, 3)); }),
-                 std::string("verify_failed"));
+                   std::string("verify_failed"));
     }
 }
 

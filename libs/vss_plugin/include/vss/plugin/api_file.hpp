@@ -55,7 +55,8 @@ struct file_open_message
     std::string name;
     file_access access = file_access::read;
 
-    friend bool operator==(const file_open_message&, const file_open_message&) = default;
+    friend bool operator==(const file_open_message&,
+                           const file_open_message&) = default;
 };
 
 /// The answer to `file.open`.
@@ -69,7 +70,8 @@ struct file_opened_message
     /// 0 for a file to write.
     std::uint64_t size = 0;
 
-    friend bool operator==(const file_opened_message&, const file_opened_message&) = default;
+    friend bool operator==(const file_opened_message&,
+                           const file_opened_message&) = default;
 };
 
 /// Asks for a part of a file.  The answer is `file.data`.
@@ -84,7 +86,8 @@ struct file_read_message
     /// 1 to `max_file_part`.
     std::uint32_t size = 0;
 
-    friend bool operator==(const file_read_message&, const file_read_message&) = default;
+    friend bool operator==(const file_read_message&,
+                           const file_read_message&) = default;
 };
 
 /// The answer to `file.read`: shorter than asked at the end of the file, and
@@ -97,7 +100,8 @@ struct file_data_message
 
     byte_buffer data;
 
-    friend bool operator==(const file_data_message&, const file_data_message&) = default;
+    friend bool operator==(const file_data_message&,
+                           const file_data_message&) = default;
 };
 
 /// Adds bytes to the end of a file opened to write.
@@ -111,7 +115,8 @@ struct file_write_message
     /// 1 to `max_file_part` bytes.
     byte_buffer data;
 
-    friend bool operator==(const file_write_message&, const file_write_message&) = default;
+    friend bool operator==(const file_write_message&,
+                           const file_write_message&) = default;
 };
 
 /// Closes a file.  What was written takes the place of the file only now, and
@@ -126,32 +131,45 @@ struct file_close_message
     std::uint64_t file = 0;
     bool commit = true;
 
-    friend bool operator==(const file_close_message&, const file_close_message&) = default;
+    friend bool operator==(const file_close_message&,
+                           const file_close_message&) = default;
 };
 
 template <>
-result<file_open_message> decode_as<file_open_message>(const api_message&, std::string*);
+result<file_open_message> decode_as<file_open_message>(const api_message&,
+                                                       std::string*);
 template <>
-result<api_message> encode_as<file_open_message>(const file_open_message&, std::uint64_t);
+result<api_message> encode_as<file_open_message>(const file_open_message&,
+                                                 std::uint64_t);
 template <>
-result<file_opened_message> decode_as<file_opened_message>(const api_message&, std::string*);
+result<file_opened_message> decode_as<file_opened_message>(const api_message&,
+                                                           std::string*);
 template <>
-result<api_message> encode_as<file_opened_message>(const file_opened_message&, std::uint64_t);
+result<api_message> encode_as<file_opened_message>(const file_opened_message&,
+                                                   std::uint64_t);
 template <>
-result<file_read_message> decode_as<file_read_message>(const api_message&, std::string*);
+result<file_read_message> decode_as<file_read_message>(const api_message&,
+                                                       std::string*);
 template <>
-result<api_message> encode_as<file_read_message>(const file_read_message&, std::uint64_t);
+result<api_message> encode_as<file_read_message>(const file_read_message&,
+                                                 std::uint64_t);
 template <>
-result<file_data_message> decode_as<file_data_message>(const api_message&, std::string*);
+result<file_data_message> decode_as<file_data_message>(const api_message&,
+                                                       std::string*);
 template <>
-result<api_message> encode_as<file_data_message>(const file_data_message&, std::uint64_t);
+result<api_message> encode_as<file_data_message>(const file_data_message&,
+                                                 std::uint64_t);
 template <>
-result<file_write_message> decode_as<file_write_message>(const api_message&, std::string*);
+result<file_write_message> decode_as<file_write_message>(const api_message&,
+                                                         std::string*);
 template <>
-result<api_message> encode_as<file_write_message>(const file_write_message&, std::uint64_t);
+result<api_message> encode_as<file_write_message>(const file_write_message&,
+                                                  std::uint64_t);
 template <>
-result<file_close_message> decode_as<file_close_message>(const api_message&, std::string*);
+result<file_close_message> decode_as<file_close_message>(const api_message&,
+                                                         std::string*);
 template <>
-result<api_message> encode_as<file_close_message>(const file_close_message&, std::uint64_t);
+result<api_message> encode_as<file_close_message>(const file_close_message&,
+                                                  std::uint64_t);
 
 } // namespace vss::plugin

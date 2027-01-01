@@ -314,8 +314,7 @@ void boards_plugin::take_event(const panel_event_message& event)
             selected_ = event.row;
             if (const auto* const device = chosen())
             {
-                const std::string chip =
-                    names_.at(identity_of(*device)).chip;
+                const std::string chip = names_.at(identity_of(*device)).chip;
                 if (!chip.empty())
                     family_ = chip.starts_with("BK") ? "beken" : "esp";
             }
@@ -363,8 +362,7 @@ void boards_plugin::change(const std::string& item, const std::string& value)
         next_try_ = {};
         // A log that can't start says so itself.
         if (!busy_)
-            status_ = listening_ ? "Opening the log."
-                                 : "The log is stopped.";
+            status_ = listening_ ? "Opening the log." : "The log is stopped.";
     }
     else if (item == "log_baud")
     {
@@ -446,9 +444,8 @@ void boards_plugin::begin(job_kind kind, const std::string& file)
     what.file = file;
     what.family =
         family_ == "beken" ? flasher::family::beken : flasher::family::esp;
-    const bool usb_inside =
-        what.family == flasher::family::esp && device->vid == 0x303AU &&
-        device->pid == 0x1001U;
+    const bool usb_inside = what.family == flasher::family::esp &&
+                            device->vid == 0x303AU && device->pid == 0x1001U;
     if (reset_ == "hand" ||
         (reset_ == "auto" && what.family == flasher::family::beken))
         what.reset = flasher::reset_kind::by_hand;
@@ -559,8 +556,8 @@ void boards_plugin::refresh()
         if (const auto* const before = chosen();
             before != nullptr && !before->identity.empty())
         {
-            const auto now = std::ranges::find(
-                found.devices, before->identity, &listed_device::identity);
+            const auto now = std::ranges::find(found.devices, before->identity,
+                                               &listed_device::identity);
             if (now != found.devices.end())
                 selected_ = now->path;
         }
@@ -583,9 +580,9 @@ void boards_plugin::check_stop()
         throw stopped{};
 }
 
-host_link::waiting boards_plugin::waiting(std::chrono::milliseconds patience)
+boards::waiting boards_plugin::waiting(std::chrono::milliseconds patience)
 {
-    host_link::waiting out;
+    boards::waiting out;
     out.patience = patience;
     out.meanwhile = [this] { show(); };
     return out;
@@ -615,8 +612,7 @@ void boards_plugin::open_port(const listed_device& device, std::uint32_t baud,
     how.identity = device.identity;
     how.baud = baud;
     how.take_over = take_over;
-    auto port =
-        std::make_shared<device_port>(link_, [this] { check_stop(); });
+    auto port = std::make_shared<device_port>(link_, [this] { check_stop(); });
     {
         // Before it is open: its first bytes come right after the answer.
         const std::scoped_lock lock(port_mutex_);
@@ -727,8 +723,7 @@ void boards_plugin::follow_log()
     std::array<std::uint8_t, 4096> bytes{};
     try
     {
-        const std::size_t size =
-            port_->read(bytes.data(), bytes.size(), 100ms);
+        const std::size_t size = port_->read(bytes.data(), bytes.size(), 100ms);
         if (size == 0)
         {
             publish();
@@ -857,16 +852,16 @@ flasher::progress boards_plugin::progress(std::string text,
                                           std::uint64_t before,
                                           std::uint64_t total)
 {
-    return [this, text = std::move(text), before,
-            total](std::uint32_t done, std::uint32_t)
+    return [this, text = std::move(text), before, total](std::uint32_t done,
+                                                         std::uint32_t)
     {
         check_stop();
         {
             const std::scoped_lock lock(mutex_);
-            const double part =
-                total == 0 ? 0.0
-                           : static_cast<double>(before + done) /
-                                 static_cast<double>(total);
+            const double part = total == 0
+                                    ? 0.0
+                                    : static_cast<double>(before + done) /
+                                          static_cast<double>(total);
             progress_ = std::clamp(part, 0.0, 1.0);
             status_ = text;
         }
@@ -887,7 +882,8 @@ std::vector<std::uint8_t> boards_plugin::read_file(const std::string& path)
         body.offset = out.size();
         body.size = static_cast<std::uint32_t>(
             std::min<std::uint64_t>(opened.size - out.size(), max_file_part));
-        const auto part = link_.ask_for<file_data_message>(body, waiting()).data;
+        const auto part =
+            link_.ask_for<file_data_message>(body, waiting()).data;
         if (part.empty())
             break;
         out.insert(out.end(), part.begin(), part.end());
@@ -910,10 +906,10 @@ std::string boards_plugin::perform(const job& what)
         // Before the board is touched.
         if (what.kind == job_kind::restore &&
             image.size() != what.expected->flash_size)
-            throw not_possible(
-                "This is not a backup of this board: it has " +
-                size_text(image.size()) + ", and the flash memory has " +
-                size_text(what.expected->flash_size) + ".");
+            throw not_possible("This is not a backup of this board: it has " +
+                               size_text(image.size()) +
+                               ", and the flash memory has " +
+                               size_text(what.expected->flash_size) + ".");
     }
 
     const bool held = !what.device.held_by.empty() && port_ == nullptr;
@@ -1035,7 +1031,8 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
     file_open_message open;
     open.path = what.file;
     open.access = file_access::write;
-    const std::uint64_t file = link_.ask_for<file_opened_message>(open, waiting()).file;
+    const std::uint64_t file =
+        link_.ask_for<file_opened_message>(open, waiting()).file;
     file_close_message close;
     close.file = file;
     close.commit = false;
@@ -1045,11 +1042,10 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
         for (std::uint32_t done = 0; done < size;)
         {
             const std::uint32_t part = std::min(size - done, backup_part);
-            const auto bytes =
-                board.read(done, part,
-                           progress("Reading the flash memory (" +
-                                        size_text(size) + ").",
-                                    done, size));
+            const auto bytes = board.read(
+                done, part,
+                progress("Reading the flash memory (" + size_text(size) + ").",
+                         done, size));
             file_write_message body;
             body.file = file;
             body.data.assign(bytes.begin(), bytes.end());
@@ -1201,14 +1197,13 @@ panel_view boards_plugin::view() const
         if (board.empty())
             board = each.description;
         const bool mine = holding_ == each.path;
-        list.rows.push_back(
-            {each.path,
-             {fitting(each.path, max_panel_cell),
-              fitting(known.name, max_panel_cell),
-              fitting(board, max_panel_cell),
-              mine ? std::string("This panel")
-                   : fitting(each.held_by, max_panel_cell)},
-             false});
+        list.rows.push_back({each.path,
+                             {fitting(each.path, max_panel_cell),
+                              fitting(known.name, max_panel_cell),
+                              fitting(board, max_panel_cell),
+                              mine ? std::string("This panel")
+                                   : fitting(each.held_by, max_panel_cell)},
+                             false});
     }
     list.selected = device == nullptr ? std::string() : device->path;
     out.lists.push_back(std::move(list));
@@ -1244,8 +1239,7 @@ panel_view boards_plugin::view() const
         reset_ == "hand" || (reset_ == "auto" && family_ == "beken");
     action("restart", "Restart", boards_group, ready && !by_hand);
     {
-        panel_action& name =
-            action("name", "Name...", boards_group, !busy_);
+        panel_action& name = action("name", "Name...", boards_group, !busy_);
         name.row_list = "devices";
         asks(name, panel_ask_type::text, "Name of this board",
              path_access::read,
@@ -1264,10 +1258,10 @@ panel_view boards_plugin::view() const
         panel_action& restore =
             action("restore", "Restore...", flash_group, writable);
         restore.role = panel_action_role::danger;
-        restore.confirm = fitting(
-            "Replace everything in the flash memory of the " + chip +
-                " with a backup?",
-            max_panel_sentence);
+        restore.confirm =
+            fitting("Replace everything in the flash memory of the " + chip +
+                        " with a backup?",
+                    max_panel_sentence);
         asks(restore, panel_ask_type::path, "Backup to restore",
              path_access::read);
     }
@@ -1275,10 +1269,9 @@ panel_view boards_plugin::view() const
         panel_action& erase =
             action("erase", "Erase everything", flash_group, writable);
         erase.role = panel_action_role::danger;
-        erase.confirm =
-            fitting("Erase the whole flash memory of the " + chip +
-                        "? Its program and settings are lost.",
-                    max_panel_sentence);
+        erase.confirm = fitting("Erase the whole flash memory of the " + chip +
+                                    "? Its program and settings are lost.",
+                                max_panel_sentence);
     }
     control("image", "Program to write", flash_group, panel_control_type::path,
             image_,
@@ -1294,10 +1287,10 @@ panel_view boards_plugin::view() const
             action("write", "Write", flash_group,
                    writable && !image_.empty() && !address_.empty());
         write.role = panel_action_role::danger;
-        write.confirm = fitting("Write " + file_name(image_) + " at " +
-                                    address_ + " of the " + chip +
-                                    "? What is there is replaced.",
-                                max_panel_sentence);
+        write.confirm =
+            fitting("Write " + file_name(image_) + " at " + address_ +
+                        " of the " + chip + "? What is there is replaced.",
+                    max_panel_sentence);
     }
     action("stop", "Stop", flash_group, busy_);
 
@@ -1321,8 +1314,7 @@ panel_view boards_plugin::view() const
         about.label = info->chip + ", " + size_text(info->flash_size) +
                       " of flash memory";
         if (info->mac)
-            about.text = "MAC address " + flasher::mac_text(*info->mac) +
-                         ".\n";
+            about.text = "MAC address " + flasher::mac_text(*info->mac) + ".\n";
         if (info->secured)
             about.text += "Flash encryption or secure boot is on, so this "
                           "panel does not write to it.\n";

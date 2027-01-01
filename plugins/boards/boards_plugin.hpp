@@ -100,8 +100,8 @@ private:
     std::string do_back_up(const job& what, board_flasher::board& board);
     std::string do_write(const job& what, board_flasher::board& board,
                          const std::vector<std::uint8_t>& image);
-    void open_port(const vss::plugin::listed_device& device,
-                   std::uint32_t baud, bool take_over);
+    void open_port(const vss::plugin::listed_device& device, std::uint32_t baud,
+                   bool take_over);
     void close_port();
     std::vector<std::uint8_t> read_file(const std::string& path);
     void drop_file(const vss::plugin::file_close_message& close) noexcept;
@@ -114,8 +114,8 @@ private:
     /// The worker calls it all the time, also while it waits.
     void show();
     /// How to wait for Studio while the panel goes on.
-    host_link::waiting waiting(std::chrono::milliseconds patience =
-                                   std::chrono::seconds(10));
+    boards::waiting
+    waiting(std::chrono::milliseconds patience = std::chrono::seconds(10));
     void mark(const std::string& text);
     void say(std::string text);
 

@@ -105,7 +105,8 @@ struct file_state
     std::uint64_t next = 1;
 };
 
-void open_one(file_state& state, std::uint64_t id, const file_open_message& asked)
+void open_one(file_state& state, std::uint64_t id,
+              const file_open_message& asked)
 {
     if (state.files.size() >= max_open_files)
     {
@@ -167,7 +168,8 @@ void open_one(file_state& state, std::uint64_t id, const file_open_message& aske
     state.answer_with(id, opened);
 }
 
-void read_part(file_state& state, std::uint64_t id, const file_read_message& asked)
+void read_part(file_state& state, std::uint64_t id,
+               const file_read_message& asked)
 {
     const auto found = state.files.find(asked.file);
     if (found == state.files.end() || found->second.writes)
@@ -271,8 +273,7 @@ public:
     {
         if (message.op == file_open_message::op())
             return hand<file_open_message>(
-                message, open_one,
-                [this](const file_open_message& asked)
+                message, open_one, [this](const file_open_message& asked)
                 { return may_open(asked); });
         if (message.op == file_read_message::op())
             return hand<file_read_message>(message, read_part);
@@ -311,8 +312,8 @@ private:
     template <class M, class Work>
     bool hand(
         const api_message& message, Work work,
-        const std::function<api_errc(const M&)>& allowed =
-            [](const M&) { return api_errc::success; })
+        const std::function<api_errc(const M&)>& allowed = [](const M&)
+        { return api_errc::success; })
     {
         std::string problem;
         auto asked = decode_as<M>(message, &problem);
@@ -332,9 +333,8 @@ private:
                                        : "the user did not pick this path"));
             return true;
         }
-        boost::asio::post(state_->slow,
-                          [state = state_, id = message.id,
-                           asked = std::move(*asked), work]
+        boost::asio::post(state_->slow, [state = state_, id = message.id,
+                                         asked = std::move(*asked), work]
                           { work(*state, id, asked); });
         return true;
     }
@@ -357,8 +357,7 @@ bool chosen_paths::has(const std::string& path, file_access access,
                        bool folder) const noexcept
 {
     return std::ranges::any_of(paths_,
-                               [&](const chosen& one)
-                               {
+                               [&](const chosen& one) {
                                    return one.access == access &&
                                           one.folder == folder &&
                                           one.path == path;

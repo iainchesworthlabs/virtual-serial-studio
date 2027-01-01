@@ -210,9 +210,9 @@ void allow(ServicePluginBackend& backend)
     plugin_decision_request request;
     request.plugin_id = find_view(backend)->id;
     request.hash = find_view(backend)->hash;
-    request.granted = {
-        QStringLiteral("serial.devices"), QStringLiteral("serial.session"),
-        QStringLiteral("fs.read"), QStringLiteral("fs.write")};
+    request.granted = {QStringLiteral("serial.devices"),
+                       QStringLiteral("serial.session"),
+                       QStringLiteral("fs.read"), QStringLiteral("fs.write")};
     request.switch_on = true;
     backend.decide(request);
     REQUIRE(vss_test::wait_until(
@@ -279,8 +279,8 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
     panel.set_asker([&](const plugin_panel_ask&, const QString&)
                     { return QString::fromStdString(answer); });
 
-    const auto shown = [&](const std::function<bool()>& wanted,
-                           const char* what)
+    const auto shown =
+        [&](const std::function<bool()>& wanted, const char* what)
     {
         const bool seen = vss_test::wait_until(
             [&]
@@ -296,17 +296,20 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
     };
     const auto status = [&](const char* start)
     {
-        shown([&] { return panel.status_label()->text().startsWith(
-                        QLatin1String(start)); },
-              start);
+        shown(
+            [&] {
+                return panel.status_label()->text().startsWith(
+                    QLatin1String(start));
+            },
+            start);
     };
     const auto picture = [&](const char* name)
     {
         // For a person who looks at the panel; not part of the test.
         const QString folder = qEnvironmentVariable("VSS_TEST_PICTURES");
         if (!folder.isEmpty())
-            panel.grab().save(folder + QLatin1Char('/') +
-                              QLatin1String(name) + QStringLiteral(".png"));
+            panel.grab().save(folder + QLatin1Char('/') + QLatin1String(name) +
+                              QStringLiteral(".png"));
     };
     const auto press = [&](const char* action)
     {
@@ -323,12 +326,12 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
     const auto with_power_cycle = [&](const char* result)
     {
         // A chip that is still in its start-up program needs no power cycle.
-        const auto cycle_until = std::chrono::steady_clock::now() +
-                                 std::chrono::seconds(20);
+        const auto cycle_until =
+            std::chrono::steady_clock::now() + std::chrono::seconds(20);
         bool pictured = false;
-        while (!panel.status_label()->text().startsWith(
-                   QLatin1String(result)) &&
-               std::chrono::steady_clock::now() < cycle_until)
+        while (
+            !panel.status_label()->text().startsWith(QLatin1String(result)) &&
+            std::chrono::steady_clock::now() < cycle_until)
         {
             if (panel.status_label()->text().startsWith(
                     QLatin1String("Take the power off")))

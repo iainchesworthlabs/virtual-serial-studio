@@ -154,8 +154,8 @@ private:
             esp_loader_error_t result = ESP_LOADER_ERROR_FAIL;
             for (int attempt = 0; attempt < attempts; ++attempt)
             {
-                result = esp_loader_flash_read(&loader_, into + done,
-                                               at + done, part);
+                result = esp_loader_flash_read(&loader_, into + done, at + done,
+                                               part);
                 // After a wrong sum the chip waits for the next command, after
                 // anything else there is no telling.
                 if (result != ESP_LOADER_ERROR_INVALID_MD5)
@@ -228,8 +228,8 @@ private:
     void identify()
     {
         info_.chip = name_of(esp_loader_get_target(&loader_));
-        info_.secured = security_.flash_encryption || security_.secure_boot_v1 ||
-                        security_.secure_boot_v2 ||
+        info_.secured = security_.flash_encryption ||
+                        security_.secure_boot_v1 || security_.secure_boot_v2 ||
                         security_.secure_download_mode;
         if (security_.secure_download_mode)
             return;
@@ -307,9 +307,9 @@ private:
                                  step(true, false, 50), step(false, false)});
             else if (reset_ == reset_kind::usb_inside)
             {
-                port_.set_lines({step(false, false, 100), step(true, false, 100),
-                                 step(true, true), step(false, true, 100),
-                                 step(false, false)});
+                port_.set_lines({step(false, false, 100),
+                                 step(true, false, 100), step(true, true),
+                                 step(false, true, 100), step(false, false)});
                 pause(port_, usb_gone);
                 port_.reopen(usb_back);
             }
@@ -344,10 +344,12 @@ private:
 
     static void on_enter(esp_loader_port_t* from)
     {
-        guarded(from, [](esp_board& me) {
-            me.enter_bootloader();
-            return ESP_LOADER_SUCCESS;
-        });
+        guarded(from,
+                [](esp_board& me)
+                {
+                    me.enter_bootloader();
+                    return ESP_LOADER_SUCCESS;
+                });
     }
     static void on_reset(esp_loader_port_t*) {}
     static void on_timer(esp_loader_port_t* from, std::uint32_t ms)
@@ -360,41 +362,50 @@ private:
     }
     static void on_delay(esp_loader_port_t* from, std::uint32_t ms)
     {
-        guarded(from, [ms](esp_board& me) {
-            me.flush();
-            pause(me.port_, milliseconds{ms});
-            return ESP_LOADER_SUCCESS;
-        });
+        guarded(from,
+                [ms](esp_board& me)
+                {
+                    me.flush();
+                    pause(me.port_, milliseconds{ms});
+                    return ESP_LOADER_SUCCESS;
+                });
     }
     static esp_loader_error_t on_rate(esp_loader_port_t* from,
                                       std::uint32_t rate)
     {
-        return guarded(from, [rate](esp_board& me) {
-            me.flush();
-            me.port_.set_speed(rate);
-            return ESP_LOADER_SUCCESS;
-        });
+        return guarded(from,
+                       [rate](esp_board& me)
+                       {
+                           me.flush();
+                           me.port_.set_speed(rate);
+                           return ESP_LOADER_SUCCESS;
+                       });
     }
     static esp_loader_error_t on_write(esp_loader_port_t* from,
                                        const std::uint8_t* data,
                                        std::uint16_t size, std::uint32_t)
     {
-        return guarded(from, [&](esp_board& me) {
-            me.waiting_.insert(me.waiting_.end(), data, data + size);
-            return ESP_LOADER_SUCCESS;
-        });
+        return guarded(from,
+                       [&](esp_board& me)
+                       {
+                           me.waiting_.insert(me.waiting_.end(), data,
+                                              data + size);
+                           return ESP_LOADER_SUCCESS;
+                       });
     }
     static esp_loader_error_t on_read(esp_loader_port_t* from,
                                       std::uint8_t* data, std::uint16_t size,
                                       std::uint32_t)
     {
-        return guarded(from, [&](esp_board& me) {
-            me.flush();
-            for (std::uint16_t at = 0; at < size; ++at)
-                if (!me.reader_.next(data[at], me.time_))
-                    return ESP_LOADER_ERROR_TIMEOUT;
-            return ESP_LOADER_SUCCESS;
-        });
+        return guarded(from,
+                       [&](esp_board& me)
+                       {
+                           me.flush();
+                           for (std::uint16_t at = 0; at < size; ++at)
+                               if (!me.reader_.next(data[at], me.time_))
+                                   return ESP_LOADER_ERROR_TIMEOUT;
+                           return ESP_LOADER_SUCCESS;
+                       });
     }
 
     static const esp_loader_port_ops_t operations;
