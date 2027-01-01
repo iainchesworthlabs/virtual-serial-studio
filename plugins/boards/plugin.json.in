@@ -14,9 +14,9 @@
   },
 
   "run": {
-    "executable": "bin/vss_plugin_boards",
+    "executable": "bin/vss_plugin_boards@CMAKE_EXECUTABLE_SUFFIX@",
     "args": [],
-    "platforms": ["windows-x64", "linux-x64", "macos-arm64"]
+    "platforms": ["@_vss_boards_platform@"]
   },
 
   "permissions": [

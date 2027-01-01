@@ -79,14 +79,21 @@ public:
     }
     ~ChipOnTerminal()
     {
-        boost::asio::post(io_,
-                          [this]
-                          {
-                              ending_ = true;
-                              port_->close();
-                              timer_.cancel();
-                          });
-        runner_.join();
+        try
+        {
+            boost::asio::post(io_,
+                              [this]
+                              {
+                                  ending_ = true;
+                                  port_->close();
+                                  timer_.cancel();
+                              });
+            runner_.join();
+        }
+        catch (...)
+        {
+            // best effort, as at the end of any test.
+        }
     }
     ChipOnTerminal(const ChipOnTerminal&) = delete;
     ChipOnTerminal& operator=(const ChipOnTerminal&) = delete;

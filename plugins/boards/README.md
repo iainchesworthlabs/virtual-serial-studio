@@ -11,7 +11,8 @@ A build with `VSS_BUILD_PLUGINS` puts the plugin in `plugins/com.iainchesworthla
 vss_cli plugin install <that folder> --allow-unsigned
 ```
 
-Then choose **Check again** on the Plugins page of Studio and allow the plugin to run.
+Then choose **Check again** on the Plugins page of Studio and allow the plugin to run. The command line cannot use a
+board itself, so it says that the plugin may not run there. Studio can run it.
 
 ## Use
 

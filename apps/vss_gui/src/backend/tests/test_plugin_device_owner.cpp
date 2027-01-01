@@ -48,10 +48,22 @@ TEST_CASE("plugin devices: the USB numbers and the serial number are read")
     REQUIRE_EQ(adapter.serial, std::string("0123456789"));
 
     // Windows makes up the last part where there is no serial number.
-    const auto bare =
-        device_for_plugin(usb_device("COM14", "USB\\VID_1A86&PID_7523\\5&2A&0&3"));
+    const auto bare = device_for_plugin(
+        usb_device("COM14", "USB\\VID_1A86&PID_7523\\5&2A&0&3"));
     REQUIRE_EQ(bare.pid.value_or(0), 0x7523u);
     REQUIRE(bare.serial.empty());
+
+    // One interface of a device with several, such as the USB port in an
+    // ESP32-S3: the serial number is in the id of the whole device.
+    auto part =
+        usb_device("COM16", "USB\\VID_303A&PID_1001&MI_00\\8&1A&0&0000");
+    REQUIRE(device_for_plugin(part).serial.empty());
+    part.parent_identity = "USB\\VID_303A&PID_1001\\02:00:00:00:00:01";
+    REQUIRE_EQ(device_for_plugin(part).pid.value_or(0), 0x1001u);
+    REQUIRE_EQ(device_for_plugin(part).serial,
+               std::string("02:00:00:00:00:01"));
+    part.parent_identity = "USB\\VID_303A&PID_1001\\7&2B&0&2";
+    REQUIRE(device_for_plugin(part).serial.empty());
 
     const auto ftdi = device_for_plugin(
         usb_device("COM5", "FTDIBUS\\VID_0403+PID_6001+A1B2C3A\\0000"));

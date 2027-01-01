@@ -267,7 +267,17 @@ public:
     {
     }
 
-    ~file_point() override { drop_files(); }
+    ~file_point() override
+    {
+        try
+        {
+            drop_files();
+        }
+        catch (...)
+        {
+            // best effort: nobody is left to tell.
+        }
+    }
 
     bool take(const api_message& message) override
     {
@@ -367,7 +377,7 @@ bool chosen_paths::has(const std::string& path, file_access access,
 std::unique_ptr<extension_handler>
 make_file_point(const extension_context& context,
                 std::shared_ptr<chosen_paths> chosen,
-                boost::asio::any_io_executor slow)
+                const boost::asio::any_io_executor& slow)
 {
     return std::make_unique<file_point>(context, std::move(chosen), slow);
 }

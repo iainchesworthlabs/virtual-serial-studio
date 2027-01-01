@@ -23,8 +23,8 @@ using namespace board_flasher;
 namespace
 {
 
-constexpr std::uint32_t kTwoMegabytes = 2 * 1024 * 1024;
-constexpr std::uint32_t kProgramStart = 0x11000;
+constexpr std::uint32_t two_megabytes = 2 * 1024 * 1024;
+constexpr std::uint32_t program_start = 0x11000;
 
 std::vector<std::uint8_t> noise(std::size_t size, unsigned seed)
 {
@@ -38,10 +38,10 @@ std::vector<std::uint8_t> noise(std::size_t size, unsigned seed)
 struct bench
 {
     explicit bench(simulated_kind kind)
-        : chip(simulated_chip::make(kind, kTwoMegabytes, {2, 0, 0, 0, 0, 7})),
+        : chip(simulated_chip::make(kind, two_megabytes, {2, 0, 0, 0, 0, 7})),
           port(*chip)
     {
-        chip->flash() = noise(kTwoMegabytes, 1);
+        chip->flash() = noise(two_megabytes, 1);
         options.kind =
             kind == simulated_kind::bk7231n || kind == simulated_kind::bk7231t
                 ? family::beken
@@ -101,15 +101,15 @@ TEST_CASE("board flasher: every chip is identified")
         bench on(kind);
         const auto board = on.connect();
         REQUIRE_EQ(board->info().chip, std::string(name));
-        REQUIRE_EQ(board->info().flash_size, kTwoMegabytes);
+        REQUIRE_EQ(board->info().flash_size, two_megabytes);
         REQUIRE(!board->info().secured);
         const bool esp = on.options.kind == family::esp;
         REQUIRE_EQ(board->info().mac.has_value(), esp);
         if (esp)
-            REQUIRE_EQ(mac_text(*board->info().mac),
+            REQUIRE_EQ(mac_text(board->info().mac.value()),
                        std::string("02:00:00:00:00:07"));
         REQUIRE_EQ(board->info().write_from,
-                   kind == simulated_kind::bk7231t ? kProgramStart : 0u);
+                   kind == simulated_kind::bk7231t ? program_start : 0u);
     }
 }
 
@@ -126,10 +126,10 @@ TEST_CASE("board flasher: a whole flash memory is read, erased and put back")
         on.chip->faults.damaged_reads = 2;
         std::uint32_t told = 0;
         const auto backup =
-            board->read(0, kTwoMegabytes, [&](std::uint32_t done, std::uint32_t)
+            board->read(0, two_megabytes, [&](std::uint32_t done, std::uint32_t)
                         { told = done; });
         REQUIRE(backup == before);
-        REQUIRE_EQ(told, kTwoMegabytes);
+        REQUIRE_EQ(told, two_megabytes);
         // Not on the sectors.
         const auto some = board->read(0x12345, 77);
         REQUIRE(some ==
@@ -178,15 +178,15 @@ TEST_CASE("board flasher: what must not be written is refused")
                std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(0x10000, data); }),
                std::string("bad_range"));
-    REQUIRE_EQ(refusal([&] { board->erase(0, kTwoMegabytes); }),
+    REQUIRE_EQ(refusal([&] { board->erase(0, two_megabytes); }),
                std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(0x11001, data); }),
                std::string("bad_range"));
-    REQUIRE_EQ(refusal([&] { board->write(kTwoMegabytes, data); }),
+    REQUIRE_EQ(refusal([&] { board->write(two_megabytes, data); }),
                std::string("bad_range"));
     REQUIRE_EQ(refusal([&] { board->write(0xFFFFF000, data); }),
                std::string("bad_range"));
-    REQUIRE_EQ(refusal([&] { board->read(kTwoMegabytes - 1, 2); }),
+    REQUIRE_EQ(refusal([&] { board->read(two_megabytes - 1, 2); }),
                std::string("bad_range"));
     REQUIRE(on.chip->flash() == before);
 
@@ -307,7 +307,7 @@ TEST_CASE("board flasher: a person restarts the board")
         on.options.timeout = milliseconds{0}; // until it works
         stubborn_port port(*on.chip, -1, 200);
         const auto board = board::connect(port, on.options);
-        REQUIRE_EQ(board->info().flash_size, kTwoMegabytes);
+        REQUIRE_EQ(board->info().flash_size, two_megabytes);
         // A Beken chip takes a command to restart, an ESP32 does not.
         REQUIRE_EQ(board->restart(115200), on.options.kind == family::beken);
 

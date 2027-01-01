@@ -29,7 +29,19 @@ vss_set_warnings(vss_plugin_boards)
 set(_vss_boards_folder "${CMAKE_BINARY_DIR}/plugins/com.iainchesworthlabs.boards")
 set_target_properties(vss_plugin_boards PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${_vss_boards_folder}/bin")
-add_custom_command(TARGET vss_plugin_boards POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-          "${CMAKE_CURRENT_SOURCE_DIR}/plugin.json" "${_vss_boards_folder}"
-  VERBATIM)
+
+# The manifest names the program file as it is on this system, and the one
+# system that this build is for.
+if(WIN32)
+  set(_vss_boards_platform "windows")
+elseif(APPLE)
+  set(_vss_boards_platform "macos")
+else()
+  set(_vss_boards_platform "linux")
+endif()
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+  string(APPEND _vss_boards_platform "-arm64")
+else()
+  string(APPEND _vss_boards_platform "-x64")
+endif()
+configure_file(plugin.json.in "${_vss_boards_folder}/plugin.json" @ONLY)

@@ -250,21 +250,28 @@ public:
 
     ~bench()
     {
-        // Studio goes first, as when it stops the plugin.
-        std::promise<void> gone;
-        boost::asio::post(io_,
-                          [&]
-                          {
-                              gone_ = true;
-                              handlers_.clear();
-                              gone.set_value();
-                          });
-        gone.get_future().wait();
-        plugin_.reset();
-        guard_.reset();
-        runner_.join();
-        slow_guard_.reset();
-        slow_runner_.join();
+        try
+        {
+            // Studio goes first, as when it stops the plugin.
+            std::promise<void> gone;
+            boost::asio::post(io_,
+                              [&]
+                              {
+                                  gone_ = true;
+                                  handlers_.clear();
+                                  gone.set_value();
+                              });
+            gone.get_future().wait();
+            plugin_.reset();
+            guard_.reset();
+            runner_.join();
+            slow_guard_.reset();
+            slow_runner_.join();
+        }
+        catch (...)
+        {
+            // best effort, as at the end of any test.
+        }
     }
 
     bench(const bench&) = delete;
@@ -327,7 +334,7 @@ public:
                 "never saw " + what + "; the status is \"" +
                 (seen_ ? seen_->status : std::string("none")) + "\" " +
                 problem_);
-        return *seen_;
+        return seen_.value();
     }
 
     static bool on(const panel_view& view, const std::string& action)

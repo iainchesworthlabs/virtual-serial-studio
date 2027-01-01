@@ -777,7 +777,17 @@ public:
     {
     }
 
-    ~device_point() override { end_all(); }
+    ~device_point() override
+    {
+        try
+        {
+            end_all();
+        }
+        catch (...)
+        {
+            // best effort: nobody is left to tell.
+        }
+    }
 
     bool take(const api_message& message) override
     {
@@ -937,21 +947,28 @@ std::shared_ptr<device_hub> device_hub::create(device_owner owner)
 
 device_hub::~device_hub()
 {
-    std::vector<std::shared_ptr<device_session>> all;
+    try
     {
-        const std::scoped_lock lock(state_->mutex);
-        state_->closing = true;
-        all.swap(state_->sessions);
+        std::vector<std::shared_ptr<device_session>> all;
+        {
+            const std::scoped_lock lock(state_->mutex);
+            state_->closing = true;
+            all.swap(state_->sessions);
+        }
+        for (const auto& each : all)
+            static_cast<void>(each->post(
+                [](device_session& session) {
+                    session.end(device_closed_code::host_stopped,
+                                "Studio is closing", true);
+                }));
+        for (const auto& each : all)
+            each->join();
+        state_->lister.join();
     }
-    for (const auto& each : all)
-        static_cast<void>(each->post(
-            [](device_session& session) {
-                session.end(device_closed_code::host_stopped,
-                            "Studio is closing", true);
-            }));
-    for (const auto& each : all)
-        each->join();
-    state_->lister.join();
+    catch (...)
+    {
+        // best effort: nothing more can be done at the end of the program.
+    }
 }
 
 std::unique_ptr<extension_handler>
