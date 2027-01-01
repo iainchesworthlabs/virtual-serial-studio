@@ -17,7 +17,7 @@
 //   log:<text>                  waits until the note "log" has this text
 //   sleep:<milliseconds>
 
-#include "plugin_device_owner.hpp"
+#include "backend/plugin_device_owner.hpp"
 
 #include <vss/plugin/host/device_point.hpp>
 #include <vss/plugin/host/file_point.hpp>
@@ -93,13 +93,14 @@ int run(const std::vector<std::string>& args)
         return all;
     };
     const auto found = devices();
-    if (found.size() != 1)
+    if (serial != "none" && found.size() != 1)
     {
         line("there are " + std::to_string(found.size()) +
              " devices with this USB serial number");
         return 1;
     }
-    const std::string path = found.front().path;
+    const std::string path =
+        found.empty() ? std::string("none") : found.front().path;
     line("device " + path);
 
     boost::asio::io_context io(1);
