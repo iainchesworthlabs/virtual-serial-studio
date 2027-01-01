@@ -28,11 +28,18 @@ jobs:
           cmake -S . -B build/proof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           -DVSS_BUILD_TESTS=OFF -DVSS_BUILD_TOOLS=OFF -DVSS_BUILD_GUI=OFF -DVSS_ESP32_PROOF=ON
       - name: Build
-        run: cmake --build build/proof --target esp32_proof -- -k 0
+        run: cmake --build build/proof --target esp32_proof beken_proof -- -k 0
       - name: It starts
-        run: build/proof/bin/esp32_proof.exe list
+        run: |
+          build/proof/bin/esp32_proof.exe list
+          build/proof/bin/beken_proof.exe list
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: esp32-proof-windows-x64
           path: build/proof/bin/esp32_proof.exe
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: beken-proof-windows-x64
+          path: build/proof/bin/beken_proof.exe
           retention-days: 14
