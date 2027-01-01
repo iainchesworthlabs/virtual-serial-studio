@@ -468,7 +468,11 @@ TEST_CASE("plugin device: a session carries bytes, speed and lines")
     REQUIRE_EQ(
         pc.side.result_of(device_close_message{.session = opened.session}),
         std::string("ok"));
-    REQUIRE(pc.log->has("close"));
+    // RTS goes off before DTR, so an ESP32 is not restarted.
+    const auto log = pc.log->all();
+    REQUIRE(log.size() >= 3);
+    REQUIRE(std::vector<std::string>(log.end() - 3, log.end()) ==
+            std::vector<std::string>({"rts-", "dtr-", "close"}));
     REQUIRE_EQ(pc.side.result_of(writing(opened.session, "x")),
                std::string("refused"));
     // The device is free again.
