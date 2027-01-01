@@ -4,8 +4,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Overlay ports
 
-`tracy/` is the vcpkg `tracy` port at the baseline in `vcpkg.json` (0.14.1,
-port-version 1), with two extra features:
+`tracy/` is the upstream vcpkg `tracy` port 0.15.1, port-version 0 (vcpkg commit
+`42b4d1e68`), with two extra features. It is newer than the port at the baseline
+in `vcpkg.json`; the overlay takes precedence, so the version here is the one
+that is built.
 
 | Feature | Tracy option | Why |
 |---|---|---|
@@ -13,5 +15,6 @@ port-version 1), with two extra features:
 | `no-broadcast` | `TRACY_NO_BROADCAST` | The client never announces itself on the network. A profiler connects by address. |
 
 Nothing else differs. `vcpkg-configuration.json` at the root of the repository
-points vcpkg at this directory; when the baseline moves, copy the upstream port
-again and re-apply the two features.
+points vcpkg at this directory. To move to another Tracy release, or when the
+baseline passes the version here, copy the upstream port again and re-apply the
+two features.
