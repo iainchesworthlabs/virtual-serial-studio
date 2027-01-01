@@ -1,0 +1,1 @@
+**A change of RTS reaches a USB serial device on Windows at once.** The driver of Windows for such devices held it back until DTR changed too, so a board with USB in the chip, such as an ESP32-S3, could not be restarted through RTS.
