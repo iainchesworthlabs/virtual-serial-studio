@@ -176,9 +176,9 @@ private:
 
     void lines(bool dtr, bool rts)
     {
-        // RTS first when it goes on, so the board never sees "boot without
-        // reset" in between; each call is one driver call, as in esptool on
-        // Windows.
+        // DTR first, so that going from reset to boot passes through "both on"
+        // and the board never leaves reset with BOOT high.  Each call is one
+        // driver call, as in esptool on Windows.
         if (transport_)
         {
             transport_->set_control_line(vss::control_line::dtr, dtr);
