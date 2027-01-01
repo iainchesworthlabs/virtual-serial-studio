@@ -20,6 +20,9 @@
 #                    calls tracy::StartupProfiler (vss::profiling::enable)
 #   no-broadcast     the client never announces itself on the network
 #
+# The port always sets TRACY_NO_CODE_TRANSFER, so that a connected profiler
+# cannot read files of the user.
+#
 # The definitions below must match the client library the port builds, which is
 # why Tracy is only supported through vcpkg.
 #
@@ -54,6 +57,6 @@ add_library(Vss::Tracy INTERFACE IMPORTED GLOBAL)
 set_target_properties(Vss::Tracy PROPERTIES
   INTERFACE_LINK_LIBRARIES "${VSS_TRACY_TARGET}"
   INTERFACE_COMPILE_DEFINITIONS
-    "VSS_TRACY=1;TRACY_ENABLE=1;TRACY_ON_DEMAND=1;TRACY_MANUAL_LIFETIME=1;TRACY_NO_BROADCAST=1")
+    "VSS_TRACY=1;TRACY_ENABLE=1;TRACY_ON_DEMAND=1;TRACY_MANUAL_LIFETIME=1;TRACY_NO_BROADCAST=1;TRACY_NO_CODE_TRANSFER=1")
 
 message(STATUS "Vss: Tracy instrumentation enabled (${VSS_TRACY_TARGET}, on-demand, manual lifetime)")
