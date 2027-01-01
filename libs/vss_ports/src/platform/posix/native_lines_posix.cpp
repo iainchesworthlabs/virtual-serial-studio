@@ -67,6 +67,11 @@ result<void> platform_set_break(std::intptr_t handle, bool active)
     return {};
 }
 
+void platform_announce_rts(std::intptr_t /*handle*/, bool /*dtr*/)
+{
+    // A change of RTS always reaches the device.
+}
+
 void platform_store_lines(void* /*settings*/, bool /*dtr*/, bool /*rts*/)
 {
     // `termios` has no DTR and RTS.
