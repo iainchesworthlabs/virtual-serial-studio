@@ -10,8 +10,10 @@ has a row here. If this page and the code differ, the code is correct and this p
 
 The API version is 1.5. Version 1.5 added the messages of the sections "Device session" and "Chosen files", and the
 permission `serial.session`. A plugin that needs them writes `"min": "1.5"` in its manifest and lists the engine
-capabilities `device_session` and `chosen_files`. Version 1.4 added the manifest key `theme`, which says where Studio shows the plugin
-([plugins.md](plugins.md), section 13.1). It added no message. A plugin that has the key writes `"min": "1.4"` in its
+capabilities `device_session` and `chosen_files`.
+
+Version 1.4 added the manifest key `theme`, which says where Studio shows the plugin ([plugins.md](plugins.md), section
+13.1). It added no message. A plugin that has the key writes `"min": "1.4"` in its
 manifest and says 1.4 in its `hello`. Version 1.3 added these:
 
 - the messages of the section "Panels";
@@ -630,31 +632,31 @@ and RTS lines. These messages need the engine capability `device_session`. Versi
 | Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
 |---|---|---|---|---|---|
 | `device.list` | plugin | request | `device.list_result` | None. Needs `serial.devices`. | 7.11 |
-| `device.list_result` | host | answer | none | `devices` (required, at most 128). Each has `path` (required, 1 to 1024 bytes), `description`, `identity`, `serial` and `held_by` (optional, at most 256 bytes each), `vid` and `pid` (optional, 0 to 65535) and `virtual` (optional, true or false). `held_by` names the port of Studio that uses the device. | 7.11 |
-| `device.open` | plugin | request | `device.opened` | `path` (required, a path of `device.list_result`), `identity` (optional; when given, the device must be this one), `baud` (required, 1 to 20000000), `dtr` and `rts` (optional), `take_over` (optional: stop the port that uses the device, and start it again at the end). Needs `serial.session`. | 7.11 |
+| `device.list_result` | host | answer | none | `devices` (required, at most 128). Each has `path` (required, 1 to 1024 bytes). It also has `description`, `identity`, `serial` and `held_by` (optional, at most 256 bytes each). It also has `vid` and `pid` (optional, 0 to 65535) and `virtual` (optional, true or false). `held_by` names the port of Studio that uses the device. | 7.11 |
+| `device.open` | plugin | request | `device.opened` | `path` (required, a path of `device.list_result`). `identity` (optional: the device must be this one). `baud` (required, 1 to 20000000). `dtr` and `rts` (optional). `take_over` (optional: stop the port that uses the device, and start it again at the end). Needs `serial.session`. | 7.11 |
 | `device.opened` | host | answer | none | `session` (required), `path` (required), `identity` (optional), `took_over` (optional, the port that was stopped) | 7.11 |
-| `device.write` | plugin | request | `ok` | `session`. The blob has 1 to 65536 bytes. The `ok` comes when the operating system has taken them, so it is the flow control. | 7.11 |
-| `device.data` | host | notification | none | `session`, `t_ns` (when the first byte arrived, in nanoseconds since the session began), `line_error` (optional: the driver reported a framing or parity error, an overrun or a break). The blob has 1 to 65536 bytes, and may be empty with `line_error`. | 7.11 |
-| `device.ack` | plugin | notification | none | `session`, `bytes` (1 to 262144): the plugin has dealt with this many bytes. The host stops reading the device while 262144 bytes are not acknowledged. | 7.11 |
+| `device.write` | plugin | request | `ok` | `session`. The blob has 1 to 65536 bytes. The `ok` comes when the operating system took them all, so it is the flow control. | 7.11 |
+| `device.data` | host | notification | none | `session`. `t_ns` (when the first byte arrived, in nanoseconds since the session began). `line_error` (optional: the driver reported a framing or parity error, an overrun or a break). The blob has 1 to 65536 bytes. With `line_error` it can be empty. | 7.11 |
+| `device.ack` | plugin | notification | none | `session`, `bytes` (1 to 262144): the plugin is done with this many bytes. The host stops reading the device while 262144 bytes are not acknowledged. | 7.11 |
 | `device.set` | plugin | request | `ok` | `session`, `baud`, `dtr`, `rts` (optional), `discard` (optional: drop what arrived and was not sent yet). What comes after the `ok` arrived after the change. | 7.11 |
-| `device.steps` | plugin | request | `ok` | `session`, `steps` (1 to 32). Each step may have `baud`, `dtr`, `rts` and then `wait_ms`, 10000 ms in all. The `ok` comes after the last step. `device.write` goes on meanwhile; a second `device.steps` is `busy`. | 7.11 |
+| `device.steps` | plugin | request | `ok` | `session`, `steps` (1 to 32). Each step can have `baud`, `dtr`, `rts` and then `wait_ms`, 10000 ms in all. The `ok` comes after the last step. `device.write` goes on meanwhile; a second `device.steps` is `busy`. | 7.11 |
 | `device.reopen` | plugin | request | `device.opened` | `session`, `timeout_ms` (1 to 60000). Waits until the same device is there, and opens it again under the path it has then. `timeout` ends the session. | 7.11 |
 | `device.close` | plugin | request | `ok` | `session` | 7.11 |
 | `device.closed` | host | notification | none | `session`, `code` (`unplugged`, `taken_back`, `failed` or `host_stopped`), `reason` (optional, at most 256 bytes). The session ended without the plugin asking. | 7.11 |
 
-A plugin has at most 16 sessions. When a device goes away, the host waits two seconds for `device.reopen` before it sends
-`device.closed`, because a board with a USB port of its own goes away when it restarts. In that time `device.write` is
+A plugin has at most 16 sessions. A board with a USB port of its own goes away when it restarts. So the
+host waits two seconds for `device.reopen` before it sends `device.closed`. In that time `device.write` is
 `refused`.
 
 ## Chosen files
 
-Design: `plugins.md` 7.12. The host reads and writes the files that the user picks in a `path` control or in the `path`
-question of an action, in a panel of the plugin. These messages need the engine capability `chosen_files`. Version 1.5
+Design: `plugins.md` 7.12. The host reads and writes the files that the user picks in a panel of the plugin. The user
+picks a file in a `path` control or in the `path` question of an action. These messages need the engine capability `chosen_files`. Version 1.5
 of the API added them.
 
 | Message (op) | From | Kind | Answered by | Members (type, limit) | Design section |
 |---|---|---|---|---|---|
-| `file.open` | plugin | request | `file.opened` | `path` (required, 1 to 1024 bytes, exactly as in the `panel.event`), `name` (optional: a file in the folder that the user picked, at most 200 bytes, no separator), `access` (required, `read` or `write`). Needs `fs.read` or `fs.write`. | 7.12 |
+| `file.open` | plugin | request | `file.opened` | `path` (required, 1 to 1024 bytes, exactly as in the `panel.event`). `name` (optional: a file in the folder that the user picked, at most 200 bytes, no separator). `access` (required, `read` or `write`). Needs `fs.read` or `fs.write`. | 7.12 |
 | `file.opened` | host | answer | none | `file` (a number that the host picked), `size` (in bytes, 0 for a file to write) | 7.12 |
 | `file.read` | plugin | request | `file.data` | `file`, `offset`, `size` (1 to 524288) | 7.12 |
 | `file.data` | host | answer | none | The blob has the bytes: fewer than asked at the end of the file, none after it. | 7.12 |
