@@ -264,6 +264,7 @@ int run(const std::vector<std::string>& args)
                 std::string last;
                 auto changed = began;
                 bool stuck = false;
+                std::optional<double> moved;
                 bool matched = false;
                 static_cast<void>(wait_for(
                     [&]
@@ -279,6 +280,11 @@ int run(const std::vector<std::string>& args)
                             changed = steady::now();
                         }
                         // A job that works shows its progress.
+                        if (now->progress != moved)
+                        {
+                            moved = now->progress;
+                            changed = steady::now();
+                        }
                         stuck = steady::now() - changed > 90s;
                         matched =
                             what == "wait"
