@@ -59,6 +59,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_license_signature.cpp
   unit/test_license_store.cpp
   unit/test_license_words.cpp
+  unit/test_board_flasher.cpp
   unit/test_licence_reader.cpp
   support/licence_vectors.cpp
   unit/test_listen_transport.cpp
@@ -236,7 +237,7 @@ target_include_directories(vss_unit_tests PRIVATE
 target_link_libraries(vss_unit_tests PRIVATE vss_studio vss_testkit vsscom_core
   vss_agent_proto vss_agent_core vss_plugin vss_plugin_host vss_machine vss_rules
   vss_control_proto vss_control_core vss_debug vss_trace vss_license_test_keys
-  vss_update Vss::BoostJson Vss::Monocypher vss_licence_reader)
+  vss_update Vss::BoostJson Vss::Monocypher vss_licence_reader board_flasher_simulated)
 if(TARGET vss_cli_control)
   target_link_libraries(vss_unit_tests PRIVATE vss_cli_control)
 endif()

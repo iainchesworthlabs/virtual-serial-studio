@@ -54,13 +54,14 @@ public:
     /// Bytes from the computer, sent at the speed `set_speed` set last.
     virtual void receive(const std::uint8_t* data, std::size_t size) = 0;
     /// What the chip has sent since the last call.
-    std::vector<std::uint8_t> take_output();
+    virtual std::vector<std::uint8_t> take_output();
     /// The speed of the computer's side.  At another speed than the chip's,
     /// nothing that either side sends arrives in one piece.
     virtual void set_speed(std::uint32_t baud) = 0;
     /// The lines of the adapter, wired as `reset_kind::lines` says.
     virtual void set_lines(bool dtr, bool rts) = 0;
-    /// The power goes off and on again.
+    /// The power goes off and on again.  An `esp` chip starts its program,
+    /// unless `hold_boot_button` is set.
     virtual void power_cycle() = 0;
 
     /// What is in the flash memory now.
@@ -68,6 +69,7 @@ public:
     /// The line the program prints when it starts.
     std::string program_text = "program started\r\n";
     simulated_faults faults;
+    bool hold_boot_button = false;
 
 protected:
     std::vector<std::uint8_t> flash_;

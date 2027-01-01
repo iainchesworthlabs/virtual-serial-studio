@@ -127,6 +127,7 @@ enable_language(C)
 add_subdirectory(third_party/monocypher)
 add_subdirectory(libs)
 add_subdirectory(sdk/licence-reader)
+add_subdirectory(sdk/board-flasher)
 
 # The driver core is built for the tests only.
 if(VSS_BUILD_TESTS)

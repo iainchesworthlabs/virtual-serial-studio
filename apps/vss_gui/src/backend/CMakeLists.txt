@@ -30,6 +30,8 @@ add_library(vss_gui_backend STATIC
   fake_plugin_backend.hpp
   service_mapping.cpp
   service_mapping.hpp
+  plugin_device_owner.cpp
+  plugin_device_owner.hpp
   plugin_places.cpp
   plugin_places.hpp
   service_plugin_backend.cpp
@@ -82,6 +84,7 @@ if(VSS_BUILD_TESTS)
     tests/test_driver_versions.cpp
     tests/test_licence_store.cpp
     tests/test_plugin_backend.cpp
+    tests/test_plugin_device_owner.cpp
     tests/test_service_mapping.cpp
     tests/test_service_backend.cpp)
 
