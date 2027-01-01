@@ -63,7 +63,10 @@ namespace
 
 void line(const std::string& text)
 {
-    std::printf("%s\n", text.c_str());
+    static const auto began = steady::now();
+    std::printf("[%7.2f s] %s\n",
+                std::chrono::duration<double>(steady::now() - began).count(),
+                text.c_str());
     std::fflush(stdout);
 }
 
@@ -258,21 +261,40 @@ int run(const std::vector<std::string>& args)
             if (what == "wait" || what == "log" || what == "about")
             {
                 const auto began = steady::now();
-                const bool seen = wait_for(
+                std::string last;
+                auto changed = began;
+                bool stuck = false;
+                bool matched = false;
+                static_cast<void>(wait_for(
                     [&]
                     {
                         const auto now = view();
                         if (!now)
                             return false;
-                        if (what == "wait")
-                            return now->status.starts_with(rest);
-                        return std::ranges::any_of(
-                            now->notes, [&](const plug::panel_note& each)
-                            { return each.id == what &&
-                                     each.text.find(rest) !=
-                                         std::string::npos; });
+                        if (now->status != last)
+                        {
+                            last = now->status;
+                            if (steady::now() - changed > 2s || changed == began)
+                                line("  status: " + last);
+                            changed = steady::now();
+                        }
+                        // A job that works shows its progress.
+                        stuck = steady::now() - changed > 90s;
+                        matched =
+                            what == "wait"
+                                ? now->status.starts_with(rest)
+                                : std::ranges::any_of(
+                                      now->notes,
+                                      [&](const plug::panel_note& each)
+                                      {
+                                          return each.id == what &&
+                                                 each.text.find(rest) !=
+                                                     std::string::npos;
+                                      });
+                        return matched || stuck;
                     },
-                    what == "about" ? steady::duration(5s) : 15min);
+                    what == "about" ? steady::duration(5s) : 15min));
+                const bool seen = matched;
                 const auto took =
                     std::chrono::duration_cast<std::chrono::milliseconds>(
                         steady::now() - began)
