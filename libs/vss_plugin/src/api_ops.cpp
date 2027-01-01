@@ -7,7 +7,9 @@
 #include <vss/plugin/api_adapter.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_decoder.hpp>
+#include <vss/plugin/api_device.hpp>
 #include <vss/plugin/api_engine.hpp>
+#include <vss/plugin/api_file.hpp>
 #include <vss/plugin/api_fixture.hpp>
 #include <vss/plugin/api_generator.hpp>
 #include <vss/plugin/api_instance.hpp>
@@ -80,7 +82,25 @@ constexpr std::array ops{
     entry<engine_done_message>(),       entry<modifier_inject_message>(),
     entry<modifier_fault_message>(),    entry<update_rules_message>(),
     entry<triggers_query_message>(),    entry<triggers_result_message>(),
-    entry<trigger_stats_message>(),     entry<trigger_stats_result_message>()};
+    entry<trigger_stats_message>(),     entry<trigger_stats_result_message>(),
+    entry<device_list_message>(),
+    entry<device_list_result_message>(),
+    entry<device_open_message>(),
+    entry<device_opened_message>(),
+    entry<device_write_message>(),
+    entry<device_data_message>(),
+    entry<device_ack_message>(),
+    entry<device_set_message>(),
+    entry<device_steps_message>(),
+    entry<device_reopen_message>(),
+    entry<device_close_message>(),
+    entry<device_closed_message>(),
+    entry<file_open_message>(),
+    entry<file_opened_message>(),
+    entry<file_read_message>(),
+    entry<file_data_message>(),
+    entry<file_write_message>(),
+    entry<file_close_message>()};
 
 } // namespace
 

@@ -66,6 +66,8 @@ The ways in for a user:
 | Fixtures | `fixture_point.cpp` | Stands a plugin in for a device at a mock port that Studio makes: sends it what arrives at the port, and does at the port what it answers, with the delay of a reply held by the engine |
 | Panels | `panel_point.cpp` | Keeps the views that a plugin sends for its panels (section 7.10), checks each one, and hands it to Studio, which draws it. Sends `panel.open`, `panel.close` and `panel.event`, and makes and stops the instances that a panel manages, as instances that are not saved |
 | Bundle sections | `bundle_point.cpp`, `bundle_sections.cpp` | Asks a plugin for its sections of a support bundle and checks each file. The support bundle dialog lists them |
+| Device sessions | `device_point.cpp` | Gives a plugin a serial device to itself for a while, and starts the port that used it again afterwards (section 7.11) |
+| Chosen files | `file_point.cpp` | Reads and writes the files that the user picked in a panel, and no others (section 7.12) |
 | The licence file | `licence_point.cpp` | Hands the licence file to a plugin that asks (`licence.get`), always to an official plugin and to any other only with `licence.read`, and keeps what the plugin reports of its check for the Plugins page |
 | Secrets and control | `secret_point.cpp`, `control_point.cpp`, `control_relay.cpp` | Shows a code a plugin has for the user once, and gives a plugin a session with the control gateway only after the user allows it, through a token the plugin never sees |
 
@@ -1024,6 +1026,37 @@ a group with a list), and one under another when it is not.
 **Not in this release.** A panel cannot draw a chart, a picture or a custom widget. A plugin cannot bring its panel to
 the front on its own: only the user, or a menu entry the user chose, does.
 
+### 7.11 Device sessions
+
+A plugin that manages a board needs the board's serial device to itself for a while: it puts the board into its
+bootloader with DTR and RTS, changes the speed and talks to it byte by byte. No other extension point gives that. An
+instance of a generator writes to a port of the setup, whose speed and lines belong to the setup.
+
+- **The plugin asks, the host holds the device.** `device.open` takes a path of `device.list`. The plugin never has a
+  handle, so a confined plugin can do this, and the host can always take the device back.
+- **A port of the setup that uses the device is in the way.** `device.list` names it. The plugin must say `take_over` to
+  have it stopped, and a plugin asks the person first. The port keeps its name and links, and starts again when the
+  session ends: on `device.close`, when the plugin stops or fails, or when Studio closes.
+- **The host times the steps.** A reset into a bootloader is a few changes of two lines with waits of 50 to 100 ms.
+  `device.steps` carries them out on the thread of the device, whatever the plugin and its channel do.
+- **The same device, not the same name.** A board with its own USB port goes away when it restarts and can come back
+  under another name. `device.reopen` looks for the identity of the device and not for its path.
+- **Permission.** `serial.session`. It is an amber permission: a program that can reset and write a board can also erase
+  it.
+
+Each open device has a thread in the host, because opening a device and changing its lines are driver calls that can
+take long. `device_hub` (`libs/vss_plugin_host`, `device_point.hpp`) keeps them.
+
+### 7.12 Chosen files
+
+A confined plugin cannot open a file that the user picks. The host reads and writes it for the plugin (`file.*`), and only
+a path that came from the user: the value of a `path` control or of a `path` question that Studio's own window sent in a
+`panel.event`. What the plugin shows in a control does not count until the user gives it. This is how `fs.read` and
+`fs.write` are carried out.
+
+A file is written beside its target and takes its place when it is whole, so a backup that fails leaves no half file
+under the name of a good one.
+
 ## 8. Trust, signing and verification
 
 ### 8.1 Trust levels, with what is checked
@@ -1442,6 +1475,7 @@ name and, for some, a scope.
 | `modifier.inline` | Hold bytes of a link in the path | Needed for T1 |
 | `faults` | Inject faults, set rules | |
 | `serial.devices` | Enumerate devices on the computer | |
+| `serial.session` | Have a serial device to itself: send, receive, change the speed, DTR and RTS | Section 7.11 |
 | `fs.read` / `fs.write` | Read/write below a named directory chosen by the user (a parameter of type `path`) | Scoped; never `/` or a drive |
 | `data.private` | Read and write its own data directory | Always granted |
 | `bundle.section` | Add a section to a support bundle | The user sees the section, its preview and its tick box in Studio's own dialog (section 19) |
