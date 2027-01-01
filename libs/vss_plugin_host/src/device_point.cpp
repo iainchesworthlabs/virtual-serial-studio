@@ -656,6 +656,10 @@ private:
         if (transport_)
         {
             const auto old = std::exchange(transport_, nullptr);
+            // RTS first.  Closing drops both lines, and a driver that drops
+            // DTR first restarts an ESP32, whose reset is RTS without DTR.
+            old->set_control_line(control_line::rts, false);
+            old->set_control_line(control_line::dtr, false);
             old->close();
             input_ = std::make_shared<input_buffer>();
         }
