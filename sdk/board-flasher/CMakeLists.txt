@@ -29,14 +29,17 @@ if(NOT _esp_dir)
   set(_esp_dir "${esp_serial_flasher_SOURCE_DIR}")
 endif()
 
+# A changed copy of it is built.  Nothing in the public headers is changed.
+set(_esp_source "${CMAKE_CURRENT_BINARY_DIR}/esp-serial-flasher")
+file(COPY "${_esp_dir}/src" "${_esp_dir}/include" "${_esp_dir}/private_include"
+  DESTINATION "${_esp_source}")
+# `1 << 31` is undefined for an int, and a build with sanitizers stops there.
+file(READ "${_esp_dir}/src/esp_loader.c" _text)
+string(REPLACE "(1 << 31)" "(1u << 31)" _text "${_text}")
+file(WRITE "${_esp_source}/src/esp_loader.c" "${_text}")
 # It packs its wire structures with an attribute of GCC, which MSVC does not
-# know.  There, changed copies of three files with a pragma are used.  Nothing
-# in the public headers is packed.
-set(_esp_source "${_esp_dir}")
+# know.
 if(MSVC)
-  set(_esp_source "${CMAKE_CURRENT_BINARY_DIR}/esp-serial-flasher")
-  file(COPY "${_esp_dir}/src" "${_esp_dir}/include" "${_esp_dir}/private_include"
-    DESTINATION "${_esp_source}")
   foreach(_file private_include/protocol.h private_include/sip.h
                 src/protocol_spi.c)
     file(READ "${_esp_dir}/${_file}" _text)

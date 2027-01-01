@@ -329,12 +329,13 @@ public:
     {
         std::unique_lock lock(mutex_);
         if (!changed_.wait_for(lock, 20s,
-                               [&] { return seen_ && wanted(*seen_); }))
+                               [&] { return seen_ && wanted(*seen_); }) ||
+            !seen_)
             throw vss_test::failure(
                 "never saw " + what + "; the status is \"" +
                 (seen_ ? seen_->status : std::string("none")) + "\" " +
                 problem_);
-        return seen_.value();
+        return *seen_;
     }
 
     static bool on(const panel_view& view, const std::string& action)
