@@ -10,9 +10,9 @@ Try a board in this order. Close every other program that uses its port first, S
     esp32_proof list
     esp32_proof COM5 info
     esp32_proof COM5 backup board.bin
-    esp32_proof COM5 write 0x0 board.bin
+    esp32_proof COM5 write 0x0 board.bin --mac aa:bb:cc:dd:ee:ff
 
-`info` and `backup` only read, but they restart the board. `write` overwrites the flash, so use a board that may be
+`info` and `backup` only read, but they restart the board. `write` overwrites the flash of the board with that MAC address and refuses any other. It never writes eFuses. Use a board that may be
 erased. Writing the backup back at 0x0 must leave the board working as before. A backup can hold Wi-Fi passwords and
 keys: delete it after the test.
 

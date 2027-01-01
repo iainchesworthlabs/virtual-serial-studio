@@ -405,7 +405,9 @@ int usage()
     std::puts("esp32_proof list\n"
               "esp32_proof PORT info              read only\n"
               "esp32_proof PORT backup FILE       read only\n"
-              "esp32_proof PORT write OFFSET FILE overwrites that part of the flash\n"
+              "esp32_proof PORT write OFFSET FILE --mac aa:bb:cc:dd:ee:ff\n"
+              "                                  overwrites that part of the flash,\n"
+              "                                  only on the board with that MAC\n"
               "Options after the command: --baud N (default 460800), --no-stub,\n"
               "--size N (backup only the first N bytes, rounded up to 64 KB),\n"
               "--usb-jtag or --uart (the reset to use; found by itself otherwise)");
@@ -416,6 +418,7 @@ int run(std::vector<std::string> words)
 {
     unsigned baud = 460800;
     std::uint32_t limit = 0;
+    std::string expected_mac;
     bool stub = true;
     std::optional<bool> forced_jtag;
     std::vector<std::string> plain;
@@ -425,6 +428,8 @@ int run(std::vector<std::string> words)
             baud = static_cast<unsigned>(std::stoul(words[++i]));
         else if (words[i] == "--size" && i + 1 < words.size())
             limit = static_cast<std::uint32_t>(std::stoul(words[++i], nullptr, 0));
+        else if (words[i] == "--mac" && i + 1 < words.size())
+            expected_mac = words[++i];
         else if (words[i] == "--no-stub")
             stub = false;
         else if (words[i] == "--usb-jtag")
@@ -458,6 +463,8 @@ int run(std::vector<std::string> words)
     if (write)
     {
         offset = static_cast<std::uint32_t>(std::stoul(plain[2], nullptr, 0));
+        if (expected_mac.empty())
+            throw std::runtime_error("say which board to write to with --mac");
         image = load(plain[3]);
         if (image.empty() || offset % 4096 != 0)
             throw std::runtime_error("the file is empty, or the offset is not "
@@ -497,10 +504,17 @@ int run(std::vector<std::string> words)
     std::array<std::uint8_t, 6> mac{};
     check(esp_loader_flash_detect_size(&loader, &flash), "reading the flash size");
     check(esp_loader_read_mac(&loader, mac.data()), "reading the MAC address");
-    std::printf("chip  %s\nflash %u KB\nmac   %02x:%02x:%02x:%02x:%02x:%02x\n",
+    char mac_text[18];
+    std::snprintf(mac_text, sizeof mac_text, "%02x:%02x:%02x:%02x:%02x:%02x",
+                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    std::printf("chip  %s\nflash %u KB\nmac   %s\n",
                 static_cast<std::size_t>(chip) < std::size(chip_names)
                     ? chip_names[chip] : "unknown",
-                flash / 1024, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+                flash / 1024, mac_text);
+    if (!expected_mac.empty() &&
+        !(expected_mac.size() == 17 && contains_no_case(mac_text, expected_mac)))
+        throw std::runtime_error("this is not the board with the MAC address " +
+                                 expected_mac + "; nothing was written");
 
     esp_loader_security_state_t security{};
     check(esp_loader_get_security_state(&loader, &security),
