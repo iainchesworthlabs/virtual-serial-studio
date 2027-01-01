@@ -284,6 +284,10 @@ feature (`vcpkg install tracy[cli-tools]`), and CI builds it from the pinned
 source tag to keep the Linux job light. The client is not announced on the
 network, so point the profiler at the address.
 
+Studio is built with Tracy 0.15.1. Use the profiler, `tracy-capture` and
+`tracy-csvexport` of the same version: the network protocol changes between
+releases, and a profiler with another protocol version cannot connect.
+
 ```bash
 tracy-capture -a 127.0.0.1 -o trace.tracy &   # waits for a client, saves on disconnect
 vss_gui --profile --profile-wait=30            # or: Settings, Performance, Profiling
@@ -345,13 +349,14 @@ request, not on a pull request. It:
 
 1. installs vcpkg at the pinned baseline and resolves the manifest (the overlay
    port builds the client with manual lifetime and no broadcast),
-2. builds `tracy-capture` and `tracy-csvexport` from Tracy v0.14.1, or restores
+2. builds `tracy-capture` and `tracy-csvexport` from Tracy v0.15.1, or restores
    them from the cache. Building them downloads CPM.cmake and sources from
    GitHub, so a build retries up to three times, and the finished tools are
    cached under a key that names the Tracy version. The tools are built with
    `NO_ISA_EXTENSIONS=ON`, because Tracy otherwise builds for the CPU it runs
    on and a cached copy stops with an illegal instruction on another runner.
-   Change `TRACY_VERSION` in `ci.yml` to move to another release,
+   To move to another release, change `TRACY_VERSION` in `ci.yml` and the
+   overlay port together,
 3. configures `linux-tracy-gui` (Release, profiler dormant), builds `vss_perf`,
    `vss_gui` and `vss_unit_tests`,
 4. checks the dormant cost of a zone against `perf/floors.json`,
