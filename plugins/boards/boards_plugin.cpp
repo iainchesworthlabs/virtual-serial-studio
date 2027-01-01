@@ -30,6 +30,8 @@ namespace
 
 constexpr const char* panel_id = "boards";
 constexpr std::uint32_t start_baud = 115200;
+/// Studio drops what comes faster than a few views in a second.
+constexpr std::chrono::milliseconds view_pause{300};
 constexpr std::uint32_t backup_part = std::uint32_t{256} * 1024;
 /// What of the log fits the note of the panel.
 constexpr std::size_t log_shown = max_panel_note_text;
@@ -494,9 +496,15 @@ void boards_plugin::work()
             std::unique_lock lock(mutex_);
             const auto now = clock_type::now();
             const bool retry = listening_ && now >= next_try_;
-            const auto pause = port_ != nullptr || retry ? 0ms : 200ms;
-            changed_.wait_for(lock, pause,
-                              [&] { return ending_ || !queue_.empty(); });
+            const std::chrono::milliseconds pause =
+                port_ != nullptr || retry ? 0ms : 200ms;
+            const auto due = [&]
+            {
+                return ending_ || !queue_.empty() ||
+                       (dirty_ && clock_type::now() >= next_publish_);
+            };
+            changed_.wait_for(lock, dirty_ ? std::min(pause, 50ms) : pause,
+                              due);
             if (!queue_.empty())
             {
                 next = std::move(queue_.front());
@@ -509,6 +517,7 @@ void boards_plugin::work()
         }
         if (ending_)
             break;
+        show();
         try
         {
             if (next)
@@ -537,8 +546,7 @@ void boards_plugin::refresh()
         next_refresh_ = clock_type::now() + 3s;
     }
     auto found = link_.ask_for<device_list_result_message>(
-        device_list_message{}, {.patience = 15s, .meanwhile = {},
-                                .on_answer = {}});
+        device_list_message{}, waiting(15s));
     // A path that is too long to name a row can't be chosen.
     std::erase_if(found.devices, [](const listed_device& each)
                   { return each.path.size() > max_panel_row_id; });
@@ -568,10 +576,19 @@ const listed_device* boards_plugin::chosen() const
     return found == devices_.end() ? nullptr : &*found;
 }
 
-void boards_plugin::check_stop() const
+void boards_plugin::check_stop()
 {
+    show();
     if (stop_ || ending_)
         throw stopped{};
+}
+
+host_link::waiting boards_plugin::waiting(std::chrono::milliseconds patience)
+{
+    host_link::waiting out;
+    out.patience = patience;
+    out.meanwhile = [this] { show(); };
+    return out;
 }
 
 void boards_plugin::say(std::string text)
@@ -698,10 +715,13 @@ void boards_plugin::follow_log()
     }
     if (port_baud_ != baud)
     {
+        // After a job the line says what came of that.
+        const bool after_job = port_baud_ == 0;
         port_->set_speed(baud);
         port_baud_ = baud;
-        say("Reading the log of " + port_->path() + " at " +
-            std::to_string(baud) + " baud.");
+        if (!after_job)
+            say("Reading the log of " + port_->path() + " at " +
+                std::to_string(baud) + " baud.");
     }
 
     std::array<std::uint8_t, 4096> bytes{};
@@ -711,14 +731,14 @@ void boards_plugin::follow_log()
             port_->read(bytes.data(), bytes.size(), 100ms);
         if (size == 0)
         {
-            publish_sometimes();
+            publish();
             return;
         }
         {
             const std::scoped_lock lock(mutex_);
             log_.add(bytes.data(), size);
         }
-        publish_sometimes();
+        publish();
     }
     catch (const device_lost& error)
     {
@@ -745,7 +765,7 @@ void boards_plugin::save_log(const std::string& path)
     open.path = path;
     open.access = file_access::write;
     const std::uint64_t file =
-        link_.ask_for<file_opened_message>(open).file;
+        link_.ask_for<file_opened_message>(open, waiting()).file;
     for (std::size_t done = 0; done < bytes.size();)
     {
         const std::size_t part = std::min(bytes.size() - done, max_file_part);
@@ -753,12 +773,12 @@ void boards_plugin::save_log(const std::string& path)
         body.file = file;
         const auto from = bytes.begin() + static_cast<std::ptrdiff_t>(done);
         body.data.assign(from, from + static_cast<std::ptrdiff_t>(part));
-        link_.ask(body);
+        link_.ask(body, waiting());
         done += part;
     }
     file_close_message close;
     close.file = file;
-    link_.ask(close);
+    link_.ask(close, waiting());
     say("Saved the log in " + file_name(path) + ".");
 }
 
@@ -850,7 +870,7 @@ flasher::progress boards_plugin::progress(std::string text,
             progress_ = std::clamp(part, 0.0, 1.0);
             status_ = text;
         }
-        publish_sometimes();
+        publish();
     };
 }
 
@@ -858,7 +878,7 @@ std::vector<std::uint8_t> boards_plugin::read_file(const std::string& path)
 {
     file_open_message open;
     open.path = path;
-    const auto opened = link_.ask_for<file_opened_message>(open);
+    const auto opened = link_.ask_for<file_opened_message>(open, waiting());
     std::vector<std::uint8_t> out;
     while (out.size() < opened.size)
     {
@@ -867,14 +887,14 @@ std::vector<std::uint8_t> boards_plugin::read_file(const std::string& path)
         body.offset = out.size();
         body.size = static_cast<std::uint32_t>(
             std::min<std::uint64_t>(opened.size - out.size(), max_file_part));
-        const auto part = link_.ask_for<file_data_message>(body).data;
+        const auto part = link_.ask_for<file_data_message>(body, waiting()).data;
         if (part.empty())
             break;
         out.insert(out.end(), part.begin(), part.end());
     }
     file_close_message close;
     close.file = opened.file;
-    link_.ask(close);
+    link_.ask(close, waiting());
     if (out.empty() || out.size() != opened.size)
         throw not_possible("The file " + file_name(path) +
                            (out.empty() ? " is empty." : " can't be read."));
@@ -1000,7 +1020,7 @@ void boards_plugin::drop_file(const file_close_message& close) noexcept
 {
     try
     {
-        link_.ask(close);
+        link_.ask(close, waiting());
     }
     catch (const std::exception&)
     {
@@ -1015,7 +1035,7 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
     file_open_message open;
     open.path = what.file;
     open.access = file_access::write;
-    const std::uint64_t file = link_.ask_for<file_opened_message>(open).file;
+    const std::uint64_t file = link_.ask_for<file_opened_message>(open, waiting()).file;
     file_close_message close;
     close.file = file;
     close.commit = false;
@@ -1033,11 +1053,11 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
             file_write_message body;
             body.file = file;
             body.data.assign(bytes.begin(), bytes.end());
-            link_.ask(body);
+            link_.ask(body, waiting());
             done += part;
         }
         close.commit = true;
-        link_.ask(close);
+        link_.ask(close, waiting());
     }
     catch (...)
     {
@@ -1051,7 +1071,7 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
                              .count();
     return "Saved all " + size_text(size) + " of the " + board.info().chip +
            " in " + file_name(what.file) + " (" + std::to_string(seconds) +
-           " s).";
+           " s). It can hold the password of your Wi-Fi.";
 }
 
 std::string boards_plugin::do_write(const job& what, flasher::board& board,
@@ -1078,20 +1098,23 @@ std::string boards_plugin::do_write(const job& what, flasher::board& board,
 
 // -- the panel ---------------------------------------------------------------
 
-void boards_plugin::publish_sometimes()
-{
-    const auto now = clock_type::now();
-    if (now < next_publish_)
-        return;
-    next_publish_ = now + 150ms;
-    publish();
-}
-
 void boards_plugin::publish()
 {
+    const std::scoped_lock lock(mutex_);
+    dirty_ = true;
+    changed_.notify_all();
+}
+
+void boards_plugin::show()
+{
+    const auto now = clock_type::now();
+    if (!dirty_ || now < next_publish_)
+        return;
+    next_publish_ = now + view_pause;
     panel_state_message body;
     {
         const std::scoped_lock lock(mutex_);
+        dirty_ = false;
         if (!panel_open_)
             return;
         body.panel = panel_id;
@@ -1162,7 +1185,6 @@ panel_view boards_plugin::view() const
     panel_list list;
     list.id = "devices";
     list.label = "Serial devices";
-    list.group = boards_group;
     list.columns = {{"path", "Device"},
                     {"name", "Name"},
                     {"board", "Board"},
@@ -1279,35 +1301,38 @@ panel_view boards_plugin::view() const
     }
     action("stop", "Stop", flash_group, busy_);
 
+    // The card beside the list.
     panel_note about;
     about.id = "about";
-    about.label = "This board";
-    about.group = boards_group;
+    about.finding = true;
     if (device == nullptr)
+    {
+        about.label = "No board is chosen";
         about.text = "Choose a device in the list.";
+    }
     else if (info == nullptr)
-        about.text = "Press Identify to see which board this is. That "
-                     "restarts it and writes nothing. Writing is possible "
-                     "after it.";
+    {
+        about.label = "Press Identify to see which board this is";
+        about.text = "That restarts the board and writes nothing. Writing is "
+                     "possible after it.";
+    }
     else
     {
-        about.text = info->chip + ", " + size_text(info->flash_size) +
-                     " of flash memory";
+        about.label = info->chip + ", " + size_text(info->flash_size) +
+                      " of flash memory";
         if (info->mac)
-            about.text += ", MAC address " + flasher::mac_text(*info->mac);
-        about.text += ".";
+            about.text = "MAC address " + flasher::mac_text(*info->mac) +
+                         ".\n";
         if (info->secured)
-            about.text += "\nFlash encryption or secure boot is on, so this "
-                          "panel does not write to it.";
+            about.text += "Flash encryption or secure boot is on, so this "
+                          "panel does not write to it.\n";
         if (info->write_from != 0)
-            about.text += "\nThe first " + size_text(info->write_from) +
-                          " hold its start-up program and are never written: "
-                          "without them the chip can't be reached again.";
+            about.text += "The first " + size_text(info->write_from) +
+                          " hold its start-up program and are never "
+                          "written.\n";
         if (!info->boot_known)
-            about.text += "\nThe version of its start-up program is not "
-                          "known, so the kind of chip is the most likely one.";
-        about.text += "\nA backup holds everything in the board, and that can "
-                      "be the password of your Wi-Fi.";
+            about.text += "This plugin has not seen this version of its "
+                          "start-up program before.\n";
     }
     out.notes.push_back(std::move(about));
 

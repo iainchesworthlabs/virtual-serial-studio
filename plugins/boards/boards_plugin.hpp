@@ -109,19 +109,26 @@ private:
     board_flasher::progress progress(std::string text, std::uint64_t before,
                                      std::uint64_t total);
     /// Throws when the user pressed Stop or the plugin ends.
-    void check_stop() const;
+    void check_stop();
+    /// Sends the view when it changed and the last one is long enough ago.
+    /// The worker calls it all the time, also while it waits.
+    void show();
+    /// How to wait for Studio while the panel goes on.
+    host_link::waiting waiting(std::chrono::milliseconds patience =
+                                   std::chrono::seconds(10));
     void mark(const std::string& text);
     void say(std::string text);
 
     // Any thread.
+    /// The panel has to be drawn again.
     void publish();
-    void publish_sometimes();
     vss::plugin::panel_view view() const;
     const vss::plugin::listed_device* chosen() const;
 
     host_link link_;
     std::atomic<bool> stop_{false};
     std::atomic<bool> ending_{false};
+    std::atomic<bool> dirty_{false};
 
     /// The port is the worker's; the reading thread gives it bytes.
     std::mutex port_mutex_;
