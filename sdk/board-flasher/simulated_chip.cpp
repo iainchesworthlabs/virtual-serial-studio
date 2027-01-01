@@ -66,6 +66,8 @@ public:
 
     std::vector<std::uint8_t> take_output() override
     {
+        if (away_)
+            return {};
         // A program takes a moment to start, so its first line comes after
         // whatever the computer did right after the restart.
         if (std::exchange(starting_, false))
@@ -152,12 +154,21 @@ public:
 
     void set_lines(bool dtr, bool rts) override
     {
-        // DTR on pulls the boot pin down, RTS on holds the chip in reset.  The
-        // USB port inside the chip remembers DTR from the start of the reset.
-        if (rts && !reset_)
-            boot_at_reset_ = dtr;
+        if (usb_inside)
+        {
+            if (rts && !dtr && !reset_)
+            {
+                start(boot_flag_);
+                away_ = true;
+            }
+            if (!rts)
+                boot_flag_ = dtr;
+            reset_ = rts && !dtr;
+            return;
+        }
+        // DTR on pulls the boot pin down, RTS on holds the chip in reset.
         if (!rts && reset_)
-            start(dtr || boot_at_reset_);
+            start(dtr);
         reset_ = rts;
     }
 
@@ -422,7 +433,7 @@ private:
     std::uint32_t spi_command_ = 0;
     std::uint32_t spi_data_ = 0;
     bool reset_ = false;
-    bool boot_at_reset_ = false;
+    bool boot_flag_ = false;
     bool helper_ = false;
     bool in_frame_ = false;
     bytes frame_;
@@ -710,13 +721,21 @@ void simulated_port::set_lines(const std::vector<line_step>& steps)
 {
     for (const line_step& each : steps)
     {
-        dtr_ = each.dtr.value_or(dtr_);
-        rts_ = each.rts.value_or(rts_);
-        if (each.dtr || each.rts)
-            chip_.set_lines(dtr_, rts_);
+        // One after the other, as a computer does it.
+        if (each.dtr)
+            chip_.set_lines(dtr_ = *each.dtr, rts_);
+        if (each.rts)
+            chip_.set_lines(dtr_, rts_ = *each.rts);
     }
 }
 
-void simulated_port::reopen(milliseconds) {}
+void simulated_port::reopen(milliseconds)
+{
+    if (!chip_.usb_inside)
+        return;
+    chip_.open_lines();
+    dtr_ = true;
+    rts_ = true;
+}
 
 } // namespace board_flasher

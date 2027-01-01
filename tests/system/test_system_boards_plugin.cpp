@@ -75,6 +75,12 @@ public:
         format_.baud_rate = baud;
         const std::scoped_lock lock(on_->mutex);
         on_->chip->set_speed(baud);
+        if (on_->chip->usb_inside)
+        {
+            on_->chip->open_lines();
+            on_->dtr = true;
+            on_->rts = true;
+        }
     }
 
     std::string describe() const override { return "chip"; }
@@ -203,6 +209,7 @@ public:
         device.description = "USB serial port";
         if (kind == simulated_kind::esp32_s3)
         {
+            chip->chip->usb_inside = true;
             device.vid = 0x303A;
             device.pid = 0x1001;
         }
@@ -620,6 +627,30 @@ TEST_CASE("boards plugin: the port that uses a board is stopped only when the "
     on.see("the end", [&](const auto&) { return on.ports.size() == 2; });
     REQUIRE(on.port_story() ==
             std::vector<std::string>({"stop Meter", "start Meter"}));
+}
+
+TEST_CASE("boards plugin: a board with USB in the chip starts its program")
+{
+    const scratch_folder folder;
+    bench on(simulated_kind::esp32_s3, small_flash, folder.path);
+    on.choose();
+    on.identify("ESP32-S3");
+    on.set("listen", "true");
+    on.wait_for_status("Reading the log");
+    on.press("clear_log");
+    on.press("restart");
+    on.see("the log of its program",
+           [](const panel_view& view)
+           {
+               return std::ranges::any_of(view.notes,
+                                          [](const panel_note& each)
+                                          {
+                                              return each.id == "log" &&
+                                                     each.text.find(
+                                                         "program started") !=
+                                                         std::string::npos;
+                                          });
+           });
 }
 
 TEST_CASE("boards plugin: another board in the same place is not written")

@@ -70,10 +70,25 @@ public:
     std::string program_text = "program started\r\n";
     simulated_faults faults;
     bool hold_boot_button = false;
+    /// The lines are those of the USB port inside an `esp` chip.  DTR alone
+    /// sets a flag, both off clear it, and RTS alone restarts the chip, into
+    /// its bootloader when the flag is set.  Then the port is gone until
+    /// `open_lines`.
+    bool usb_inside = false;
+    /// The computer opens the port: DTR goes on and RTS after it.
+    void open_lines()
+    {
+        away_ = false;
+        set_lines(true, false);
+        set_lines(true, true);
+    }
 
 protected:
     std::vector<std::uint8_t> flash_;
     std::vector<std::uint8_t> output_;
+    /// The USB port inside the chip went away with a restart, until the
+    /// computer opens it again.
+    bool away_ = false;
 };
 
 /// A `port` with a simulated chip at the other end, without real time passing.
