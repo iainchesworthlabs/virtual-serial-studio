@@ -159,7 +159,8 @@ cannot go unseen for long. The Monday run is on `develop`, so it is the status o
 the packaging jobs for that branch. Unpack each package on its system and run
 `vss_cli selftest`; start `vss_gui` on a machine with a display.
 
-Each package is an artifact of its own and downloads under its file name. In place of the
+Each package is an artifact of its own and downloads under its file name; the Windows zip
+comes inside a second zip, whose name ends in `-no-installer`. In place of the
 tag, the name has the release that the build comes after and the number of the run, such as
 `virtual-serial-studio-v1.0.0-rc.8.test.255-windows-x86_64-testsigned.exe`
 (`tools/ci/package_label.py`). The installers have that version too. It is newer than the
