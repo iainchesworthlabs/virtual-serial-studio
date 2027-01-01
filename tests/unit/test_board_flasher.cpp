@@ -325,6 +325,8 @@ TEST_CASE("board flasher: the USB port inside a chip has its own reset")
 {
     bench on(simulated_kind::esp32_s3);
     on.options.reset = reset_kind::usb_inside;
+    on.chip->usb_inside = true;
+    on.port.reopen(milliseconds{1});
     const auto board = on.connect();
     REQUIRE_EQ(board->info().chip, std::string("ESP32-S3"));
     REQUIRE(board->restart(115200));

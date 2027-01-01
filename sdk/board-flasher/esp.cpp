@@ -79,6 +79,21 @@ line_step step(bool dtr, bool rts, int wait_ms = 0)
     return out;
 }
 
+/// The start of each reset through the USB port inside a chip.  There DTR
+/// alone sets a flag that sends the next start into the bootloader, only both
+/// off clear it, and RTS alone restarts the chip.  Opening the port passes
+/// through DTR alone, so the flag is set.  RTS goes off first, because DTR off
+/// first would be a restart.
+std::vector<line_step> lines_off()
+{
+    line_step rts_off;
+    rts_off.rts = false;
+    line_step dtr_off;
+    dtr_off.dtr = false;
+    dtr_off.wait = milliseconds{100};
+    return {rts_off, dtr_off};
+}
+
 class esp_board final : public board
 {
 public:
@@ -132,7 +147,9 @@ public:
             port_.set_lines({step(false, true, 100), step(false, false)});
             return true;
         }
-        port_.set_lines({step(false, true, 100), step(false, false)});
+        auto steps = lines_off();
+        steps.insert(steps.end(), {step(false, true, 100), step(false, false)});
+        port_.set_lines(steps);
         pause(port_, usb_gone);
         port_.reopen(usb_back);
         return true;
@@ -307,9 +324,11 @@ private:
                                  step(true, false, 50), step(false, false)});
             else if (reset_ == reset_kind::usb_inside)
             {
-                port_.set_lines({step(false, false, 100),
-                                 step(true, false, 100), step(true, true),
-                                 step(false, true, 100), step(false, false)});
+                auto steps = lines_off();
+                steps.insert(steps.end(),
+                             {step(true, false, 100), step(true, true),
+                              step(false, true, 100), step(false, false)});
+                port_.set_lines(steps);
                 pause(port_, usb_gone);
                 port_.reopen(usb_back);
             }
