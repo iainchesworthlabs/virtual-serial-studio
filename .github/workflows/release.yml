@@ -27,6 +27,7 @@ on:
       - "packaging/**"
       - "tools/ci/check_linux_packages.sh"
       - "tools/ci/check_package_contents.py"
+      - "tools/ci/package_label.py"
 
 permissions: {}
 
@@ -116,6 +117,18 @@ jobs:
           # The version in the package says how many commits it is after the last release tag
           # (cmake/VssBuildStamp.cmake); a shallow clone has no tag to count from.
           fetch-depth: 0
+
+      # The tag, or for a test build the release it comes after and the run number (v1.0.0-rc.8.test.255). The file
+      # names and the versions of the installers come from it.
+      - name: Name the packages
+        id: label
+        shell: bash
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          label="$(python3 tools/ci/package_label.py "$GITHUB_RUN_NUMBER" ${TAG:+"$TAG"})"
+          echo "label=$label" | tee -a "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup-toolchain
         with:
@@ -311,16 +324,14 @@ jobs:
         shell: bash
         env:
           PRESET: ${{ matrix.preset }}
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
+          LABEL: ${{ steps.label.outputs.label }}
           SIGN_MODE: ${{ steps.sign.outputs.mode }}
         run: |
           set -euo pipefail
-          # The version Apps & features shows (DisplayVersion) is the tag's, pre-release label included, as the Pro
+          # The version Apps & features shows (DisplayVersion) is the label's, pre-release label included, as the Pro
           # plugins' entry shows it; project(VERSION) holds only 1.0.0 for v1.0.0-rc.1. The registry key does not
           # depend on it (CPACK_PACKAGE_INSTALL_REGISTRY_KEY), so an upgrade still finds the earlier install.
-          version_args=()
-          if [ -n "$TAG" ]; then version_args+=(-D "CPACK_PACKAGE_VERSION=${TAG#v}"); fi
           signed_args=()
           if [ "$SIGN_MODE" != false ]; then
             signed_args+=(-D "VSS_NSIS_PLUGIN_DIR=$(cygpath -m "$PWD/nsis-signed/plugins")"
@@ -332,7 +343,8 @@ jobs:
             -D "CPACK_INSTALLED_DIRECTORIES=$(cygpath -m "$PWD/stage");/" \
             -D "CPACK_INSTALL_CMAKE_PROJECTS=" \
             -D "CPACK_PACKAGE_FILE_NAME=$NAME" \
-            ${signed_args[@]+"${signed_args[@]}"} ${version_args[@]+"${version_args[@]}"}
+            -D "CPACK_PACKAGE_VERSION=${LABEL#v}" \
+            ${signed_args[@]+"${signed_args[@]}"}
           rm -rf dist/_CPack_Packages
           test -f "dist/$NAME.exe"
           echo "path=dist/$NAME.exe" >> "$GITHUB_OUTPUT"
@@ -409,7 +421,7 @@ jobs:
       - name: Archive
         shell: bash
         env:
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -420,17 +432,17 @@ jobs:
           fi
 
       # The Linux installers come from the same build tree: CPack packs the runtime install component (docs/releasing.md).
-      # The label after the hyphen in the tag becomes ~rc.1 in the deb version and 0.rc.1 in the rpm release. The
+      # The part of the label after the hyphen becomes ~rc.1 in the deb version and 0.rc.1 in the rpm release. The
       # deb file name has a "." where the version has the "~", because GitHub would change it
       # (cmake/packaging/VssPackage-linux.cmake).
       - name: Build the deb and rpm
         if: runner.os == 'Linux'
         env:
           PRESET: ${{ matrix.preset }}
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          LABEL: ${{ steps.label.outputs.label }}
         run: |
           set -euo pipefail
-          version="${TAG#v}"
+          version="${LABEL#v}"
           pre=""
           if [[ "$version" == *-* ]]; then pre="${version#*-}"; fi
           sudo apt-get update
@@ -448,8 +460,8 @@ jobs:
       - name: Install the deb and rpm in clean containers
         if: runner.os == 'Linux'
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: tools/ci/check_linux_packages.sh dist "$TAG"
+          LABEL: ${{ steps.label.outputs.label }}
+        run: tools/ci/check_linux_packages.sh dist "$LABEL"
 
       # The disk image is made by CPack's DragNDrop generator from the same runtime component as the archive
       # (cmake/packaging/VssPackage-darwin.cmake). CPack stages its own copy, so a signing identity in the environment
@@ -459,7 +471,7 @@ jobs:
         shell: bash
         env:
           PRESET: ${{ matrix.preset }}
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/cpack"
@@ -479,7 +491,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         env:
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}
         run: |
           set -euo pipefail
           mount="$RUNNER_TEMP/vss-image"
@@ -494,11 +506,55 @@ jobs:
           # The check for updates needs a TLS backend in the bundle (docs/updates.md, section 7.4).
           "$mount/vss_gui.app/Contents/MacOS/vss_gui" --check-tls
 
-      - name: Upload
+      # Each package is an artifact of its own and is not zipped again, so a download from the page of the run has the
+      # name of the file it is. `archive: false` takes one file and uses its name as the artifact's name. The publish
+      # job finds the artifacts by the start of that name.
+      - name: Upload the Windows installer
+        if: runner.os == 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-${{ matrix.name }}
-          path: dist/*
+          path: dist/*.exe
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the zip
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the tar.gz
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.tar.gz
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the deb
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.deb
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the rpm
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.rpm
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the disk image
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.dmg
+          archive: false
           if-no-files-found: error
 
   publish:
@@ -511,6 +567,7 @@ jobs:
       attestations: write
     uses: iainchesworthlabs/icl-common-infra/.github/workflows/release-publish.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
     with:
+      artifact-pattern: virtual-serial-studio*
       # The SBOM is made here, from third_party.json and the pinned versions, so it lists what the packages hold
       # (the shared workflow would scan the source tree). The pre-release script writes it before SHA512SUMS, so the
       # sums, the signatures and the attestations cover it. The verify script checks the names and the sums of the
@@ -647,3 +704,25 @@ jobs:
     secrets:
       RELEASE_BOT_APP_ID: ${{ secrets.RELEASE_BOT_APP_ID }}
       RELEASE_BOT_PRIVATE_KEY: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+  roundtrip:
+    name: TEMPORARY artifact round trip
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: |
+          mkdir dist && cd dist
+          echo exe > virtual-serial-studio-v1.0.0-rc.8.test.1-windows-x86_64.exe
+          echo a > a.txt && zip virtual-serial-studio-v1.0.0-rc.8.test.1-windows-x86_64.zip a.txt
+          tar czf virtual-serial-studio-v1.0.0-rc.8.test.1-linux-x86_64.tar.gz a.txt && rm a.txt
+          sha256sum * > ../before
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {path: "dist/*.exe", archive: false, retention-days: 1}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {path: "dist/*.zip", archive: false, retention-days: 1}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {path: "dist/*.tar.gz", archive: false, retention-days: 1}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: "virtual-serial-studio-v1.0.0-rc.8.test.1-*", path: back, merge-multiple: true}
+      - run: |
+          find back; cd back; sha256sum -c ../before; test "$(ls | wc -l)" -eq 3

@@ -89,7 +89,7 @@ The guests have no compiler, so the programs are built outside them and copied i
 
 # Ubuntu guest: run the first line on Linux or in WSL, with Qt (VSS_QT_ROOT) and Boost (BOOST_ROOT).
 tools/vm/make-bundle.sh . /mnt/d/bundle-ubuntu
-./tools/vm/guest-cell.ps1 -Guest ubuntu2604 -Bundle D:\bundle-ubuntu -Package virtual-serial-studio-dry-run-linux-x86_64.tar.gz
+./tools/vm/guest-cell.ps1 -Guest ubuntu2604 -Bundle D:\bundle-ubuntu -Package virtual-serial-studio-v1.0.0-rc.8.test.255-linux-x86_64.tar.gz
 ```
 
 `guest-cell.ps1` reverts to `clean`, starts the guest, copies in the bundle and `tools/vm/guest/win-cell.ps1` or `linux-cell.sh`, runs `ctest` and `tools/matrix/run_cell.py` in the guest, brings back `<Out>\<guest>\cell-out` (the result JSON, the logs and the screenshots) and stops the guest. It exits with 1 when a test failed or did not run. `-Package` is for T9: the archive from the Release workflow's dry run, for that system. The script refuses a guest that is already running, because starting or stopping a guest cuts off whoever is using it; `-Force` overrides that.
