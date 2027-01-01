@@ -7,7 +7,7 @@
 //
 // Runs the plugin as Studio does, in the sandbox, and does the steps in its
 // first panel.  The plugin sees only the serial device with that USB serial
-// number, so it can't open another one.  What the board prints is never shown.
+// number, or with that path (COM14), so it can't open another one.  What the board prints is never shown.
 //
 //   select:<list>               chooses the one device
 //   set:<control>=<JSON>        changes a control
@@ -101,6 +101,9 @@ int run(const std::vector<std::string>& args)
         std::erase_if(all,
                       [&](const vss::serial_device_info& each)
                       {
+                          // An adapter with no serial number goes by its path.
+                          if (serial.starts_with("COM"))
+                              return each.path != serial;
                           return vss::gui::device_for_plugin(each).serial !=
                                  serial;
                       });
