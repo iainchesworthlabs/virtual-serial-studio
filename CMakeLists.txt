@@ -219,3 +219,9 @@ message(STATUS "  gui          : ${VSS_BUILD_GUI} (Qt found: ${VSS_QT_FOUND})")
 message(STATUS "  perf         : ${VSS_BUILD_PERF}")
 message(STATUS "  coverage     : ${VSS_COVERAGE}")
 message(STATUS "")
+
+# Throwaway proof on this branch only.
+option(VSS_ESP32_PROOF "Build the ESP32 flashing proof" OFF)
+if(VSS_ESP32_PROOF)
+  add_subdirectory(experiments/esp32-proof)
+endif()

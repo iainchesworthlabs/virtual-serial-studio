@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Throwaway: builds experiments/esp32-proof on Windows. This branch only.
+name: ESP32 proof
+on:
+  push:
+    branches: [agent/esp32-proof]
+permissions:
+  contents: read
+concurrency:
+  group: esp32-proof
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      BOOST_ROOT: ${{ github.workspace }}/.cache/boost-root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          compiler: msvc
+      - uses: ./.github/actions/prepare-deps
+      - name: Configure
+        run: >
+          cmake -S . -B build/proof -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DVSS_BUILD_TESTS=OFF -DVSS_BUILD_TOOLS=OFF -DVSS_BUILD_GUI=OFF -DVSS_ESP32_PROOF=ON
+      - name: Build
+        run: cmake --build build/proof --target esp32_proof
+      - name: It starts
+        run: build/proof/bin/esp32_proof.exe list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: esp32-proof-windows-x64
+          path: build/proof/bin/esp32_proof.exe
+          retention-days: 14
