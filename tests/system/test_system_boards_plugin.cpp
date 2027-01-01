@@ -12,6 +12,8 @@
 #include <simulated_chip.hpp>
 #include <vss/plugin/host/device_point.hpp>
 #include <vss/plugin/host/file_point.hpp>
+#include <vss/plugin/host/panel_point.hpp>
+#include <vss/plugin/host/service.hpp>
 
 #include "test_framework.hpp"
 
@@ -329,12 +331,13 @@ public:
     {
         std::unique_lock lock(mutex_);
         if (!changed_.wait_for(lock, 20s,
-                               [&] { return seen_ && wanted(*seen_); }))
+                               [&] { return seen_ && wanted(*seen_); }) ||
+            !seen_)
             throw vss_test::failure(
                 "never saw " + what + "; the status is \"" +
                 (seen_ ? seen_->status : std::string("none")) + "\" " +
                 problem_);
-        return seen_.value();
+        return *seen_;
     }
 
     static bool on(const panel_view& view, const std::string& action)
@@ -689,4 +692,161 @@ TEST_CASE("boards plugin: a log as text and as bytes")
         log.add(frame.data(), frame.size());
     REQUIRE(log.hex(4096).size() <= 4096);
     REQUIRE(log.text(4096).size() <= 4096);
+}
+
+TEST_CASE("boards plugin: the program itself identifies a board without delay")
+{
+    // The program as the host starts it, with its real channel.  On Windows a
+    // read that waits there must not hold up what the plugin sends, or the
+    // chip has given up by the time it is asked.
+    const scratch_folder folder;
+    const auto chip =
+        std::make_shared<wired_chip>(simulated_kind::esp32_c6, small_flash);
+    boost::asio::io_context io(1);
+    boost::asio::io_context slow(1);
+    auto guard = boost::asio::make_work_guard(io);
+    auto slow_guard = boost::asio::make_work_guard(slow);
+
+    device_owner owner;
+    owner.list = []
+    {
+        listed_device device;
+        device.path = "COM5";
+        device.identity = "usb-1";
+        return std::vector<listed_device>{device};
+    };
+    owner.open =
+        [chip](const transport::executor_type& executor, const std::string&,
+               std::uint32_t baud) -> result<std::shared_ptr<transport>>
+    {
+        return std::shared_ptr<transport>(
+            std::make_shared<chip_transport>(executor, chip, baud));
+    };
+    owner.stop_port = [](const std::string&) -> result<void> { return {}; };
+    owner.start_port = [](const std::string&) {};
+    auto hub = device_hub::create(std::move(owner));
+    auto panels = panel_hub::create();
+
+    const fs::path plugin_folder = VSS_BOARDS_PLUGIN_FOLDER;
+    service_options options;
+    plugin_root root;
+    root.directory = plugin_folder.parent_path();
+    root.scope = plugin_scope::for_user;
+    options.roots.push_back(root);
+    options.computer.program_directory = folder.path;
+    options.computer.trust_file = folder.path / "trust.json";
+    options.plan.data_root = folder.path / "data";
+    options.plan.seed = 1;
+    options.plan.capabilities = {std::string(device_session_capability),
+                                 std::string(chosen_files_capability)};
+    options.extensions = [&](const extension_context& context)
+    {
+        std::vector<std::unique_ptr<extension_handler>> out;
+        const auto chosen = std::make_shared<chosen_paths>();
+        out.push_back(panels->make_point(context, chosen));
+        out.push_back(make_file_point(context, chosen, slow.get_executor()));
+        out.push_back(hub->make_point(context));
+        return out;
+    };
+    auto service = plugin_service::create(
+        io.get_executor(), slow.get_executor(), std::move(options));
+    service->rescan();
+    std::thread runner([&] { io.run(); });
+    std::thread slow_runner([&] { slow.run(); });
+
+    const std::string id = "com.iainchesworthlabs.boards";
+    const auto soon = [](const std::function<bool()>& done,
+                         std::chrono::steady_clock::duration most)
+    {
+        const auto until = std::chrono::steady_clock::now() + most;
+        while (!done())
+        {
+            if (std::chrono::steady_clock::now() > until)
+                return false;
+            std::this_thread::sleep_for(5ms);
+        }
+        return true;
+    };
+    std::string status;
+    const bool found = soon(
+        [&]
+        {
+            const auto now = service->snapshot();
+            return std::ranges::any_of(now->plugins,
+                                       [&](const service_plugin& each)
+                                       {
+                                           if (each.id != id || !each.declared)
+                                               return false;
+                                           plugin_decision decision;
+                                           decision.plugin_id = id;
+                                           decision.hash = each.hash;
+                                           decision.key_id = each.key_id;
+                                           if (each.level)
+                                               decision.level = *each.level;
+                                           decision.enabled = true;
+                                           for (const auto& asked : each.asked)
+                                               decision.granted.push_back(
+                                                   asked.name);
+                                           decision.run_without_sandbox = true;
+                                           service->decide(decision);
+                                           return true;
+                                       });
+        },
+        30s);
+    const auto wait_for = [&](const std::function<bool(const panel_view&)>& ok,
+                              std::chrono::steady_clock::duration most)
+    {
+        return soon(
+            [&]
+            {
+                const auto view = panels->last_view(id, "boards");
+                if (!view)
+                    return false;
+                status = view->status;
+                return ok(*view);
+            },
+            most);
+    };
+    const bool opened =
+        found && soon([&] { return panels->open(id, "boards"); }, 30s) &&
+        wait_for([](const panel_view& view)
+                 { return view.lists.at(0).rows.size() == 1; }, 30s);
+
+    panel_event_message event;
+    event.panel = "boards";
+    event.kind = panel_event_kind::select;
+    event.item = "devices";
+    event.row = "COM5";
+    const auto began = std::chrono::steady_clock::now();
+    if (opened)
+        panels->send_event(id, event);
+    const bool chosen =
+        opened && wait_for([](const panel_view& view)
+                           { return bench::on(view, "identify"); }, 30s);
+    const auto answer_took = std::chrono::steady_clock::now() - began;
+    event.kind = panel_event_kind::action;
+    event.item = "identify";
+    event.row.clear();
+    if (chosen)
+        panels->send_event(id, event);
+    const bool identified =
+        chosen &&
+        wait_for([](const panel_view& view)
+                 { return view.status.starts_with("Found a ESP32-C6"); }, 30s);
+
+    std::promise<void> gone;
+    service->shut_down([&] { gone.set_value(); });
+    gone.get_future().wait_for(10s);
+    hub.reset();
+    io.stop();
+    slow.stop();
+    runner.join();
+    slow_runner.join();
+
+    REQUIRE(found);
+    REQUIRE(opened);
+    REQUIRE(chosen);
+    REQUIRE(answer_took < 2s);
+    REQUIRE_EQ(identified ? std::string("identified") : status,
+               std::string("identified"));
 }

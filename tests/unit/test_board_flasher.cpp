@@ -11,6 +11,7 @@
 
 #include "test_framework.hpp"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <random>
@@ -106,7 +107,8 @@ TEST_CASE("board flasher: every chip is identified")
         const bool esp = on.options.kind == family::esp;
         REQUIRE_EQ(board->info().mac.has_value(), esp);
         if (esp)
-            REQUIRE_EQ(mac_text(board->info().mac.value()),
+            REQUIRE_EQ(mac_text(board->info().mac.value_or(
+                           std::array<std::uint8_t, 6>{})),
                        std::string("02:00:00:00:00:07"));
         REQUIRE_EQ(board->info().write_from,
                    kind == simulated_kind::bk7231t ? program_start : 0u);

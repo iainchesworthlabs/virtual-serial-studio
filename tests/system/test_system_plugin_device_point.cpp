@@ -265,9 +265,9 @@ struct stage
             got.erase(found);
             return true;
         };
-        if (!changed.wait_for(lock, 10s, look))
+        if (!changed.wait_for(lock, 10s, look) || !out)
             throw vss_test::failure("no " + what + " came");
-        return std::move(out).value();
+        return *std::move(out);
     }
 
     api_message answer_to(std::uint64_t id)
