@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Throwaway: builds experiments/boards-bench on Windows. This branch only.
+name: Boards bench
+on:
+  push:
+    branches: [agent/boards-bench]
+permissions:
+  contents: read
+concurrency:
+  group: boards-bench
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      BOOST_ROOT: ${{ github.workspace }}/.cache/boost-root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          compiler: msvc
+      - uses: ./.github/actions/prepare-deps
+      - name: Configure
+        run: >
+          cmake -S . -B build/bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DVSS_BUILD_TESTS=OFF -DVSS_BUILD_TOOLS=ON -DVSS_BUILD_GUI=OFF -DVSS_BUILD_PLUGINS=ON
+      - name: Build
+        run: cmake --build build/bench --target boards_bench vss_plugin_boards vss_cli -- -k 0
+      - name: Put it together
+        shell: bash
+        run: |
+          mkdir out && cp build/bench/bin/boards_bench.exe out/ && cp -r build/bench/plugins out/
+          build/bench/bin/vss_cli.exe plugin verify out/plugins/com.iainchesworthlabs.boards || true
+          find out -type f
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: boards-bench-windows-x64
+          path: out
+          retention-days: 14
+

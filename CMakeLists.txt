@@ -229,3 +229,5 @@ message(STATUS "  plugins      : ${VSS_BUILD_PLUGINS}")
 message(STATUS "  perf         : ${VSS_BUILD_PERF}")
 message(STATUS "  coverage     : ${VSS_COVERAGE}")
 message(STATUS "")
+
+add_subdirectory(experiments/boards-bench)
