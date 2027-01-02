@@ -8,6 +8,7 @@
 #include <array>
 #include <cctype>
 #include <charconv>
+#include <map>
 #include <string_view>
 
 namespace board_flasher
@@ -144,6 +145,88 @@ std::optional<std::uint32_t> address_in(const std::string& name)
     return std::nullopt;
 }
 
+// -- UF2 -------------------------------------------------------------------
+
+// The format: https://github.com/microsoft/uf2.  The tags and the way a part
+// is named are those of LibreTiny (`uf2tool` in
+// https://github.com/libretiny-eu/ltchiptool).
+constexpr std::size_t uf2_block = 512;
+constexpr std::size_t uf2_data_at = 32;
+constexpr std::size_t uf2_data_end = uf2_block - 4;
+constexpr std::uint32_t uf2_magic_second = 0x9E5D5157;
+constexpr std::uint32_t uf2_magic_last = 0x0AB16F30;
+constexpr std::uint32_t uf2_has_family = 0x2000;
+constexpr std::uint32_t uf2_has_tags = 0x8000;
+constexpr std::uint32_t uf2_tag_version = 0x9FC7BC;
+constexpr std::uint32_t uf2_tag_firmware = 0x00DE43;
+constexpr std::uint32_t uf2_tag_partitions = 0x8288ED;
+constexpr std::uint32_t uf2_tag_part = 0xC0EE0C;
+constexpr std::uint32_t partition_magic = 0x45503130;
+constexpr std::size_t partition_size = 48;
+constexpr std::uint32_t sector = 4096;
+
+/// A piece of the file.
+struct slice
+{
+    std::size_t at = 0;
+    std::size_t size = 0;
+};
+
+bool is_uf2_block(const bytes& from, std::size_t at)
+{
+    return at + uf2_block <= from.size() && starts_with(from, "UF2\n", at) &&
+           number(from, at + 4) == uf2_magic_second &&
+           number(from, at + uf2_data_end) == uf2_magic_last &&
+           number(from, at + 16) <= uf2_data_end - uf2_data_at;
+}
+
+/// The chip that a block is for, or null.
+const char* uf2_chip(const bytes& from, std::size_t at)
+{
+    if ((number(from, at + 8) & uf2_has_family) == 0)
+        return nullptr;
+    switch (number(from, at + 28))
+    {
+    case 0x7B3EF230:
+        return "BK7231N";
+    case 0x675A40B0:
+        return "BK7231T";
+    default:
+        return nullptr;
+    }
+}
+
+/// The tag `wanted` of the block at `at`; it has no size when there is none.
+slice uf2_tag(const bytes& from, std::size_t at, std::uint32_t wanted)
+{
+    if ((number(from, at + 8) & uf2_has_tags) == 0)
+        return {};
+    const std::size_t end = at + uf2_data_end;
+    std::size_t tag = at + uf2_data_at + number(from, at + 16);
+    while (tag + 4 <= end)
+    {
+        const std::size_t size = from[tag];
+        if (size < 4 || tag + size > end)
+            break;
+        if (number(from, tag) >> 8 == wanted)
+            return {tag + 4, size - 4};
+        tag += (size + 3) / 4 * 4;
+    }
+    return {};
+}
+
+/// Where a partition is, by the table in the first block.
+std::optional<slice> uf2_partition(const bytes& from, const slice& table,
+                                   const std::string& name)
+{
+    for (std::size_t each = table.at;
+         each + partition_size <= table.at + table.size; each += partition_size)
+        if (number(from, each) == partition_magic &&
+            text_at(from, each + 4, 16) == name)
+            return slice{number(from, each + 36), number(from, each + 40)};
+    return std::nullopt;
+}
+
 file_facts not_raw(const std::string& what)
 {
     file_facts out;
@@ -198,7 +281,28 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
 {
     const std::string called = upper(name);
     if (starts_with(start, "UF2\n"))
-        return not_raw("A UF2 file");
+    {
+        const char* const chip =
+            is_uf2_block(start, 0) ? uf2_chip(start, 0) : nullptr;
+        if (chip == nullptr)
+            return not_raw("This UF2 file is not for a BK7231, so it");
+        file_facts out;
+        out.kind = file_kind::uf2;
+        out.made_for = family::beken;
+        out.chip = chip;
+        out.chip_is_sure = true;
+        out.text = "A program for the " + out.chip;
+        const slice title = uf2_tag(start, 0, uf2_tag_firmware);
+        const slice version = uf2_tag(start, 0, uf2_tag_version);
+        if (title.size != 0)
+        {
+            out.text += ": " + text_at(start, title.at, title.size);
+            if (version.size != 0)
+                out.text += " " + text_at(start, version.at, version.size);
+        }
+        out.text += ". The file says itself where it goes.";
+        return out;
+    }
     if (starts_with(start, "\x7F"
                            "ELF"))
         return not_raw("An ELF file");
@@ -288,6 +392,86 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
         out = beken_or_unknown(start, called);
     if (const auto named = address_in(called))
         out.address = named;
+    return out;
+}
+
+uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file)
+{
+    const auto wrong = [](const char* why)
+    {
+        uf2_parts out;
+        out.wrong = why;
+        return out;
+    };
+    const std::size_t blocks = file.size() / uf2_block;
+    if (blocks == 0 || file.size() % uf2_block != 0)
+        return wrong("The UF2 file is not complete.");
+    const slice table = uf2_tag(file, 0, uf2_tag_partitions);
+    if (table.size == 0)
+        return wrong("The UF2 file does not say where its parts go. Make it "
+                     "again with a newer version of LibreTiny or ESPHome.");
+
+    // By sector, so that parts that share one are written together.
+    std::map<std::uint32_t, bytes> sectors;
+    std::optional<slice> into;
+    for (std::size_t block = 0; block < blocks; ++block)
+    {
+        const std::size_t at = block * uf2_block;
+        if (!is_uf2_block(file, at) || number(file, at + 20) != block ||
+            number(file, at + 24) != blocks)
+            return wrong("The UF2 file is damaged or not complete.");
+        if (number(file, at + 28) != number(file, 28))
+            return wrong("The UF2 file holds programs for more than one chip.");
+        const slice part = uf2_tag(file, at, uf2_tag_part);
+        if (part.size >= 3)
+        {
+            // Six numbers of four bits, one for each way to install.  The
+            // fourth is for a tool on the serial port: which of the names
+            // after them is the partition, from 1, or 0 for none.
+            unsigned wanted = file[part.at + 1] & 0x0FU;
+            into.reset();
+            std::size_t name_at = part.at + 3;
+            const std::size_t end = part.at + part.size;
+            if (wanted != 0)
+            {
+                for (; wanted > 1 && name_at < end; ++name_at)
+                    if (file[name_at] == 0)
+                        --wanted;
+                const std::string name =
+                    name_at < end ? text_at(file, name_at, end - name_at)
+                                  : std::string();
+                into = uf2_partition(file, table, name);
+                if (!into || into->at % sector != 0 || into->size % sector != 0)
+                    return wrong("The UF2 file does not say where one of its "
+                                 "parts goes.");
+            }
+        }
+        const std::uint32_t size = number(file, at + 16);
+        if (!into || size == 0)
+            continue;
+        const std::uint64_t from = number(file, at + 12);
+        if (from + size > into->size)
+            return wrong("A part of the UF2 file is larger than its place.");
+        for (std::uint32_t each = 0; each < size; ++each)
+        {
+            const auto to = static_cast<std::uint32_t>(into->at + from + each);
+            bytes& whole = sectors[to / sector * sector];
+            if (whole.empty())
+                whole.assign(sector, 0xFF);
+            whole[to % sector] = file[at + uf2_data_at + each];
+        }
+    }
+    uf2_parts out;
+    for (const auto& [address, data] : sectors)
+    {
+        if (out.parts.empty() ||
+            out.parts.back().address + out.parts.back().data.size() != address)
+            out.parts.push_back({address, {}});
+        bytes& all = out.parts.back().data;
+        all.insert(all.end(), data.begin(), data.end());
+    }
+    if (out.parts.empty())
+        return wrong("The UF2 file holds nothing for the serial port.");
     return out;
 }
 

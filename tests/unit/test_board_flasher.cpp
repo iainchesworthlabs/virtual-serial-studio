@@ -19,6 +19,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace board_flasher;
@@ -483,4 +484,184 @@ TEST_CASE("board flasher: a file for another chip is refused")
     table[1] = 0x50;
     REQUIRE(!refused(table).empty());
     REQUIRE(refused(noise(0x200, 1)).empty());
+}
+
+namespace
+{
+
+void put_number(std::vector<std::uint8_t>& into, std::size_t at,
+                std::uint32_t value)
+{
+    for (unsigned each = 0; each < 4; ++each)
+        into[at + each] = static_cast<std::uint8_t>(value >> (8 * each));
+}
+
+/// A UF2 file as LibreTiny writes it.
+struct uf2_maker
+{
+    using tag = std::pair<std::uint32_t, std::string>;
+
+    void add(std::uint32_t address, const std::vector<std::uint8_t>& data,
+             const std::vector<tag>& tags = {})
+    {
+        std::vector<std::uint8_t> block(512, 0);
+        put_number(block, 0, 0x0A324655);
+        put_number(block, 4, 0x9E5D5157);
+        put_number(block, 8, 0x2000U | (tags.empty() ? 0U : 0x8000U));
+        put_number(block, 12, address);
+        put_number(block, 16, static_cast<std::uint32_t>(data.size()));
+        put_number(block, 28, chip);
+        std::copy(data.begin(), data.end(), block.begin() + 32);
+        std::size_t at = 32 + data.size();
+        for (const auto& [kind, text] : tags)
+        {
+            put_number(block, at,
+                       kind << 8 | static_cast<std::uint32_t>(text.size() + 4));
+            std::copy(text.begin(), text.end(),
+                      block.begin() + static_cast<std::ptrdiff_t>(at + 4));
+            at += (text.size() + 7) / 4 * 4;
+        }
+        put_number(block, 508, 0x0AB16F30);
+        blocks.push_back(block);
+    }
+
+    std::vector<std::uint8_t> file() const
+    {
+        std::vector<std::uint8_t> out;
+        for (std::size_t each = 0; each < blocks.size(); ++each)
+        {
+            auto block = blocks[each];
+            put_number(block, 20, static_cast<std::uint32_t>(each));
+            put_number(block, 24, static_cast<std::uint32_t>(blocks.size()));
+            out.insert(out.end(), block.begin(), block.end());
+        }
+        return out;
+    }
+
+    std::uint32_t chip = 0x7B3EF230;
+    std::vector<std::vector<std::uint8_t>> blocks;
+};
+
+std::string partition(const std::string& name, std::uint32_t at,
+                      std::uint32_t size)
+{
+    std::vector<std::uint8_t> out(48, 0);
+    put_number(out, 0, 0x45503130);
+    std::copy(name.begin(), name.end(), out.begin() + 4);
+    put_number(out, 36, at);
+    put_number(out, 40, size);
+    return {out.begin(), out.end()};
+}
+
+uf2_maker some_uf2()
+{
+    uf2_maker out;
+    out.add(0, {},
+            {{0x00DE43, "kitchen"},
+             {0x9FC7BC, "2.1"},
+             {0x8288ED, partition("app", 0x11000, 0x121000) +
+                            partition("download", 0x132000, 0xA6000)}});
+    // For an update over the network only: nothing for the serial port.
+    out.add(0, noise(256, 1),
+            {{0xC0EE0C, std::string("\x10\x00\x00"
+                                    "download\0",
+                                    12)}});
+    // The program, and the end of its partition.  "app" is the second name.
+    out.add(0, noise(256, 2),
+            {{0xC0EE0C, std::string("\x10\x02\x00"
+                                    "download\0app\0",
+                                    16)}});
+    out.add(256, noise(256, 3));
+    out.add(0x121000 - 102, noise(102, 4),
+            {{0xC0EE0C, std::string("\x00\x01\x00"
+                                    "app\0",
+                                    7)}});
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("board flasher: a UF2 file is taken apart")
+{
+    const auto file = some_uf2().file();
+    const auto facts = look_at_file(file, file.size(), "kitchen.uf2");
+    REQUIRE(facts.kind == file_kind::uf2);
+    REQUIRE(facts.chip == "BK7231N");
+    REQUIRE(facts.chip_is_sure);
+    REQUIRE(facts.text.find("kitchen 2.1.") != std::string::npos);
+
+    const auto all = unpack_uf2(file);
+    REQUIRE(all.wrong.empty());
+    REQUIRE(all.parts.size() == 2);
+    const auto& first = all.parts[0];
+    REQUIRE(first.address == 0x11000U);
+    REQUIRE(first.data.size() == 4096);
+    const auto two = noise(256, 2);
+    const auto three = noise(256, 3);
+    REQUIRE(std::equal(two.begin(), two.end(), first.data.begin()));
+    REQUIRE(std::equal(three.begin(), three.end(), first.data.begin() + 256));
+    REQUIRE(first.data[512] == 0xFF);
+    const auto& last = all.parts[1];
+    REQUIRE(last.address == 0x131000U);
+    REQUIRE(last.data.size() == 4096);
+    REQUIRE(last.data[4096 - 103] == 0xFF);
+    const auto four = noise(102, 4);
+    REQUIRE(std::equal(four.begin(), four.end(), last.data.end() - 102));
+}
+
+TEST_CASE("board flasher: a UF2 file that is not right is refused")
+{
+    const auto good = some_uf2().file();
+    const auto refused = [](const std::vector<std::uint8_t>& file)
+    {
+        const auto all = unpack_uf2(file);
+        return !all.wrong.empty() && all.parts.empty();
+    };
+    REQUIRE(!refused(good));
+    REQUIRE(refused({}));
+    // The last block is missing, or half of one.
+    REQUIRE(refused({good.begin(), good.end() - 512}));
+    REQUIRE(refused({good.begin(), good.end() - 100}));
+    // One block twice.
+    auto twice = good;
+    std::copy(good.begin() + 1024, good.begin() + 1536, twice.begin() + 1536);
+    REQUIRE(refused(twice));
+    // Data that leaves no room for what ends a block.
+    auto large = good;
+    put_number(large, 1024 + 16, 500);
+    REQUIRE(refused(large));
+    // Past the end of its partition.
+    auto past = some_uf2();
+    past.add(0x120FFF, noise(2, 5));
+    REQUIRE(refused(past.file()));
+    // A partition that the table does not have.
+    auto lost = some_uf2();
+    lost.add(0, noise(2, 5),
+             {{0xC0EE0C, std::string("\x00\x01\x00"
+                                     "boot\0",
+                                     8)}});
+    REQUIRE(refused(lost.file()));
+    // Without the table.
+    uf2_maker old;
+    old.add(0, noise(256, 1));
+    REQUIRE(refused(old.file()));
+    // Any change of any byte is taken or refused, and never read past the end.
+    for (std::size_t each = 0; each < good.size(); ++each)
+    {
+        auto changed = good;
+        changed[each] = 0xFF;
+        static_cast<void>(unpack_uf2(changed));
+    }
+
+    board_info board;
+    board.kind = family::beken;
+    board.chip = "BK7231T";
+    REQUIRE(!why_not(look_at_file(good, good.size(), "a.uf2"), board).empty());
+    auto other = some_uf2();
+    other.chip = 0xE08F7564;
+    for (auto& block : other.blocks)
+        put_number(block, 28, other.chip);
+    const auto file = other.file();
+    REQUIRE(look_at_file(file, file.size(), "a.uf2").kind ==
+            file_kind::not_raw);
 }

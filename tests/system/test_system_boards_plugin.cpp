@@ -783,6 +783,66 @@ TEST_CASE("boards plugin: a file says where it goes, and one for another chip "
            });
 }
 
+TEST_CASE("boards plugin: a UF2 file is written where it says")
+{
+    const scratch_folder folder;
+    bench on(simulated_kind::bk7231n, 2U << 20, folder.path);
+    on.choose();
+    on.set("family", quoted("beken"));
+    on.set("reset", quoted("lines"));
+    on.identify("BK7231N");
+
+    const auto number =
+        [](std::vector<std::uint8_t>& into, std::size_t at, std::uint32_t value)
+    {
+        for (unsigned each = 0; each < 4; ++each)
+            into[at + each] = static_cast<std::uint8_t>(value >> (8 * each));
+    };
+    // The table with the partition "app", then a block for it.
+    std::vector<std::uint8_t> file(1024, 0);
+    for (std::uint32_t block = 0; block < 2; ++block)
+    {
+        const std::size_t at = block * std::size_t{512};
+        number(file, at, 0x0A324655);
+        number(file, at + 4, 0x9E5D5157);
+        number(file, at + 8, 0xA000);
+        number(file, at + 20, block);
+        number(file, at + 24, 2);
+        number(file, at + 28, 0x7B3EF230);
+        number(file, at + 508, 0x0AB16F30);
+    }
+    const std::string app = "app";
+    number(file, 32, 0x8288EDU << 8 | 52U);
+    number(file, 36, 0x45503130);
+    std::copy(app.begin(), app.end(), file.begin() + 40);
+    number(file, 72, 0x11000);
+    number(file, 76, 0x121000);
+    const auto program = pattern(256, 9);
+    number(file, 512 + 16, 256);
+    std::copy(program.begin(), program.end(), file.begin() + 544);
+    number(file, 800, 0xC0EE0CU << 8 | 11U);
+    file[805] = 1;
+    std::copy(app.begin(), app.end(), file.begin() + 807);
+    put_file(folder.path / "kitchen.uf2", file);
+
+    on.set("image", quoted(on.pick("kitchen.uf2", file_access::read)));
+    on.see("no question for an address",
+           [](const panel_view& view)
+           {
+               return bench::note(view, "file")
+                          .starts_with("A program for the BK7231N") &&
+                      std::ranges::find(view.controls, "address",
+                                        &panel_control::id) ==
+                          view.controls.end();
+           });
+    on.press("write");
+    on.wait_for_status("Wrote kitchen.uf2 to the BK7231N at 0x11000");
+    const std::scoped_lock lock(on.chip->mutex);
+    const auto& flash = on.chip->chip->flash();
+    REQUIRE(
+        std::equal(program.begin(), program.end(), flash.begin() + 0x11000));
+}
+
 TEST_CASE("boards plugin: a board keeps its name")
 {
     const scratch_folder folder;

@@ -107,8 +107,11 @@ private:
     std::string perform(const job& what);
     std::string do_test_adapter(const job& what);
     std::string do_back_up(const job& what, board_flasher::board& board);
+    /// What a write or a restore puts where.  Throws when the file is not
+    /// one for the board.
+    std::vector<board_flasher::file_part> parts_of(const job& what);
     std::string do_write(const job& what, board_flasher::board& board,
-                         const std::vector<std::uint8_t>& image);
+                         const std::vector<board_flasher::file_part>& parts);
     void open_port(const vss::plugin::listed_device& device, std::uint32_t baud,
                    bool take_over);
     void close_port();
