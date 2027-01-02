@@ -37,7 +37,7 @@ std::vector<std::uint8_t> board::read(std::uint32_t at, std::uint32_t size,
     const std::uint64_t end = std::uint64_t{at} + size;
     if (size == 0 || end > info_.flash_size)
         throw flash_error(problem::bad_range,
-                          "the range is not in the flash memory");
+                          "The address range is not in the flash memory.");
     // Whole sectors are read, and what was not asked for is cut off.
     const std::uint32_t sector = info_.sector_size;
     const std::uint32_t from = at / sector * sector;
@@ -60,15 +60,16 @@ void board::may_write(std::uint32_t at, std::uint64_t size) const
 {
     if (info_.secured)
         throw flash_error(problem::secured,
-                          "the chip uses flash encryption or secure boot");
+                          "The chip uses flash encryption or secure boot.");
     if (size == 0 || at % info_.sector_size != 0 ||
         at + size > info_.flash_size)
         throw flash_error(problem::bad_range,
-                          "the range does not start on a sector, or is not in "
-                          "the flash memory");
+                          "The address range is not in the flash memory, or it "
+                          "does not start at the start of a sector.");
     if (at < info_.write_from)
         throw flash_error(problem::bad_range,
-                          "the range holds the chip's start-up program");
+                          "The start-up program of the chip is in this address "
+                          "range.");
 }
 
 void board::erase(std::uint32_t at, std::uint32_t size, const progress& tell)
@@ -76,7 +77,8 @@ void board::erase(std::uint32_t at, std::uint32_t size, const progress& tell)
     may_write(at, size);
     if (size % info_.sector_size != 0)
         throw flash_error(problem::bad_range,
-                          "the range does not end on a sector");
+                          "The address range does not end at the end of a "
+                          "sector.");
     do_erase(at, size, tell);
 }
 

@@ -233,7 +233,7 @@ file_facts not_raw(const std::string& what)
 {
     file_facts out;
     out.kind = file_kind::not_raw;
-    out.text = what + " can't be written as it is. Choose the .bin file of "
+    out.text = what + " cannot be written to a board. Select the .bin file of "
                       "the same program.";
     return out;
 }
@@ -252,9 +252,11 @@ file_facts beken_or_unknown(const bytes& start, const std::string& name)
     else if (name.find("_UA_") != std::string::npos)
         out.address = beken_program_at;
     const std::string whose =
-        out.chip.empty() ? "a BK7231. Check that it is for the right one, N "
-                           "or T."
-                         : "the " + out.chip + ", by its name.";
+        out.chip.empty() ? "a BK7231. Make sure that it is for the correct "
+                           "type, N or T."
+                         : "the " + out.chip +
+                               ". This comes from the "
+                               "name of the file.";
     if (starts_with(start, beken_program))
     {
         out.kind = file_kind::program;
@@ -271,7 +273,8 @@ file_facts beken_or_unknown(const bytes& start, const std::string& name)
     }
     else
         out.text = out.chip.empty()
-                       ? "Nothing in this file says which chip it is for."
+                       ? "This file does not show its type of chip. Make "
+                         "sure that it is for your board."
                        : "A file for " + whose;
     return out;
 }
@@ -287,7 +290,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
         const char* const chip =
             is_uf2_block(start, 0) ? uf2_chip(start, 0) : nullptr;
         if (chip == nullptr)
-            return not_raw("This UF2 file is not for a BK7231, so it");
+            return not_raw("This UF2 file is not for a BK7231. It");
         file_facts out;
         out.kind = file_kind::uf2;
         out.made_for = family::beken;
@@ -302,7 +305,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
             if (version.size != 0)
                 out.text += " " + text_at(start, version.at, version.size);
         }
-        out.text += ". The file says itself where it goes.";
+        out.text += ". The file contains its own addresses.";
         return out;
     }
     if (starts_with(start, "\x7F"
@@ -314,8 +317,8 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
         return not_raw("An Intel HEX file");
 
     if (starts_with(start, beken_unpacked))
-        return not_raw("This file for a Beken chip lacks its check sums, so "
-                       "it");
+        return not_raw("This file is for a Beken chip, but it does not "
+                       "contain the checksums. It");
 
     file_facts out;
     if (has_table(start, table_at))
@@ -330,7 +333,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
                 out.chip = chip->name;
                 out.chip_is_sure = true;
                 out.address = 0;
-                out.text = "A whole image for the " + out.chip + ".";
+                out.text = "A full image for the " + out.chip + ".";
                 return out;
             }
     }
@@ -386,9 +389,9 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
     {
         out.kind = file_kind::update_package;
         out.made_for = family::beken;
-        out.text = "An update package (RBL), which a Beken chip takes over the "
-                   "network. Over the serial port it needs the .bin file of "
-                   "the same program.";
+        out.text = "An update package (RBL). A Beken chip gets it through the "
+                   "network. For the serial port, select the .bin file of the "
+                   "same program.";
     }
     else
         out = beken_or_unknown(start, called);
@@ -407,11 +410,12 @@ uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file)
     };
     const std::size_t blocks = file.size() / uf2_block;
     if (blocks == 0 || file.size() % uf2_block != 0)
-        return wrong("The UF2 file is not complete.");
+        return wrong("The UF2 file does not contain all its data.");
     const slice table = uf2_tag(file, 0, uf2_tag_partitions);
     if (table.size == 0)
-        return wrong("The UF2 file does not say where its parts go. Make it "
-                     "again with a newer version of LibreTiny or ESPHome.");
+        return wrong(
+            "The UF2 file does not contain its addresses. Make the "
+            "file again with a newer version of LibreTiny or ESPHome.");
 
     // By sector, so that parts that share one are written together.
     std::map<std::uint32_t, bytes> sectors;
@@ -421,9 +425,11 @@ uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file)
         const std::size_t at = block * uf2_block;
         if (!is_uf2_block(file, at) || number(file, at + 20) != block ||
             number(file, at + 24) != blocks)
-            return wrong("The UF2 file is damaged or not complete.");
+            return wrong("The UF2 file is damaged.");
         if (number(file, at + 28) != number(file, 28))
-            return wrong("The UF2 file holds programs for more than one chip.");
+            return wrong(
+                "The UF2 file contains programs for more than one type of "
+                "chip.");
         const slice part = uf2_tag(file, at, uf2_tag_part);
         if (part.size >= 3)
         {
@@ -444,8 +450,8 @@ uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file)
                                   : std::string();
                 into = uf2_partition(file, table, name);
                 if (!into || into->at % sector != 0 || into->size % sector != 0)
-                    return wrong("The UF2 file does not say where one of its "
-                                 "parts goes.");
+                    return wrong("The UF2 file does not contain the address of "
+                                 "one of its parts.");
             }
         }
         const std::uint32_t size = number(file, at + 16);
@@ -453,7 +459,8 @@ uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file)
             continue;
         const std::uint64_t from = number(file, at + 12);
         if (from + size > into->size)
-            return wrong("A part of the UF2 file is larger than its place.");
+            return wrong(
+                "A part of the UF2 file is larger than its partition.");
         for (std::uint32_t each = 0; each < size; ++each)
         {
             const auto to = static_cast<std::uint32_t>(into->at + from + each);
@@ -473,7 +480,7 @@ uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file)
         all.insert(all.end(), data.begin(), data.end());
     }
     if (out.parts.empty())
-        return wrong("The UF2 file holds nothing for the serial port.");
+        return wrong("The UF2 file contains no data for the serial port.");
     return out;
 }
 
@@ -484,11 +491,11 @@ std::string why_not(const file_facts& file, const board_info& board)
         return file.text;
     if (file.chip_is_sure && file.chip != board.chip)
         return "This file is for the " + file.chip +
-               ", and the board has the " + board.chip + ".";
+               ", but the board has the " + board.chip + ".";
     if (file.made_for && *file.made_for != board.kind)
         return std::string("This file is for ") +
                (*file.made_for == family::esp ? "an ESP32" : "a Beken chip") +
-               ", and the board has the " + board.chip + ".";
+               ", but the board has the " + board.chip + ".";
     return {};
 }
 

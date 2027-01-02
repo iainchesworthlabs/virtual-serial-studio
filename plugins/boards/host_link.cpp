@@ -47,7 +47,8 @@ api_message host_link::exchange(std::uint64_t id, const api_message& message,
     const guard forgets{*this, id};
 
     if (!send(message))
-        throw host_error("plugin_unavailable", "Studio is gone");
+        throw host_error("plugin_unavailable",
+                         "The connection to Studio stopped.");
     const auto until = std::chrono::steady_clock::now() + how.patience;
     for (;;)
     {
@@ -64,12 +65,14 @@ api_message host_link::exchange(std::uint64_t id, const api_message& message,
                 return std::move(*answer);
             }
             if (ended_)
-                throw host_error("plugin_unavailable", "Studio is gone");
+                throw host_error("plugin_unavailable",
+                                 "The connection to Studio stopped.");
         }
         if (how.meanwhile)
             how.meanwhile();
         if (std::chrono::steady_clock::now() > until)
-            throw host_error("timeout", "Studio did not answer in time");
+            throw host_error("timeout",
+                             "Studio did not respond in the permitted time.");
     }
 }
 

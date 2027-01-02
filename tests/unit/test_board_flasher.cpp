@@ -118,6 +118,57 @@ TEST_CASE("board flasher: every chip is identified")
     }
 }
 
+TEST_CASE("board flasher: the family of a chip is found by asking")
+{
+    for (const auto kind : {simulated_kind::esp32_c6, simulated_kind::bk7231n,
+                            simulated_kind::bk7231t})
+        for (const bool by_person : {false, true})
+        {
+            const auto chip = simulated_chip::make(kind, two_megabytes);
+            simulated_port through(*chip);
+            find_options options;
+            options.lines = !by_person;
+            options.timeout = milliseconds{5000};
+            bool asked = false;
+            options.ask_person = [&]
+            {
+                asked = true;
+                chip->hold_boot_button = true;
+                chip->power_cycle();
+            };
+            const auto found = find_chip(through, options);
+            REQUIRE(found.has_value());
+            REQUIRE_EQ(asked, by_person);
+            REQUIRE_EQ(found->by_person, by_person);
+            const bool esp = kind == simulated_kind::esp32_c6;
+            REQUIRE(found->kind == (esp ? family::esp : family::beken));
+
+            connect_options how;
+            how.kind = found->kind;
+            how.reset =
+                esp && !by_person ? reset_kind::lines : reset_kind::by_hand;
+            REQUIRE_EQ(board::connect(through, how)->info().flash_size,
+                       two_megabytes);
+            // A Beken chip waits after it, and answers without a restart.
+            asked = false;
+            if (!esp)
+                REQUIRE(find_chip(through, options).has_value() && !asked);
+        }
+}
+
+TEST_CASE("board flasher: a chip that is silent is not found")
+{
+    const auto chip =
+        simulated_chip::make(simulated_kind::bk7231n, two_megabytes);
+    chip->faults.silent = true;
+    simulated_port through(*chip);
+    find_options options;
+    options.timeout = milliseconds{3000};
+    REQUIRE(!find_chip(through, options).has_value());
+    options.person = false;
+    REQUIRE(!find_chip(through, options).has_value());
+}
+
 TEST_CASE("board flasher: a whole flash memory is read, erased and put back")
 {
     for (const auto kind : {simulated_kind::esp32_s3, simulated_kind::esp32_c6,
@@ -431,7 +482,8 @@ TEST_CASE("board flasher: a file says what it is and where it goes")
     REQUIRE(named.kind == file_kind::program);
     REQUIRE(named.made_for == family::beken);
     REQUIRE(named.address == 0x11000U);
-    REQUIRE(named.text == "A program for the BK7231T, by its name.");
+    REQUIRE(named.text ==
+            "A program for the BK7231T. This comes from the name of the file.");
     REQUIRE(look(app, "app.bin").chip.empty());
     std::vector<std::uint8_t> both = noise(0x12000, 6);
     std::copy(first.begin(), first.end(), both.begin() + 0x11000);
@@ -467,7 +519,7 @@ TEST_CASE("board flasher: a file for another chip is refused")
 
     REQUIRE(refused(esp_image(13, true)).empty());
     REQUIRE(refused(esp_image(9, true)) ==
-            "This file is for the ESP32-S3, and the board has the ESP32-C6.");
+            "This file is for the ESP32-S3, but the board has the ESP32-C6.");
     REQUIRE(!refused(start("UF2\n")).empty());
     REQUIRE(!refused(start("\x7F"
                            "ELF"))
