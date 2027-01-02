@@ -1,22 +1,22 @@
 ---
 template: marketing.html
 title: Nine more plugins
-title_tag: "Nine more Pro plugins, planned for Pro 1.0.0: Virtual Serial Studio"
-description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown protocols, navigation, bus health, golden runs, embedded links, meters, vehicles, and door readers with cash devices."
+title_tag: "Nine more Pro plugins, for any protocol or one field: Virtual Serial Studio"
+description: "Nine Pro plugins for Virtual Serial Studio: lighting, unknown protocols, navigation, bus health, golden runs, embedded links, meters, vehicles, and door readers with cash devices."
 ---
-<!-- OWNER DECISION: the owner put all nine plugins in the scope of Pro 1.0.0 on 2026-12-24. The facts on this page come from the README and plugin.json of each plugin on the main branch of the Pro repository. No published Pro release has them yet, so each chip says "Planned for Pro 1.0.0". When Pro 1.0.0 is published, change the chips and the first section. None of the plugins has run with real equipment, and the page says so. -->
+<!-- OWNER DECISION: the owner put all nine plugins in the scope of Pro 1.0.0 on 2026-12-24. The facts on this page come from the README and plugin.json of each plugin at the tag v1.0.0-rc.8 of the Pro repository. The Pro release candidates have them from 1.0.0-rc.3. When Pro 1.0.0 is published, change the chips. None of the plugins has run with real equipment, and the page says so. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-crumb"><a href="../">Pro</a> / Nine more plugins</p>
 <h1>Nine more plugins</h1>
 <p class="icl-lead">Six plugins read the protocols of one field of work, such as lighting, meters or vehicles. Three plugins help with any protocol: they work it out, measure the bus, or compare two runs.</p>
-<p><span class="vss-chip vss-chip--plan">Planned for Pro 1.0.0</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
 <h2>What to know first</h2>
-<p>No published Pro release has these plugins yet. They are built, and their automatic tests pass on Windows and Linux. They are not checked against real equipment yet.</p>
+<p>These plugins are in the Pro 1.0.0 release candidate, for Windows and Linux. Their automatic tests pass on both. They are not checked against real equipment yet.</p>
 <p>All of them only read. They never change or delay your data. Each of them has a panel.</p>
 <p>The six plugins for one field of work add protocols to <strong>Decode as...</strong> on a port, as <a href="../protocol-decoding/">Protocol decoding and triggers</a> does. You switch the other three on or off for a port, in their panel or under <strong>Analyse</strong> in the menu of the port.</p>
 </div>
@@ -37,7 +37,7 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <div class="vss-intro">
-<h2>For any protocol</h2>
+<h2 id="for-any-protocol">For any protocol</h2>
 </div>
 <h3 id="protocol-detective">Protocol detective</h3>
 <p>Switch it on for a port, and its panel proposes how the unknown protocol works. It looks for the start and the end of a frame, the check value, and the job of each byte. It can work out the polynomial of a CRC from the frames.</p>
@@ -46,7 +46,7 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 <h3 id="bus-health">Bus health</h3>
 <p>It measures a bus on which one master asks devices in turn. The panel has one row for each device. A row shows requests, answers, missed and damaged replies, retries, reply times and the share of the time.</p>
 <p>The part <strong>What stands out</strong> says it in words, for example that one device never answered. You can save the table as CSV.</p>
-<p>It reads Modbus RTU, Modbus ASCII and other protocols with an address at a fixed byte. On a real COM port the times are good to milliseconds only.</p>
+<p>It reads Modbus RTU, Modbus ASCII, Jandy AquaLink and other protocols with an address at a fixed byte. On a real COM port the times are good to milliseconds only.</p>
 <h3 id="golden-run">Golden run</h3>
 <p>Save the traffic of a good run. The plugin compares later runs with it, frame by frame and field by field. The result is a pass or a fail with the differences, in the panel and as JUnit XML.</p>
 <p>It ignores clocks, counters and checksums from the start, and says why for each field. You can ignore more fields or permit a tolerance for a number.</p>
@@ -55,7 +55,7 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
-<h2>For one field of work</h2>
+<h2 id="for-one-field-of-work">For one field of work</h2>
 </div>
 <h3 id="stage-and-lighting">Stage and lighting</h3>
 <p>It reads DMX512 with RDM, the messages of an ENTTEC DMX USB Pro, and MIDI. MIDI includes show control, time code and machine control.</p>
@@ -84,17 +84,17 @@ description: "Nine Pro plugins are planned for Pro 1.0.0: lighting, unknown prot
 </div></section>
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
-<h2 id="what-moves">What moves from Protocol decoding and triggers</h2>
-<p>Four decoders move to the plugin of their field in Pro 1.0.0.</p>
+<h2 id="what-moves">What moved from Protocol decoding and triggers</h2>
+<p>Up to Pro 1.0.0-rc.2, four decoders were in Protocol decoding and triggers. They are now in the plugin of their field.</p>
 <div class="vss-table"><table>
-<thead><tr><th scope="col">Decoder</th><th scope="col">Plugin in Pro 1.0.0</th></tr></thead>
+<thead><tr><th scope="col">Decoder</th><th scope="col">Plugin that has it now</th></tr></thead>
 <tbody>
 <tr><th scope="row">DMX512</th><td>Stage and lighting</td></tr>
 <tr><th scope="row">MIDI</th><td>Stage and lighting</td></tr>
 <tr><th scope="row">NMEA 0183</th><td>Navigation and drones</td></tr>
 <tr><th scope="row">LIN</th><td>Vehicle buses</td></tr>
 </tbody></table></div>
-<p>If a port uses one of these decoders, choose <strong>Decode as...</strong> on that port again after the update.</p>
+<p>If a port used one of these decoders in an earlier release, choose <strong>Decode as...</strong> on that port again after the update.</p>
 <ul class="vss-links"><li><a href="../">What Pro adds</a></li><li><a href="../protocol-decoding/">Protocol decoding and triggers</a></li><li><a href="../../guide/plugins/#decoding-traffic">Decoding traffic in the guide</a></li></ul>
 </div></section>
 
