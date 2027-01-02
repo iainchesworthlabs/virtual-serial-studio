@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "cmake" / "packaging"
 TEMPLATE_CMAKE = PACKAGING / "windows" / "nsis-template.cmake"
 DRIVER_NSH = PACKAGING / "windows" / "driver.nsh"
+PLUGINS_NSH = PACKAGING / "windows" / "plugins.nsh"
 SIGNING_CMAKE = PACKAGING / "windows" / "nsis-signing.cmake"
 PACKAGE_CMAKE = PACKAGING / "VssPackage-windows.cmake"
 CMAKE = shutil.which("cmake")
@@ -414,6 +415,66 @@ class DriverVersionPage(unittest.TestCase):
                 '!insertmacro MUI_LANGUAGE "English"\n'
                 "Section\n  Call VssInstallDriver\nSectionEnd\n"
                 "Section Uninstall\n  Call un.VssRemoveDriver\nSectionEnd\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run([MAKENSIS, str(script)], capture_output=True, text=True, timeout=120, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class PluginsPage(unittest.TestCase):
+    """The selection of the plugins that come with Studio (plugins.nsh)."""
+
+    def setUp(self) -> None:
+        self.text = PLUGINS_NSH.read_text(encoding="utf-8")
+
+    def test_the_switch_decides_before_the_selection_of_the_earlier_version(self) -> None:
+        body = function_body(self.text, "VssPluginsSwitch")
+        self.assertLess(body.index('"/BOARDS="'), body.index("ReadRegStr"))
+        self.assertIn('${If} $1 == ""\n    ReadRegStr $1 HKLM "${VSS_PLUGINS_KEY}" "PluginBoards"', body)
+        # Selected, unless a 0 says that it is not.
+        self.assertRegex(body, r'\$1 == "0"\n    StrCpy \$VssBoardsWanted 0\n  \$\{Else\}\n    StrCpy \$VssBoardsWanted 1')
+
+    def test_a_plugin_that_is_not_selected_is_deleted_and_the_selection_is_kept(self) -> None:
+        body = function_body(self.text, "VssInstallPlugins")
+        self.assertIn('RMDir /r "$INSTDIR\\${VSS_BOARDS_FOLDER}"', body.split("${Else}", 1)[1])
+        self.assertIn('WriteRegStr HKLM "${VSS_PLUGINS_KEY}" "PluginBoards"', body)
+
+    def test_only_a_real_uninstall_forgets_the_selection(self) -> None:
+        body = function_body(self.text, "un.VssForgetPlugins")
+        self.assertLess(body.index("${If} $VssIsUpgrade == 1\n    Return"), body.index("DeleteRegKey"))
+
+    def test_the_folder_is_the_id_of_the_plugin_in_a_release(self) -> None:
+        cmake = (ROOT / "plugins" / "boards" / "CMakeLists.txt").read_text(encoding="utf-8")
+        name = re.search(r'VSS_OFFICIAL_PLUGINS\)\n  set\(VSS_BOARDS_ID "([^"]+)"', cmake).group(1)
+        self.assertIn(f'"studio-plugins\\{name}"', self.text)
+
+    def test_the_cmake_file_uses_it_only_with_plugins(self) -> None:
+        package = PACKAGE_CMAKE.read_text(encoding="utf-8")
+        block = package.split("if(VSS_STUDIO_PLUGINS_DIR)", 1)[1].split("endif()", 1)[0]
+        for name in ("plugins.nsh", "VssPluginsPageCreate VssPluginsPageLeave", "Call VssInstallPlugins",
+                     "Call un.VssForgetPlugins"):
+            self.assertIn(name, block)
+
+    @unittest.skipUnless(MAKENSIS, "needs makensis")
+    def test_it_compiles_after_driver_nsh(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / "t.nsi"
+            script.write_text(
+                "Unicode true\n"
+                "!define VSS_REGISTRY_KEY 'k'\n"
+                "!define MUI_CUSTOMFUNCTION_ABORT VssOnUserAbort\n"
+                "!include MUI2.nsh\n"
+                "!define SHCTX HKLM\n"
+                "Name t\n"
+                f'OutFile "{Path(directory) / "t.exe"}"\n'
+                "!define VSS_TEMPLATE_PASSES_UPGRADE_SWITCH\n"
+                f"!include '{DRIVER_NSH}'\n"
+                f"!include '{PLUGINS_NSH}'\n"
+                "Page custom VssPluginsPageCreate VssPluginsPageLeave\n"
+                "!insertmacro MUI_PAGE_INSTFILES\n"
+                '!insertmacro MUI_LANGUAGE "English"\n'
+                "Section\n  Call VssInstallPlugins\nSectionEnd\n"
+                "Section Uninstall\n  Call un.VssForgetPlugins\nSectionEnd\n",
                 encoding="utf-8",
             )
             result = subprocess.run([MAKENSIS, str(script)], capture_output=True, text=True, timeout=120, check=False)

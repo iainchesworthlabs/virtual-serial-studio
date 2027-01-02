@@ -322,6 +322,11 @@
             <translation>BSD 2-Clause License, אָדער Creative Commons Zero, ווערסיע 1.0.</translation>
         </message>
         <message>
+            <location filename="../src/support/third_party.cpp" line="1" />
+            <source>Apache License, version 2.0, and MIT License.</source>
+            <translation>Apache License, ווערסיע 2.0, און MIT License.</translation>
+        </message>
+        <message>
             <location filename="../src/support/about_dialog.cpp" line="1" />
             <source>Version %1. Free software under the GNU General Public License, version 3. Edition: %2.</source>
             <translation>ווערסיע %1. פֿרײַע סאָפֿטווער אונטער דער GNU General Public License, ווערסיע 3. אויסגאַבע: %2.</translation>

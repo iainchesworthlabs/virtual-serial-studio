@@ -5,7 +5,11 @@ the Beken BK7231N and the Beken BK7231T. It must have a Studio with plugin API 1
 
 ## Install
 
-A build with `VSS_BUILD_PLUGINS` puts the plugin in `plugins/com.iainchesworthlabs.boards` of the build folder.
+The plugin comes with Studio. Open the Plugins page of Studio and switch it on. On Windows, the installer lets you
+select it.
+
+To try a build of your own, install its folder. A build with `VSS_BUILD_PLUGINS` puts the plugin in
+`plugins/com.iainchesworthlabs.boards` of the build folder.
 
 ```
 vss_cli plugin install <that folder> --allow-unsigned

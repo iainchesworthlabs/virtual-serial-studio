@@ -322,6 +322,11 @@
             <translation>BSD 2-Clause License, או Creative Commons Zero, גרסה 1.0.</translation>
         </message>
         <message>
+            <location filename="../src/support/third_party.cpp" line="1" />
+            <source>Apache License, version 2.0, and MIT License.</source>
+            <translation>Apache License, גרסה 2.0, ו-MIT License.</translation>
+        </message>
+        <message>
             <location filename="../src/support/about_dialog.cpp" line="1" />
             <source>Version %1. Free software under the GNU General Public License, version 3. Edition: %2.</source>
             <translation>גרסה %1. תוכנה חופשית ברישיון הציבורי הכללי של GNU, גרסה 3. מהדורה: %2.</translation>

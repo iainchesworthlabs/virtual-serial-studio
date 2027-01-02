@@ -37,6 +37,13 @@
       "condition": ""
     },
     {
+      "notice": "esp-serial-flasher",
+      "name": "esp-serial-flasher",
+      "spdx": "Apache-2.0 AND MIT",
+      "shipped": "Compiled into the Boards plugin, which the release packages contain. It writes ESP32 and ESP8266 boards. The helper programs that it loads into a chip are Apache-2.0 or MIT.",
+      "condition": ""
+    },
+    {
       "notice": "Tracy",
       "name": "Tracy",
       "spdx": "BSD-3-Clause",
@@ -55,10 +62,6 @@
     {
       "notice": "com0com",
       "reason": "An optional Windows driver the user installs separately. Nothing of it is in the packages."
-    },
-    {
-      "notice": "esp-serial-flasher",
-      "reason": "Used by the board plugin, which is installed separately. Nothing of it is in the packages."
     }
   ]
 }
