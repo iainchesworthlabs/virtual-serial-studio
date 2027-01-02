@@ -526,7 +526,9 @@ void boards_plugin::begin(job_kind kind, const std::string& file)
         return;
     if (kind == job_kind::write)
     {
-        const auto address = address_of(address_);
+        // A UF2 file brings its own.
+        const bool own = file_ && file_->kind == flasher::file_kind::uf2;
+        const auto address = own ? 0U : address_of(address_);
         if (!address || file.empty())
         {
             status_ = file.empty()
@@ -1068,23 +1070,11 @@ std::string boards_plugin::do_test_adapter(const job& what)
 
 std::string boards_plugin::perform(const job& what)
 {
-    std::vector<std::uint8_t> image;
-    if (what.kind == job_kind::write || what.kind == job_kind::restore)
-    {
-        image = read_file(what.file);
-        // Before the board is touched.
-        if (what.kind == job_kind::restore &&
-            image.size() != what.expected->flash_size)
-            throw not_possible("This is not a backup of this board: it has " +
-                               size_text(image.size()) +
-                               ", and the flash memory has " +
-                               size_text(what.expected->flash_size) + ".");
-        const std::string wrong = flasher::why_not(
-            flasher::look_at_file(image, image.size(), file_name(what.file)),
-            *what.expected);
-        if (!wrong.empty())
-            throw not_possible("Nothing was written. " + wrong);
-    }
+    // Before the board is touched.
+    const auto parts =
+        what.kind == job_kind::write || what.kind == job_kind::restore
+            ? parts_of(what)
+            : std::vector<flasher::file_part>();
 
     const bool held = !what.device.held_by.empty() && port_ == nullptr;
     if (held && !what.take_over)
@@ -1175,7 +1165,7 @@ std::string boards_plugin::perform(const job& what)
         }
         case job_kind::write:
         case job_kind::restore:
-            result = do_write(what, *board, image);
+            result = do_write(what, *board, parts);
             break;
         case job_kind::erase:
             board->erase_all(progress("Erasing the flash memory.", 0,
@@ -1257,26 +1247,71 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
            " s).";
 }
 
-std::string boards_plugin::do_write(const job& what, flasher::board& board,
-                                    const std::vector<std::uint8_t>& image)
+std::vector<flasher::file_part> boards_plugin::parts_of(const job& what)
 {
-    const flasher::board_info& info = board.info();
-    std::uint32_t at = what.address;
-    std::vector<std::uint8_t> bytes = image;
+    const flasher::board_info& board = *what.expected;
+    std::vector<std::uint8_t> file = read_file(what.file);
+    if (what.kind == job_kind::restore && file.size() != board.flash_size)
+        throw not_possible("This is not a backup of this board: it has " +
+                           size_text(file.size()) +
+                           ", and the flash memory has " +
+                           size_text(board.flash_size) + ".");
+    const auto facts =
+        flasher::look_at_file(file, file.size(), file_name(what.file));
+    const std::string wrong = flasher::why_not(facts, board);
+    if (!wrong.empty())
+        throw not_possible("Nothing was written. " + wrong);
+
+    std::vector<flasher::file_part> out;
     if (what.kind == job_kind::restore)
     {
         // The part that is never written is in the backup too.
-        at = info.write_from;
-        bytes.erase(bytes.begin(),
-                    bytes.begin() + static_cast<std::ptrdiff_t>(at));
+        file.erase(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(
+                                                    board.write_from));
+        out.push_back({board.write_from, std::move(file)});
     }
-    board.write(at, bytes,
-                progress("Writing " + file_name(what.file) + " (" +
-                             size_text(bytes.size()) + ").",
-                         0, bytes.size()));
-    return (what.kind == job_kind::restore ? "Restored " : "Wrote ") +
-           file_name(what.file) + " to the " + info.chip + " at " +
-           hex_text(at) + " and checked it.";
+    else if (facts.kind == flasher::file_kind::uf2)
+    {
+        flasher::uf2_parts all = flasher::unpack_uf2(file);
+        if (!all.wrong.empty())
+            throw not_possible("Nothing was written. " + all.wrong);
+        // All of them, so that the first is not written for nothing.
+        for (const flasher::file_part& each : all.parts)
+            if (each.address < board.write_from ||
+                std::uint64_t{each.address} + each.data.size() >
+                    board.flash_size)
+                throw not_possible("Nothing was written. A part of this file "
+                                   "goes to " +
+                                   hex_text(each.address) +
+                                   ", which can't be written on this board.");
+        out = std::move(all.parts);
+    }
+    else
+        out.push_back({what.address, std::move(file)});
+    return out;
+}
+
+std::string
+boards_plugin::do_write(const job& what, flasher::board& board,
+                        const std::vector<flasher::file_part>& parts)
+{
+    std::uint64_t total = 0;
+    for (const flasher::file_part& each : parts)
+        total += each.data.size();
+    const std::string name = file_name(what.file);
+    std::uint64_t done = 0;
+    std::string places;
+    for (const flasher::file_part& each : parts)
+    {
+        board.write(each.address, each.data,
+                    progress("Writing " + name + " (" + size_text(total) + ").",
+                             done, total));
+        done += each.data.size();
+        places += (places.empty() ? "" : ", ") + hex_text(each.address);
+    }
+    return (what.kind == job_kind::restore ? "Restored " : "Wrote ") + name +
+           " to the " + board.info().chip + " at " + places +
+           " and checked it.";
 }
 
 // -- the panel ---------------------------------------------------------------
@@ -1533,32 +1568,39 @@ panel_view boards_plugin::view() const
                                              : file_->text;
         out.notes.push_back(std::move(file));
     }
-    const auto address = address_of(address_);
-    control("address", "Write at address", flash_group,
-            panel_control_type::text, address_,
-            file_ && file_->address
-                ? "Such a file usually goes there."
-                : (family_ == "beken" ? "A program goes at 0x11000."
-                                      : "A whole image goes at 0x0, and a "
-                                        "program alone usually at 0x10000."))
-        .max_length = 16;
-    if (file_ && file_->address && address != file_->address)
-        out.controls.back().help =
-            "Such a file usually goes at " + hex_text(*file_->address) + ".";
+    // A UF2 file says itself where it goes.
+    const bool own_address = file_ && file_->kind == flasher::file_kind::uf2;
+    if (!own_address)
+    {
+        const auto address = address_of(address_);
+        control("address", "Write at address", flash_group,
+                panel_control_type::text, address_,
+                file_ && file_->address
+                    ? "Such a file usually goes there."
+                    : (family_ == "beken"
+                           ? "A program goes at 0x11000."
+                           : "A whole image goes at 0x0, and a "
+                             "program alone usually at 0x10000."))
+            .max_length = 16;
+        if (file_ && file_->address && address != file_->address)
+            out.controls.back().help = "Such a file usually goes at " +
+                                       hex_text(*file_->address) + ".";
+    }
     const std::string no_backup =
         device != nullptr && backed_up_.contains(identity_of(*device))
             ? ""
             : " No backup was made since the plugin started.";
     {
-        panel_action& write =
-            action("write", "Write", flash_group,
-                   writable && !image_.empty() && !address_.empty() &&
-                       file_problem_.empty() && what_is_wrong.empty());
+        panel_action& write = action(
+            "write", "Write", flash_group,
+            writable && !image_.empty() && (own_address || !address_.empty()) &&
+                file_problem_.empty() && what_is_wrong.empty());
         write.role = panel_action_role::danger;
-        write.confirm = fitting("Write " + file_name(image_).substr(0, 60) +
-                                    " at " + address_ + " of the " + chip +
-                                    "? What is there is replaced." + no_backup,
-                                max_panel_sentence);
+        write.confirm = fitting(
+            "Write " + file_name(image_).substr(0, 60) +
+                (own_address ? std::string() : " at " + address_) + " to the " +
+                chip + "? What is there is replaced." + no_backup,
+            max_panel_sentence);
     }
     asks(action("back_up", "Back up...", flash_group, ready),
          panel_ask_type::path, "Save the whole flash memory in",
