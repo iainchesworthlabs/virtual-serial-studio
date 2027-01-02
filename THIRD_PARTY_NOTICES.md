@@ -49,6 +49,7 @@ installed with the other licences. `third_party.json` lists them and the **About
 |---|---|---|
 | [com0com](https://sourceforge.net/projects/com0com/) | GPL (as distributed by the project) | An optional Windows kernel driver. The application detects installed pairs, opens their COM ports, and may invoke `setupc.exe` (with elevation) to create a pair. Nothing from com0com is linked into this application. |
 | [Project Wycheproof](https://github.com/C2SP/wycheproof) test vectors | Apache-2.0 | `tests/data/wycheproof/ed25519_test.json`, unchanged. Read by the unit tests only; not distributed with the application. |
+| [esp-serial-flasher](https://github.com/espressif/esp-serial-flasher) | Apache-2.0; the helper programs it loads into a chip are Apache-2.0 or MIT | Downloaded by a build with `VSS_BUILD_PLUGINS` and compiled into `sdk/board-flasher`, which the plugin in `plugins/boards` uses. Not distributed with the application. |
 | CMake, Ninja, LLVM/Clang | BSD-3-Clause, Apache-2.0, Apache-2.0 with LLVM exception | Build and coverage tooling only; not distributed with the application. |
 
 ## Files derived from the Boost.VirtualSerial repository

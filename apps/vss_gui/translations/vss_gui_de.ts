@@ -25752,6 +25752,10 @@ Netzwerke: %5</translation>
             <translation>Die Liste der seriellen Geräte auf diesem Computer ansehen.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>Ein serielles Gerät dieses Computers allein verwenden: an das Gerät senden, es zurücksetzen und seine Geschwindigkeit ändern.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>Dateien in einem von Ihnen gewählten Ordner lesen.</translation>

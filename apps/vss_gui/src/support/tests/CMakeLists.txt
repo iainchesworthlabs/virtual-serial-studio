@@ -42,5 +42,13 @@ if(VSS_BUILD_TESTS)
     Vss::license_test_keys
     Vss::studio
     Qt6::Widgets)
+  if(VSS_BUILD_PLUGINS)
+    target_sources(vss_gui_support_tests PRIVATE test_boards_panel.cpp)
+    target_link_libraries(vss_gui_support_tests PRIVATE
+      board_flasher_simulated)
+    add_dependencies(vss_gui_support_tests vss_plugin_boards)
+    target_compile_definitions(vss_gui_support_tests PRIVATE
+      VSS_BOARDS_PLUGIN_FOLDER="$<TARGET_FILE_DIR:vss_plugin_boards>/..")
+  endif()
   vss_set_warnings(vss_gui_support_tests)
 endif()

@@ -46,6 +46,10 @@ struct serial_device_info
     /// serial number is known by the socket it is in.  Empty when the
     /// platform has none.  It can hold a serial number, so it is not logged.
     std::string identity;
+    /// The PnP instance id of the whole USB device, when the serial device is
+    /// one interface of it.  Windows gives the serial number only there.
+    /// Empty otherwise.  Not logged either.
+    std::string parent_identity;
     /// True for ports that do not correspond to a physical UART.
     bool virtual_device = false;
     /// True when the device is one end of a com0com pair.

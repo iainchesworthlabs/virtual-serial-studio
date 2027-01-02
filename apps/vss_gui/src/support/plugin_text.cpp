@@ -314,6 +314,11 @@ QString permission_sentence(const plugin_permission_view& permission)
         return QCoreApplication::translate(
             "PluginsDialog",
             "See the list of serial devices on this computer.");
+    if (id == QLatin1String("serial.session"))
+        return QCoreApplication::translate(
+            "PluginsDialog",
+            "Use a serial device of this computer by itself: send to it, reset "
+            "it and change its speed.");
     if (id == QLatin1String("licence.read"))
         return QCoreApplication::translate(
             "PluginsDialog",
@@ -373,6 +378,7 @@ bool is_amber_permission(const QString& id)
            id == QLatin1String("net.listen") ||
            id == QLatin1String("net.outbound") ||
            id == QLatin1String("fs.write") ||
+           id == QLatin1String("serial.session") ||
            id == QLatin1String("process.spawn");
 }
 

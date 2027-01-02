@@ -25752,6 +25752,10 @@ Networks: %5</source>
             <translation>הצגת רשימת ההתקנים הטוריים במחשב הזה.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>להשתמש לבדו בהתקן טורי של מחשב זה: לשלוח אליו, לאפס אותו ולשנות את המהירות שלו.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>קריאת קבצים בתיקייה שתבחר.</translation>

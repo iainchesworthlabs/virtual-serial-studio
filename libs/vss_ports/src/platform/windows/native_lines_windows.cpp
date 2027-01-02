@@ -108,6 +108,16 @@ result<void> platform_write_line(std::intptr_t handle, control_line line,
     return {};
 }
 
+void platform_announce_rts(std::intptr_t handle, bool dtr)
+{
+    // usbser.sys, the driver of Windows for a USB serial device, keeps a change
+    // of RTS to itself until DTR is set, even to what it was.  Without this a
+    // board with USB in the chip is never reset by RTS.  A driver that did pass
+    // RTS on has nothing to do here, so how it ends doesn't matter.
+    static_cast<void>(
+        ::EscapeCommFunction(as_handle(handle), dtr ? SETDTR : CLRDTR));
+}
+
 void platform_store_lines(void* settings, bool dtr, bool rts)
 {
     DCB& device = *static_cast<DCB*>(settings);

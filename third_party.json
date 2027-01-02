@@ -55,6 +55,10 @@
     {
       "notice": "com0com",
       "reason": "An optional Windows driver the user installs separately. Nothing of it is in the packages."
+    },
+    {
+      "notice": "esp-serial-flasher",
+      "reason": "Used by the board plugin, which is installed separately. Nothing of it is in the packages."
     }
   ]
 }

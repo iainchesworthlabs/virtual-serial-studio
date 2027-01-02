@@ -6,6 +6,7 @@
 
 #include "backend/service_plugin_backend.hpp"
 
+#include "backend/plugin_device_owner.hpp"
 #include "backend/plugin_mapping.hpp"
 #include "backend/plugin_places.hpp"
 #include "backend/service_mapping.hpp"
@@ -13,11 +14,14 @@
 #include <vss/machine/folders.hpp>
 #include <vss/plugin/api_capture.hpp>
 #include <vss/plugin/api_decoder.hpp>
+#include <vss/plugin/api_device.hpp>
 #include <vss/plugin/api_engine.hpp>
+#include <vss/plugin/api_file.hpp>
 #include <vss/plugin/api_licence.hpp>
 #include <vss/plugin/hash.hpp>
 #include <vss/plugin/host/bundle_point.hpp>
 #include <vss/plugin/host/engine_point.hpp>
+#include <vss/plugin/host/file_point.hpp>
 #include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/sandbox.hpp>
 #include <vss/plugin/host/timeline_point.hpp>
@@ -1099,6 +1103,19 @@ ServicePluginBackend::ServicePluginBackend(service_plugin_options options,
     fixture_offered_ = !fixture_names.empty();
     for (std::string name : fixture_names)
         service.plan.capabilities.push_back(std::move(name));
+    // Using a serial device by itself, and the files the user picked.
+    if (options_.studio != nullptr && options_.hub != nullptr)
+    {
+        devices_ = host::device_hub::create(
+            options_.serial_devices
+                ? make_device_owner(*options_.studio, *options_.hub,
+                                    options_.serial_devices)
+                : make_device_owner(*options_.studio, *options_.hub));
+        service.plan.capabilities.push_back(
+            std::string(plug::device_session_capability));
+    }
+    service.plan.capabilities.push_back(
+        std::string(plug::chosen_files_capability));
     // Studio's other engine capabilities are not offered to plugins yet.
     capabilities_ = service.plan.capabilities;
     service.licence = [this]
@@ -1151,6 +1168,8 @@ void ServicePluginBackend::shut_down()
     std::future<void> finished = done->get_future();
     service_->shut_down([done] { done->set_value(); });
     finished.wait_for(std::chrono::seconds(7));
+    // Gives every device back, and starts the ports that gave one up.
+    devices_.reset();
     guard_.reset();
     io_.stop();
     if (io_thread_.joinable())
@@ -1962,7 +1981,13 @@ ServicePluginBackend::make_handlers(const host::extension_context& context)
     }
     // The panels of the plugin: `panel.state` in, `panel.event` out, and the
     // instances a panel makes.
-    handlers.push_back(panels_->make_point(context));
+    // The paths the user picks there are the only files it can open.
+    const auto chosen = std::make_shared<host::chosen_paths>();
+    handlers.push_back(panels_->make_point(context, chosen));
+    handlers.push_back(
+        host::make_file_point(context, chosen, slow_.get_executor()));
+    if (devices_)
+        handlers.push_back(devices_->make_point(context));
     // A section of the support bundle: the support bundle dialog asks for one
     // through `prepare_bundle_section`, which finds this handler by plugin id.
     handlers.push_back(std::make_unique<tracked_bundle_point>(

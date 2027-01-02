@@ -25752,6 +25752,10 @@ Réseaux : %5</translation>
             <translation>Voir la liste des périphériques série de cet ordinateur.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>Utiliser seul un périphérique série de cet ordinateur : lui envoyer des données, le réinitialiser et changer sa vitesse.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>Lire des fichiers dans un dossier que vous choisissez.</translation>
