@@ -20,6 +20,7 @@ description: "Nine Pro plugins for Virtual Serial Studio: lighting, unknown prot
 <p>All of them only read. They never change or delay your data. Each of them has a panel.</p>
 <p>The six plugins for one field of work add protocols to <strong>Decode as...</strong> on a port, as <a href="../protocol-decoding/">Protocol decoding and triggers</a> does. You switch the other three on or off for a port, in their panel or under <strong>Analyse</strong> in the menu of the port.</p>
 </div>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-decode-as-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-decode-as-light.png" width="960" height="680" alt="The window Decode meter. On the left are the families, with the number of protocols in each. There are 31 protocols in total. In the middle is the list of protocols with a search box. On the right are the settings of the protocol that is chosen."></picture><figcaption>Decode as... with all the plugins on. Each plugin with decoders is a family on the left.</figcaption></figure>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">Use it for</th></tr></thead>
 <tbody>
