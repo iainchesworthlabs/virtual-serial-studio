@@ -1189,6 +1189,32 @@ std::pair<flasher::connect_options, bool> boards_plugin::reach(const job& what)
     return {how, found->by_person};
 }
 
+std::unique_ptr<flasher::board> boards_plugin::connect(const job& what,
+                                                       bool& by_person)
+{
+    for (;;)
+    {
+        auto [how, person] = reach(what);
+        by_person = person;
+        // It answered a moment ago, so it needs no long wait.
+        const bool can_wait_again =
+            person && what.person && how.kind == flasher::family::beken;
+        if (can_wait_again)
+            how.timeout = 1s;
+        try
+        {
+            return flasher::board::connect(*port_, how);
+        }
+        catch (const flasher::flash_error& error)
+        {
+            // A wire that a person holds to the reset pin touches it more than
+            // once, so the chip can answer and then start again.
+            if (!can_wait_again || error.code() != flasher::problem::no_answer)
+                throw;
+        }
+    }
+}
+
 std::string boards_plugin::perform(const job& what)
 {
     // Before the board is touched.
@@ -1230,8 +1256,8 @@ std::string boards_plugin::perform(const job& what)
     port.set_speed(start_baud);
 
     say("The plugin connects to the board.");
-    const auto [how, by_person] = reach(what);
-    const auto board = flasher::board::connect(port, how);
+    bool by_person = false;
+    const auto board = connect(what, by_person);
     const flasher::board_info info = board->info();
     {
         const std::scoped_lock lock(mutex_);
