@@ -382,6 +382,8 @@ private:
     /// Sets the tooltip of "Check for updates..." and its enabled state from
     /// the service.
     void update_update_action();
+    /// Selects the port or link that plugins know by this name, if it is there.
+    void select_place(const QString& name);
     void open_licence();
     /// Opens Plugins, on the plugin with this id (and folder) when given, and
     /// asks for the decision about it when `decide` is set.

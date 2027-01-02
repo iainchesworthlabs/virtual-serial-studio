@@ -125,7 +125,7 @@ void add_row(QFormLayout* form, const QString& label, QWidget* value)
 
 QFormLayout* make_form(QWidget* parent)
 {
-    auto* form = new QFormLayout();
+    auto* form = new WrappedFormLayout();
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -252,7 +252,8 @@ void PluginDecisionDialog::build()
         adds_layout->setSpacing(2);
         for (const plugin_addition& addition : plugin_.adds)
             adds_layout->addWidget(make_plain_label(
-                addition_text(addition), adds, text_style::body, true));
+                addition_text(addition, plugin_.theme), adds,
+                text_style::body, true));
         add_row(
             form,
             QCoreApplication::translate("PluginDecisionDialog", "What it adds"),

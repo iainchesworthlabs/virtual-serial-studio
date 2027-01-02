@@ -19,6 +19,7 @@
 #include "support/licence_text.hpp"
 #include "support/plugin_dialogs.hpp"
 #include "support/plugin_text.hpp"
+#include "support/plugin_widgets.hpp"
 #include "support/plugins_dialog.hpp"
 #include "theme/theme.hpp"
 #include "widgets/controls.hpp"
@@ -31,6 +32,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QFormLayout>
 #include <QDir>
 #include <QFrame>
 #include <QGuiApplication>
@@ -46,6 +48,7 @@
 #include <QScrollBar>
 #include <QTableWidget>
 #include <QTimer>
+#include <QVBoxLayout>
 
 #include <cstdlib>
 #include <functional>
@@ -3124,6 +3127,127 @@ TEST_CASE("plugins page: what it adds is one line each, a reason is a quotation 
                    "The words in quotation marks are the plugin's own."));
 }
 
+TEST_CASE("plugins page: a filled table and an open log never squeeze the "
+          "lines above them")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin.adds.clear();
+    for (const char* name : {"Modbus RTU", "Modbus ASCII",
+                             "Protocol from a description", "Serial bus"})
+    {
+        plugin_addition each;
+        each.kind = plugin_addition_kind::link_behaviour;
+        each.type_id = QString::fromLatin1(name);
+        each.type_name = QString::fromLatin1(name);
+        plugin.adds.push_back(each);
+    }
+    plugin_instance_view decoder;
+    decoder.number = 3;
+    decoder.point_id = plugin.adds.front().type_id;
+    decoder.point_name = plugin.adds.front().type_name;
+    decoder.state = plugin_instance_state::running;
+    decoder.decoder = true;
+    plugin.instances = {decoder};
+    plugin_log_line message;
+    message.text = QStringLiteral("Ready");
+    plugin.log = {message};
+    fixture env({plugin});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+
+    const auto check = [&dialog]
+    {
+        auto* adds = dialog.detail()->findChild<QWidget*>(
+            QStringLiteral("pluginDetailAdds"));
+        REQUIRE(adds != nullptr);
+        int bottom = 0;
+        for (QLabel* line : adds->findChildren<QLabel*>())
+        {
+            // Each line has the height its text needs at its width, and
+            // starts below the one before it.
+            REQUIRE(line->height() >= line->heightForWidth(line->width()));
+            REQUIRE(line->y() >= bottom);
+            bottom = line->y() + line->height();
+        }
+        REQUIRE(bottom <= adds->height());
+    };
+    check();
+
+    // The log is opened, with no table yet.
+    auto* log = dialog.detail()->findChild<Disclosure*>(
+        QStringLiteral("pluginDetailLog"));
+    REQUIRE(log != nullptr);
+    log->set_expanded(true);
+    settle();
+    check();
+    log->set_expanded(false);
+    settle();
+
+    // The decoder finds something, so its table is shown.
+    auto what = std::make_shared<plugin_found>();
+    plugin_found_row frame;
+    frame.what = QStringLiteral("a request");
+    what->rows = {frame};
+    what->held = 1;
+    what->revision = 1;
+    env.backend.set_found(plugin.id, decoder.number, what);
+    REQUIRE(vss_test::wait_until(
+        [&dialog]
+        {
+            auto* table = dialog.detail()->findChild<QTableWidget*>(
+                QStringLiteral("pluginFoundTable"));
+            return table != nullptr && table->isVisible();
+        },
+        5000));
+    settle();
+    check();
+    log->set_expanded(true);
+    settle();
+    check();
+}
+
+TEST_CASE(
+    "plugin widgets: a form keeps its rows high enough after it was asked "
+    "for its height at another width")
+{
+    QWidget window;
+    auto* form = new WrappedFormLayout(&window);
+    form->setContentsMargins(0, 0, 0, 0);
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto* box = new QWidget(&window);
+    auto* lines = new QVBoxLayout(box);
+    lines->setContentsMargins(0, 0, 0, 0);
+    for (int i = 0; i < 4; ++i)
+        lines->addWidget(
+            make_plain_label(QStringLiteral("Generator: Pulse train"), box));
+    form->addRow(QStringLiteral("Adds"), box);
+    form->addRow(
+        QStringLiteral("Description"),
+        make_plain_label(
+            QStringLiteral("Words that take several lines. ").repeated(8),
+            &window));
+    window.resize(900, 400);
+    window.show();
+    settle();
+
+    const int preferred = form->sizeHint().width();
+    for (const int width : {900, 640, preferred, 901})
+    {
+        for (const int asked : {preferred, 700, 500, preferred})
+        {
+            const int height = form->heightForWidth(width);
+            form->heightForWidth(asked);
+            // Another place, so that the rows are laid out again.
+            form->setGeometry(QRect(0, asked, width, height));
+            REQUIRE(box->height() >= box->heightForWidth(box->width()));
+        }
+    }
+}
+
 TEST_CASE("plugins page: an Add button that cannot be pressed says why")
 {
     plugin_view plugin = plugin_with_points();
@@ -3143,6 +3267,76 @@ TEST_CASE("plugins page: an Add button that cannot be pressed says why")
         QStringLiteral("pluginInstanceAddWhy"));
     REQUIRE(why != nullptr);
     REQUIRE(why->text().startsWith(QStringLiteral("Nothing can be added")));
+}
+
+TEST_CASE("plugins page: a decoder is called a decoder, and the ports of the "
+          "open setup that it reads are listed with Show")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin.used_in.clear();
+    plugin.adds.clear();
+    plugin_addition point;
+    point.kind = plugin_addition_kind::link_behaviour;
+    point.decoder = true;
+    point.type_id = QStringLiteral("modbus-rtu");
+    point.type_name = QStringLiteral("Modbus RTU");
+    plugin.adds = {point};
+    plugin.theme = plugin_theme::decode;
+    plugin_instance_view reading;
+    reading.number = 1;
+    reading.point_id = point.type_id;
+    reading.point_name = point.type_name;
+    reading.state = plugin_instance_state::running;
+    reading.decoder = true;
+    // One port of the open setup, and one that only another setup has.
+    reading.places = {QStringLiteral("master"), QStringLiteral("elsewhere")};
+    plugin.instances = {reading};
+    fixture env({plugin});
+    env.backend.set_place_names(
+        {QStringLiteral("master"), QStringLiteral("meter")});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+
+    auto* adds = dialog.detail()->findChild<QWidget*>(
+        QStringLiteral("pluginDetailAdds"));
+    REQUIRE(adds != nullptr);
+    REQUIRE_EQ(adds->findChild<QLabel*>()->text(),
+               QStringLiteral("Decoder: Modbus RTU"));
+    // A tool for a whole line is not a protocol.
+    REQUIRE_EQ(addition_text(point, plugin_theme::analyse),
+               QStringLiteral("Analysis: Modbus RTU"));
+    // What is no decoder keeps its name.
+    point.decoder = false;
+    REQUIRE_EQ(addition_text(point, plugin_theme::other),
+               QStringLiteral("Link behaviour: Modbus RTU"));
+
+    REQUIRE(dialog.detail()->findChild<QLabel*>(
+                QStringLiteral("pluginDetailNotUsed")) == nullptr);
+    const auto shows = dialog.detail()->findChildren<QPushButton*>(
+        QStringLiteral("pluginDetailShowUse"));
+    REQUIRE_EQ(shows.size(), 1);
+    REQUIRE_EQ(shows[0]->accessibleDescription(),
+               QStringLiteral("Modbus RTU on master"));
+    QString asked;
+    QObject::connect(&dialog, &PluginsDialog::show_on_canvas, &dialog,
+                     [&asked](const QString& target) { asked = target; });
+    shows[0]->click();
+    REQUIRE_EQ(asked, QStringLiteral("master"));
+    // The canvas is behind the page, so the page closes.
+    REQUIRE(!dialog.isVisible());
+
+    // With no port of the open setup, it is not used here.
+    env.backend.set_place_names({QStringLiteral("meter")});
+    PluginsDialog other(env.backend);
+    other.show();
+    settle();
+    other.select(plugin.id);
+    settle();
+    REQUIRE(other.detail()->findChild<QLabel*>(
+                QStringLiteral("pluginDetailNotUsed")) != nullptr);
 }
 
 TEST_CASE("plugins page: what the plugin said of its licence, and licence.read")

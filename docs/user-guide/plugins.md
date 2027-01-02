@@ -115,7 +115,8 @@ did not accept the licence** and what the plugin reported.
 
 The detail then shows these parts, from the top:
 
-- **What it adds** shows a fixture, a generator, a link behaviour or a connection.
+- **What it adds** shows a fixture, a generator, a decoder, an analysis tool, a link
+  behaviour or a connection.
 - **Description**, **Version** and **Made by**.
 - **Status** shows what the running plugin says about itself, if it says anything.
 - **Signature** says who stands behind the plugin and that a signature does not
@@ -443,6 +444,10 @@ The release has these files, for Windows and for Linux on x86-64:
 
 Each file has a second file with the same name and the ending `.sha256`. The second file holds the checksum.
 There is no file for macOS yet.
+
+On Linux, the plugins of 1.0.0-rc.8 need the C++ library (`libstdc++`) from GCC 15 or
+newer. Ubuntu 26.04 has it. Ubuntu 24.04 and Debian 13 have an older one. Studio runs
+there, but the plugins do not start, and **Plugins** shows them as stopped.
 
 To install and switch on a plugin:
 

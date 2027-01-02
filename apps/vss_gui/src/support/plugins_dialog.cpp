@@ -90,6 +90,28 @@ QPushButton* make_button(const QString& text, const char* role, QWidget* parent,
     return button;
 }
 
+/// Where the open setup uses the plugin: what the backend lists, and the ports
+/// and links that an instance of the plugin works on. An instance is kept for
+/// every setup, so `places`, the names in the open one, says which count.
+std::vector<plugin_use> uses_of(const plugin_view& plugin,
+                                const QStringList& places)
+{
+    std::vector<plugin_use> uses = plugin.used_in;
+    for (const plugin_instance_view& instance : plugin.instances)
+    {
+        for (const QString& place : instance.places)
+        {
+            if (!places.contains(place))
+                continue;
+            uses.push_back(
+                {QCoreApplication::translate("PluginsDialog", "%1 on %2")
+                     .arg(plain_text(instance.point_name), plain_text(place)),
+                 place});
+        }
+    }
+    return uses;
+}
+
 QString open_path_text(const plugin_view& plugin)
 {
     return plugin.folder;
@@ -1021,6 +1043,7 @@ QString PluginsDialog::detail_signature(const plugin_view& plugin,
     for (const plugin_instance_view& each : plugin.instances)
     {
         parts << QString::number(each.number) << each.point_id
+              << each.places.join(QLatin1Char('\x1f'))
               << QString::number(static_cast<int>(each.state)) << each.refusal
               << each.reason << QString::number(each.settings_pending)
               << QString::number(each.transient);
@@ -1293,7 +1316,7 @@ void PluginsDialog::refresh_detail()
     // then the technical facts, which come after what it may do.
     const auto make_form = []
     {
-        auto* result = new QFormLayout();
+        auto* result = new WrappedFormLayout();
         result->setLabelAlignment(Qt::AlignLeft | Qt::AlignTop);
         result->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         result->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -1321,7 +1344,8 @@ void PluginsDialog::refresh_detail()
         adds_layout->setSpacing(2);
         for (const plugin_addition& each : view.adds)
             adds_layout->addWidget(make_plain_label(
-                addition_text(each), adds_box, text_style::body, true));
+                addition_text(each, view.theme), adds_box, text_style::body,
+                true));
         row(QCoreApplication::translate("PluginsDialog", "What it adds"),
             adds_box, QStringLiteral("pluginDetailAdds"));
     }
@@ -1974,7 +1998,8 @@ void PluginsDialog::refresh_detail()
         QCoreApplication::translate("PluginsDialog", "Used in this setup"),
         root, text_style::heading);
     layout->addWidget(used_heading);
-    if (view.used_in.empty())
+    const std::vector<plugin_use> uses = uses_of(view, backend_.place_names());
+    if (uses.empty())
     {
         auto* none =
             make_muted_label(QCoreApplication::translate(
@@ -1983,7 +2008,7 @@ void PluginsDialog::refresh_detail()
         none->setObjectName(QStringLiteral("pluginDetailNotUsed"));
         layout->addWidget(none);
     }
-    for (const plugin_use& use : view.used_in)
+    for (const plugin_use& use : uses)
     {
         auto* use_row = new QHBoxLayout();
         use_row->setSpacing(8);
@@ -1995,7 +2020,11 @@ void PluginsDialog::refresh_detail()
         show->setAccessibleDescription(plain_text(use.text));
         const QString target = use.target_id;
         connect(show, &QPushButton::clicked, this,
-                [this, target] { Q_EMIT show_on_canvas(target); });
+                [this, target]
+                {
+                    Q_EMIT show_on_canvas(target);
+                    accept();
+                });
         use_row->addWidget(show, 0, Qt::AlignTop);
         layout->addLayout(use_row);
     }
