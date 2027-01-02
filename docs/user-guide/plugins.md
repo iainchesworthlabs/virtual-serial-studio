@@ -420,11 +420,11 @@ tell you how to use it.
 ## Installing the official plugins
 
 The other official plugins are in the Pro release, which has a version number of its own.
-The Pro release 1.0.0-rc.8 goes with Studio v1.0.0-rc.8. It is a pre-release. Install
-Studio first. The release has thirteen plugins:
+The Pro release 1.0.0-rc.9 goes with Studio v1.0.0-rc.9. It is a pre-release. Install
+Studio first. The release has fourteen plugins:
 
 - Diagnostics and replay, Protocol decoding and triggers, Remote control and
-  monitoring, and Advanced fixture. [What Pro adds](../pro/index.md) says what they do.
+  monitoring, Advanced fixture, and Board production. [What Pro adds](../pro/index.md) says what they do.
 - Nine plugins that read the protocols of one field of work, or that help with any
   protocol. [Nine more plugins](../pro/more-plugins.md) says what they do.
 
@@ -445,9 +445,9 @@ The release has these files, for Windows and for Linux on x86-64:
 Each file has a second file with the same name and the ending `.sha256`. The second file holds the checksum.
 There is no file for macOS yet.
 
-On Linux, the plugins of 1.0.0-rc.8 need the C++ library (`libstdc++`) from GCC 15 or
-newer. Ubuntu 26.04 has it. Ubuntu 24.04 and Debian 13 have an older one. Studio runs
-there, but the plugins do not start, and **Plugins** shows them as stopped.
+On Linux, the plugins run on Ubuntu 24.04, Debian 13 or later, as Studio does. The plugins
+of 1.0.0-rc.8 and earlier do not start on Ubuntu 24.04 or Debian 13. If **Plugins** shows
+them as stopped there, install the newer release.
 
 To install and switch on a plugin:
 

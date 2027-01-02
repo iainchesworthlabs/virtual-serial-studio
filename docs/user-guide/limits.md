@@ -57,7 +57,7 @@ of these as things that a licence adds.
 
 - **Parts of the official plugins.** The plugin host, the **Plugins** page and
   `vss_cli plugin run` work. They run any plugin you add. The Pro release
-  1.0.0-rc.8 has thirteen official plugins (see [Installing the official
+  1.0.0-rc.9 has fourteen official plugins (see [Installing the official
   plugins](plugins.md#installing-the-official-plugins)). Some parts of them do
   not work yet:
     - **Tools → Remote computer...** cannot record on the other computer.
@@ -67,9 +67,6 @@ of these as things that a licence adds.
       (2.1.2025.7) also reports no breaks, but the log does not say so. A
       Prolific PL2303 adapter reports them.
     - There are no official plugin files for macOS.
-    - On Linux, the plugins do not start on Ubuntu 24.04 or Debian 13. They need a
-      newer C++ library (see [Installing the official
-      plugins](plugins.md#installing-the-official-plugins)).
 - **A signature that Windows trusts.** The Windows installer, programs and driver
   are test-signed. Windows warns about the installer. It accepts the driver only on
   a PC that trusts the test certificate. The installer says so when it leaves the

@@ -11,9 +11,10 @@ repeat them.
 Studio runs plugins. The checks that come before a plugin runs are a library, `libs/vss_plugin`. The plugin host,
 `libs/vss_plugin_host`, starts each installed plugin that may run as a process of its own, keeps it running and stops
 it. The window has a Plugins page (**Tools, Plugins...**), and `vss_cli plugin run <id>` runs one plugin from a command
-line. Each of these has tests. **Thirteen official plugins are in the Pro 1.0.0 release candidates**, which
-have files for Windows and Linux. Four of them are Diagnostics and replay (section 19), Protocol decoding and triggers (section
-20), Remote control and monitoring ([remote control](remote-control.md)) and Advanced fixture, a scripted device for a bench. The other nine
+line. Each of these has tests. **Fourteen official plugins are in the Pro 1.0.0 release candidates**, which
+have files for Windows and Linux. Five of them are Diagnostics and replay (section 19), Protocol decoding and triggers (section
+20), Remote control and monitoring ([remote control](remote-control.md)), Advanced fixture, a scripted device for a bench, and Board production
+([what it does](pro/board-production.md)). The other nine
 ([what they do](pro/more-plugins.md)) are mostly decoders of section 20.6. A plugin that someone else writes runs the same way, after the user decides about it.
 
 The ways in for a user:
