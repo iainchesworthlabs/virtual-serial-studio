@@ -33,7 +33,7 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 <p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 <ul class="vss-links"><li><a href="protocol-decoding/">Protocol decoding and triggers</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row is a reply with a wrong CRC.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-decoded-monitor-light.png" width="1440" height="900" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master has the section Decoding, which names the decoder Protocol from a description, 9 messages and 2 problems. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request and its reply. The last row but one is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row but one is a reply with a wrong CRC.</figcaption></figure>
 </div>
 
 <div class="vss-row vss-row--flip">
@@ -50,7 +50,7 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 <p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 <ul class="vss-links"><li><a href="advanced-fixture/">Advanced fixture</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>Advanced fixture as an AT modem. The status bar reads Pro.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-fixture-conversation-light.png" width="1440" height="900" alt="The Studio window at the Advanced level. The canvas joins dmm, Fixture (mock), to ttyVSS0, a port at /dev/pts/0, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.35 seconds later, and +++ gets OK 1 second later."></picture><figcaption>Advanced fixture as an AT modem. The status bar reads Pro.</figcaption></figure>
 </div>
 
 <div class="vss-row">
@@ -107,6 +107,7 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 <li><strong>Access and payment</strong> reads OSDP door readers, ccTalk and SSP cash devices, and PN532.</li>
 </ul>
 </div>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-plugins-list-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-plugins-list-light.png" width="1040" height="760" alt="The Plugins window, with 13 on. The plugins are in groups. Decode has seven plugins. Analyse has Bus health, Golden run and Protocol detective. The groups Record and replay, Simulate, and Other computers have one plugin each."></picture><figcaption>Tools, Plugins... with all thirteen official plugins on.</figcaption></figure>
 <ul class="vss-links"><li><a href="more-plugins/">What each of the nine plugins does</a></li></ul>
 </div></section>
 
@@ -164,7 +165,7 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 <details><summary>Do I need Pro to use Studio?</summary><p>No. Community is the whole of Studio, and it is free under the GPL. Pro adds a licence file, the official plugins and support.</p></details>
 <details><summary>Can I try Pro first?</summary><p>Ask us. The terms of a trial are not fixed yet. You can try Studio itself today, because Community is the whole application. <a href="../support/#talk-to-us">Talk to us</a>.</p></details>
 <details><summary>How do I get the plugins?</summary><p>Studio never downloads a plugin. We send the files to Pro customers, with the licence file. The files are a Windows installer and a Linux package that hold all the plugins, or a zip file for each plugin. <a href="../guide/plugins/#installing-the-official-plugins">Installing the official plugins</a>.</p></details>
-<details><summary>Which systems do the plugins run on?</summary><p>Windows and Linux, on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span> On Windows, Studio runs each plugin in a sandbox. On Linux, Studio does not keep a plugin apart yet. The Plugins page says so for each plugin.</p></details>
+<details><summary>Which systems do the plugins run on?</summary><p>Windows and Linux, on x86-64. On Linux, they need a newer system than Studio, such as Ubuntu 26.04. They do not start on Ubuntu 24.04 or Debian 13. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span> On Windows, Studio runs each plugin in a sandbox. On Linux, Studio does not keep a plugin apart yet. The Plugins page says so for each plugin.</p></details>
 <details><summary>What happens after the first year?</summary><p>The official plugins that we released in your year continue to work, and you pay nothing more for them. Support and new versions stop, and Studio shows the Community edition. A plugin that we release later needs a current licence. Your ports, setups and files are not lost or locked.</p></details>
 <details><summary>What does Enterprise add?</summary><p>Enterprise has no plugin of its own. It adds terms written for your organisation: the number of seats and computers, for how long, and a support agreement. <a href="../pricing/">Pricing</a>.</p></details>
 </div>
