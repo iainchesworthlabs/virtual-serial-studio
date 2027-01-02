@@ -33,7 +33,11 @@ enum class file_kind
     /// An RBL package, which a Beken chip unpacks itself after an update over
     /// the network.
     update_package,
-    /// Not what flash memory holds: UF2, ELF, Intel HEX or a compressed file.
+    /// A UF2 file for a Beken chip, as LibreTiny and ESPHome make them.  It
+    /// holds its own addresses: `unpack_uf2` gives its parts.
+    uf2,
+    /// Not what flash memory holds: ELF, Intel HEX, a compressed file, or a
+    /// UF2 file for another chip.
     not_raw
 };
 
@@ -60,6 +64,25 @@ constexpr std::size_t file_start_size = 0x11008;
 /// `size` is that of the whole file and `name` its name without a folder.
 file_facts look_at_file(const std::vector<std::uint8_t>& start,
                         std::uint64_t size, const std::string& name);
+
+/// What goes to one place in the flash memory: whole sectors.
+struct file_part
+{
+    std::uint32_t address = 0;
+    std::vector<std::uint8_t> data;
+};
+
+struct uf2_parts
+{
+    /// In the order of their addresses, with a gap between any two.
+    std::vector<file_part> parts;
+    /// Why the file can't be used, or empty.  There are no parts then.
+    std::string wrong;
+};
+
+/// Takes a whole UF2 file of the kind `file_kind::uf2` apart.  What a part
+/// leaves of its first and last sector is filled with 0xFF.
+uf2_parts unpack_uf2(const std::vector<std::uint8_t>& file);
 
 /// Why the file must not be written to this board, or empty.  It is empty too
 /// when nothing in the file says that it is wrong.

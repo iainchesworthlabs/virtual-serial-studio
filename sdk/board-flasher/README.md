@@ -57,6 +57,9 @@ if (const std::string wrong = why_not(file, board->info()); !wrong.empty())
     return wrong; // "This file is for the ESP32-S3, and the board has the ESP32-C6."
 ```
 
+A UF2 file of LibreTiny or ESPHome for a BK7231 (`file_kind::uf2`) holds its own addresses. `unpack_uf2` gives its parts,
+each for one `board->write`.
+
 Files for the ESP32 family name their chip. A BK7231N and a BK7231T don't run each other's programs, and only the name of a
 file can tell them apart. `chip_is_sure` is false then, and `why_not` lets the file through.
 
