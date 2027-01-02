@@ -3269,6 +3269,76 @@ TEST_CASE("plugins page: an Add button that cannot be pressed says why")
     REQUIRE(why->text().startsWith(QStringLiteral("Nothing can be added")));
 }
 
+TEST_CASE("plugins page: a decoder is called a decoder, and the ports of the "
+          "open setup that it reads are listed with Show")
+{
+    plugin_view plugin = plugin_with_points();
+    plugin.used_in.clear();
+    plugin.adds.clear();
+    plugin_addition point;
+    point.kind = plugin_addition_kind::link_behaviour;
+    point.decoder = true;
+    point.type_id = QStringLiteral("modbus-rtu");
+    point.type_name = QStringLiteral("Modbus RTU");
+    plugin.adds = {point};
+    plugin.theme = plugin_theme::decode;
+    plugin_instance_view reading;
+    reading.number = 1;
+    reading.point_id = point.type_id;
+    reading.point_name = point.type_name;
+    reading.state = plugin_instance_state::running;
+    reading.decoder = true;
+    // One port of the open setup, and one that only another setup has.
+    reading.places = {QStringLiteral("master"), QStringLiteral("elsewhere")};
+    plugin.instances = {reading};
+    fixture env({plugin});
+    env.backend.set_place_names(
+        {QStringLiteral("master"), QStringLiteral("meter")});
+    PluginsDialog dialog(env.backend);
+    dialog.show();
+    settle();
+    dialog.select(plugin.id);
+    settle();
+
+    auto* adds = dialog.detail()->findChild<QWidget*>(
+        QStringLiteral("pluginDetailAdds"));
+    REQUIRE(adds != nullptr);
+    REQUIRE_EQ(adds->findChild<QLabel*>()->text(),
+               QStringLiteral("Decoder: Modbus RTU"));
+    // A tool for a whole line is not a protocol.
+    REQUIRE_EQ(addition_text(point, plugin_theme::analyse),
+               QStringLiteral("Analysis: Modbus RTU"));
+    // What is no decoder keeps its name.
+    point.decoder = false;
+    REQUIRE_EQ(addition_text(point, plugin_theme::other),
+               QStringLiteral("Link behaviour: Modbus RTU"));
+
+    REQUIRE(dialog.detail()->findChild<QLabel*>(
+                QStringLiteral("pluginDetailNotUsed")) == nullptr);
+    const auto shows = dialog.detail()->findChildren<QPushButton*>(
+        QStringLiteral("pluginDetailShowUse"));
+    REQUIRE_EQ(shows.size(), 1);
+    REQUIRE_EQ(shows[0]->accessibleDescription(),
+               QStringLiteral("Modbus RTU on master"));
+    QString asked;
+    QObject::connect(&dialog, &PluginsDialog::show_on_canvas, &dialog,
+                     [&asked](const QString& target) { asked = target; });
+    shows[0]->click();
+    REQUIRE_EQ(asked, QStringLiteral("master"));
+    // The canvas is behind the page, so the page closes.
+    REQUIRE(!dialog.isVisible());
+
+    // With no port of the open setup, it is not used here.
+    env.backend.set_place_names({QStringLiteral("meter")});
+    PluginsDialog other(env.backend);
+    other.show();
+    settle();
+    other.select(plugin.id);
+    settle();
+    REQUIRE(other.detail()->findChild<QLabel*>(
+                QStringLiteral("pluginDetailNotUsed")) != nullptr);
+}
+
 TEST_CASE("plugins page: what the plugin said of its licence, and licence.read")
 {
     plugin_view plugin = plugin_with_points();

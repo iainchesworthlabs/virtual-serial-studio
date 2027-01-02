@@ -314,6 +314,11 @@ QString permission_sentence(const plugin_permission_view& permission)
         return QCoreApplication::translate(
             "PluginsDialog",
             "See the list of serial devices on this computer.");
+    if (id == QLatin1String("serial.session"))
+        return QCoreApplication::translate(
+            "PluginsDialog",
+            "Use a serial device of this computer by itself: send to it, reset "
+            "it and change its speed.");
     if (id == QLatin1String("licence.read"))
         return QCoreApplication::translate(
             "PluginsDialog",
@@ -373,6 +378,7 @@ bool is_amber_permission(const QString& id)
            id == QLatin1String("net.listen") ||
            id == QLatin1String("net.outbound") ||
            id == QLatin1String("fs.write") ||
+           id == QLatin1String("serial.session") ||
            id == QLatin1String("process.spawn");
 }
 
@@ -494,7 +500,7 @@ QString installed_for_text(plugin_installed_for installed)
     return {};
 }
 
-QString addition_text(const plugin_addition& addition)
+QString addition_text(const plugin_addition& addition, plugin_theme theme)
 {
     const QString name = plain_text(addition.type_name);
     switch (addition.kind)
@@ -506,6 +512,14 @@ QString addition_text(const plugin_addition& addition)
         return QCoreApplication::translate("PluginsDialog", "Generator: %1")
             .arg(name);
     case plugin_addition_kind::link_behaviour:
+        // A tool that looks at a whole line is declared as a decoder, but it
+        // is never offered as a protocol, so it is not called one.
+        if (addition.decoder && theme == plugin_theme::analyse)
+            return QCoreApplication::translate("PluginsDialog", "Analysis: %1")
+                .arg(name);
+        if (addition.decoder)
+            return QCoreApplication::translate("PluginsDialog", "Decoder: %1")
+                .arg(name);
         return QCoreApplication::translate("PluginsDialog",
                                            "Link behaviour: %1")
             .arg(name);

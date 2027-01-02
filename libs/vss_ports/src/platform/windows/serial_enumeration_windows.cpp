@@ -72,6 +72,18 @@ std::string read_instance_id(HDEVINFO info, SP_DEVINFO_DATA& data)
     return to_utf8(buffer.c_str());
 }
 
+/// The instance id of the device that `data` is a part of.
+std::string read_parent_id(const SP_DEVINFO_DATA& data)
+{
+    DEVINST parent = 0;
+    if (::CM_Get_Parent(&parent, data.DevInst, 0) != CR_SUCCESS)
+        return {};
+    wchar_t buffer[MAX_DEVICE_ID_LEN + 1] = {};
+    if (::CM_Get_Device_IDW(parent, buffer, MAX_DEVICE_ID_LEN, 0) != CR_SUCCESS)
+        return {};
+    return to_utf8(buffer);
+}
+
 /// The `ComDB` bitmap of the COM name arbiter, readable by every user.
 std::optional<std::vector<unsigned char>> read_com_db()
 {
@@ -243,6 +255,10 @@ std::vector<serial_device_info> platform_enumerate_serial_devices()
         device.description = friendly;
         device.hardware_id = hardware;
         device.identity = instance;
+        // One interface of a USB device with several.
+        if (instance.rfind("USB\\", 0) == 0 &&
+            instance.find("&MI_") != std::string::npos)
+            device.parent_identity = read_parent_id(data);
 
         if (device.path.empty())
             continue;

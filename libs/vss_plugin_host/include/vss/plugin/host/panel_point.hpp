@@ -119,6 +119,7 @@
 
 #include <vss/plugin/api_panel.hpp>
 #include <vss/plugin/host/extension.hpp>
+#include <vss/plugin/host/file_point.hpp>
 #include <vss/plugin/panel_view.hpp>
 
 #include <chrono>
@@ -215,7 +216,11 @@ public:
     /// Makes the handler of one plugin, for the extension factory.  The hub
     /// knows the plugin by `context.plugin_id` until the handler is
     /// destroyed.  Call it on the service's strand, as the factory is.
-    std::unique_ptr<panel_point> make_point(const extension_context& context);
+    /// `chosen`, when given, receives the paths that the user gives in the
+    /// plugin's panels, for `make_file_point`.
+    std::unique_ptr<panel_point>
+    make_point(const extension_context& context,
+               std::shared_ptr<chosen_paths> chosen = nullptr);
 
     /// The user opened the panel.  Any thread.
     bool open(const std::string& plugin_id, const std::string& panel_id);

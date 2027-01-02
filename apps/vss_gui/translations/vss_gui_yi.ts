@@ -25752,6 +25752,10 @@ Networks: %5</source>
             <translation>זען די רשימה פֿון סעריע־אַפּאַראַטן אויף דעם קאָמפּיוטער.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>ניצן אַליין אַ סעריעלן אַפּאַראַט פֿון דעם קאָמפּיוטער: שיקן צו אים, אים איבערשטעלן און ענדערן זײַן גיכקייט.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>לײענען טעקעס אין אַ טעקע וואָס איר קלײַבט.</translation>
@@ -25886,8 +25890,23 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>דעקאָדער: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>אַנאַליז: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>דזשענעראַטאָר: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%1 אויף %2</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

@@ -28,6 +28,7 @@
 #include <vss/plugin/host/control_point.hpp>
 #include <vss/plugin/host/decode_store.hpp>
 #include <vss/plugin/host/decoder_point.hpp>
+#include <vss/plugin/host/device_point.hpp>
 #include <vss/plugin/host/engine_point.hpp>
 #include <vss/plugin/host/fixture_point.hpp>
 #include <vss/plugin/host/generator_point.hpp>
@@ -38,6 +39,7 @@
 #include <vss/plugin/host/service.hpp>
 #include <vss/plugin/host/trigger_log.hpp>
 #include <vss/plugin/install.hpp>
+#include <vss/ports/serial_enumeration.hpp>
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
@@ -89,6 +91,9 @@ struct service_plugin_options
     /// writes, rule sets, slots). Null: a plugin is told this build cannot do
     /// them. It must outlive the backend.
     vss::studio* studio = nullptr;
+    /// The serial devices of this computer, for the plugins that use one by
+    /// themselves. Unset: the system is asked. A test sets it.
+    std::function<std::vector<vss::serial_device_info>()> serial_devices;
     /// Where the instances the user asked of each plugin are kept, so that
     /// they come back at the next start. Empty: they are not kept.
     std::filesystem::path instances_file;
@@ -405,6 +410,9 @@ private:
     mutable quint64 cached_extras_ = ~quint64{0};
     /// The panels' hub: the host's half of `panel.*`. Any thread may call it.
     std::shared_ptr<vss::plugin::host::panel_hub> panels_;
+    /// The devices that plugins have open. Null without a studio. `shut_down`
+    /// destroys it while the studio and the service's thread are there.
+    std::shared_ptr<vss::plugin::host::device_hub> devices_;
     /// The latest view of each panel, as the page draws it, by plugin id and
     /// panel id. Guarded by `mutex_`. A change of it is `panel_version_`.
     std::map<std::string, std::map<std::string, plugin_panel_view>>

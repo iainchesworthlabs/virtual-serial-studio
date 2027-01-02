@@ -25711,6 +25711,10 @@ Networks: %5</source>
             <translation>このコンピューターのシリアルデバイスの一覧を表示します。</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>このコンピューターのシリアルデバイスを単独で使用する: 送信、リセット、速度の変更。</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>選んだフォルダー内のファイルを読み取ります。</translation>
@@ -25844,8 +25848,23 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>デコーダー: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>解析: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>ジェネレーター: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%2 の %1</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

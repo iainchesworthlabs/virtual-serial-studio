@@ -25711,6 +25711,10 @@ Networks: %5</source>
             <translation>查看此计算机上的串行设备列表。</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>独占使用此计算机的一个串行设备：向其发送数据、将其复位并更改其速度。</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>读取您所选文件夹中的文件。</translation>
@@ -25844,8 +25848,23 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>解码器：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>分析：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>生成器：%1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%2 上的 %1</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

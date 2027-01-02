@@ -25752,6 +25752,10 @@ Netzwerke: %5</translation>
             <translation>Die Liste der seriellen Geräte auf diesem Computer ansehen.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>Ein serielles Gerät dieses Computers allein verwenden: an das Gerät senden, es zurücksetzen und seine Geschwindigkeit ändern.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>Dateien in einem von Ihnen gewählten Ordner lesen.</translation>
@@ -25886,8 +25890,23 @@ Netzwerke: %5</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>Decoder: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>Analyse: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>Generator: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%1 an %2</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

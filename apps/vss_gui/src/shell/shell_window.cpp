@@ -4829,9 +4829,30 @@ void ShellWindow::open_plugins(const QString& plugin_id, const QString& folder,
                     [this, owner, panel_id]
                     { open_plugin_panel(owner, panel_id); });
             });
+    connect(&dialog, &PluginsDialog::show_on_canvas, this,
+            &ShellWindow::select_place);
     connect(&dialog, &PluginsDialog::status_message, this,
             [this](const QString& text) { status_->showMessage(text, 4000); });
     dialog.exec();
+}
+
+void ShellWindow::select_place(const QString& name)
+{
+    const auto places = make_plugin_place_table(backend_);
+    const auto found = places->find(name.toStdString());
+    if (found == places->end())
+        return;
+    const auto& tap = found->second.tap;
+    if (found->second.kind == vss::plugin::host::place_kind::link)
+    {
+        selection_.select_port(0);
+        selection_.select_link(tap.link);
+    }
+    else if (!tap.endpoints.empty())
+    {
+        selection_.select_link(0);
+        selection_.select_port(tap.endpoints.front());
+    }
 }
 
 void ShellWindow::open_licence()

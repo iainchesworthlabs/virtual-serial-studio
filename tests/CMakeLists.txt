@@ -74,6 +74,7 @@ set(VSS_UNIT_TEST_SOURCES
   unit/test_plugin_api_adapter.cpp
   unit/test_plugin_api_capture.cpp
   unit/test_plugin_api_decoder.cpp
+  unit/test_plugin_api_device.cpp
   unit/test_plugin_api_engine.cpp
   unit/test_plugin_api_fixture.cpp
   unit/test_plugin_api_generator.cpp
@@ -212,7 +213,14 @@ if(TARGET vss_cli_control)
   endif()
 endif()
 
+if(VSS_BUILD_PLUGINS)
+  list(APPEND VSS_UNIT_TEST_SOURCES unit/test_board_flasher.cpp)
+endif()
+
 add_executable(vss_unit_tests ${VSS_UNIT_TEST_SOURCES})
+if(VSS_BUILD_PLUGINS)
+  target_link_libraries(vss_unit_tests PRIVATE board_flasher_simulated)
+endif()
 if(TARGET vss_license_tool)
   target_link_libraries(vss_unit_tests PRIVATE vss_license_tool)
 endif()
@@ -337,6 +345,7 @@ endif()
 list(APPEND VSS_SYSTEM_TEST_SOURCES
   system/test_system_plugin_bundle.cpp
   system/test_system_plugin_capture.cpp
+  system/test_system_plugin_device_point.cpp
   system/test_system_plugin_engine_point.cpp
   system/test_system_plugin_fixture_point.cpp
   system/test_system_plugin_control_relay.cpp
@@ -372,7 +381,19 @@ else()
     support/platform/posix/native_io_posix.cpp)
 endif()
 
+if(VSS_BUILD_PLUGINS)
+  list(APPEND VSS_SYSTEM_TEST_SOURCES system/test_system_boards_plugin.cpp)
+endif()
+
 add_executable(vss_system_tests ${VSS_SYSTEM_TEST_SOURCES})
+if(VSS_BUILD_PLUGINS)
+  target_link_libraries(vss_system_tests PRIVATE vss_plugin_boards_core
+    board_flasher_simulated)
+  # One test starts the program itself.
+  add_dependencies(vss_system_tests vss_plugin_boards)
+  target_compile_definitions(vss_system_tests PRIVATE
+    VSS_BOARDS_PLUGIN_FOLDER="${CMAKE_BINARY_DIR}/plugins/com.iainchesworthlabs.boards")
+endif()
 target_include_directories(vss_system_tests PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}/framework
@@ -404,6 +425,15 @@ target_compile_definitions(vss_system_tests PRIVATE
 add_test(NAME system COMMAND vss_system_tests
   --verbose --junit=${CMAKE_BINARY_DIR}/system-tests.xml)
 set_tests_properties(system PROPERTIES TIMEOUT 600)
+if(VSS_BUILD_PLUGINS AND TARGET vss_cli)
+  # The folder a person installs is whole: the manifest is right and names the
+  # program file as it is on this system. The command ends with an error for
+  # any unsigned plugin, so its text is looked at.
+  add_test(NAME boards_plugin_folder COMMAND vss_cli plugin verify
+    "${CMAKE_BINARY_DIR}/plugins/com.iainchesworthlabs.boards")
+  set_tests_properties(boards_plugin_folder PROPERTIES TIMEOUT 60
+    PASS_REGULAR_EXPRESSION "Trust: +Unsigned")
+endif()
 if(NOT WIN32 AND TARGET vss_cli)
   add_dependencies(vss_system_tests vss_cli)
   target_compile_definitions(vss_system_tests PRIVATE

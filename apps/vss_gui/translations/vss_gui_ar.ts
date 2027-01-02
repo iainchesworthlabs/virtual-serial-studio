@@ -25916,6 +25916,10 @@ Networks: %5</source>
             <translation>عرض قائمة الأجهزة التسلسلية في هذا الكمبيوتر.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>استخدام جهاز تسلسلي في هذا الحاسوب بمفرده: الإرسال إليه وإعادة ضبطه وتغيير سرعته.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>قراءة الملفات في مجلد تختاره.</translation>
@@ -26054,8 +26058,23 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>المفكك: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>التحليل: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>المولّد: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%1 على %2</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

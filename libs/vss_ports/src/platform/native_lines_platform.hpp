@@ -22,6 +22,10 @@ result<native::modem_status> platform_read_modem_status(std::intptr_t handle);
 result<void> platform_write_line(std::intptr_t handle, control_line line,
                                  bool state);
 
+/// Has the driver tell the device about a change of RTS, where it does not do
+/// so by itself.  `dtr` is the state DTR has now.  `handle` is not zero.
+void platform_announce_rts(std::intptr_t handle, bool dtr);
+
 /// Writes DTR and RTS into the device settings that Asio is about to apply (a
 /// `DCB` on Windows, a `termios` on POSIX).
 /// Windows sets both lines with the speed and the framing, so settings that do

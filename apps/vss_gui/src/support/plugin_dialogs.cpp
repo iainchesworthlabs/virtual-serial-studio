@@ -252,7 +252,8 @@ void PluginDecisionDialog::build()
         adds_layout->setSpacing(2);
         for (const plugin_addition& addition : plugin_.adds)
             adds_layout->addWidget(make_plain_label(
-                addition_text(addition), adds, text_style::body, true));
+                addition_text(addition, plugin_.theme), adds,
+                text_style::body, true));
         add_row(
             form,
             QCoreApplication::translate("PluginDecisionDialog", "What it adds"),

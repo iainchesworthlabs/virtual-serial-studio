@@ -125,7 +125,7 @@ The actions are buttons in a row directly under the banner, wrapping at large te
 
 | Row label | Value |
 |---|---|
-| "What it adds" | One line for each: "Fixture: <type name>", "Generator: <type name>", "Link behaviour: <type name>", "Connection: <type name>" |
+| "What it adds" | One line for each: "Fixture: <type name>", "Generator: <type name>", "Decoder: <type name>", "Analysis: <type name>" (a decoder of a plugin with the theme `analyse`), "Link behaviour: <type name>", "Connection: <type name>" |
 | "Description" | The plugin's description |
 | "Version" | `<version>` in the fixed font |
 | "Made by" | `<author name>`; for an official plugin "Virtual Serial Studio" |
@@ -164,6 +164,7 @@ Timing sentences, as a muted line under the value, which is also its accessible 
 | `modifier.inline` | "Hold, change or drop data on the links you use it on." |
 | `faults` | "Cause line errors and disconnections, and set timed replies." |
 | `serial.devices` | "See the list of serial devices on this computer." |
+| `serial.session` | "Use a serial device of this computer by itself: send to it, reset it and change its speed." |
 | `licence.read` | "Read your licence file. The file holds your name." |
 | `fs.read` | "Read files in a folder you choose." |
 | `fs.write` | "Write files in a folder you choose." |
@@ -173,9 +174,9 @@ Timing sentences, as a muted line under the value, which is also its accessible 
 | `bundle.section` | "Add a section to a support bundle. You see it and choose whether to include it." |
 | `data.private` | "Keep its own files in a folder of its own." |
 
-`traffic.tap`, `modifier.inline`, `net.listen`, `net.outbound`, `fs.write` and `process.spawn` are drawn as amber rows with the warning icon. Button under the list: "Change what it may do..." (opens the decision dialog on its permissions step; disabled for a plugin an administrator installed, with the tooltip "Set by your administrator").
+`traffic.tap`, `modifier.inline`, `net.listen`, `net.outbound`, `fs.write`, `serial.session` and `process.spawn` are drawn as amber rows with the warning icon. Button under the list: "Change what it may do..." (opens the decision dialog on its permissions step; disabled for a plugin an administrator installed, with the tooltip "Set by your administrator").
 
-**Where it is used.** A section headed "Used in this setup": one row for each instance, "<type name> on <port or link name>", with a quiet button "Show" that selects it on the canvas. None: "Not used in this setup."
+**Where it is used.** A section headed "Used in this setup": one row for each port or link of the open setup that an instance names in its settings, "<type name> on <port or link name>", with a quiet button "Show" that closes the page and selects it on the canvas. None: "Not used in this setup."
 
 **Settings.** Only when the plugin declares settings of its own (not of an instance): a form built from its parameters (see "Settings forms" below).
 
