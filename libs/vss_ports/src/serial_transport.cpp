@@ -76,6 +76,7 @@ vs::any_serial_port open_device(const boost::asio::any_io_executor& executor,
         device->close(ignored);
         return vs::any_serial_port(executor);
     }
+    detail::platform_read_promptly(device->native_handle());
     return vs::any_serial_port(executor, std::move(device));
 }
 
