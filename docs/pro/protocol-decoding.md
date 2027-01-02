@@ -2,14 +2,14 @@
 template: marketing.html
 title: Protocol decoding and triggers
 title_tag: "Protocol decoding and triggers, a Pro plugin: Virtual Serial Studio"
-description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, DMX512 and your own protocol, and find the frame that does not fit. A Pro plugin for Virtual Serial Studio."
+description: "Read a serial bus as frames. Decode Modbus, Jandy AquaLink and your own protocol, and find the frame that does not fit. A Pro plugin for Virtual Serial Studio."
 ---
-<!-- OWNER DECISION: the facts on this page come from plugins/protocol-decoding/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.protocol 1.0.0, in the Pro release 1.0.0-beta.9). The limits in "What it does not do yet" are the ones that README states. The AquaLink, MIDI, LIN and DMX512 decoders are not checked against equipment, and the page says so. The Modbus RTU and Modbus ASCII decoders start in Studio v1.0.0-beta.9: the release acceptance run started both with their default settings. -->
+<!-- OWNER DECISION: the facts on this page come from plugins/protocol-decoding/README.md and plugin.json of the Pro repository (plugin com.virtualserialstudio.protocol 1.0.0, in the Pro release 1.0.0-rc.8). The limits in "What it does not do yet" are the ones that README states. The AquaLink decoder is not checked against equipment, and the page says so. The Modbus RTU and Modbus ASCII decoders start in Studio v1.0.0-beta.9: the release acceptance run started both with their default settings. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-crumb"><a href="../">Pro</a> / Protocol decoding and triggers</p>
 <h1>Protocol decoding and triggers</h1>
 <p class="icl-lead">Read a serial bus as frames, not as bytes. The plugin finds the frame that does not fit the protocol, and says why. It only reads, so it never changes or delays your data.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 
@@ -33,7 +33,7 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <div class="vss-intro">
-<h2>Eight decoders</h2>
+<h2>Four decoders</h2>
 <p>Each decoder is a pure function of the bytes that it reads. The same bytes always give the same frames, however the port cuts them into reads.</p>
 </div>
 <div class="vss-table"><table>
@@ -41,15 +41,11 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 <tbody>
 <tr><th scope="row">Modbus RTU</th><td>Length and CRC, silence, or both</td><td>The CRC-16, the function and its lengths, the quantities and values, the address and the exception codes. Each reply against its request, and the time to reply.</td></tr>
 <tr><th scope="row">Modbus ASCII</th><td>The colon to the line end</td><td>The LRC, the hex digits and the same function checks. Each reply against its request, and the time to reply.</td></tr>
-<tr><th scope="row">NMEA 0183</th><td>A <code>$</code> or <code>!</code> to the line end</td><td>The check value, the characters and the length. It names the fields of GGA, RMC, GLL, VTG, ZDA and HDT.</td></tr>
-<tr><th scope="row">Your protocol</th><td>Start and end markers, an end marker, or silence</td><td>What your description file says. This includes the check value, the header, the message types, the field values and ranges, a counter and a reply to a request.</td></tr>
+<tr><th scope="row">Your protocol</th><td>Start and end markers, an end marker, a length field, a fixed length, or silence</td><td>What your description file says. This includes the check value, the header, the message types, the field values and ranges, a counter and a reply to a request.</td></tr>
 <tr><th scope="row">Jandy AquaLink</th><td><code>10 02</code> to <code>10 03</code>, with <code>10 00</code> stuffing</td><td>The checksum, the stuffing and the length. It names the commands and the device at the destination address.</td></tr>
-<tr><th scope="row">MIDI</th><td>The status byte, its data bytes and running status</td><td>A data byte with no status, a message cut short, a system exclusive message with no end, and an undefined status byte.</td></tr>
-<tr><th scope="row">LIN</th><td>A break, the sync byte, the protected ID, the data and the checksum</td><td>The sync byte, the parity of the ID, the classic or enhanced checksum, a header with no response, and a frame cut short.</td></tr>
-<tr><th scope="row">DMX512</th><td>A break, the start code and up to 512 slots</td><td>The length of the break, packets that are too close together, more than 512 slots, and an unknown start code.</td></tr>
 </tbody></table></div>
-<p>Not checked against equipment yet: AquaLink against a controller, and MIDI, LIN and DMX512 against a device. The AquaLink decoder follows public descriptions of the bus.</p>
-<p><strong>In Pro 1.0.0:</strong> DMX512 and MIDI move to the plugin Stage and lighting. NMEA 0183 moves to Navigation and drones, and LIN moves to Vehicle buses. <a href="../more-plugins/#what-moves">What moves</a>.</p>
+<p>The AquaLink decoder is not checked against a controller yet. It follows public descriptions of the bus.</p>
+<p>Other plugins have more decoders. DMX512 and MIDI are in Stage and lighting, NMEA 0183 is in Navigation and drones, and LIN is in Vehicle buses. <a href="../more-plugins/">Nine more plugins</a>.</p>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -166,8 +162,7 @@ description: "Read a serial bus as frames. Decode Modbus, NMEA 0183, MIDI, LIN, 
 <section class="icl-section icl-section--tint"><div class="icl-wrap">
 <h2>What it does not do yet</h2>
 <ul class="vss-ticks">
-<li>LIN and DMX512 need breaks. A virtual port, a fixture, a replay and an RFC 2217 server report them. A real serial port reports them too, but on Windows the driver of the adapter must support it. With no breaks, the decoders find no frame and say so once.</li>
-<li>A protocol description frames by markers or by silence. Frames with a length field or a fixed length are <span class="vss-chip vss-chip--plan">Planned</span> for Pro 1.0.0. A LIN description file is not read. The plugin Vehicle buses reads one, and it is also <span class="vss-chip vss-chip--plan">Planned</span></li>
+<li>A protocol description cannot say that a protocol has an escape byte. A length field must give the length of the whole frame, with a number that you add.</li>
 <li>A Modbus function code that is not in the plugin's table, such as 43, is reported as an unknown type. Its frame still ends at a valid CRC.</li>
 <li>The AquaLink decoder does not know the layout of the data, or the reply timing, so it does not claim them.</li>
 <li>A decoder that finds frames by silence reports the last frame of a burst when later traffic arrives.</li>

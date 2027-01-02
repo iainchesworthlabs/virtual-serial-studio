@@ -2,20 +2,20 @@
 template: marketing.html
 title: What Pro adds
 title_tag: "What Pro adds: official plugins for Virtual Serial Studio"
-description: "Four official plugins for Studio: find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench. $49.99 USD per seat, paid once."
+description: "Thirteen official plugins for Studio: find faults in a protocol, stand in for a device, record a problem, reach a bench, and read the protocols of your field. $49.99 USD per seat, paid once."
 ---
-<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All four plugins are in the Pro release 1.0.0-beta.9. The price is the one on the Pricing page ($49.99 USD per seat, paid once, decided by the owner on 2026-12-25). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" are in the scope of Pro 1.0.0 (owner, 2026-12-24) and in no published release, so they are marked as planned. -->
+<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All thirteen plugins are in the Pro release candidates from 1.0.0-rc.3. The price is the one on the Pricing page ($49.99 USD per seat, paid once, decided by the owner on 2026-12-25). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" have not run with real equipment, and the page says so. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pro</p>
 <h1>What Pro adds</h1>
-<p class="icl-lead">Community is the whole of Studio, and it is free. Pro adds four official plugins. They find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench on another computer.</p>
+<p class="icl-lead">Community is the whole of Studio, and it is free. Pro adds thirteen official plugins. They find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench on another computer. Nine of them read the protocols of one field of work, or help with any protocol.</p>
 <div class="icl-actions"><a class="icl-button" href="../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../pricing/">Compare the editions</a></div>
 <ul class="icl-tags"><li>$49.99 USD per seat, paid once</li><li>A year of support and new versions</li><li>A seat is two computers</li><li>Windows and Linux</li></ul>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
-<h2>Four plugins, four jobs</h2>
+<h2>Four jobs</h2>
 <p>Each plugin runs as a program of its own, apart from Studio. Virtual Serial Studio signs the official plugins. Each one shows what it asks to do before you switch it on.</p>
 </div>
 
@@ -25,12 +25,12 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <p>Studio shows bytes. Protocol decoding and triggers shows frames. Choose <strong>Decode as...</strong> on a port or a link and pick a protocol. The Monitor then shows each frame with its name and its values.</p>
 <p>The plugin marks what does not fit. Examples are a wrong CRC, a reply that never came, a reply that does not match its request, and a value out of range. It only reads. It never changes or delays your data.</p>
 <ul class="vss-ticks">
-<li>Decoders for Modbus RTU, Modbus ASCII, NMEA 0183, MIDI, LIN, DMX512 and Jandy AquaLink. In Pro 1.0.0, four of them <a href="more-plugins/#what-moves">move to a new plugin</a>.</li>
+<li>Decoders for Modbus RTU, Modbus ASCII and Jandy AquaLink. <a href="more-plugins/">Six more plugins</a> have the decoders for lighting, navigation, modems, meters, vehicles and door readers.</li>
 <li>Write your own protocol down in a JSON file, and Studio decodes that too.</li>
 <li>Each problem becomes a trigger. A rule can keep the traffic around it.</li>
 </ul>
-<p>Four of the decoders are not checked against real equipment yet. The plugin page says more.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
+<p>The AquaLink decoder is not checked against a controller yet. The plugin page says more.</p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 <ul class="vss-links"><li><a href="protocol-decoding/">Protocol decoding and triggers</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row is a reply with a wrong CRC.</figcaption></figure>
@@ -47,7 +47,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <li>Write the behaviour in a JSON scenario file. The plugin reads it again when it changes.</li>
 <li>Choose the preset or the scenario file in the Studio window, when you add the fixture.</li>
 </ul>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 <ul class="vss-links"><li><a href="advanced-fixture/">Advanced fixture</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>Advanced fixture as an AT modem. The status bar reads Pro.</figcaption></figure>
@@ -63,7 +63,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <li>Leave out a port, blank a time range or blank a byte pattern. A blank keeps its length and its times.</li>
 <li>The recording format is open, and each file has a SHA-256.</li>
 </ul>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 <ul class="vss-links"><li><a href="diagnostics-and-replay/">Diagnostics and replay</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-support-bundle-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-support-bundle-light.png" width="638" height="686" alt="Part of the Create a support bundle window. Three sections that plugins add are ticked. Recorded traffic is added by Diagnostics and replay. Its fields are Ports and links to include, Time ranges to blank, Byte patterns to blank, Filler for blanked bytes and Recording. Your notes holds the text Meter reply had a wrong CRC. Decoded triggers is added by Protocol decoding and triggers."></picture><figcaption>Part of the support bundle window, with the sections that two plugins add.</figcaption></figure>
@@ -79,7 +79,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <li>One seat is two computers, so one licence covers both ends.</li>
 <li>Recording on the other computer is <span class="vss-chip vss-chip--plan">Planned</span></li>
 </ul>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 <ul class="vss-links"><li><a href="remote-control/">Remote control and monitoring</a></li></ul>
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code box starts with vsspair1, and grey bars hide the rest of the code. Under it, the dialog says how long the code is good for, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing dialog of a test computer. The picture hides the code. A code works once, and for five minutes.</figcaption></figure>
@@ -89,7 +89,8 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
 <h2>Nine more plugins</h2>
-<p>Nine more plugins are <span class="vss-chip vss-chip--plan">Planned for Pro 1.0.0</span> No published release has them yet, and they are not checked against real equipment yet.</p>
+<p>Six plugins read the protocols of one field of work, and three help with any protocol. They are not checked against real equipment yet.</p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
 </div>
 <div class="vss-two">
 <ul class="vss-ticks">
@@ -151,7 +152,7 @@ description: "Four official plugins for Studio: find faults in a protocol, stand
 <ul class="vss-ticks">
 <li><strong>You decide about each plugin.</strong> Switching one on shows what it asks to do. The question starts on <strong>Cancel</strong>.</li>
 <li><strong>Signed and kept apart.</strong> Each plugin is signed by Virtual Serial Studio. On Windows it runs in a sandbox of its own.</li>
-<li><strong>Beta today.</strong> The Pro release is a pre-release, and this site says what is not finished. Pro customers get the files from us.</li>
+<li><strong>A release candidate today.</strong> The Pro release is a pre-release, and this site says what is not finished. Pro customers get the files from us.</li>
 </ul>
 </div>
 <ul class="vss-links"><li><a href="../pricing/">Pricing and editions</a></li><li><a href="../licensing/">How a licence file works</a></li><li><a href="../products/plugins/">How plugins are kept safe</a></li></ul>

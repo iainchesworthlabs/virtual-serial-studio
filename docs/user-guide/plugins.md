@@ -406,15 +406,18 @@ on the other computer yet.
 ## Installing the official plugins
 
 The official plugins are in the Pro release, which has a version number of its own.
-The Pro release 1.0.0-beta.9 goes with Studio v1.0.0-beta.9. It is a pre-release. It has
-four plugins: Diagnostics and replay, Protocol decoding and triggers, Remote
-control and monitoring, and Advanced fixture.
+The Pro release 1.0.0-rc.8 goes with Studio v1.0.0-rc.8. It is a pre-release. Install
+Studio first. The release has thirteen plugins:
 
-Nine more plugins are planned for Pro 1.0.0. In that release, the decoders for
-DMX512, MIDI, NMEA 0183 and LIN move from Protocol decoding and triggers to three
-of the new plugins. [Nine more plugins](../pro/more-plugins.md) says which. If a
-port uses one of these decoders, choose **Decode as...** on that port again after
-the update.
+- Diagnostics and replay, Protocol decoding and triggers, Remote control and
+  monitoring, and Advanced fixture. [What Pro adds](../pro/index.md) says what they do.
+- Nine plugins that read the protocols of one field of work, or that help with any
+  protocol. [Nine more plugins](../pro/more-plugins.md) says what they do.
+
+Up to Pro 1.0.0-rc.2, the decoders for DMX512, MIDI, NMEA 0183 and LIN were in Protocol
+decoding and triggers. They are now in Stage and lighting, Navigation and drones, and
+Vehicle buses. If a port used one of them, choose **Decode as...** on that port again
+after the update.
 
 We send the files to Pro customers. They are not on the Downloads page. To ask for
 them, use [Support](../support.md#talk-to-us).
@@ -422,7 +425,7 @@ them, use [Support](../support.md#talk-to-us).
 The release has these files, for Windows and for Linux on x86-64:
 
 - A zip file for each plugin and each system. It holds the signed plugin folder.
-- One Windows installer for all the plugins, with a name that ends in `-windows-x64-setup.exe`. It shows a list of the plugins, and all of them are ticked.
+- One Windows installer for all the plugins, with a name that starts with `vss-pro-plugins` and has `-windows-x64-setup` in it. It shows a list of the plugins, and all of them are ticked.
 - One `.deb` package and one `.rpm` package for Linux. Each holds all the plugins.
 
 Each file has a second file with the same name and the ending `.sha256`. The second file holds the checksum.
@@ -438,7 +441,7 @@ To install and switch on a plugin:
 
 The three ways to install a plugin:
 
-- **The Windows installer.** It asks for administrator rights one time. It installs the plugins that you tick for everyone on the computer, in `%ProgramData%\Virtual Serial Studio\plugins`. To use a different folder, start the installer with `/PLUGINDIR=<folder>`, and set the same folder in the policy file (see [Move the machine folder](#move-the-machine-folder)). Apps and features has the entry "Virtual Serial Studio Pro plugins". It removes the plugin folders that the installer made, and it does not remove the plugins' data. If you installed a plugin before with the installer of that one plugin, this installer takes it over.
+- **The Windows installer.** It asks for administrator rights one time. It installs the plugins that you tick for everyone on the computer, in `%ProgramData%\Virtual Serial Studio\plugins`. It can also install your licence file. That page is optional. If the plugins are already there, the installer asks whether to remove them first or to replace only the ones that you tick. Quit Studio before you start, because the installer cannot replace a plugin that runs. To use a different folder, start the installer with `/PLUGINDIR=<folder>`, and set the same folder in the policy file (see [Move the machine folder](#move-the-machine-folder)). Apps and features has the entry "Virtual Serial Studio Pro plugins". It removes the plugin folders that the installer made, and it does not remove the plugins' data. If you installed a plugin before with the installer of that one plugin, this installer takes it over.
 - **The package on Linux.** Install the `.deb` or the `.rpm` with the package tool of your system. It installs all the plugins for everyone on the computer, in `/usr/local/share/virtual-serial-studio/plugins`. It replaces the package of a single plugin that you installed before. The package cannot use a different folder. If your administrator moved the machine folder, use `vss_cli plugin install --for-everyone <folder>` instead.
 - **The folder from the zip file.** Unzip the file. Run `vss_cli plugin verify <folder>`, then `vss_cli plugin install <folder>`. You can also choose **Add a plugin...** in the window. This installs the plugin for you only. Add `--for-everyone` to the command to install it for everyone. The sections below describe these steps.
 
