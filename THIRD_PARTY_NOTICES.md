@@ -16,6 +16,7 @@ version 3 (see below).
 | [Qt](https://qt.io) | 6.12.1 | LGPL-3.0-only OR GPL-3.0-only OR commercial | The GUI; linked dynamically. The release packages carry the Qt libraries |
 | [Qt Canvas Painter](https://doc.qt.io/qt-6.12/qtcanvaspainter-index.html) | 6.12.1 | GPL-3.0-only OR commercial | The Qt library that draws the canvas (`Qt6CanvasPainter`); linked dynamically and carried in the release packages with the other Qt libraries |
 | [Monocypher](https://monocypher.org) | 4.0.2 | BSD-2-Clause OR CC0-1.0 | Vendored unchanged in `third_party/monocypher` and compiled into the program; the Ed25519 signature check behind licence files (`libs/vss_license`) |
+| [esp-serial-flasher](https://github.com/espressif/esp-serial-flasher) | commit 00a147df784c | Apache-2.0; the helper programs it loads into a chip are Apache-2.0 or MIT | Downloaded by a build with `VSS_BUILD_PLUGINS` and compiled into `sdk/board-flasher`, which the plugin in `plugins/boards` uses. The release packages contain that plugin |
 | [Tracy](https://github.com/wolfpld/tracy) | 0.15.1 (vcpkg) | BSD-3-Clause | Optional profiling client, compiled in when the build finds the vcpkg package (`VSS_TRACY`, on by default in vcpkg builds; the release packages are not built with vcpkg, so they do not contain it), built from an overlay of the vcpkg port (`cmake/vcpkg-ports/tracy`, MIT, adds the manual-lifetime and no-broadcast features); the capture and CSV tools are built from source in CI |
 
 BSL-1.0 is a permissive licence whose only requirement is to keep the
@@ -49,7 +50,6 @@ installed with the other licences. `third_party.json` lists them and the **About
 |---|---|---|
 | [com0com](https://sourceforge.net/projects/com0com/) | GPL (as distributed by the project) | An optional Windows kernel driver. The application detects installed pairs, opens their COM ports, and may invoke `setupc.exe` (with elevation) to create a pair. Nothing from com0com is linked into this application. |
 | [Project Wycheproof](https://github.com/C2SP/wycheproof) test vectors | Apache-2.0 | `tests/data/wycheproof/ed25519_test.json`, unchanged. Read by the unit tests only; not distributed with the application. |
-| [esp-serial-flasher](https://github.com/espressif/esp-serial-flasher) | Apache-2.0; the helper programs it loads into a chip are Apache-2.0 or MIT | Downloaded by a build with `VSS_BUILD_PLUGINS` and compiled into `sdk/board-flasher`, which the plugin in `plugins/boards` uses. Not distributed with the application. |
 | CMake, Ninja, LLVM/Clang | BSD-3-Clause, Apache-2.0, Apache-2.0 with LLVM exception | Build and coverage tooling only; not distributed with the application. |
 
 ## Files derived from the Boost.VirtualSerial repository

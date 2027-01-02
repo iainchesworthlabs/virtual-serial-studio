@@ -235,13 +235,17 @@ private:
     static bytes unstuffed(const bytes& from)
     {
         bytes out;
-        for (std::size_t i = 0; i < from.size(); ++i)
+        bool escaped = false;
+        for (const std::uint8_t each : from)
         {
-            if (from[i] != 0xDB || i + 1 == from.size())
-                out.push_back(from[i]);
-            else
-                out.push_back(from[++i] == 0xDC ? 0xC0 : 0xDB);
+            if (escaped)
+                out.push_back(each == 0xDC ? 0xC0 : 0xDB);
+            else if (each != 0xDB)
+                out.push_back(each);
+            escaped = !escaped && each == 0xDB;
         }
+        if (escaped)
+            out.push_back(0xDB);
         return out;
     }
 

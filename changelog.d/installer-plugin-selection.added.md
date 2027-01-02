@@ -1,0 +1,1 @@
+**The Boards plugin comes with Studio, and you can select the plugins that you install.** The Windows installer has a page for the plugins, and an upgrade remembers what you selected. For an installation without windows, use `/BOARDS=0` to leave the plugin out. The packages for Linux and macOS always contain it. Studio checks its signature when it loads the plugin.

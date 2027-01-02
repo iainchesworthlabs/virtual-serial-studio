@@ -962,6 +962,7 @@ TEST_CASE("boards plugin: the program itself identifies a board without delay")
     auto guard = boost::asio::make_work_guard(io);
     auto slow_guard = boost::asio::make_work_guard(slow);
 
+    // One device, which has the simulated chip.
     device_owner owner;
     owner.list = []
     {
@@ -1022,6 +1023,7 @@ TEST_CASE("boards plugin: the program itself identifies a board without delay")
         }
         return true;
     };
+    // Find the plugin and permit all that it asks for.
     std::string status;
     const bool found = soon(
         [&]
@@ -1067,6 +1069,7 @@ TEST_CASE("boards plugin: the program itself identifies a board without delay")
         wait_for([](const panel_view& view)
                  { return view.lists.at(0).rows.size() == 1; }, 30s);
 
+    // Select the device. The answer must come without a wait.
     panel_event_message event;
     event.panel = "boards";
     event.kind = panel_event_kind::select;
@@ -1091,6 +1094,7 @@ TEST_CASE("boards plugin: the program itself identifies a board without delay")
             { return view.status.starts_with("The board has a ESP32-C6"); },
             30s);
 
+    // Stop it all before the first check, which can end the test.
     std::promise<void> gone;
     service->shut_down([&] { gone.set_value(); });
     gone.get_future().wait_for(10s);

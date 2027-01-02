@@ -75,15 +75,15 @@ public:
 
     /// Sends a request and waits for `ok`.  Never on the thread that reads
     /// the channel.
-    template <class M> void ask(const M& body, waiting how = {})
+    template <class M> void ask(const M& body, const waiting& how = {})
     {
-        static_cast<void>(request<M>(body, std::move(how)));
+        static_cast<void>(request<M>(body, how));
     }
 
     /// Sends a request and waits for an answer of the kind `A`.
-    template <class A, class M> A ask_for(const M& body, waiting how = {})
+    template <class A, class M> A ask_for(const M& body, const waiting& how = {})
     {
-        auto out = vss::plugin::decode_as<A>(request<M>(body, std::move(how)));
+        auto out = vss::plugin::decode_as<A>(request<M>(body, how));
         if (!out)
             throw host_error("bad_request", "Studio's answer can't be read");
         return std::move(*out);
@@ -102,9 +102,9 @@ private:
     };
 
     template <class M>
-    vss::plugin::api_message request(const M& body, waiting how)
+    vss::plugin::api_message request(const M& body, const waiting& how)
     {
-        const std::uint64_t id = reserve(std::move(how.on_answer));
+        const std::uint64_t id = reserve(how.on_answer);
         const auto message = vss::plugin::encode_as(body, id);
         if (!message)
         {

@@ -302,8 +302,8 @@ bool boards_plugin::start()
 {
     hello_message body;
     body.api = plugin_api_version;
-    body.plugin_id = "com.iainchesworthlabs.boards";
-    body.version = "0.1.0";
+    body.plugin_id = VSS_BOARDS_ID;
+    body.version = VSS_BOARDS_VERSION;
     api_message message;
     message.op = "hello";
     message.id = 1;

@@ -322,6 +322,11 @@
             <translation>Licence BSD à 2 clauses, ou Creative Commons Zero, version 1.0.</translation>
         </message>
         <message>
+            <location filename="../src/support/third_party.cpp" line="1" />
+            <source>Apache License, version 2.0, and MIT License.</source>
+            <translation>Apache License, version 2.0, et MIT License.</translation>
+        </message>
+        <message>
             <location filename="../src/support/about_dialog.cpp" line="1" />
             <source>Version %1. Free software under the GNU General Public License, version 3. Edition: %2.</source>
             <translation>Version %1. Logiciel libre sous licence GNU General Public License, version 3. Édition : %2.</translation>

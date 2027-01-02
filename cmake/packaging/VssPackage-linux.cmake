@@ -249,6 +249,8 @@ set(CPACK_RPM_PACKAGE_REQUIRES
 #     provides its own name and its config marker, which dnf asks for);
 #   - the programs ask for those libraries, and the package carries them
 #     privately, so none must be asked for.
+# rpmbuild must not strip the programs again. CPack does it (CPACK_STRIP_FILES), and
+# the signature of a plugin is for the exact bytes of its program.
 # Neither the debuginfo package nor the build id links are wanted for a tree the
 # archive also holds.
 set(CPACK_RPM_PACKAGE_AUTOREQ ON)
@@ -256,5 +258,6 @@ set(CPACK_RPM_SPEC_MORE_DEFINE "
 %global __provides_exclude_from ^/opt/virtual-serial-studio/.*$
 %global __requires_exclude ^(libQt6.*|libicu.*)[.]so.*$
 %global debug_package %{nil}
+%global __strip /bin/true
 %global _build_id_links none
 %global __brp_check_rpaths %{nil}")

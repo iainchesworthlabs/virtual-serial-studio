@@ -29,6 +29,9 @@
 #   - offers, on a page with the box not ticked, to add the folder of vss_cli.exe to
 #     the system PATH (bin\edit-path.ps1, which has no limit on the length of the
 #     PATH). A silent install (/S) adds nothing unless /ADDTOPATH=1 is given
+#   - offers, on a page with the boxes ticked, the plugins that come with Studio
+#     (plugins.nsh). /BOARDS=0 leaves the Boards plugin out. The next version
+#     remembers the selection
 #   - offers, on a page with the box ticked, to set up the user-mode virtual COM
 #     port driver and the helper service from bin\driver (driver.nsh). /DRIVER=0
 #     skips it in a silent install. If Windows does not trust the signature on the
@@ -156,13 +159,26 @@ unset(_vss_bundled_driver_ver)
 unset(_vss_driver_inf)
 unset(_vss_driver_ver_line)
 unset(_vss_query_script)
+# The page for the plugins is there only when the package contains plugins.
+set(_vss_plugins_page "")
+if(VSS_STUDIO_PLUGINS_DIR)
+  file(TO_NATIVE_PATH "${CMAKE_CURRENT_LIST_DIR}/windows/plugins.nsh" _vss_plugins_nsh)
+  string(REPLACE "\\" "\\\\" _vss_plugins_nsh "${_vss_plugins_nsh}")
+  string(APPEND CPACK_NSIS_DEFINES "
+!include '${_vss_plugins_nsh}'")
+  unset(_vss_plugins_nsh)
+  set(_vss_plugins_page "Page custom VssPluginsPageCreate VssPluginsPageLeave
+  ")
+  set(_vss_plugins_install "  Call VssInstallPlugins\n")
+  set(_vss_plugins_uninstall "\n  Call un.VssForgetPlugins")
+endif()
 set(CPACK_NSIS_PAGE_COMPONENTS
-  "Page custom VssDriverPageCreate VssDriverPageLeave
+  "${_vss_plugins_page}Page custom VssDriverPageCreate VssDriverPageLeave
   Page custom VssPathPageCreate VssPathPageLeave")
 set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS
   "  Call VssStopStudio")
 set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS
-  "  Call VssInstallStopStudio
+  "${_vss_plugins_install}  Call VssInstallStopStudio
   Call VssInstallDriver
   Call VssInstallPath
   Call VssUpgradeDone")
@@ -173,4 +189,7 @@ set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS
   Call un.VssForgetUsers
   Call un.VssRemovePath
   Call un.VssRemoveDriver
-  Delete '$INSTDIR\\\\driver-setup.log'")
+  Delete '$INSTDIR\\\\driver-setup.log'${_vss_plugins_uninstall}")
+unset(_vss_plugins_page)
+unset(_vss_plugins_install)
+unset(_vss_plugins_uninstall)

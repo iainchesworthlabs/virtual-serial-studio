@@ -190,6 +190,44 @@ if(VSS_INSTALL)
     DESTINATION ${CMAKE_INSTALL_DATADIR}/virtual_serial_studio/LICENSES
     COMPONENT runtime)
 
+  # The plugins that come with Studio.  They are not installed from this build:
+  # the release workflow makes and signs them first, and then gives the folder
+  # that contains them here (docs/releasing.md, "The plugins in the packages").
+  # A signature is for the exact bytes, so nothing may change the files.
+  set(VSS_STUDIO_PLUGINS_DIR "" CACHE PATH
+    "A folder of finished plugin folders to put in the packages")
+  if(VSS_STUDIO_PLUGINS_DIR)
+    if(NOT IS_DIRECTORY "${VSS_STUDIO_PLUGINS_DIR}")
+      message(FATAL_ERROR
+        "VSS_STUDIO_PLUGINS_DIR is not a folder: ${VSS_STUDIO_PLUGINS_DIR}")
+    endif()
+    # Studio looks beside the folder that holds the program
+    # (libs/vss_plugin/src/locations.cpp).
+    if(APPLE)
+      set(_vss_studio_plugins "vss_gui.app/Contents/studio-plugins")
+    else()
+      set(_vss_studio_plugins "studio-plugins")
+    endif()
+    install(DIRECTORY "${VSS_STUDIO_PLUGINS_DIR}/"
+      DESTINATION "${_vss_studio_plugins}"
+      USE_SOURCE_PERMISSIONS
+      COMPONENT runtime)
+    # The Qt deploy script sealed the application before these files were put in
+    # it.  Seal it again, or macOS says that it is damaged.
+    if(APPLE)
+      install(CODE "
+        execute_process(
+          COMMAND codesign --force --sign - --preserve-metadata=entitlements
+            \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/vss_gui.app\"
+          COMMAND_ERROR_IS_FATAL ANY)
+      " COMPONENT runtime)
+    endif()
+    # The library in the Boards plugin and the programs that it loads in a chip.
+    install(FILES LICENSES/Apache-2.0.txt LICENSES/MIT.txt
+      DESTINATION ${CMAKE_INSTALL_DATADIR}/virtual_serial_studio/LICENSES
+      COMPONENT runtime)
+  endif()
+
   set(VSS_INSTALL_TARGETS "")
   foreach(_vss_target vss_core vss_ports vss_config vss_studio)
     if(TARGET ${_vss_target})

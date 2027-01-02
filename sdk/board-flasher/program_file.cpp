@@ -285,6 +285,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
                         std::uint64_t size, const std::string& name)
 {
     const std::string called = upper(name);
+    // A UF2 file names its chip and contains its addresses.
     if (starts_with(start, "UF2\n"))
     {
         const char* const chip =
@@ -308,6 +309,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
         out.text += ". The file contains its own addresses.";
         return out;
     }
+    // Files that are not the bytes of the flash memory.
     if (starts_with(start, "\x7F"
                            "ELF"))
         return not_raw("An ELF file");
@@ -320,6 +322,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
         return not_raw("This file is for a Beken chip, but it does not "
                        "contain the checksums. It");
 
+    // Files of Espressif's chips, and then those of Beken.
     file_facts out;
     if (has_table(start, table_at))
     {
@@ -358,6 +361,8 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
         out.made_for = family::esp;
         out.chip = chip->name;
         out.chip_is_sure = true;
+        // Only a program has a description. A small file without one is a
+        // start-up program.
         const bool described =
             number(start, description_at) == description_magic;
         if (!described && size <= table_at - chip->start_up_at)
@@ -395,6 +400,7 @@ file_facts look_at_file(const std::vector<std::uint8_t>& start,
     }
     else
         out = beken_or_unknown(start, called);
+    // An address in the name of the file wins.
     if (const auto named = address_in(called))
         out.address = named;
     return out;

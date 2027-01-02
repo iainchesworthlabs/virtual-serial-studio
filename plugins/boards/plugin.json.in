@@ -1,8 +1,8 @@
 {
   "manifest_version": 1,
-  "id": "com.iainchesworthlabs.boards",
+  "id": "@VSS_BOARDS_ID@",
   "name": "Boards",
-  "version": "0.1.0",
+  "version": "@VSS_BOARDS_VERSION@",
   "author": { "name": "Virtual Serial Studio contributors", "url": "https://virtualserialstudio.com" },
   "summary": "Identify, back up and write ESP32 and Beken boards",
   "description": "Finds the type of board on a serial port, saves its flash memory in a file, writes a program to it and restores a backup. If a port of Studio uses the board, Studio stops that port during the job and then starts it again. The plugin also shows the log of the board. It supports the ESP32 family, the ESP8266, and the Beken BK7231N and BK7231T.",

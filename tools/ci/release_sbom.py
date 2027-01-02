@@ -17,6 +17,7 @@ The versions come from the files that pin them, so they cannot drift from the bu
     Boost                tools/fetch_boost.py             (DEFAULT_VERSION)
     Boost.VirtualSerial  cmake/VssVirtualSerial.cmake     (VSS_VIRTUAL_SERIAL_GIT_TAG)
     Monocypher           third_party/monocypher/README.md
+    esp-serial-flasher   sdk/board-flasher/CMakeLists.txt  (_board_flasher_commit)
     fonts                third_party.json                 ("version")
 
 A component in third_party.json that has no entry in COMPONENT_SOURCES stops the script, so
@@ -57,6 +58,7 @@ PURL = {
     "Boost": "pkg:generic/boost@{version}",
     "Boost.VirtualSerial": "pkg:github/iainchesworthlabs/virtual-serial@{tag}",
     "Monocypher": "pkg:generic/monocypher@{version}",
+    "esp-serial-flasher": "pkg:github/espressif/esp-serial-flasher@{version}",
 }
 HOMEPAGE = {
     "Qt": "https://www.qt.io",
@@ -64,6 +66,7 @@ HOMEPAGE = {
     "Boost": "https://www.boost.org",
     "Boost.VirtualSerial": "https://github.com/iainchesworthlabs/virtual-serial",
     "Monocypher": "https://monocypher.org",
+    "esp-serial-flasher": "https://github.com/espressif/esp-serial-flasher",
 }
 
 
@@ -124,6 +127,11 @@ def monocypher_version(root: Path) -> dict[str, str]:
     return {"version": version, "download": f"https://monocypher.org/download/monocypher-{version}.tar.gz"}
 
 
+def esp_flasher_version(root: Path) -> dict[str, str]:
+    commit = find(r"^set\(_board_flasher_commit ([0-9a-f]{40})\)", read(root, "sdk/board-flasher/CMakeLists.txt"), "the commit of esp-serial-flasher").group(1)
+    return {"version": commit, "download": f"https://github.com/espressif/esp-serial-flasher/archive/{commit}.tar.gz"}
+
+
 # third_party.json "notice" -> where its version is pinned.
 COMPONENT_SOURCES = {
     "Qt": qt_version,
@@ -131,6 +139,7 @@ COMPONENT_SOURCES = {
     "Boost": boost_version,
     "Boost.VirtualSerial": virtual_serial_version,
     "Monocypher": monocypher_version,
+    "esp-serial-flasher": esp_flasher_version,
 }
 
 
