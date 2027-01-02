@@ -9,7 +9,7 @@ description: "Pair one other computer with this one over TLS 1.3 and watch or co
 <p class="icl-crumb"><a href="../">Pro</a> / Remote control and monitoring</p>
 <h1>Remote control and monitoring</h1>
 <p class="icl-lead">Pair one other computer with this one, and watch or control its ports from Studio. The connection is TLS 1.3, each computer checks the key of the other, and the owner of the ports approves each session.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 

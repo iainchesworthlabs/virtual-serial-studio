@@ -63,6 +63,9 @@ struct wired_chip
     bool rts = false;
     /// DTR and RTS are not connected to the chip.
     bool no_lines = false;
+    /// This many times, the chip starts again after its first answer, and is
+    /// then not heard until somebody starts it.
+    int bounces = 0;
     /// No chip: TX and RX of the adapter are joined.
     bool joined = false;
 };
@@ -153,6 +156,11 @@ private:
         {
             const std::scoped_lock lock(on_->mutex);
             waiting_ = on_->chip->take_output();
+            if (!waiting_.empty() && on_->bounces > 0)
+            {
+                --on_->bounces;
+                on_->chip->faults.silent = true;
+            }
         }
         if (waiting_.empty())
         {
@@ -652,6 +660,41 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
     const auto& flash = on.chip->chip->flash();
     REQUIRE(
         std::equal(before.begin(), before.begin() + 0x11000, flash.begin()));
+}
+
+TEST_CASE("boards plugin: a chip that answers and starts again is awaited "
+          "again")
+{
+    const scratch_folder folder;
+    bench on(simulated_kind::bk7231n, 2U << 20, folder.path);
+    on.chip->no_lines = true;
+    on.chip->bounces = 1;
+    on.choose();
+    on.press("identify");
+    on.wait_for_status("The plugin waits until the chip starts");
+    const auto start = [&]
+    {
+        const std::scoped_lock lock(on.chip->mutex);
+        on.chip->chip->faults.silent = false;
+        on.chip->chip->power_cycle();
+    };
+    const auto bounced = [&]
+    {
+        const std::scoped_lock lock(on.chip->mutex);
+        return on.chip->bounces == 0;
+    };
+    for (int times = 0; times < 50 && !bounced(); ++times)
+    {
+        start();
+        std::this_thread::sleep_for(100ms);
+    }
+    REQUIRE(bounced());
+    // Longer than the library tries to connect, which is 10 s.
+    std::this_thread::sleep_for(10500ms);
+    on.see("still waiting", [](const panel_view& view)
+           { return view.badge == "action necessary"; });
+    start();
+    on.wait_for_status("The board has a BK7231N");
 }
 
 TEST_CASE("boards plugin: the port that uses a board is stopped only when the "

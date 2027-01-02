@@ -109,6 +109,10 @@ private:
     void follow_log();
     void stop_listening(const std::string& why);
     void run(const job& what);
+    /// Finds the chip and connects to it.  Waits for a person again when the
+    /// chip answers and is then gone.
+    std::unique_ptr<board_flasher::board> connect(const job& what,
+                                                  bool& by_person);
     std::string perform(const job& what);
     /// Finds the chip, and says how to connect to it and whether a person had
     /// to start it.
