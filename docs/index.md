@@ -13,7 +13,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <div class="icl-actions"><a class="icl-button" href="downloads/">Download</a><a class="icl-button icl-button--ghost" href="guide/">Read the guide</a></div>
 <ul class="icl-tags"><li>Windows, Linux and macOS</li></ul>
 </div>
-<figure class="vss-hero-shot"><picture><source srcset="images/site/advanced-diagram-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/advanced-diagram-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. A Ports list on the left shows console, logger and modem. The diagram shows console linked two-way to logger, with a modem fixture that has no link yet. An Inspector and a Send panel are on the right. The Monitor below lists RX and TX rows of an AT command."></picture></figure>
+<figure class="vss-hero-shot"><picture><source srcset="images/site/advanced-diagram-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/advanced-diagram-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. A Ports list on the left shows terminal, modem and analyser. The diagram links terminal two-way to modem, a fixture, and a dashed line named monitor goes from terminal to analyser. The Inspector on the right shows terminal, with Program connected and its data rates. The Monitor below lists RX and TX rows of AT commands."></picture></figure>
 </div></div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -56,7 +56,7 @@ description: "Virtual serial ports, port sharing, a traffic monitor and test aut
 <p>Diagnostics and replay records a problem and blanks out the private parts. Remote control and monitoring reaches a bench on another computer.</p>
 <ul class="vss-links"><li><a href="pro/">What Pro adds</a></li><li><a href="pro/protocol-decoding/">Protocol decoding</a></li><li><a href="pro/advanced-fixture/">Advanced fixture</a></li><li><a href="pro/more-plugins/">Nine more plugins</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/pro-decoded-monitor-light.png" width="1280" height="800" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master names the decoder Protocol from a description. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request. The last row is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row is a reply with a wrong CRC.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="images/site/pro-decoded-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="images/site/pro-decoded-monitor-light.png" width="1440" height="900" alt="The Studio window in Advanced mode. The canvas joins the fixtures master and meter. The Inspector of master has the section Decoding, which names the decoder Protocol from a description, 9 messages and 2 problems. The Monitor is set to Decoded. It lists a read request and its reply, an exception with code 2, and a write request and its reply. The last row but one is a frame with a wrong check value."></picture><figcaption>Modbus RTU frames in the Decoded view of the Monitor. The last row but one is a reply with a wrong CRC.</figcaption></figure>
 </div>
 </div></section>
 

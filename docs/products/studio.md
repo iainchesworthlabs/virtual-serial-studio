@@ -59,7 +59,7 @@ description: "Studio makes virtual serial ports, shares one real device between 
 <p>At the Simple level, <strong>Show me the data going through</strong> on a setup's page does the same for that setup. <strong>Export capture</strong> saves every byte with its time, as <code>.cap</code>, <code>.csv</code> or <code>.jsonl</code>, so another tool can read it. The Monitor keeps the latest 10,000 rows, so for a longer record use the command line.</p>
 <ul class="vss-links"><li><a href="../../guide/monitor-and-capture/#watching-traffic">Watching traffic</a></li><li><a href="../../guide/monitor-and-capture/#capture-files">Capture files</a></li><li><a href="../../guide/command-line/">Command line equivalents</a></li></ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/monitor-hex-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/monitor-hex-light.png" width="1280" height="420" alt="The Monitor in hex mode. Rows alternate between a terminal port that sends and a modem port that receives. Each row has a time, a direction, a byte count and the bytes in hex, for an AT command session. Pause, Clear, Follow, Export and Export capture are above the rows."></picture></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/monitor-hex-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/monitor-hex-light.png" width="1280" height="286" alt="The Monitor in hex mode. The ports terminal and modem take turns to send and receive. Each row has a time, the gap since the row above, a port, a direction, a byte count and the bytes in hex. Show, a search box, Marks, Pause, Clear, Follow and Export are above the rows."></picture></figure>
 </div>
 </div></section>
 

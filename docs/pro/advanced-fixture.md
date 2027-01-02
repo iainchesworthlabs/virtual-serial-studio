@@ -26,7 +26,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <li>It checks what your program sends, and keeps a transcript and a result.</li>
 </ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-conversation-light.png" width="1280" height="800" alt="The Studio window at the Advanced level. The canvas joins the node dmm, Fixture (mock), to the node ttyVSS0, a port at /dev/pts/3, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.25 seconds later, and +++ gets OK 1 second later."></picture><figcaption>The preset AT modem. The status bar reads Pro.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-conversation-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-conversation-light.png" width="1440" height="900" alt="The Studio window at the Advanced level. The canvas joins dmm, Fixture (mock), to ttyVSS0, a port at /dev/pts/0, with a line marked two-way. The Monitor, filtered to dmm, shows six rows. AT+CSQ gets a reply that ends in OK. ATD5551234 gets CONNECT 9600 about 1.35 seconds later, and +++ gets OK 1 second later."></picture><figcaption>The preset AT modem. The status bar reads Pro.</figcaption></figure>
 </div>
 </div></section>
 
@@ -75,7 +75,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <p>The plugin reads the whole file when the fixture starts, so a mistake shows at the start and not in the middle of a run. An unknown key is an error. An error names the place, for example <code>on[2].do[0].after: must be a time such as 250us, 3ms or 1.5s</code>.</p>
 <p>The setting <strong>Reload the scenario file when it changes</strong> makes the plugin read the file again when it changes. A file that does not read keeps the old scenario running, and the status says why.</p>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-bench-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-bench-monitor-light.png" width="1280" height="800" alt="The Monitor of the Studio window, filtered to dmm, shows a bench run. HELLO unit-7 gets READY unit-7, CFG 115 gets OK, and START gets RUNNING. The last row, ERROR 7, has no reply."></picture><figcaption>The scenario below, played by a test program. The row ERROR 7 has no reply, because no rule takes it.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-bench-monitor-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-bench-monitor-light.png" width="1440" height="900" alt="The Studio window. The Monitor, filtered to dmm, shows a bench run. HELLO unit-7 gets READY unit-7, CFG 115 gets OK, and START gets RUNNING. The last row, ERROR 7, has no reply."></picture><figcaption>The scenario below, played by a test program. The row ERROR 7 has no reply, because no rule takes it.</figcaption></figure>
 </div>
 <p>This scenario plays a device. The device waits for a firmware to start. It answers <code>HELLO</code>, <code>CFG</code> and <code>START</code>, and it checks five things about the program.</p>
 <pre class="vss-code"><code>{
@@ -118,7 +118,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 </ul>
 <p>A command line to start a run, stop it and read it is not built yet. A run starts in Studio. <span class="vss-chip vss-chip--plan">Planned</span></p>
 </div>
-<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-bench-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-bench-light.png" width="1280" height="800" alt="The Plugins window over the Studio window. The list has four plugins, all Official and On. Advanced fixture is selected. The detail shows the status Bench: 3 of 5 checks passed, 2 failed, and the permissions that the plugin asks for."></picture><figcaption>The status line of a bench run. Studio shows Advanced fixture as Official, signed by Virtual Serial Studio.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../../images/site/pro-fixture-bench-dark.png" media="(prefers-color-scheme: dark)"><img src="../../images/site/pro-fixture-bench-light.png" width="1040" height="760" alt="The page of Advanced fixture in the Plugins window. Its status is Bench: 3 of 5 checks passed, 2 failed. It says Signed by Virtual Serial Studio, with a badge, and lists the permissions that the plugin asks for."></picture><figcaption>The status line of a bench run, in Tools, Plugins... The plugin is signed by Virtual Serial Studio.</figcaption></figure>
 </div>
 <p>A run like the one in the picture writes a result like this one. The check <code>no error report</code> failed, because the program sent <code>ERROR 7</code>. The check <code>program stops cleanly</code> failed, because the program never sent <code>STOP</code>.</p>
 <pre class="vss-code"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
