@@ -272,10 +272,38 @@ These are not in the repository and an agent does not create them.
   `WIN_TESTSIGN_PFX_BASE64` and `WIN_TESTSIGN_PFX_PASSWORD`.
 - For a signed and notarised macOS package: the Developer ID certificate, a notary API key,
   and the variables and secrets listed under "macOS signing and notarisation".
+- For the plugins in the packages: the `plugin-signing` environment, with a deployment rule that accepts tags that
+  match `v*` and the branch `develop`, and its secrets `PLUGIN_SIGNING_KEY` (the text of the PEM key file) and, if the
+  key has a passphrase, `PLUGIN_SIGNING_PASSPHRASE`. It is the key that
+  `libs/vss_plugin/keys/official-keys.payload.json` names first for plugins. Without it a tag stops before the packages
+  are made ([The plugins in the packages](#the-plugins-in-the-packages)).
 - For the update feed: the two feed keys, their public halves in
   `libs/vss_update/src/trusted_keys_release.cpp` and the private half of the first as the secret
   `UPDATE_FEED_PRIVATE_KEY` of the `release` environment (next section). Without them a release
   is made as before and no feed is signed.
+
+## The plugins in the packages
+
+The packages contain the Boards plugin (`plugins/boards`). Studio finds it in `studio-plugins` in the install folder,
+and on macOS in `vss_gui.app/Contents/studio-plugins`. Its id is `com.virtualserialstudio.boards`, which Studio accepts
+only with the official signature. The signature is for the exact files, so `release.yml` makes them in this order:
+
+1. The `plugins` job builds the program for each system with `VSS_OFFICIAL_PLUGINS=ON`, strips it on Linux and signs it
+   for Windows as `SIGN_WINDOWS` says.
+2. The `sign-plugins` job (`tools/ci/sign_studio_plugins.sh`) completes each manifest with the list of files and with
+   `not_after`, writes `plugin.sig` in each folder and examines it with the public key that Studio trusts. It is the only job that gets the key, and it builds nothing. It runs on a tag and on
+   `develop`. If there is no key, a tag stops with an error, and a run on `develop` continues with a warning.
+3. The `package` job gives the folder to CMake (`VSS_STUDIO_PLUGINS_DIR`), which puts it in each package with no change.
+   The job compares the files in each package with the signed ones and runs `vss_cli plugin verify`.
+
+`not_after` is the last day of the signing key (`valid_to` in `libs/vss_plugin/keys/official-keys.payload.json`). The
+plugin does not run after that day, so make a release with a new key before it.
+
+A pull request, and a run on a different branch, do not sign. Their packages contain the plugin without a signature, and
+Studio refuses it. To try the plugin from such a build, use a local build ([its README](../plugins/boards/README.md)).
+
+When `SIGN_MACOS` is on, sign the program of the plugin in the `plugins` job too, before `plugin.sig` is made. Apple does
+not notarise an application that contains a program without a Developer ID signature.
 
 ## The update feed
 
@@ -570,6 +598,10 @@ NSIS comes from Chocolatey through the `setup-toolchain` action, at the version 
   it). `tools/test_edit_path.py` tests the script against a scratch registry key; it needs
   Windows PowerShell and skips without it, so the `Tool tests (Windows)` job of `ci.yml`
   runs it on a Windows runner and fails when it was skipped.
+- Has a page for the plugins that come with Studio, with all boxes ticked (`cmake/packaging/windows/plugins.nsh`).
+  The installer deletes the folder of a plugin that is not selected. In a silent install, `/BOARDS=0` leaves the Boards
+  plugin out. The selection stays in the registry (`HKLM\Software\WOW6432Node\Virtual Serial Studio\Installer`), so an
+  upgrade keeps it. An uninstall removes it.
 - Has a page for the driver. What it offers depends on the driver package already in the
   driver store, which the page reads with `setup-driver.ps1 -Query` (the installer carries
   the script, and the version of its own driver from `drivers/windows/vsscom_um/vsscom_um.inf`):

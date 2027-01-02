@@ -31,6 +31,7 @@ PINS = (
     "tools/fetch_boost.py",
     "cmake/VssVirtualSerial.cmake",
     "third_party/monocypher/README.md",
+    "sdk/board-flasher/CMakeLists.txt",
 )
 WHEN = datetime(2026, 11, 15, 1, 2, 3, tzinfo=timezone.utc)
 THIRD_PARTY = json.loads((ROOT / "third_party.json").read_text(encoding="utf-8"))

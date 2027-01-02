@@ -55,6 +55,9 @@ $ErrorActionPreference = 'Stop'
 $folder = Join-Path $(if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }) 'Virtual Serial Studio'
 # The installer is a 32-bit program, so its registry entries are in the 32-bit view.
 $key = 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\VirtualSerialStudio'
+# The plugins that come with Studio, and the selection that an upgrade keeps.
+$boards = Join-Path $folder 'studio-plugins\com.virtualserialstudio.boards\plugin.json'
+$pluginsKey = 'HKLM:\Software\WOW6432Node\Virtual Serial Studio\Installer'
 $startMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Virtual Serial Studio'
 
 function Get-DriverPackages {
@@ -155,12 +158,13 @@ try {
     Write-Host "The machine PATH is $($pathBefore.Length) characters before the install."
     if ($env:RUNNER_TEMP) { Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'vss-path-before.txt') -Value $pathBefore -NoNewline -Encoding utf8 }
 
-    $code = Invoke-Bounded $path @('/S', '/DRIVER=0', '/ADDTOPATH=1') 'First install, without the driver, on the PATH'
+    $code = Invoke-Bounded $path @('/S', '/DRIVER=0', '/BOARDS=0', '/ADDTOPATH=1') 'First install, without the driver and the plugin, on the PATH'
     if ($code -ne 0) { throw "The installer exited with $code (first install, /DRIVER=0)." }
     Assert-Studio 'first install'
     if ((Get-ItemProperty -LiteralPath $key).VssDriver -ne 'skipped') { throw 'The driver was not recorded as skipped after /DRIVER=0.' }
     if (Get-Service -Name vsscom_helper -ErrorAction SilentlyContinue) { throw '/DRIVER=0 installed the helper service.' }
     if ((Get-DriverPackages).Count -ne 0) { throw '/DRIVER=0 installed the driver.' }
+    if (Test-Path -LiteralPath (Join-Path $folder 'studio-plugins')) { throw '/BOARDS=0 installed the Boards plugin.' }
 
     $held = Start-Held 'upgrade'
     $code = Invoke-Bounded $path @('/S') 'Upgrade, with the driver'
@@ -168,6 +172,7 @@ try {
     if ($code -ne 0) { throw "The installer exited with $code (upgrade)." }
     Assert-Closed $held 'upgrade'
     Assert-Studio 'upgrade'
+    if (Test-Path -LiteralPath $boards) { throw 'The upgrade installed the Boards plugin, which the first install left out.' }
     $state = (Get-ItemProperty -LiteralPath $key).VssDriver
     $log = Join-Path $folder 'driver-setup.log'
     $service = Get-Service -Name vsscom_helper -ErrorAction SilentlyContinue
@@ -228,6 +233,7 @@ try {
     Remove-Item -LiteralPath $folder -Recurse -Force
     $code = Invoke-Bounded $path @('/S', '/ADDTOPATH=1') 'Install again'
     if ($code -ne 0) { throw "The installer exited with $code (install again after the uninstall from the install folder)." }
+    if (-not (Test-Path -LiteralPath $boards)) { throw 'An install with no /BOARDS switch left the Boards plugin out.' }
     Assert-Studio 'install after the uninstall from the install folder'
 
     # (b) The switch: the PATH entry stays, Studio goes, and the scripts that finish the job are left.
@@ -301,6 +307,7 @@ try {
       throw "$folder is still there after the uninstall."
     }
     if (Test-Path -LiteralPath $key) { throw 'The Apps & features entry is still there.' }
+    if (Test-Path -LiteralPath $pluginsKey) { throw 'The selection of plugins is still in the registry.' }
     if (Get-Service -Name vsscom_helper -ErrorAction SilentlyContinue) { throw 'The helper service is still there.' }
     if ((Get-DriverPackages).Count -ne 0) { throw 'The driver package is still in the driver store.' }
     if (Test-Path -LiteralPath $startMenu) { throw 'The Start menu folder is still there.' }

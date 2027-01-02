@@ -123,6 +123,9 @@ QString licence_text(const QString& spdx)
         return QCoreApplication::translate(
             "About",
             "BSD 2-Clause License, or Creative Commons Zero, version 1.0.");
+    if (spdx == QLatin1String("Apache-2.0 AND MIT"))
+        return QCoreApplication::translate(
+            "About", "Apache License, version 2.0, and MIT License.");
     if (spdx == QLatin1String("BSD-3-Clause"))
         return QCoreApplication::translate("About", "BSD 3-Clause License.");
     return spdx;

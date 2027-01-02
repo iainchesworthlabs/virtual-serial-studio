@@ -404,9 +404,22 @@ The other computer decides what you can do. When it allows it, you can also:
 When the other computer refuses a request, the window says so. You cannot record
 on the other computer yet.
 
+## The plugin that comes with Studio
+
+Studio comes with one plugin, **Boards**. It finds the type of an ESP32 or Beken board, backs up its flash memory, writes a
+program to it and shows its log. It does not need a licence.
+
+1. Open **Tools → Plugins...**.
+2. Choose **Boards** and switch it on.
+3. Read the question **Switch on** *name*? Choose **Switch on** if the permissions are the ones that you expect.
+
+On Windows, the installer has a page on which you can leave the plugin out.
+[The instructions of the plugin](https://github.com/iainchesworthlabs/virtual-serial-studio/blob/develop/plugins/boards/README.md)
+tell you how to use it.
+
 ## Installing the official plugins
 
-The official plugins are in the Pro release, which has a version number of its own.
+The other official plugins are in the Pro release, which has a version number of its own.
 The Pro release 1.0.0-rc.9 goes with Studio v1.0.0-rc.9. It is a pre-release. Install
 Studio first. The release has fourteen plugins:
 

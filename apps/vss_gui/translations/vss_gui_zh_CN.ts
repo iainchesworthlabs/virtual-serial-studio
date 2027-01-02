@@ -322,6 +322,11 @@
             <translation>BSD 双条款许可证，或 Creative Commons Zero 1.0 版。</translation>
         </message>
         <message>
+            <location filename="../src/support/third_party.cpp" line="1" />
+            <source>Apache License, version 2.0, and MIT License.</source>
+            <translation>Apache License 2.0 版和 MIT License。</translation>
+        </message>
+        <message>
             <location filename="../src/support/about_dialog.cpp" line="1" />
             <source>Version %1. Free software under the GNU General Public License, version 3. Edition: %2.</source>
             <translation>版本 %1。自由软件，遵循 GNU 通用公共许可证第 3 版。版本类型：%2。</translation>
