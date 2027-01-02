@@ -42,6 +42,10 @@
    "new": "pro/remote-control/"
   },
   {
+   "src": "pro/board-production.md",
+   "new": "pro/board-production/"
+  },
+  {
    "src": "pro/more-plugins.md",
    "new": "pro/more-plugins/"
   },

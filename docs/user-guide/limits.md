@@ -57,7 +57,7 @@ of these as things that a licence adds.
 
 - **Parts of the official plugins.** The plugin host, the **Plugins** page and
   `vss_cli plugin run` work. They run any plugin you add. The Pro release
-  1.0.0-rc.8 has thirteen official plugins (see [Installing the official
+  1.0.0-rc.9 has fourteen official plugins (see [Installing the official
   plugins](plugins.md#installing-the-official-plugins)). Some parts of them do
   not work yet:
     - **Tools → Remote computer...** cannot record on the other computer.

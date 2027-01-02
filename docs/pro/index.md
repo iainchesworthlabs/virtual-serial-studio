@@ -2,20 +2,20 @@
 template: marketing.html
 title: What Pro adds
 title_tag: "What Pro adds: official plugins for Virtual Serial Studio"
-description: "Thirteen official plugins for Studio: find faults in a protocol, stand in for a device, record a problem, reach a bench, and read the protocols of your field. $49.99 USD per seat, paid once."
+description: "Fourteen official plugins for Studio: find faults in a protocol, stand in for a device, record a problem, reach a bench, make boards, and read the protocols of your field. $49.99 USD per seat, paid once."
 ---
-<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. All thirteen plugins are in the Pro release candidates from 1.0.0-rc.3. The price is the one on the Pricing page ($49.99 USD per seat, paid once, decided by the owner on 2026-12-25). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" have not run with real equipment, and the page says so. -->
+<!-- OWNER DECISION: this section sells the official plugins of the Pro repository (virtual-serial-studio-pro). The text is taken from the plugin READMEs and manifests, and from the release acceptance run in Studio v1.0.0-beta.9. Thirteen plugins are in the Pro release candidates from 1.0.0-rc.3, and Board production from 1.0.0-rc.9. The price is the one on the Pricing page ($49.99 USD per seat, paid once, decided by the owner on 2026-12-25). The trial and the support terms are still undecided, so the page says "ask us" and "details on request", as the Pricing page does. The nine plugins of the section "Nine more plugins" have not run with real equipment, and the page says so. -->
 <section class="vss-head"><div class="icl-wrap">
 <p class="icl-eyebrow">Pro</p>
 <h1>What Pro adds</h1>
-<p class="icl-lead">Community is the whole of Studio, and it is free. Pro adds thirteen official plugins. They find faults in a protocol, stand in for a device, record a problem and share it, and reach a bench on another computer. Nine of them read the protocols of one field of work, or help with any protocol.</p>
+<p class="icl-lead">Community is the whole of Studio, and it is free. Pro adds fourteen official plugins. They find faults in a protocol, stand in for a device, and record a problem and share it. They also reach a bench on another computer, and make a batch of boards. Nine of them read the protocols of one field of work, or help with any protocol.</p>
 <div class="icl-actions"><a class="icl-button" href="../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../pricing/">Compare the editions</a></div>
 <ul class="icl-tags"><li>$49.99 USD per seat, paid once</li><li>A year of support and new versions</li><li>A seat is two computers</li><li>Windows and Linux</li></ul>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
 <div class="vss-intro">
-<h2>Four jobs</h2>
+<h2>Five jobs</h2>
 <p>Each plugin runs as a program of its own, apart from Studio. Virtual Serial Studio signs the official plugins. Each one shows what it asks to do before you switch it on.</p>
 </div>
 
@@ -84,6 +84,23 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 </div>
 <figure class="vss-shot"><picture><source srcset="../images/site/pro-remote-pairing-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-remote-pairing-light.png" width="700" height="520" alt="The dialog Code from a plugin. It says that Remote control and monitoring asks you to read a pairing code. The code box starts with vsspair1, and grey bars hide the rest of the code. Under it, the dialog says how long the code is good for, and that Studio does not keep the code. The buttons are Copy and Close."></picture><figcaption>The pairing dialog of a test computer. The picture hides the code. A code works once, and for five minutes.</figcaption></figure>
 </div>
+
+<div class="vss-row">
+<div>
+<h3>Make a batch of boards</h3>
+<p>Board production writes ESP32 and Beken boards on a maximum of 16 serial devices at the same time. Each board gets its program, its serial number and its settings.</p>
+<p>Then the plugin sends commands to the board and compares the answers. The record says which boards passed.</p>
+<ul class="vss-ticks">
+<li>A card says what to do next, and which wires to examine when a chip does not respond.</li>
+<li>Each board gets the next serial number, also after the computer restarts.</li>
+<li>Save the results as CSV or as JUnit XML.</li>
+</ul>
+<p>It is not checked with a full batch of real boards yet. The plugin page says more.</p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span></p>
+<ul class="vss-links"><li><a href="board-production/">Board production</a></li></ul>
+</div>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-board-production-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-board-production-light.png" width="1040" height="760" alt="The panel Board production with three stations. A card says to disconnect the power of the board, wait 1 second, and connect the power again. In the list, one board passed as PLUG-002 and two stations show Action necessary."></picture><figcaption>Board production with three simulated boards.</figcaption></figure>
+</div>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap">
@@ -107,7 +124,7 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 <li><strong>Access and payment</strong> reads OSDP door readers, ccTalk and SSP cash devices, and PN532.</li>
 </ul>
 </div>
-<figure class="vss-shot"><picture><source srcset="../images/site/pro-plugins-list-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-plugins-list-light.png" width="1040" height="760" alt="The Plugins window, with 13 on. The plugins are in groups. Decode has seven plugins. Analyse has Bus health, Golden run and Protocol detective. The groups Record and replay, Simulate, and Other computers have one plugin each."></picture><figcaption>Tools, Plugins... with all thirteen official plugins on.</figcaption></figure>
+<figure class="vss-shot"><picture><source srcset="../images/site/pro-plugins-list-dark.png" media="(prefers-color-scheme: dark)"><img src="../images/site/pro-plugins-list-light.png" width="1040" height="760" alt="The Plugins window, with 13 on. The plugins are in groups. Decode has seven plugins. Analyse has Bus health, Golden run and Protocol detective. The groups Record and replay, Simulate, and Other computers have one plugin each."></picture><figcaption>Tools, Plugins... with the thirteen official plugins of 1.0.0-rc.8 on.</figcaption></figure>
 <ul class="vss-links"><li><a href="more-plugins/">What each of the nine plugins does</a></li></ul>
 </div></section>
 
@@ -122,6 +139,7 @@ description: "Thirteen official plugins for Studio: find faults in a protocol, s
 <tr><th scope="row">Is this frame valid?</th><td>Count the bytes. Work out the CRC. Look up the function code.</td><td>The decoder checks the CRC, the function, the lengths and the ranges, and says which check failed.</td></tr>
 <tr><th scope="row">The device is not here</th><td>Write a script that plays the device. Change it each time the device changes.</td><td>Choose a preset, or write a scenario file once. It gives the same answers on every run.</td></tr>
 <tr><th scope="row">Show support the fault</th><td>Describe it in a message. Send a log that holds more than you want to share.</td><td>Send a recording with the private parts blanked out, in a support bundle.</td></tr>
+<tr><th scope="row">Make fifty boards</th><td>Write each board with a tool. Keep the serial numbers in a list. Test each board yourself.</td><td>Connect each board. The plugin writes it, gives it a number, tests it and keeps the result.</td></tr>
 <tr><th scope="row">Check a bench in another room</th><td>Go to the bench.</td><td>Pair the two computers, and use Studio on the bench from your desk.</td></tr>
 </tbody></table></div>
 </div></section>

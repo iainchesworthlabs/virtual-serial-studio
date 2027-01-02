@@ -9,7 +9,7 @@ order](#what-is-built-and-in-what-order)). The check gates the official
 plugins and nothing else. The Licence page and the Support page ask what a
 licence grants, the control gateway reads the licence to say which edition is in
 force, and the plugin host asks whether a licence covers an official plugin
-before it starts one. The thirteen official plugins
+before it starts one. The fourteen official plugins
 ([what they do](pro/index.md)) are in the Pro 1.0.0 release candidates, and each
 one checks the licence itself.
 

@@ -22,7 +22,7 @@ What is built today:
   command line. What the host serves so far is generators, decoders, fixtures, capture,
   replay of a recording, the licence file, codes shown to the user and a session
   with the control gateway. Behaviour modifiers and
-  automation adapters beyond these are not built. The thirteen official
+  automation adapters beyond these are not built. The fourteen official
   plugins ([what they do](pro/index.md)) are in the Pro 1.0.0 release candidates,
   which have Windows and Linux files. A plugin someone else writes runs the same way, after the user
   decides about it ([plugins](plugins.md)).
@@ -57,7 +57,7 @@ plugin files for macOS, and the language bindings other than Python.
 
 The base application and the test-signed driver are the Community edition. Pro
 and Enterprise add plugins (connectivity, automation, monitoring), the Microsoft-signed driver and support.
-This is the design. The thirteen official plugins exist, in the Pro
+This is the design. The fourteen official plugins exist, in the Pro
 1.0.0 release candidates, and a licence is what lets them run. There is no Microsoft-signed
 driver and no support offer yet.
 

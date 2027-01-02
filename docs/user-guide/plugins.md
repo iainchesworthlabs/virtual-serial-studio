@@ -406,11 +406,11 @@ on the other computer yet.
 ## Installing the official plugins
 
 The official plugins are in the Pro release, which has a version number of its own.
-The Pro release 1.0.0-rc.8 goes with Studio v1.0.0-rc.8. It is a pre-release. Install
-Studio first. The release has thirteen plugins:
+The Pro release 1.0.0-rc.9 goes with Studio v1.0.0-rc.9. It is a pre-release. Install
+Studio first. The release has fourteen plugins:
 
 - Diagnostics and replay, Protocol decoding and triggers, Remote control and
-  monitoring, and Advanced fixture. [What Pro adds](../pro/index.md) says what they do.
+  monitoring, Advanced fixture, and Board production. [What Pro adds](../pro/index.md) says what they do.
 - Nine plugins that read the protocols of one field of work, or that help with any
   protocol. [Nine more plugins](../pro/more-plugins.md) says what they do.
 
