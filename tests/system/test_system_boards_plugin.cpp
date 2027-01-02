@@ -71,6 +71,7 @@ struct wired_chip
 };
 
 /// The serial device that the chip is on.
+// NOLINTNEXTLINE(misc-multiple-inheritance): shared_from_this is a mixin.
 class chip_transport final : public transport,
                              public std::enable_shared_from_this<chip_transport>
 {
