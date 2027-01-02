@@ -6,6 +6,8 @@
 
 #include "chips.hpp"
 
+#include <algorithm>
+#include <array>
 #include <vector>
 
 namespace board_flasher
@@ -20,12 +22,15 @@ constexpr std::array<std::uint8_t, 8> beken_answer{0x04, 0x0E, 0x05, 0x01,
                                                    0xE0, 0xFC, 0x01, 0x00};
 
 /// The "sync" command of the ESP chips, in its frame.
-bytes esp_question()
+std::array<std::uint8_t, 46> esp_question()
 {
-    bytes out{0xC0, 0x00, 0x08, 0x24, 0x00, 0x00, 0x00,
-              0x00, 0x00, 0x07, 0x07, 0x12, 0x20};
-    out.insert(out.end(), 32, 0x55);
-    out.push_back(0xC0);
+    constexpr std::array<std::uint8_t, 13> start{0xC0, 0x00, 0x08, 0x24, 0x00,
+                                                 0x00, 0x00, 0x00, 0x00, 0x07,
+                                                 0x07, 0x12, 0x20};
+    std::array<std::uint8_t, 46> out{};
+    out.fill(0x55);
+    std::copy(start.begin(), start.end(), out.begin());
+    out.back() = 0xC0;
     return out;
 }
 
@@ -106,7 +111,7 @@ private:
     bool ask(milliseconds longest, bool esp, bool beken = true)
     {
         constexpr int esp_every = 8;
-        static const bytes sync = esp_question();
+        const auto sync = esp_question();
         beken_greeter greeter(port_);
         beken = beken && options_.beken;
 

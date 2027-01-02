@@ -196,12 +196,12 @@ private:
 struct scratch_folder
 {
     scratch_folder()
+        : path(fs::temp_directory_path() /
+               ("vss-boards-" +
+                std::to_string(std::chrono::steady_clock::now()
+                                   .time_since_epoch()
+                                   .count())))
     {
-        path =
-            fs::temp_directory_path() /
-            ("vss-boards-" +
-             std::to_string(
-                 std::chrono::steady_clock::now().time_since_epoch().count()));
         fs::create_directories(path);
     }
     ~scratch_folder()
