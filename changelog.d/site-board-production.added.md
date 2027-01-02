@@ -1,1 +1,1 @@
-**A page about the Pro plugin Board production.** The product site says how it makes a batch of ESP32 and Beken boards, how it differs from the Boards plugin, and what is not tested yet. Pro 1.0.0-rc.9 has fourteen official plugins.
+**A page about the Pro plugin Board production.** The product site says how it makes a batch of ESP32 and Beken boards, how it differs from the Boards plugin, and what is not tested yet. Pro 1.0.0-rc.9 has fourteen official plugins. The pages no longer say that the Linux plugins need a newer system than Studio.

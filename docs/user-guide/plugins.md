@@ -431,9 +431,9 @@ The release has these files, for Windows and for Linux on x86-64:
 Each file has a second file with the same name and the ending `.sha256`. The second file holds the checksum.
 There is no file for macOS yet.
 
-On Linux, the plugins of 1.0.0-rc.8 need the C++ library (`libstdc++`) from GCC 15 or
-newer. Ubuntu 26.04 has it. Ubuntu 24.04 and Debian 13 have an older one. Studio runs
-there, but the plugins do not start, and **Plugins** shows them as stopped.
+On Linux, the plugins run on Ubuntu 24.04, Debian 13 or later, as Studio does. The plugins
+of 1.0.0-rc.8 and earlier do not start on Ubuntu 24.04 or Debian 13. If **Plugins** shows
+them as stopped there, install the newer release.
 
 To install and switch on a plugin:
 

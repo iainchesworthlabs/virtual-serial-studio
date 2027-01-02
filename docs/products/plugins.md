@@ -68,7 +68,7 @@ description: "Plugins add decoders, generators and recording to Studio. You inst
 <p>Official plugins are made and signed by Virtual Serial Studio. Every official plugin needs a licence, and the licence is what gives you access to them. It also brings support. <a href="../../pro/">What Pro adds</a> says what each plugin does for you.</p>
 <p>Fourteen official plugins are in the Pro release 1.0.0-rc.9. It is a pre-release, and it goes with Studio v1.0.0-rc.9. The table shows five of them, and then the other nine in two groups.</p>
 <p>We send the files to Pro customers, and they are not on the Downloads page. The release has a zip file with the plugin folder for each plugin. It also has one Windows installer, one <code>.deb</code> package and one <code>.rpm</code> package that hold all the plugins, for Windows and Linux on x86-64. A file for macOS is <span class="vss-chip vss-chip--plan">Planned</span></p>
-<p>On Linux, the plugins of 1.0.0-rc.8 need a newer system than Studio. They need the C++ library from GCC 15 or newer, which Ubuntu 26.04 has. They do not start on Ubuntu 24.04 or Debian 13.</p>
+<p>On Linux, the plugins run on the same systems as Studio, which are Ubuntu 24.04, Debian 13 or later. The plugins of 1.0.0-rc.8 and earlier needed a newer system.</p>
 </div>
 <div class="vss-table"><table>
 <thead><tr><th scope="col">Plugin</th><th scope="col">What it does for you</th><th scope="col">Edition</th></tr></thead>
