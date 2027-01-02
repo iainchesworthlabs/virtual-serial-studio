@@ -125,7 +125,7 @@ The actions are buttons in a row directly under the banner, wrapping at large te
 
 | Row label | Value |
 |---|---|
-| "What it adds" | One line for each: "Fixture: <type name>", "Generator: <type name>", "Link behaviour: <type name>", "Connection: <type name>" |
+| "What it adds" | One line for each: "Fixture: <type name>", "Generator: <type name>", "Decoder: <type name>", "Analysis: <type name>" (a decoder of a plugin with the theme `analyse`), "Link behaviour: <type name>", "Connection: <type name>" |
 | "Description" | The plugin's description |
 | "Version" | `<version>` in the fixed font |
 | "Made by" | `<author name>`; for an official plugin "Virtual Serial Studio" |
@@ -176,7 +176,7 @@ Timing sentences, as a muted line under the value, which is also its accessible 
 
 `traffic.tap`, `modifier.inline`, `net.listen`, `net.outbound`, `fs.write`, `serial.session` and `process.spawn` are drawn as amber rows with the warning icon. Button under the list: "Change what it may do..." (opens the decision dialog on its permissions step; disabled for a plugin an administrator installed, with the tooltip "Set by your administrator").
 
-**Where it is used.** A section headed "Used in this setup": one row for each instance, "<type name> on <port or link name>", with a quiet button "Show" that selects it on the canvas. None: "Not used in this setup."
+**Where it is used.** A section headed "Used in this setup": one row for each port or link of the open setup that an instance names in its settings, "<type name> on <port or link name>", with a quiet button "Show" that closes the page and selects it on the canvas. None: "Not used in this setup."
 
 **Settings.** Only when the plugin declares settings of its own (not of an instance): a form built from its parameters (see "Settings forms" below).
 

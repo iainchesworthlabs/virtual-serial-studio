@@ -79,7 +79,7 @@ QString installed_for_text(plugin_installed_for installed);
 /// installed in `place` (everyone, or with Studio) and runs instead.
 QString installed_elsewhere_text(plugin_installed_for place,
                                  const QString& name);
-QString addition_text(const plugin_addition& addition);
+QString addition_text(const plugin_addition& addition, plugin_theme theme);
 QString runtime_line(const plugin_view& plugin);
 
 QString plugin_mark_text();
