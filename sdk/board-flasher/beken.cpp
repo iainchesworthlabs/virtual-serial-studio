@@ -216,10 +216,7 @@ private:
     {
         constexpr milliseconds answer_time{5};
         constexpr milliseconds hold_reset{200};
-        constexpr int asks_at_once = 3;
-        bytes asking;
-        for (int i = 0; i < asks_at_once; ++i)
-            asking.insert(asking.end(), {0x01, 0xE0, 0xFC, 0x01, link_check});
+        beken_greeter greeter(port_);
 
         const bool lines = options.reset == reset_kind::lines;
         const bool forever = options.timeout.count() <= 0;
@@ -239,7 +236,7 @@ private:
                 hold(false);
                 holding = false;
             }
-            port_.write(asking.data(), asking.size());
+            greeter.ask();
             const auto answer = receive(link_answer, false, answer_time);
             linked = answer && answer->size() == 1 && answer->front() == 0;
             if (!linked)

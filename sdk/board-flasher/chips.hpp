@@ -60,6 +60,40 @@ private:
     clock::time_point until_{};
 };
 
+/// Asks a Beken chip "are you there?" again and again.  The chip listens only
+/// for a moment after it starts, and the way to the port can take longer than
+/// that, so each write has as many questions as fit in the time since the one
+/// before: the line is hardly ever silent, and nothing piles up.
+class beken_greeter
+{
+public:
+    explicit beken_greeter(port& to) : to_(to) {}
+
+    void ask()
+    {
+        constexpr std::array<std::uint8_t, 5> question{0x01, 0xE0, 0xFC, 0x01,
+                                                       0x00};
+        constexpr long long fewest = 3;
+        constexpr long long most = 40; // 17 ms
+        // At 115200 baud, the speed at which the chip starts.
+        constexpr std::chrono::microseconds one{434};
+        const auto now = clock::now();
+        const auto count =
+            std::clamp<long long>((now - before_) / one, fewest, most);
+        before_ = now;
+        std::array<std::uint8_t, question.size() * most> out{};
+        for (std::size_t at = 0; at < out.size(); ++at)
+            out[at] = question[at % question.size()];
+        to_.write(out.data(),
+                  question.size() * static_cast<std::size_t>(count));
+    }
+
+private:
+    using clock = std::chrono::steady_clock;
+    port& to_;
+    clock::time_point before_ = clock::now();
+};
+
 /// Reads byte by byte from a port that gives them in parts.
 class reader
 {

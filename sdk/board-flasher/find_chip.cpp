@@ -15,9 +15,7 @@ namespace
 
 using bytes = std::vector<std::uint8_t>;
 
-/// "Are you there?" of the Beken chips, and the answer.
-constexpr std::array<std::uint8_t, 5> beken_question{0x01, 0xE0, 0xFC, 0x01,
-                                                     0x00};
+/// What a Beken chip answers to `beken_greeter`.
 constexpr std::array<std::uint8_t, 8> beken_answer{0x04, 0x0E, 0x05, 0x01,
                                                    0xE0, 0xFC, 0x01, 0x00};
 
@@ -109,10 +107,7 @@ private:
     {
         constexpr int esp_every = 8;
         static const bytes sync = esp_question();
-        bytes thrice;
-        for (int i = 0; i < 3; ++i)
-            thrice.insert(thrice.end(), beken_question.begin(),
-                          beken_question.end());
+        beken_greeter greeter(port_);
         beken = beken && options_.beken;
 
         patience time(longest);
@@ -122,7 +117,7 @@ private:
             if (esp && turn == 0)
                 port_.write(sync.data(), sync.size());
             if (beken)
-                port_.write(thrice.data(), thrice.size());
+                greeter.ask();
             if (listen())
                 return true;
             time.spend(answer_time);
