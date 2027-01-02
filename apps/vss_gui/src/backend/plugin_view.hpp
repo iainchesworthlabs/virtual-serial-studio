@@ -288,8 +288,8 @@ struct plugin_addition
     /// yet, so Studio cannot make an instance of it.
     bool needs_settings = false;
     /// The point is a decoder: it reads the data of a port or a link and
-    /// reports what it found. It is a link behaviour in `kind`, as the
-    /// plugin's manifest has no separate word for it in the page.
+    /// reports what it found. It is a link behaviour in `kind`. The page
+    /// calls it a decoder, or an analysis for a plugin of that theme.
     bool decoder = false;
     /// The id of the panel that manages this point (`panel` in the manifest),
     /// or empty. A point with a panel is not offered in "Add..." of the
@@ -418,7 +418,7 @@ struct plugin_use
 {
     /// "<type name> on <port or link name>".
     QString text;
-    /// Selects it on the canvas.
+    /// The name of the port or link, which selects it on the canvas.
     QString target_id;
 };
 
