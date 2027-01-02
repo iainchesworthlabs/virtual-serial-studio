@@ -333,6 +333,35 @@ TEST_CASE("theme: the bundled fonts are registered and used")
     REQUIRE(ui.front() != QStringLiteral("Noto Sans Hebrew"));
 }
 
+TEST_CASE("theme: a button that is off shows it, whatever its role")
+{
+    auto& theme = vss::gui::Theme::instance();
+    for (const char* role :
+         {"", "secondary", "primary", "ghost", "quiet", "outline", "danger"})
+    {
+        // A solid block, so the middle of the button has the text's colour.
+        QPushButton button(QString(3, QChar(0x2588)));
+        if (*role != '\0')
+            button.setProperty("role", QString::fromLatin1(role));
+        button.resize(100, 32);
+        const auto middle = [&button]
+        {
+            const QImage drawn = button.grab().toImage();
+            return drawn.pixelColor(drawn.width() / 2, drawn.height() / 2);
+        };
+        const QColor off = theme.colour(vss::gui::colour_role::disabledText);
+        const QColor while_on = middle();
+        button.setEnabled(false);
+        const QColor while_off = middle();
+        if (while_on == off || while_off != off)
+            std::printf("role \"%s\": on %s, off %s\n", role,
+                        qPrintable(while_on.name()),
+                        qPrintable(while_off.name()));
+        REQUIRE(while_on != off);
+        REQUIRE(while_off == off);
+    }
+}
+
 TEST_CASE("theme: every font asks for the chosen hinting")
 {
     auto& theme = vss::gui::Theme::instance();

@@ -322,6 +322,11 @@
             <translation>Licence BSD à 2 clauses, ou Creative Commons Zero, version 1.0.</translation>
         </message>
         <message>
+            <location filename="../src/support/third_party.cpp" line="1" />
+            <source>Apache License, version 2.0, and MIT License.</source>
+            <translation>Apache License, version 2.0, et MIT License.</translation>
+        </message>
+        <message>
             <location filename="../src/support/about_dialog.cpp" line="1" />
             <source>Version %1. Free software under the GNU General Public License, version 3. Edition: %2.</source>
             <translation>Version %1. Logiciel libre sous licence GNU General Public License, version 3. Édition : %2.</translation>
@@ -25752,6 +25757,10 @@ Réseaux : %5</translation>
             <translation>Voir la liste des périphériques série de cet ordinateur.</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>Utiliser seul un périphérique série de cet ordinateur : lui envoyer des données, le réinitialiser et changer sa vitesse.</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>Lire des fichiers dans un dossier que vous choisissez.</translation>
@@ -25886,8 +25895,23 @@ Réseaux : %5</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>Décodeur : %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>Analyse : %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>Générateur : %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%1 sur %2</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

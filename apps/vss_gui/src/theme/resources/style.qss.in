@@ -65,7 +65,7 @@ QPushButton:disabled { color: %disabledText%; background: %sunken%; }
 QPushButton[role="secondary"] { background: %fill%; color: %ink%; }
 QPushButton[role="primary"] { background: %accent%; color: %onAccent%; }
 QPushButton[role="primary"]:hover, QPushButton[role="primary"]:pressed { background: %accentHover%; }
-QPushButton[role="primary"]:disabled { background: %fill%; color: %disabledText%; }
+QPushButton[role="primary"]:disabled { background: %fill%; }
 QPushButton[role="ghost"] { background: transparent; color: %ink2%; }
 QPushButton[role="ghost"]:hover { background: %hover%; color: %ink%; }
 QPushButton[role="ghost"]:pressed { background: %pressed%; color: %ink%; }
@@ -78,6 +78,9 @@ QPushButton[role="outline"] { background: %panel%; color: %ink%; border: 1px sol
 QPushButton[role="outline"]:hover, QPushButton[role="outline"]:pressed { background: %hover%; }
 QPushButton[role="danger"] { background: %badSoft%; color: %bad%; }
 QPushButton[role="danger"]:hover, QPushButton[role="danger"]:pressed { background: %bad%; color: %onDanger%; }
+/* a rule for a role hides the plain :disabled rule, so this one names the roles and stands after them */
+QPushButton[role]:disabled { color: %disabledText%; }
+QPushButton[role="secondary"]:disabled, QPushButton[role="danger"]:disabled { background: %fill%; }
 QPushButton[size="small"] { min-height: 28px; padding: 0 10px; }
 QPushButton[inline="true"] { min-height: 24px; padding: 0 4px; }
 QPushButton[compact="true"] { min-height: 28px; padding: 0 10px; }

@@ -108,6 +108,16 @@ result<void> platform_write_line(std::intptr_t handle, control_line line,
     return {};
 }
 
+void platform_announce_rts(std::intptr_t handle, bool dtr)
+{
+    // usbser.sys, the driver of Windows for a USB serial device, keeps a change
+    // of RTS to itself until DTR is set, even to what it was.  Without this a
+    // board with USB in the chip is never reset by RTS.  A driver that did pass
+    // RTS on has nothing to do here, so how it ends doesn't matter.
+    static_cast<void>(
+        ::EscapeCommFunction(as_handle(handle), dtr ? SETDTR : CLRDTR));
+}
+
 void platform_store_lines(void* settings, bool dtr, bool rts)
 {
     DCB& device = *static_cast<DCB*>(settings);
@@ -128,6 +138,21 @@ result<break_mark_format> platform_mark_breaks(std::intptr_t handle)
 result<void> platform_unmark_breaks(std::intptr_t handle)
 {
     return insert_line_reports(as_handle(handle), 0);
+}
+
+void platform_read_promptly(std::intptr_t handle)
+{
+    // Asio has a read end after a pause of 1 ms.  The driver of Prolific needs
+    // about 20 ms of it, so a device that sends 8 bytes every 15 ms is not
+    // heard until the driver has 4096 bytes, after 8 seconds.  These values
+    // are a case of their own in the documentation of COMMTIMEOUTS: the read
+    // ends with what is there, or with the first byte that comes.
+    COMMTIMEOUTS timeouts{};
+    timeouts.ReadIntervalTimeout = MAXDWORD;
+    timeouts.ReadTotalTimeoutMultiplier = MAXDWORD;
+    // The longest that is allowed, 49 days.
+    timeouts.ReadTotalTimeoutConstant = MAXDWORD - 1;
+    static_cast<void>(::SetCommTimeouts(as_handle(handle), &timeouts));
 }
 
 result<void> platform_set_break(std::intptr_t handle, bool active)

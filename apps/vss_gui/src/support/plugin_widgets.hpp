@@ -11,6 +11,7 @@
 
 #include "theme/theme.hpp"
 
+#include <QFormLayout>
 #include <QLabel>
 #include <QLayout>
 #include <QList>
@@ -61,6 +62,26 @@ private:
     void elide();
 
     QString full_;
+};
+
+/// A form whose rows always get the height their wrapped text needs.
+///
+/// QFormLayout remembers the height for two widths, its preferred one and the
+/// last other one, but the height of each row only for the width asked last.
+/// So when something asks for the height at the preferred width, the next
+/// layout at the real width can use the rows of the wrong width: some rows are
+/// then too low and the lines in them are drawn over each other. This form
+/// never asks about the preferred width, so there is one width to remember.
+class WrappedFormLayout final : public QFormLayout
+{
+public:
+    using QFormLayout::QFormLayout;
+
+    int heightForWidth(int width) const override;
+    void setGeometry(const QRect& rect) override;
+
+private:
+    int width_to_use(int width) const;
 };
 
 /// Lays its items out from left to right and starts a new line when the next

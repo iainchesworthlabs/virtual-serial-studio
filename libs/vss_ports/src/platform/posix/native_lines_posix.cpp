@@ -60,11 +60,18 @@ result<native::modem_status> platform_read_modem_status(std::intptr_t handle)
     return out;
 }
 
+void platform_read_promptly(std::intptr_t /*handle*/) {}
+
 result<void> platform_set_break(std::intptr_t handle, bool active)
 {
     if (::ioctl(static_cast<int>(handle), active ? TIOCSBRK : TIOCCBRK) != 0)
         return last_error();
     return {};
+}
+
+void platform_announce_rts(std::intptr_t /*handle*/, bool /*dtr*/)
+{
+    // A change of RTS always reaches the device.
 }
 
 void platform_store_lines(void* /*settings*/, bool /*dtr*/, bool /*rts*/)

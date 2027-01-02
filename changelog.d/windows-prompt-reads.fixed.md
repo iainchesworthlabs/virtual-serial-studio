@@ -1,0 +1,1 @@
+**On Windows, Studio shows small pieces of data from a serial device at once.** With a Prolific adapter, and possibly others, data that came in small pieces in quick succession could stay in the driver for some seconds before Studio saw it.

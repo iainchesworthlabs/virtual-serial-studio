@@ -76,6 +76,7 @@ vs::any_serial_port open_device(const boost::asio::any_io_executor& executor,
         device->close(ignored);
         return vs::any_serial_port(executor);
     }
+    detail::platform_read_promptly(device->native_handle());
     return vs::any_serial_port(executor, std::move(device));
 }
 
@@ -823,6 +824,9 @@ void serial_transport::set_control_line(control_line line, bool state)
         return;
 
     lines_.set(line, state);
+    if (line == control_line::rts)
+        detail::platform_announce_rts(port_->native_handle(),
+                                      lines_.test(control_line::dtr));
 }
 
 control_lines serial_transport::lines() const

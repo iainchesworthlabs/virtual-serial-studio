@@ -322,6 +322,11 @@
             <translation>BSD 2-Clause License、または Creative Commons Zero バージョン1.0。</translation>
         </message>
         <message>
+            <location filename="../src/support/third_party.cpp" line="1" />
+            <source>Apache License, version 2.0, and MIT License.</source>
+            <translation>Apache License バージョン 2.0 および MIT License。</translation>
+        </message>
+        <message>
             <location filename="../src/support/about_dialog.cpp" line="1" />
             <source>Version %1. Free software under the GNU General Public License, version 3. Edition: %2.</source>
             <translation>バージョン %1。GNU General Public License バージョン3に基づくフリーソフトウェアです。エディション: %2。</translation>
@@ -25711,6 +25716,10 @@ Networks: %5</source>
             <translation>このコンピューターのシリアルデバイスの一覧を表示します。</translation>
         </message>
         <message>
+            <source>Use a serial device of this computer by itself: send to it, reset it and change its speed.</source>
+            <translation>このコンピューターのシリアルデバイスを単独で使用する: 送信、リセット、速度の変更。</translation>
+        </message>
+        <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Read files in a folder you choose.</source>
             <translation>選んだフォルダー内のファイルを読み取ります。</translation>
@@ -25844,8 +25853,23 @@ Networks: %5</source>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Decoder: %1</source>
+            <translation>デコーダー: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
+            <source>Analysis: %1</source>
+            <translation>解析: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugin_text.cpp" line="1" />
             <source>Generator: %1</source>
             <translation>ジェネレーター: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/support/plugins_dialog.cpp" line="1" />
+            <source>%1 on %2</source>
+            <translation>%2 の %1</translation>
         </message>
         <message>
             <location filename="../src/support/plugin_text.cpp" line="1" />

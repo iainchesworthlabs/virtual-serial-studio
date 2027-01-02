@@ -27,6 +27,10 @@ on:
       - "packaging/**"
       - "tools/ci/check_linux_packages.sh"
       - "tools/ci/check_package_contents.py"
+      - "tools/ci/package_label.py"
+      - "tools/ci/check-windows-installer.ps1"
+      - "plugins/*/CMakeLists.txt"
+      - "plugins/*/plugin.json.in"
 
 permissions: {}
 
@@ -84,13 +88,167 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/docs-site
 
-  package:
-    name: Package (${{ matrix.name }})
+  # The plugins that come with Studio (docs/releasing.md, "The plugins in the packages"). They are built first, in jobs
+  # of their own, because the signature of a plugin is made last, for the finished files, and because the job that has
+  # the signing key must not build anything.
+  plugins:
+    name: Plugins (${{ matrix.name }})
     needs: [version, docs]
     if: >-
       ${{ !cancelled()
       && (needs.version.result == 'success' || needs.version.result == 'skipped')
       && (needs.docs.result == 'success' || needs.docs.result == 'skipped') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      BOOST_ROOT: ${{ github.workspace }}/.cache/boost-root
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The same systems and compilers as the package job.
+          - {name: linux-x86_64, runner: ubuntu-24.04, preset: linux-release, compiler: none}
+          - {name: macos-arm64, runner: macos-26, preset: macos-release, compiler: none}
+          - {name: windows-x86_64, runner: windows-2025, preset: windows-msvc-release, compiler: msvc}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          compiler: ${{ matrix.compiler }}
+
+      - uses: ./.github/actions/prepare-deps
+
+      - name: Use the compiler of Ubuntu 24.04
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "CC=gcc-13" >> "$GITHUB_ENV"
+          echo "CXX=g++-13" >> "$GITHUB_ENV"
+
+      # Only the manifest and the program go in the folder. A build can leave other files beside them.
+      - name: Build the plugins
+        shell: bash
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          set -euo pipefail
+          cmake --preset "$PRESET" -DVSS_BUILD_TESTS=OFF -DVSS_BUILD_GUI=OFF -DVSS_BUILD_PERF=OFF \
+            -DVSS_BUILD_PLUGINS=ON -DVSS_OFFICIAL_PLUGINS=ON
+          cmake --build --preset "$PRESET" --target vss_plugin_boards
+          id=com.virtualserialstudio.boards
+          program=vss_plugin_boards
+          if [ "$RUNNER_OS" = Windows ]; then program="$program.exe"; fi
+          mkdir -p "studio-plugins/$id/bin"
+          cp "build/$PRESET/plugins/$id/plugin.json" "studio-plugins/$id/"
+          cp "build/$PRESET/plugins/$id/bin/$program" "studio-plugins/$id/bin/"
+          # The packages strip what they contain. A program that is stripped after the signature has a wrong signature.
+          if [ "$RUNNER_OS" = Linux ]; then strip "studio-plugins/$id/bin/$program"; fi
+          find studio-plugins -type f
+
+      - name: Sign and verify the Windows programs of the plugins
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/sign-windows-binaries
+        with:
+          mode: ${{ (github.event_name != 'pull_request' && vars.SIGN_WINDOWS) || 'false' }}
+          files: studio-plugins/com.virtualserialstudio.boards/bin/vss_plugin_boards.exe
+          pfx-base64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
+          pfx-password: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
+
+      # A tar, because an artifact does not keep the permission to run a file.
+      - name: Pack the plugins
+        shell: bash
+        env:
+          NAME: ${{ matrix.name }}
+        run: tar -cf "$NAME.tar" studio-plugins
+
+      - name: Upload the plugins
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-plugins-${{ matrix.name }}
+          path: ${{ matrix.name }}.tar
+          retention-days: 3
+          if-no-files-found: error
+
+  # The only job that gets the key of the official plugins. The environment accepts a run on a v* tag or on develop.
+  # A pull request and a run on a different branch do not start this job, and their packages contain the plugins
+  # without a signature, which Studio refuses. A tag without the key is an error.
+  sign-plugins:
+    name: Sign the plugins
+    needs: plugins
+    if: >-
+      ${{ !cancelled() && needs.plugins.result == 'success' && github.event_name != 'pull_request'
+      && (github.ref_type == 'tag' || github.ref == 'refs/heads/develop') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: plugin-signing
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the plugins
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: studio-plugins-*
+          merge-multiple: true
+          path: unsigned
+
+      # The key and the passphrase come from the environment of this step only. They are not arguments and are not
+      # printed. The signature is then examined with the public key that Studio trusts.
+      - name: Sign
+        id: sign
+        env:
+          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+          PLUGIN_SIGNING_PASSPHRASE: ${{ secrets.PLUGIN_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLUGIN_SIGNING_KEY" ]; then
+            reason="The secret PLUGIN_SIGNING_KEY of the environment plugin-signing is not there."
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error title=The plugins are not signed::$reason"
+              exit 1
+            fi
+            echo "::warning title=The plugins are not signed::$reason Studio refuses the plugins in these packages."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bash tools/ci/sign_studio_plugins.sh unsigned signed "$RUNNER_TEMP"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/plugin-signing.key"
+
+      - name: Upload the signed plugins
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-studio-plugins
+          path: signed/*.tar
+          retention-days: 3
+          if-no-files-found: error
+
+  package:
+    name: Package (${{ matrix.name }})
+    needs: [version, docs, plugins, sign-plugins]
+    if: >-
+      ${{ !cancelled()
+      && (needs.version.result == 'success' || needs.version.result == 'skipped')
+      && (needs.docs.result == 'success' || needs.docs.result == 'skipped')
+      && needs.plugins.result == 'success'
+      && (needs.sign-plugins.result == 'success' || needs.sign-plugins.result == 'skipped') }}
     runs-on: ${{ matrix.runner }}
     # A Windows build without a cache takes up to 42 minutes on a slow runner, and the
     # installers, their tests and the uploads after it take another 18.
@@ -117,6 +275,18 @@ jobs:
           # (cmake/VssBuildStamp.cmake); a shallow clone has no tag to count from.
           fetch-depth: 0
 
+      # The tag, or for a test build the release it comes after and the run number (v1.0.0-rc.8.test.255). The file
+      # names and the versions of the installers come from it.
+      - name: Name the packages
+        id: label
+        shell: bash
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          label="$(python3 tools/ci/package_label.py "$GITHUB_RUN_NUMBER" ${TAG:+"$TAG"})"
+          echo "label=$label" | tee -a "$GITHUB_OUTPUT"
+
       - uses: ./.github/actions/setup-toolchain
         with:
           compiler: ${{ matrix.compiler }}
@@ -136,13 +306,21 @@ jobs:
           echo "CC=gcc-13" >> "$GITHUB_ENV"
           echo "CXX=g++-13" >> "$GITHUB_ENV"
 
+      - name: Download the plugins
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.sign-plugins.outputs.signed == 'true' && 'signed-studio-plugins' || format('studio-plugins-{0}', matrix.name) }}
+          path: plugin-packages
+
       - name: Configure, build and install
         shell: bash
         env:
           PRESET: ${{ matrix.preset }}
+          NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          cmake --preset "$PRESET"
+          tar -xf "plugin-packages/$NAME.tar"
+          cmake --preset "$PRESET" -DVSS_STUDIO_PLUGINS_DIR="$(pwd -W 2>/dev/null || pwd)/studio-plugins"
           cmake --build --preset "$PRESET"
           cmake --install "build/$PRESET" --component runtime --prefix stage
 
@@ -152,6 +330,24 @@ jobs:
       - name: Check that the staged tree holds no licence issuing tool and no key
         shell: bash
         run: python3 tools/ci/check_package_contents.py --source . --tree stage
+
+      # A signature is for the exact files, so each package must contain them as the plugin jobs made them. The steps
+      # that make the other packages compare them too. vss_cli ends with an error for a plugin that is not signed.
+      - name: Check the plugins in the staged tree
+        shell: bash
+        env:
+          SIGNED: ${{ needs.sign-plugins.outputs.signed }}
+        run: |
+          set -euo pipefail
+          folder=stage/studio-plugins
+          if [ "$RUNNER_OS" = macOS ]; then
+            folder=stage/vss_gui.app/Contents/studio-plugins
+            codesign --verify --strict --verbose=2 stage/vss_gui.app
+          fi
+          diff -r studio-plugins "$folder"
+          if [ "$SIGNED" = true ]; then
+            for plugin in "$folder"/*/; do stage/bin/vss_cli plugin verify "${plugin%/}"; done
+          fi
 
       # Both programs run from the installed tree. The command line tool checks the wiring with no hardware. The GUI
       # needs a display to start, which a hosted Linux runner does not have, so there the check is that every library
@@ -311,16 +507,14 @@ jobs:
         shell: bash
         env:
           PRESET: ${{ matrix.preset }}
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
+          LABEL: ${{ steps.label.outputs.label }}
           SIGN_MODE: ${{ steps.sign.outputs.mode }}
         run: |
           set -euo pipefail
-          # The version Apps & features shows (DisplayVersion) is the tag's, pre-release label included, as the Pro
+          # The version Apps & features shows (DisplayVersion) is the label's, pre-release label included, as the Pro
           # plugins' entry shows it; project(VERSION) holds only 1.0.0 for v1.0.0-rc.1. The registry key does not
           # depend on it (CPACK_PACKAGE_INSTALL_REGISTRY_KEY), so an upgrade still finds the earlier install.
-          version_args=()
-          if [ -n "$TAG" ]; then version_args+=(-D "CPACK_PACKAGE_VERSION=${TAG#v}"); fi
           signed_args=()
           if [ "$SIGN_MODE" != false ]; then
             signed_args+=(-D "VSS_NSIS_PLUGIN_DIR=$(cygpath -m "$PWD/nsis-signed/plugins")"
@@ -332,7 +526,8 @@ jobs:
             -D "CPACK_INSTALLED_DIRECTORIES=$(cygpath -m "$PWD/stage");/" \
             -D "CPACK_INSTALL_CMAKE_PROJECTS=" \
             -D "CPACK_PACKAGE_FILE_NAME=$NAME" \
-            ${signed_args[@]+"${signed_args[@]}"} ${version_args[@]+"${version_args[@]}"}
+            -D "CPACK_PACKAGE_VERSION=${LABEL#v}" \
+            ${signed_args[@]+"${signed_args[@]}"}
           rm -rf dist/_CPack_Packages
           test -f "dist/$NAME.exe"
           echo "path=dist/$NAME.exe" >> "$GITHUB_OUTPUT"
@@ -378,6 +573,7 @@ jobs:
         run: |
           set -euo pipefail
           installed="$PROGRAMFILES/Virtual Serial Studio"
+          diff -r studio-plugins "$installed/studio-plugins"
           "$installed/bin/vss_cli.exe" selftest
           "$installed/bin/vss_gui.exe" --version
           # The check for updates needs a TLS backend in the Qt that was installed (docs/updates.md, section 7.4).
@@ -409,7 +605,7 @@ jobs:
       - name: Archive
         shell: bash
         env:
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -420,21 +616,21 @@ jobs:
           fi
 
       # The Linux installers come from the same build tree: CPack packs the runtime install component (docs/releasing.md).
-      # The label after the hyphen in the tag becomes ~rc.1 in the deb version and 0.rc.1 in the rpm release. The
+      # The part of the label after the hyphen becomes ~rc.1 in the deb version and 0.rc.1 in the rpm release. The
       # deb file name has a "." where the version has the "~", because GitHub would change it
       # (cmake/packaging/VssPackage-linux.cmake).
       - name: Build the deb and rpm
         if: runner.os == 'Linux'
         env:
           PRESET: ${{ matrix.preset }}
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          LABEL: ${{ steps.label.outputs.label }}
         run: |
           set -euo pipefail
-          version="${TAG#v}"
+          version="${LABEL#v}"
           pre=""
           if [[ "$version" == *-* ]]; then pre="${version#*-}"; fi
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends rpm
+          sudo apt-get install -y --no-install-recommends cpio rpm
           cmake -DVSS_PACKAGE=ON -DVSS_PACKAGE_PRERELEASE="$pre" "build/$PRESET"
           # CPack leaves its staging tree beside the packages, so it works outside dist/.
           cpack --config "build/$PRESET/CPackConfig.cmake" -B "$RUNNER_TEMP/cpack"
@@ -443,13 +639,19 @@ jobs:
           dpkg-deb --contents dist/*.deb > "$RUNNER_TEMP/package-contents.txt"
           rpm -qpl dist/*.rpm >> "$RUNNER_TEMP/package-contents.txt"
           python3 tools/ci/check_package_contents.py --listing "$RUNNER_TEMP/package-contents.txt"
+          dpkg-deb -x dist/*.deb "$RUNNER_TEMP/deb"
+          mkdir "$RUNNER_TEMP/rpm"
+          rpm2cpio dist/*.rpm | (cd "$RUNNER_TEMP/rpm" && cpio -idm --quiet)
+          for package in deb rpm; do
+            diff -r studio-plugins "$RUNNER_TEMP/$package/opt/virtual-serial-studio/studio-plugins"
+          done
 
       # Each package is installed in a clean container of the system it is for, which runs what it installed and then removes it.
       - name: Install the deb and rpm in clean containers
         if: runner.os == 'Linux'
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: tools/ci/check_linux_packages.sh dist "$TAG"
+          LABEL: ${{ steps.label.outputs.label }}
+        run: tools/ci/check_linux_packages.sh dist "$LABEL"
 
       # The disk image is made by CPack's DragNDrop generator from the same runtime component as the archive
       # (cmake/packaging/VssPackage-darwin.cmake). CPack stages its own copy, so a signing identity in the environment
@@ -459,7 +661,7 @@ jobs:
         shell: bash
         env:
           PRESET: ${{ matrix.preset }}
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/cpack"
@@ -479,7 +681,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         env:
-          NAME: virtual-serial-studio-${{ github.ref_type == 'tag' && github.ref_name || 'dry-run' }}-${{ matrix.name }}
+          NAME: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}
         run: |
           set -euo pipefail
           mount="$RUNNER_TEMP/vss-image"
@@ -489,16 +691,64 @@ jobs:
           ls -la "$mount"
           test -d "$mount/vss_gui.app"
           test "$(readlink "$mount/Applications")" = "/Applications"
+          codesign --verify --strict --verbose=2 "$mount/vss_gui.app"
+          diff -r studio-plugins "$mount/vss_gui.app/Contents/studio-plugins"
           "$mount/bin/vss_cli" selftest
           "$mount/vss_gui.app/Contents/MacOS/vss_gui" --version
           # The check for updates needs a TLS backend in the bundle (docs/updates.md, section 7.4).
           "$mount/vss_gui.app/Contents/MacOS/vss_gui" --check-tls
 
-      - name: Upload
+      # Each package is an artifact of its own and is not zipped again, so a download from the page of the run has the
+      # name of the file it is. `archive: false` takes one file and uses its name as the artifact's name. The publish
+      # job finds the artifacts by the start of that name. The zip is the exception: download-artifact unpacks whatever
+      # arrives as a zip, so the publish job would get its contents. It goes inside the artifact's own zip.
+      - name: Upload the Windows installer
+        if: runner.os == 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-${{ matrix.name }}
-          path: dist/*
+          path: dist/*.exe
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the zip
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: virtual-serial-studio-${{ steps.label.outputs.label }}-${{ matrix.name }}${{ steps.sign.outputs.suffix }}-no-installer
+          path: dist/*.zip
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload the tar.gz
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.tar.gz
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the deb
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.deb
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the rpm
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.rpm
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload the disk image
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/*.dmg
+          archive: false
           if-no-files-found: error
 
   publish:
@@ -511,6 +761,7 @@ jobs:
       attestations: write
     uses: iainchesworthlabs/icl-common-infra/.github/workflows/release-publish.yml@02667509f548721ac64a6781f2d30bb8f5eb572f # v0.1.39
     with:
+      artifact-pattern: virtual-serial-studio*
       # The SBOM is made here, from third_party.json and the pinned versions, so it lists what the packages hold
       # (the shared workflow would scan the source tree). The pre-release script writes it before SHA512SUMS, so the
       # sums, the signatures and the attestations cover it. The verify script checks the names and the sums of the
