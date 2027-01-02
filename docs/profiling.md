@@ -91,6 +91,10 @@ computer and sends nothing until a profiler connects. The shape is:
 - The client **never broadcasts**: it is built with `TRACY_NO_BROADCAST`, so it
   does not announce itself on the network and a profiler must be pointed at the
   address.
+- A connected profiler **cannot read files**: the client is built with
+  `TRACY_NO_CODE_TRANSFER`. Without it, a profiler can ask for any file that the
+  program can open and that is older than the program. The profiler also cannot
+  show the machine code of a function.
 - **Nothing is sent** until a person connects a profiler. Until then the listener
   accepts a connection and does nothing else.
 - The GUI says plainly when it is listening and on which address and port.

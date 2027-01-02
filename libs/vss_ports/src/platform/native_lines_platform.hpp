@@ -33,6 +33,13 @@ void platform_announce_rts(std::intptr_t handle, bool dtr);
 /// stays with the driver when it does the handshake.
 void platform_store_lines(void* settings, bool dtr, bool rts);
 
+/// Has a read of the device end as soon as there is something to give, so that
+/// data never waits in the driver for more.  Asio sets this up by a pause
+/// between bytes, and some drivers of Windows notice only a long one.  POSIX
+/// needs nothing.  A driver that refuses keeps what Asio set.  `handle` is not
+/// zero.
+void platform_read_promptly(std::intptr_t handle);
+
 /// Starts or ends a break condition. `handle` is not zero.
 result<void> platform_set_break(std::intptr_t handle, bool active);
 
