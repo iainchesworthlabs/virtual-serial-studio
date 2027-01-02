@@ -290,11 +290,14 @@ only with the official signature. The signature is for the exact files, so `rele
 
 1. The `plugins` job builds the program for each system with `VSS_OFFICIAL_PLUGINS=ON`, strips it on Linux and signs it
    for Windows as `SIGN_WINDOWS` says.
-2. The `sign-plugins` job writes `plugin.sig` in each folder (`tools/ci/sign_studio_plugins.sh`) and examines it with the
-   public key that Studio trusts. It is the only job that gets the key, and it builds nothing. It runs on a tag and on
+2. The `sign-plugins` job (`tools/ci/sign_studio_plugins.sh`) completes each manifest with the list of files and with
+   `not_after`, writes `plugin.sig` in each folder and examines it with the public key that Studio trusts. It is the only job that gets the key, and it builds nothing. It runs on a tag and on
    `develop`. If there is no key, a tag stops with an error, and a run on `develop` continues with a warning.
 3. The `package` job gives the folder to CMake (`VSS_STUDIO_PLUGINS_DIR`), which puts it in each package with no change.
    The job compares the files in each package with the signed ones and runs `vss_cli plugin verify`.
+
+`not_after` is the last day of the signing key (`valid_to` in `libs/vss_plugin/keys/official-keys.payload.json`). The
+plugin does not run after that day, so make a release with a new key before it.
 
 A pull request, and a run on a different branch, do not sign. Their packages contain the plugin without a signature, and
 Studio refuses it. To try the plugin from such a build, use a local build ([its README](../plugins/boards/README.md)).
