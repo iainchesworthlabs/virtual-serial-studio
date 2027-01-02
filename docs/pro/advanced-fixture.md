@@ -9,7 +9,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <p class="icl-crumb"><a href="../">Pro</a> / Advanced fixture</p>
 <h1>Advanced fixture</h1>
 <p class="icl-lead">A scripted device for your bench. It answers like your device, sends output on a schedule, fails on purpose, and checks what your program sends.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 
@@ -156,7 +156,7 @@ description: "A scripted device for your bench. It answers by rule, keeps a stat
 <section class="icl-section"><div class="icl-wrap">
 <h2>What it does not do yet</h2>
 <ul class="vss-ticks">
-<li>It needs Studio v1.0.0-beta.9 or later, and a Pro licence.</li>
+<li>It needs Studio v1.0.0-rc.3 or later, and a Pro licence.</li>
 <li>Studio offers it in the window. The command line does not offer fixtures yet.</li>
 <li>A port has one Advanced fixture.</li>
 <li>On a Linux or macOS virtual port, a break and the modem lines do not reach your program. The log says so. <a href="../../guide/virtual-ports-on-linux-and-macos/">Virtual ports on Linux and macOS</a></li>

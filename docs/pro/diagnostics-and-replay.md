@@ -9,7 +9,7 @@ description: "Record the ports you choose, blank out what you must not share, ad
 <p class="icl-crumb"><a href="../">Pro</a> / Diagnostics and replay</p>
 <h1>Diagnostics and replay</h1>
 <p class="icl-lead">Keep a problem, and share only what you choose. The plugin records the ports and links that you name. It adds the recording to a support bundle, with the private parts blanked out.</p>
-<p><span class="vss-chip vss-chip--ok">In Pro 1.0.0-beta.9</span> <span class="vss-chip">Pro and Enterprise</span></p>
+<p><span class="vss-chip vss-chip--ok">In the Pro 1.0.0 release candidate</span> <span class="vss-chip">Pro and Enterprise</span></p>
 <div class="icl-actions"><a class="icl-button" href="../../support/#talk-to-us">Contact sales</a><a class="icl-button icl-button--ghost" href="../../pricing/">See pricing</a></div>
 </div></section>
 
@@ -17,7 +17,7 @@ description: "Record the ports you choose, blank out what you must not share, ad
 <div class="vss-text">
 <h2>Record the ports you choose</h2>
 <p>Community saves a capture with <strong>Export capture</strong>, in whole milliseconds, and plays it back with <code>vss_cli play</code>. That is enough to keep a log. It does not help when you must send the log to someone else, and you must not send everything in it.</p>
-<p>Diagnostics and replay adds a <strong>Recorder</strong> tab to Studio. Choose <strong>Record this</strong> on a port or a link, or name the ports and links in the tab, and press <strong>Record</strong>. A status line names the places, and gives the time and the size of the recording. When you stop, the plugin keeps the recording.</p>
+<p>Diagnostics and replay adds a <strong>Recorder</strong> tab to Studio. Choose <strong>Record this port</strong> or <strong>Record this link</strong> in the menu. Or name the ports and links in the tab, and press <strong>Record</strong>. A status line names the places, and gives the time and the size of the recording. When you stop, the plugin keeps the recording.</p>
 <ul class="vss-ticks">
 <li>Each place has its own file, with times in nanoseconds from one clock.</li>
 <li>Set a limit in seconds or in MiB, or keep only the last minutes with a ring.</li>
@@ -77,7 +77,7 @@ description: "Record the ports you choose, blank out what you must not share, ad
 <section class="icl-section"><div class="icl-wrap">
 <h2>What it does not do yet</h2>
 <ul class="vss-ticks">
-<li>It needs Studio v1.0.0-beta.9 or later, and a Pro licence. Studio v1.0.0-beta.8 cannot load it.</li>
+<li>It needs Studio v1.0.0-rc.3 or later, and a Pro licence. Studio v1.0.0-rc.2 cannot load it.</li>
 <li>Recorded device plays what a place received. It does not answer what your program sends.</li>
 <li>The Pro release has files for Windows and Linux on x86-64. A file for macOS is not built.</li>
 </ul>
