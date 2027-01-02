@@ -92,12 +92,14 @@ const image_chip* chip_of_image(const bytes& from, std::size_t at)
 {
     if (at + 24 > from.size() || from[at] != image_magic)
         return nullptr;
-    const unsigned id = from[at + 12] | unsigned{from[at + 13]} << 8;
-    const auto* const found =
-        std::find_if(image_chips.begin(), image_chips.end(),
-                     [id](const image_chip& each) { return each.id == id; });
     // The last byte says whether a sum follows the image.
-    return found == image_chips.end() || from[at + 23] > 1 ? nullptr : found;
+    if (from[at + 23] > 1)
+        return nullptr;
+    const unsigned id = from[at + 12] | unsigned{from[at + 13]} << 8;
+    for (const image_chip& each : image_chips)
+        if (each.id == id)
+            return &each;
+    return nullptr;
 }
 
 /// An image of the ESP8266 has no chip in it.  Its first segment goes to the
