@@ -1,7 +1,7 @@
 # Boards
 
-A plugin for Virtual Serial Studio that identifies, backs up and flashes boards with an ESP32, an ESP8266, a Beken
-BK7231N or a Beken BK7231T. It needs a Studio with plugin API 1.5.
+This plugin for Virtual Serial Studio identifies, backs up and writes boards. It supports the ESP32 family, the ESP8266,
+the Beken BK7231N and the Beken BK7231T. It must have a Studio with plugin API 1.5.
 
 ## Install
 
@@ -11,40 +11,67 @@ A build with `VSS_BUILD_PLUGINS` puts the plugin in `plugins/com.iainchesworthla
 vss_cli plugin install <that folder> --allow-unsigned
 ```
 
-Then choose **Check again** on the Plugins page of Studio and allow the plugin to run. The command line cannot use a
-board itself, so it says that the plugin may not run there. Studio can run it.
+Then open the Plugins page of Studio, select **Check again** and permit the plugin to operate. The command line cannot use
+a board. Thus, it tells you that the plugin cannot operate there. Studio can operate the plugin.
 
-## Use
+## Jobs
 
-1. Choose the device in the list, and the kind of chip.
-2. Press **Identify**. The chip restarts. Nothing is written.
-3. Press **Back up** before you write anything. A backup holds everything in the board, and that can be the password of
-   your Wi-Fi.
-4. Choose a program. The panel says what the file is and fills in the address when it can tell. A file for another chip
-   can't be written. Press **Write**. The plugin writes only to the board it identified, and reads back a checksum of
-   what it wrote.
+### Find the type of a board
 
-If the chip doesn't answer, the panel says what to check. **Test the adapter** finds out whether the fault is in the
-adapter: take its wires off the board, join its TX and RX, and everything that it sends should come back.
+1. Select the device in the list. If there is only one device, the panel selects it.
+2. Click **Identify**. The plugin finds the type of chip automatically. It resets the chip, but it does not change the flash memory.
+3. If the panel shows a procedure to start the chip manually, do that procedure.
 
-**Read the log** shows what the board prints, and goes on after the board is written.
+If the chip does not respond, the panel shows what to examine. Click **Test the adapter** to find if the adapter is defective.
 
-| Board | How it restarts | Address |
+### Write a program
+
+1. Identify the board.
+2. Click **Make backup**. A backup contains all the data of the board. This can include your Wi-Fi password.
+3. Select the program. The panel shows the type of the file, and sets the address if the file shows it.
+4. Click **Write**. The plugin makes sure that the board is the one that you identified. After the write, it compares the checksums.
+5. To see the output of the program, set **Read the log** to on.
+
+The plugin does not write a file that is for a different type of chip.
+
+### Go back to the previous program
+
+1. Identify the board.
+2. Click **Restore** and select the backup.
+
+### Copy one board to a different board
+
+1. Identify the first board and make a backup.
+2. Connect the second board and identify it. Its flash memory must have the same size.
+3. Click **Restore** and select the backup of the first board.
+
+### Use a board that a port of Studio uses
+
+Set **Stop the port that uses the board** to on. Studio stops the port during the job. Then it starts the port again.
+
+## How each board starts
+
+| Board | How it resets | Address |
 |---|---|---|
-| ESP32 with a USB adapter chip | By itself, through DTR and RTS | A whole image at `0x0`, a program alone usually at `0x10000` |
-| ESP32 with USB in the chip | By itself | The same |
-| ESP32 on a bare adapter | By hand: hold BOOT, press and release RESET | The same |
-| BK7231N, BK7231T | By hand: take the power off and give it back. Or choose DTR and RTS when RTS is wired to CEN | `0x11000` for a program. A UF2 file from ESPHome or LibreTiny says it itself |
+| ESP32 with a USB adapter chip | Automatically, through DTR and RTS | `0x0` for a full image, usually `0x10000` for a program |
+| ESP32 with USB in the chip | Automatically | The same |
+| ESP32 on an adapter without DTR and RTS | Manually: hold BOOT, push and release RESET | The same |
+| BK7231N, BK7231T | Manually: disconnect and connect the power. Automatically, if RTS connects to CEN | `0x11000` for a program. A UF2 file from ESPHome or LibreTiny contains its address |
 
-A Beken module needs 3.3 V from a supply that can give a few hundred milliamps. The 3.3 V pin of many USB adapters can't. Connect TX
-of the adapter to RX1 (P10), RX to TX1 (P11), and the grounds of the supply, the adapter and the module. Cut the power of
-the module only, not of the adapter. The log of its program is often on TX2 (P0), which needs another wire.
+If you start a Beken chip manually, it stays in its start-up program after you identify, back up or erase it. Thus, the
+next job does not make a second start necessary. Click **Start program** to start its own program.
 
-The plugin never writes the first 0x11000 bytes of a BK7231T. They hold its start-up program, and the chip can't be
-flashed over its serial port without it.
+A Beken module must have a 3.3 V supply that can give 500 mA. The 3.3 V pin of many USB adapters cannot give that current.
+Connect TX of the adapter to RX1 (P10) and RX of the adapter to TX1 (P11). Connect the grounds of the supply, the adapter
+and the module. Disconnect only the power of the module, not the power of the adapter. Many Beken programs send their log on
+TX2 (P0), which has a different pin.
+
+The plugin does not write the first 0x11000 bytes of a BK7231T. They contain its start-up program. Without that program, you
+cannot write the chip through its serial port.
 
 ## Code
 
-`host_link` sends requests to Studio and waits for answers. `device_port` is a device session as the port that
-[`sdk/board-flasher`](../../sdk/board-flasher/README.md) wants. `boards_plugin` is the panel and its jobs.
-`tests/system/test_system_boards_plugin.cpp` runs all of it against simulated chips.
+`host_link` sends requests to Studio and waits for the results. `device_port` is a device session as the port that
+[`sdk/board-flasher`](../../sdk/board-flasher/README.md) uses. `boards_plugin` is the panel and its jobs.
+`tests/system/test_system_boards_plugin.cpp` tests all of it with simulated chips. `tools/ci/test_plugin_text.py` tests the
+text against the rules of [`docs/writing-style.md`](../../docs/writing-style.md).

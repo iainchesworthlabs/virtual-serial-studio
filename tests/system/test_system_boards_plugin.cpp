@@ -61,6 +61,8 @@ struct wired_chip
     std::unique_ptr<simulated_chip> chip;
     bool dtr = false;
     bool rts = false;
+    /// DTR and RTS are not connected to the chip.
+    bool no_lines = false;
     /// No chip: TX and RX of the adapter are joined.
     bool joined = false;
 };
@@ -127,6 +129,8 @@ public:
     void set_control_line(control_line line, bool state) override
     {
         const std::scoped_lock lock(on_->mutex);
+        if (on_->no_lines)
+            return;
         (line == control_line::dtr ? on_->dtr : on_->rts) = state;
         on_->chip->set_lines(on_->dtr, on_->rts);
     }
@@ -337,7 +341,7 @@ public:
     void identify(const std::string& kind)
     {
         press("identify");
-        wait_for_status("Found a " + kind);
+        wait_for_status("The board has a " + kind);
     }
 
     panel_view see(const std::string& what,
@@ -548,10 +552,11 @@ TEST_CASE("boards plugin: back up, write and restore an ESP32, with its log")
     on.identify("ESP32-C6");
 
     on.set("listen", "true");
-    on.wait_for_status("Reading the log");
+    on.wait_for_status("The log shows");
 
     on.press("back_up", quoted(on.pick("backup.bin", file_access::write)));
-    on.wait_for_status("Saved all 1 MB of the ESP32-C6 in backup.bin");
+    on.wait_for_status("The plugin made a backup of the ESP32-C6 in "
+                       "backup.bin (1 MB");
     REQUIRE(file_bytes(folder.path / "backup.bin") == before);
 
     const auto program = pattern(70001, 2);
@@ -559,7 +564,7 @@ TEST_CASE("boards plugin: back up, write and restore an ESP32, with its log")
     on.set("image", quoted(on.pick("app.bin", file_access::read)));
     on.set("address", quoted("0x10000"));
     on.press("write");
-    on.wait_for_status("Wrote app.bin to the ESP32-C6 at 0x10000");
+    on.wait_for_status("The plugin wrote app.bin to the ESP32-C6 at 0x10000");
     const auto& flash = on.chip->chip->flash();
     REQUIRE(
         std::equal(program.begin(), program.end(), flash.begin() + 0x10000));
@@ -571,13 +576,13 @@ TEST_CASE("boards plugin: back up, write and restore an ESP32, with its log")
            [](const panel_view& view)
            {
                const std::string log = bench::note(view, "log");
-               const auto wrote = log.find("--- Wrote app.bin");
+               const auto wrote = log.find("--- The plugin wrote app.bin");
                return wrote != std::string::npos &&
                       log.find("program started", wrote) != std::string::npos;
            });
 
     on.press("restore", quoted(on.pick("backup.bin", file_access::read)));
-    on.wait_for_status("Restored backup.bin");
+    on.wait_for_status("The plugin restored backup.bin");
     REQUIRE(on.chip->chip->flash() == before);
 }
 
@@ -588,12 +593,12 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
     bench on(simulated_kind::bk7231t, 2U << 20, folder.path);
     const auto before = pattern(2U << 20, 3);
     on.chip->chip->flash() = before;
+    on.chip->no_lines = true;
     on.choose();
-    on.set("family", quoted("beken"));
 
     const auto by_hand = [&](const std::string& result)
     {
-        on.wait_for_status("Waiting for the board");
+        on.wait_for_status("The plugin waits until the chip starts");
         // Until it is seen: the panel can be ahead of the library.
         for (int times = 0; times < 50; ++times)
         {
@@ -606,7 +611,7 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
             {
                 static_cast<void>(
                     on.see("an answer", [](const panel_view& view)
-                           { return view.badge != "waiting for you"; }));
+                           { return view.badge != "action necessary"; }));
                 break;
             }
             catch (const vss_test::failure&)
@@ -617,18 +622,33 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
         on.wait_for_status(result);
     };
     on.press("identify");
-    by_hand("Found a BK7231T");
+    by_hand("The board has a BK7231T");
+
+    // The chip waits in its start-up program, so nobody has to start it for
+    // the next job, and the panel offers to start its own program.
+    on.press("back_up", quoted(on.pick("t.bin", file_access::write)));
+    on.wait_for_status("The plugin made a backup of the BK7231T");
+    const auto ready = on.see("a view", [](const auto&) { return true; });
+    REQUIRE_EQ(bench::text(ready, "address"), std::string("0x11000"));
+    REQUIRE(bench::on(ready, "restart"));
+    on.press("restart");
+    on.wait_for_status("The BK7231T started its program");
+    on.see("no reset, which the adapter can't do",
+           [](const panel_view& seen) { return !bench::on(seen, "restart"); });
 
     put_file(folder.path / "ua.bin", pattern(5000, 4));
     on.set("image", quoted(on.pick("ua.bin", file_access::read)));
     on.press("write");
-    by_hand("Wrote ua.bin to the BK7231T at 0x11000");
+    by_hand("The plugin wrote ua.bin to the BK7231T at 0x11000");
 
     on.set("address", quoted("0x0"));
     on.press("write");
     by_hand("");
-    on.see("the refusal", [](const panel_view& view)
-           { return !view.status.starts_with("Wrote") && view.badge.empty(); });
+    on.see("the refusal",
+           [](const panel_view& view) {
+               return !view.status.starts_with("The plugin wrote") &&
+                      view.badge.empty();
+           });
     const auto& flash = on.chip->chip->flash();
     REQUIRE(
         std::equal(before.begin(), before.begin() + 0x11000, flash.begin()));
@@ -659,7 +679,7 @@ TEST_CASE("boards plugin: a board with USB in the chip starts its program")
     on.choose();
     on.identify("ESP32-S3");
     on.set("listen", "true");
-    on.wait_for_status("Reading the log");
+    on.wait_for_status("The log shows");
     on.press("clear_log");
     on.press("restart");
     on.see("the log of its program",
@@ -690,7 +710,8 @@ TEST_CASE("boards plugin: another board in the same place is not written")
         on.chip->chip->flash() = pattern(small_flash, 5);
     }
     on.press("erase");
-    on.wait_for_status("Nothing was written: this is another board");
+    on.wait_for_status("The plugin did not write to the board. This is not the "
+                       "board");
     REQUIRE(on.chip->chip->flash() == pattern(small_flash, 5));
 }
 
@@ -698,25 +719,32 @@ TEST_CASE("boards plugin: stop, and a file that is not a backup")
 {
     const scratch_folder folder;
     bench on(simulated_kind::bk7231n, 2U << 20, folder.path);
+    on.chip->no_lines = true;
     on.choose();
     on.set("family", quoted("beken"));
     on.press("identify");
-    on.wait_for_status("Waiting for the board");
+    on.wait_for_status("The plugin waits until the chip starts");
     on.press("stop");
-    on.wait_for_status("Stopped.");
+    on.wait_for_status("You stopped the job.");
 
-    // With the reset pin on RTS nobody has to do anything.
-    on.set("reset", quoted("lines"));
+    // With the reset pin on RTS nobody has to do anything, or to say what
+    // kind of chip it is.
+    {
+        const std::scoped_lock lock(on.chip->mutex);
+        on.chip->no_lines = false;
+    }
+    on.set("family", quoted("auto"));
     on.identify("BK7231N");
     put_file(folder.path / "other.bin", pattern(4096, 6));
     on.press("restore", quoted(on.pick("other.bin", file_access::read)));
-    on.wait_for_status("This is not a backup of this board");
+    on.wait_for_status("This file is not a backup of this board");
 }
 
 TEST_CASE("boards plugin: a person who gets no answer is told what to check")
 {
     const scratch_folder folder;
     bench on(simulated_kind::bk7231n, 2U << 20, folder.path);
+    on.chip->no_lines = true;
     on.choose();
     on.set("family", quoted("beken"));
     on.press("identify");
@@ -724,27 +752,27 @@ TEST_CASE("boards plugin: a person who gets no answer is told what to check")
            [](const panel_view& view)
            {
                return bench::label(view, "about")
-                   .starts_with("Take the power off the board");
+                   .starts_with("Disconnect the power of the board");
            });
     on.see("what to check",
            [](const panel_view& view)
            {
                const std::string text = bench::note(view, "about");
-               return text.find("Nothing at all came in") !=
+               return text.find("The adapter received no data") !=
                           std::string::npos &&
-                      text.find("TX1 (P11) to RX") != std::string::npos;
+                      text.find("TX is TX1 (P11)") != std::string::npos;
            });
     on.press("stop");
-    on.wait_for_status("Stopped.");
+    on.wait_for_status("You stopped the job.");
 
     on.press("test_adapter");
-    on.wait_for_status("Nothing came back.");
+    on.wait_for_status("The adapter received no data.");
     {
         const std::scoped_lock lock(on.chip->mutex);
         on.chip->joined = true;
     }
     on.press("test_adapter");
-    on.wait_for_status("The adapter works");
+    on.wait_for_status("The adapter operates correctly");
 }
 
 TEST_CASE("boards plugin: a file says where it goes, and one for another chip "
@@ -788,8 +816,6 @@ TEST_CASE("boards plugin: a UF2 file is written where it says")
     const scratch_folder folder;
     bench on(simulated_kind::bk7231n, 2U << 20, folder.path);
     on.choose();
-    on.set("family", quoted("beken"));
-    on.set("reset", quoted("lines"));
     on.identify("BK7231N");
 
     const auto number =
@@ -836,7 +862,8 @@ TEST_CASE("boards plugin: a UF2 file is written where it says")
                           view.controls.end();
            });
     on.press("write");
-    on.wait_for_status("Wrote kitchen.uf2 to the BK7231N at 0x11000");
+    on.wait_for_status(
+        "The plugin wrote kitchen.uf2 to the BK7231N at 0x11000");
     const std::scoped_lock lock(on.chip->mutex);
     const auto& flash = on.chip->chip->flash();
     REQUIRE(
@@ -1015,8 +1042,10 @@ TEST_CASE("boards plugin: the program itself identifies a board without delay")
         panels->send_event(id, event);
     const bool identified =
         chosen &&
-        wait_for([](const panel_view& view)
-                 { return view.status.starts_with("Found a ESP32-C6"); }, 30s);
+        wait_for(
+            [](const panel_view& view)
+            { return view.status.starts_with("The board has a ESP32-C6"); },
+            30s);
 
     std::promise<void> gone;
     service->shut_down([&] { gone.set_value(); });

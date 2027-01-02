@@ -121,7 +121,7 @@ public:
             const bool may_pass = result == ESP_LOADER_ERROR_TIMEOUT ||
                                   result == ESP_LOADER_ERROR_INVALID_RESPONSE;
             if (!may_pass || (!forever && time.left().count() <= 0))
-                check(result, "connecting");
+                check(result, "connect to the chip");
         }
         identify();
     }
@@ -129,7 +129,7 @@ public:
     void set_speed(std::uint32_t baud) override
     {
         check(esp_loader_change_transmission_rate(&loader_, baud),
-              "changing the speed");
+              "change the speed");
     }
 
     bool restart(std::uint32_t program_baud) override
@@ -178,7 +178,7 @@ private:
                 if (result != ESP_LOADER_ERROR_INVALID_MD5)
                     break;
             }
-            check(result, "reading");
+            check(result, "read the flash memory");
             done += part;
             tell(done, size);
         }
@@ -191,7 +191,7 @@ private:
         {
             const std::uint32_t part = std::min(erase_part, size - done);
             check(esp_loader_flash_erase_region(&loader_, at + done, part),
-                  "erasing");
+                  "erase the flash memory");
             done += part;
             if (tell)
                 tell(done, size);
@@ -206,17 +206,17 @@ private:
         job.offset = at;
         job.image_size = size;
         job.block_size = write_part;
-        check(esp_loader_flash_start(&loader_, &job), "erasing");
+        check(esp_loader_flash_start(&loader_, &job), "erase the flash memory");
         for (std::uint32_t done = 0; done < size;)
         {
             const std::uint32_t part = std::min(write_part, size - done);
             check(esp_loader_flash_write(&loader_, &job, data.data() + done,
                                          part),
-                  "writing");
+                  "write the flash memory");
             done += part;
             tell(done, size);
         }
-        check(esp_loader_flash_finish(&loader_, &job), "checking");
+        check(esp_loader_flash_finish(&loader_, &job), "compare the checksums");
     }
 
     esp_loader_error_t try_to_connect()
@@ -251,13 +251,13 @@ private:
         if (security_.secure_download_mode)
             return;
         check(esp_loader_flash_detect_size(&loader_, &info_.flash_size),
-              "reading the size of the flash memory");
+              "read the size of the flash memory");
         std::array<std::uint8_t, 6> mac{};
         const esp_loader_error_t result =
             esp_loader_read_mac(&loader_, mac.data());
         if (result == ESP_LOADER_ERROR_UNSUPPORTED_CHIP)
             return;
-        check(result, "reading the MAC address");
+        check(result, "read the MAC address");
         info_.mac = mac;
     }
 
@@ -297,9 +297,10 @@ private:
         default:
             break;
         }
-        throw flash_error(what, std::string(doing) + " failed (" +
-                                    std::to_string(static_cast<int>(result)) +
-                                    ")");
+        throw flash_error(
+            what, "An error occurred during this step: " + std::string(doing) +
+                      " (error " + std::to_string(static_cast<int>(result)) +
+                      ").");
     }
 
     /// The C code writes a message in small pieces, and they go out together

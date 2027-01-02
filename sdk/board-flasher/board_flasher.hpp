@@ -138,6 +138,31 @@ struct connect_options
     milliseconds timeout{10000};
 };
 
+/// What `find_chip` looks for, and how.
+struct find_options
+{
+    bool esp = true;
+    bool beken = true;
+    /// Restart the chip through DTR and RTS first, wired as `reset_kind::lines`
+    /// says for each family.
+    bool lines = true;
+    /// Then, or only, wait for a person to restart it (`reset_kind::by_hand`).
+    bool person = true;
+    /// Called when the wait for the person starts.
+    std::function<void()> ask_person;
+    /// How long to try.  Zero: until it works or the port throws, if a person
+    /// is there to do something, and otherwise once.
+    milliseconds timeout{0};
+};
+
+struct finding
+{
+    family kind = family::esp;
+    /// A person restarted the chip, or it was in its start-up program before.
+    /// `board::connect` then has to use `reset_kind::by_hand`.
+    bool by_person = false;
+};
+
 struct board_info
 {
     family kind = family::esp;
@@ -165,6 +190,12 @@ using progress = std::function<void(std::uint32_t done, std::uint32_t total)>;
 
 /// "aa:bb:cc:dd:ee:ff"
 std::string mac_text(const std::array<std::uint8_t, 6>& mac);
+
+/// Tells which family of chip is there, without writing anything to its flash
+/// memory.  The port must be open at 115200 baud.  The chip is then in its
+/// start-up program: use `board::connect` next.  None: nothing answered.
+/// For a chip with its own USB port, use `board::connect` alone.
+std::optional<finding> find_chip(port& through, const find_options& options);
 
 /// A chip that runs its start-up program.
 class board

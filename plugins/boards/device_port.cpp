@@ -98,7 +98,9 @@ std::uint64_t device_port::session() const
 {
     const std::scoped_lock lock(mutex_);
     if (session_ == 0)
-        throw device_lost(lost_.empty() ? "the device is not open" : lost_);
+        throw device_lost(lost_.empty()
+                              ? "The connection to the device is not open."
+                              : lost_);
     return session_;
 }
 
@@ -125,7 +127,9 @@ std::size_t device_port::read(std::uint8_t* into, std::size_t size,
             break;
         }
         if (session_ == 0)
-            throw device_lost(lost_.empty() ? "the device is not open" : lost_);
+            throw device_lost(lost_.empty()
+                                  ? "The connection to the device is not open."
+                                  : lost_);
         if (left <= 0ms)
             return 0;
     }
@@ -259,15 +263,15 @@ void device_port::closed(const device_closed_message& body)
     switch (body.code)
     {
     case device_closed_code::unplugged:
-        lost_ = "the board was unplugged";
+        lost_ = "The board was disconnected from the computer.";
         break;
     case device_closed_code::taken_back:
-        lost_ = "the device was taken back in Studio";
+        lost_ = "Studio stopped the connection on your instruction.";
         break;
     case device_closed_code::failed:
     case device_closed_code::host_stopped:
-        lost_ =
-            body.reason.empty() ? "Studio ended the connection" : body.reason;
+        lost_ = body.reason.empty() ? "Studio stopped the connection."
+                                    : body.reason;
         break;
     }
     changed_.notify_all();

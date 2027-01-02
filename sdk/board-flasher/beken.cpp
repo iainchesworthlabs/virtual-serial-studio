@@ -132,7 +132,7 @@ public:
         const auto echo = receive(set_rate, false, milliseconds{1000});
         if (!echo || *echo != wanted)
             throw flash_error(problem::refused,
-                              "the chip did not change its speed");
+                              "The chip did not change its speed.");
     }
 
     bool restart(std::uint32_t program_baud) override
@@ -171,9 +171,10 @@ private:
                     const bytes blank(part, 0xFF);
                     if (range_crc(at + done, at + done + part) !=
                         crc32(blank.data(), blank.size()))
-                        throw flash_error(problem::verify_failed,
-                                          "the flash memory was not erased; it "
-                                          "may be protected");
+                        throw flash_error(
+                            problem::verify_failed,
+                            "The flash memory is not erased. It is "
+                            "possibly protected.");
                 });
             done += part;
             if (tell)
@@ -202,8 +203,8 @@ private:
                         crc32(part, sector))
                         throw flash_error(
                             problem::verify_failed,
-                            "the flash memory does not hold what was "
-                            "written");
+                            "The data in the flash memory is not the "
+                            "data that was sent.");
                 });
             tell(done + sector, size);
         }
@@ -250,7 +251,7 @@ private:
         if (holding)
             hold(false);
         if (!linked)
-            throw flash_error(problem::no_answer, "the chip did not answer");
+            throw flash_error(problem::no_answer, "The chip did not respond.");
         settle();
     }
 
@@ -295,7 +296,8 @@ private:
             rom_ = seen == crc32(sample.data(), 257);
             if (!rom_ && seen != crc32(sample.data(), 256))
                 throw flash_error(problem::bad_answer,
-                                  "the chip's sum does not match its data");
+                                  "The checksum from the chip is not correct "
+                                  "for its data.");
         }
         if (!rom_)
         {
@@ -310,11 +312,13 @@ private:
         put32(address, 0x800000);
         const bytes answer = ask(read_register, address, read_register, false);
         if (answer.size() != 8)
-            throw flash_error(problem::bad_answer, "no chip number");
+            throw flash_error(problem::bad_answer,
+                              "The chip did not give its chip number.");
         const std::uint32_t id = get32(answer, 4);
         if (id != id_bk7231n)
             throw flash_error(problem::unknown_chip,
-                              "a Beken chip, but not a BK7231N or BK7231T");
+                              "This is a Beken chip, but it is not a "
+                              "BK7231N or a BK7231T.");
         info_.chip = "BK7231N";
 
         bytes question;
@@ -322,7 +326,9 @@ private:
         const bytes flash = ask(flash_read_id, question, flash_read_id, true);
         // Status, nothing, then maker, type and size.
         if (flash.size() != 5 || flash[4] < 16 || flash[4] > 26)
-            throw flash_error(problem::bad_answer, "no flash memory size");
+            throw flash_error(problem::bad_answer,
+                              "The chip did not give the size of its "
+                              "flash memory.");
         flash_id_ = std::uint32_t{flash[2]} << 16 |
                     std::uint32_t{flash[3]} << 8 | flash[4];
         info_.flash_size = 1U << flash[4];
@@ -349,7 +355,9 @@ private:
         for (const std::uint32_t size : {0x200000U, 0x400000U, 0x800000U})
             if (read_sector(size + at) == sample)
                 return size;
-        throw flash_error(problem::bad_answer, "no flash memory size");
+        throw flash_error(problem::bad_answer,
+                          "The chip did not give the size of its "
+                          "flash memory.");
     }
 
     void unprotect()
@@ -362,8 +370,9 @@ private:
         const bool one = is_in(one_byte_status);
         if (!one && !is_in(two_byte_status))
             throw flash_error(problem::unsupported,
-                              "the flash memory in this chip is not known, so "
-                              "its write protection can't be taken off");
+                              "The type of flash memory in this chip is "
+                              "unknown. The write protection cannot be "
+                              "removed.");
         std::uint16_t status = read_status(one);
         if ((status & protect_bits) != 0)
         {
@@ -374,7 +383,8 @@ private:
             ask(flash_write_status, wanted, flash_write_status, true);
             if ((read_status(one) & protect_bits) != 0)
                 throw flash_error(problem::refused,
-                                  "the flash memory stays write protected");
+                                  "The write protection of the flash memory "
+                                  "stays on.");
         }
         unprotected_ = true;
     }
@@ -386,7 +396,9 @@ private:
             const bytes answer =
                 ask(flash_read_status, {which}, flash_read_status, true);
             if (answer.size() != 3 || answer[1] != which)
-                throw flash_error(problem::bad_answer, "no status register");
+                throw flash_error(problem::bad_answer,
+                                  "The chip did not give the status of its "
+                                  "flash memory.");
             return answer[2];
         };
         std::uint16_t status = read(0x05);
@@ -423,7 +435,7 @@ private:
                 out = read_sector(at);
                 if (range_crc(at, at + sector) != crc32(out.data(), out.size()))
                     throw flash_error(problem::verify_failed,
-                                      "the flash memory could not be read");
+                                      "The flash memory cannot be read.");
             });
         return out;
     }
@@ -435,7 +447,8 @@ private:
         bytes answer = ask(flash_read_4k, where, flash_read_4k, true);
         if (answer.size() != 5 + sector || get32(answer, 1) != read_address(at))
             throw flash_error(problem::bad_answer,
-                              "the chip sent another part of its flash memory");
+                              "The chip sent an incorrect part of its flash "
+                              "memory.");
         answer.erase(answer.begin(), answer.begin() + 5);
         return answer;
     }
@@ -469,7 +482,8 @@ private:
         put32(range, read_address(rom_ ? to - 1 : to));
         const bytes answer = ask(check_crc, range, check_crc, false);
         if (answer.size() != 4)
-            throw flash_error(problem::bad_answer, "no sum");
+            throw flash_error(problem::bad_answer,
+                              "The chip did not give a checksum.");
         return ~get32(answer, 0);
     }
 
@@ -568,9 +582,10 @@ private:
         send(code, data, is_long);
         auto answer = receive(answer_code, is_long, longest);
         if (!answer)
-            throw flash_error(problem::no_answer, "the chip did not answer");
+            throw flash_error(problem::no_answer, "The chip did not respond.");
         if (is_long && (answer->empty() || answer->front() != 0))
-            throw flash_error(problem::refused, "the chip refused a command");
+            throw flash_error(problem::refused,
+                              "The chip did not accept a command.");
         return std::move(*answer);
     }
 

@@ -344,7 +344,7 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
             std::chrono::steady_clock::now() < cycle_until)
         {
             if (panel.status_label()->text().startsWith(
-                    QLatin1String("Waiting for the board")))
+                    QLatin1String("The plugin waits until the chip starts")))
             {
                 if (!std::exchange(pictured, true))
                     picture("waiting");
@@ -370,11 +370,6 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
         },
         "the device");
     panel.list_table(QStringLiteral("devices"))->selectRow(0);
-    auto* const family =
-        qobject_cast<QComboBox*>(panel.control(QStringLiteral("family")));
-    REQUIRE(family != nullptr);
-    family->setCurrentIndex(1);
-    Q_EMIT family->activated(1);
     // The speed that a chip starts at: through a pseudo terminal, its answer
     // to a change of speed comes before the change.
     auto* const speed =
@@ -385,22 +380,22 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
     picture("chosen");
 
     press("identify");
-    with_power_cycle("Found a BK7231N");
+    with_power_cycle("The board has a BK7231N");
     picture("identified");
 
     const auto before = chip.flash();
     answer = (root / "backup.bin").generic_string();
     press("back_up");
-    with_power_cycle("Saved all 2 MB of the BK7231N");
+    with_power_cycle("The plugin made a backup of the BK7231N");
     REQUIRE(bytes_of(root / "backup.bin") == before);
     picture("saved");
 
     answer = (root / "backup.bin").generic_string();
     press("erase");
-    with_power_cycle("Erased the flash memory");
+    with_power_cycle("The plugin erased the flash memory");
     REQUIRE(chip.flash() == std::vector<std::uint8_t>(kFlashSize, 0xFF));
     press("restore");
-    with_power_cycle("Restored backup.bin");
+    with_power_cycle("The plugin restored backup.bin");
     REQUIRE(chip.flash() == before);
     picture("restored");
 }
