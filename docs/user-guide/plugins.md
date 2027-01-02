@@ -115,7 +115,8 @@ did not accept the licence** and what the plugin reported.
 
 The detail then shows these parts, from the top:
 
-- **What it adds** shows a fixture, a generator, a link behaviour or a connection.
+- **What it adds** shows a fixture, a generator, a decoder, an analysis tool, a link
+  behaviour or a connection.
 - **Description**, **Version** and **Made by**.
 - **Status** shows what the running plugin says about itself, if it says anything.
 - **Signature** says who stands behind the plugin and that a signature does not
