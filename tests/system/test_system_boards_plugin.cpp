@@ -61,6 +61,8 @@ struct wired_chip
     std::unique_ptr<simulated_chip> chip;
     bool dtr = false;
     bool rts = false;
+    /// No chip: TX and RX of the adapter are joined.
+    bool joined = false;
 };
 
 /// The serial device that the chip is on.
@@ -99,8 +101,12 @@ public:
     {
         {
             const std::scoped_lock lock(on_->mutex);
-            on_->chip->receive(static_cast<const std::uint8_t*>(buffer.data()),
-                               buffer.size());
+            const auto* const data =
+                static_cast<const std::uint8_t*>(buffer.data());
+            if (on_->joined)
+                waiting_.insert(waiting_.end(), data, data + buffer.size());
+            else
+                on_->chip->receive(data, buffer.size());
         }
         boost::asio::post(executor_,
                           [handler = std::move(handler), size = buffer.size()]
@@ -248,7 +254,8 @@ public:
             {
                 boost::asio::post(io_, [this, message] { route(message); });
                 return true;
-            });
+            },
+            300ms);
         runner_ = std::thread([this] { io_.run(); });
         slow_runner_ = std::thread([this] { slow_.run(); });
         REQUIRE(plugin_->start());
@@ -358,6 +365,22 @@ public:
     {
         const auto found = std::ranges::find(view.notes, id, &panel_note::id);
         return found == view.notes.end() ? std::string() : found->text;
+    }
+
+    static std::string label(const panel_view& view, const std::string& id)
+    {
+        const auto found = std::ranges::find(view.notes, id, &panel_note::id);
+        return found == view.notes.end() ? std::string() : found->label;
+    }
+
+    /// What a text control holds.
+    static std::string text(const panel_view& view, const std::string& id)
+    {
+        const auto found =
+            std::ranges::find(view.controls, id, &panel_control::id);
+        return found == view.controls.end()
+                   ? std::string()
+                   : std::get<std::string>(found->value);
     }
 
     std::vector<std::string> port_story()
@@ -570,7 +593,7 @@ TEST_CASE("boards plugin: a Beken chip is started by hand and keeps its "
 
     const auto by_hand = [&](const std::string& result)
     {
-        on.wait_for_status("Take the power off the board");
+        on.wait_for_status("Waiting for the board");
         // Until it is seen: the panel can be ahead of the library.
         for (int times = 0; times < 50; ++times)
         {
@@ -678,7 +701,7 @@ TEST_CASE("boards plugin: stop, and a file that is not a backup")
     on.choose();
     on.set("family", quoted("beken"));
     on.press("identify");
-    on.wait_for_status("Take the power off");
+    on.wait_for_status("Waiting for the board");
     on.press("stop");
     on.wait_for_status("Stopped.");
 
@@ -688,6 +711,76 @@ TEST_CASE("boards plugin: stop, and a file that is not a backup")
     put_file(folder.path / "other.bin", pattern(4096, 6));
     on.press("restore", quoted(on.pick("other.bin", file_access::read)));
     on.wait_for_status("This is not a backup of this board");
+}
+
+TEST_CASE("boards plugin: a person who gets no answer is told what to check")
+{
+    const scratch_folder folder;
+    bench on(simulated_kind::bk7231n, 2U << 20, folder.path);
+    on.choose();
+    on.set("family", quoted("beken"));
+    on.press("identify");
+    on.see("what to do",
+           [](const panel_view& view)
+           {
+               return bench::label(view, "about")
+                   .starts_with("Take the power off the board");
+           });
+    on.see("what to check",
+           [](const panel_view& view)
+           {
+               const std::string text = bench::note(view, "about");
+               return text.find("Nothing at all came in") !=
+                          std::string::npos &&
+                      text.find("TX1 (P11) to RX") != std::string::npos;
+           });
+    on.press("stop");
+    on.wait_for_status("Stopped.");
+
+    on.press("test_adapter");
+    on.wait_for_status("Nothing came back.");
+    {
+        const std::scoped_lock lock(on.chip->mutex);
+        on.chip->joined = true;
+    }
+    on.press("test_adapter");
+    on.wait_for_status("The adapter works");
+}
+
+TEST_CASE("boards plugin: a file says where it goes, and one for another chip "
+          "is not written")
+{
+    const scratch_folder folder;
+    bench on(simulated_kind::esp32_c6, small_flash, folder.path);
+    on.choose();
+    on.identify("ESP32-C6");
+
+    // The start of a program: its chip is a number in its header.
+    auto program = pattern(0x9000, 8);
+    std::fill_n(program.begin(), 32, std::uint8_t{0});
+    program[0] = 0xE9;
+    program[12] = 13;
+    put_file(folder.path / "c6.bin", program);
+    program[12] = 9;
+    put_file(folder.path / "s3.bin", program);
+
+    on.set("image", quoted(on.pick("c6.bin", file_access::read)));
+    on.see("what the file is",
+           [](const panel_view& view)
+           {
+               return bench::note(view, "file") ==
+                          "A program for the ESP32-C6." &&
+                      bench::text(view, "address") == "0x10000" &&
+                      bench::on(view, "write");
+           });
+    on.set("image", quoted(on.pick("s3.bin", file_access::read)));
+    on.see("the refusal",
+           [](const panel_view& view)
+           {
+               return bench::note(view, "file")
+                          .starts_with("This file is for the ESP32-S3") &&
+                      !bench::on(view, "write");
+           });
 }
 
 TEST_CASE("boards plugin: a board keeps its name")
@@ -713,7 +806,7 @@ TEST_CASE("boards plugin: a log as text and as bytes")
     log.add(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
     REQUIRE_EQ(log.text(4096), std::string("I (31) boot\n.ok"));
     log.mark("Wrote it");
-    REQUIRE(log.text(4096).ends_with(".ok\n--- Wrote it ---\n"));
+    REQUIRE(log.text(4096).ends_with(".ok\n--- Wrote it\n"));
     log.clear();
     const std::vector<std::uint8_t> frame{0x55, 0xAA, 0x00, 0x00, 0x41};
     log.add(frame.data(), frame.size());

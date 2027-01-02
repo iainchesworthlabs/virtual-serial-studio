@@ -47,7 +47,18 @@ how to stop.
 - It does not write the first 68 KB of a BK7231T, which hold its start-up program. Without that, the chip can't be reached
   over its serial port again. It writes the whole flash memory of a BK7231N, whose start-up program is in its ROM.
 
-A BK7231N and a BK7231T don't run each other's programs. The library can't tell which chip a file is for.
+## Look at a file first
+
+`program_file.hpp` says what a file is, which chip it is for and where it goes:
+
+```cpp
+const file_facts file = look_at_file(bytes, bytes.size(), "firmware.bin");
+if (const std::string wrong = why_not(file, board->info()); !wrong.empty())
+    return wrong; // "This file is for the ESP32-S3, and the board has the ESP32-C6."
+```
+
+Files for the ESP32 family name their chip. A BK7231N and a BK7231T don't run each other's programs, and only the name of a
+file can tell them apart. `chip_is_sure` is false then, and `why_not` lets the file through.
 
 ## Testing without a board
 

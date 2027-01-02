@@ -240,7 +240,14 @@ void device_port::take(const device_data_message& data)
         return;
     for (const auto each : data.data)
         waiting_.push_back(static_cast<std::uint8_t>(each));
+    received_ += data.data.size();
     changed_.notify_all();
+}
+
+std::uint64_t device_port::received() const
+{
+    const std::scoped_lock lock(mutex_);
+    return received_;
 }
 
 void device_port::closed(const device_closed_message& body)

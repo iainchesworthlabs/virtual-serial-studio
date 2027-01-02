@@ -7,10 +7,12 @@
 //
 
 #include <board_flasher.hpp>
+#include <program_file.hpp>
 #include <simulated_chip.hpp>
 
 #include "test_framework.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -346,4 +348,139 @@ TEST_CASE("board flasher: a blank BK7231T is not taken for a small one")
         chip->flash().at(marked + 7) = 0x5A;
         REQUIRE_EQ(board::connect(port, options)->info().flash_size, 4U << 20);
     }
+}
+
+namespace
+{
+
+/// The start of an image of the ESP32 family.
+std::vector<std::uint8_t> esp_image(unsigned chip, bool described,
+                                    std::size_t size = 0x20000)
+{
+    std::vector<std::uint8_t> out(size, 0);
+    out[0] = 0xE9;
+    out[8] = 0xEE;
+    out[12] = static_cast<std::uint8_t>(chip);
+    out[23] = 1;
+    const auto put = [&out](std::size_t at, const std::string& text)
+    {
+        std::copy(text.begin(), text.end(),
+                  out.begin() + static_cast<std::ptrdiff_t>(at));
+    };
+    if (described)
+    {
+        put(32, "\x32\x54\xCD\xAB");
+        put(48, "1.4");
+        put(80, "weather");
+    }
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("board flasher: a file says what it is and where it goes")
+{
+    const auto look =
+        [](const std::vector<std::uint8_t>& all, const std::string& name)
+    {
+        // No more than the caller has to read.
+        const std::size_t part = std::min(all.size(), file_start_size);
+        return look_at_file(
+            {all.begin(), all.begin() + static_cast<std::ptrdiff_t>(part)},
+            all.size(), name);
+    };
+
+    const auto program = look(esp_image(9, true), "firmware.bin");
+    REQUIRE(program.kind == file_kind::program);
+    REQUIRE(program.chip == "ESP32-S3");
+    REQUIRE(program.address == 0x10000U);
+    REQUIRE(program.text == "A program for the ESP32-S3: weather 1.4.");
+
+    // The start-up program is at another place on some chips.
+    REQUIRE(look(esp_image(0, false, 0x6000), "bootloader.bin").address ==
+            0x1000U);
+    REQUIRE(look(esp_image(18, false, 0x6000), "bootloader.bin").address ==
+            0x2000U);
+    REQUIRE(look(esp_image(13, false, 0x6000), "bootloader.bin").address == 0U);
+
+    // A whole image: an ESP32 has nothing in its first 0x1000 bytes.
+    std::vector<std::uint8_t> whole(0x1000, 0xFF);
+    const auto start_up = esp_image(0, false, 0x6000);
+    whole.insert(whole.end(), start_up.begin(), start_up.end());
+    whole.resize(0x20000, 0xFF);
+    whole[0x8000] = 0xAA;
+    whole[0x8001] = 0x50;
+    const auto all = look(whole, "merged.bin");
+    REQUIRE(all.kind == file_kind::whole_image);
+    REQUIRE(all.chip == "ESP32");
+    REQUIRE(all.address == 0U);
+
+    std::vector<std::uint8_t> old(0x100, 0);
+    old[0] = 0xE9;
+    old[9] = 0xF0;
+    old[10] = 0x10;
+    old[11] = 0x40;
+    REQUIRE(look(old, "blink.bin").chip == "ESP8266");
+
+    // Beken programs start alike; only the name tells an N from a T.
+    const std::string first("\x2F\x07\xB5\x94\x35\xFF\x2A\x9B", 8);
+    std::vector<std::uint8_t> app = noise(0x9000, 5);
+    std::copy(first.begin(), first.end(), app.begin());
+    const auto named = look(app, "OpenBK7231T_UA_1.18.0.bin");
+    REQUIRE(named.kind == file_kind::program);
+    REQUIRE(named.made_for == family::beken);
+    REQUIRE(named.address == 0x11000U);
+    REQUIRE(named.text == "A program for the BK7231T, by its name.");
+    REQUIRE(look(app, "app.bin").chip.empty());
+    std::vector<std::uint8_t> both = noise(0x12000, 6);
+    std::copy(first.begin(), first.end(), both.begin() + 0x11000);
+    REQUIRE(look(both, "app.bin").kind == file_kind::whole_image);
+    REQUIRE(look(both, "app.bin").address == 0U);
+
+    const auto beken = look(noise(0x9000, 5), "OpenBK7231N_QIO_1.18.0.bin");
+    REQUIRE(beken.kind == file_kind::unknown);
+    REQUIRE(beken.chip == "BK7231N");
+    REQUIRE(!beken.chip_is_sure);
+    REQUIRE(beken.address == 0U);
+    REQUIRE(look(noise(0x9000, 5), "OpenBK7231T_UA_1.18.0.bin").address ==
+            0x11000U);
+    REQUIRE(look(noise(0x9000, 5), "app.0x011000.bin").address == 0x11000U);
+    REQUIRE(!look(noise(0x9000, 5), "app.bin").address);
+    REQUIRE(!look(noise(0x9000, 5), "0x1234567890.bin").address);
+    REQUIRE(look({}, "empty.bin").kind == file_kind::unknown);
+}
+
+TEST_CASE("board flasher: a file for another chip is refused")
+{
+    board_info board;
+    board.chip = "ESP32-C6";
+    const auto start = [](const std::string& text)
+    {
+        std::vector<std::uint8_t> out(0x200, 0);
+        std::copy(text.begin(), text.end(), out.begin());
+        return out;
+    };
+    const auto refused = [&board](const std::vector<std::uint8_t>& file,
+                                  const std::string& name = "a.bin")
+    { return why_not(look_at_file(file, file.size(), name), board); };
+
+    REQUIRE(refused(esp_image(13, true)).empty());
+    REQUIRE(refused(esp_image(9, true)) ==
+            "This file is for the ESP32-S3, and the board has the ESP32-C6.");
+    REQUIRE(!refused(start("UF2\n")).empty());
+    REQUIRE(!refused(start("\x7F"
+                           "ELF"))
+                 .empty());
+    REQUIRE(!refused(start(std::string("RBL\0", 4))).empty());
+    // A name can be wrong, so it stops nobody.
+    REQUIRE(refused(noise(0x200, 1), "BK7231N.bin").empty());
+
+    board.kind = family::beken;
+    board.chip = "BK7231N";
+    REQUIRE(!refused(esp_image(13, true)).empty());
+    std::vector<std::uint8_t> table(0xC00, 0xFF);
+    table[0] = 0xAA;
+    table[1] = 0x50;
+    REQUIRE(!refused(table).empty());
+    REQUIRE(refused(noise(0x200, 1)).empty());
 }

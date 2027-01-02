@@ -269,13 +269,15 @@ private:
     QHBoxLayout* head_ = nullptr;
     QHBoxLayout* foot_ = nullptr;
     bool tool_layout_ = false;
-    /// What `arrange_groups` changes: each group with its weight and the
-    /// space at its end, and the space after the last group.
+    /// What `arrange_groups` changes: each group with the columns it
+    /// needs, its share of the width, and the space at its end, and the space
+    /// after the last group.
     struct group_slot
     {
         QWidget* box = nullptr;
         QSpacerItem* end = nullptr;
         int weight = 1;
+        int share = 1;
     };
     std::vector<group_slot> groups_;
     QSpacerItem* content_end_ = nullptr;

@@ -1025,7 +1025,8 @@ panel shows the plugin's name beside its title so a person knows who wrote the w
 panel's `description` and a **Configure** button that opens the plugin's page in Plugins. A plugin whose panel needs a
 setting before it can work says so in the view (a note and a disabled action), and the person goes to Configure. The
 groups of the view stand side by side as columns when the tab is wide enough for each (about 280 pixels, twice that for
-a group with a list), and one under another when it is not.
+a group with a list), and one under another when it is not. A group with a fixed-width note, such as a log, gets twice the
+width of the others.
 
 **Not in this release.** A panel cannot draw a chart, a picture or a custom widget. A plugin cannot bring its panel to
 the front on its own: only the user, or a menu entry the user chose, does.

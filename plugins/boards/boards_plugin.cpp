@@ -12,6 +12,7 @@
 #include <array>
 #include <charconv>
 #include <filesystem>
+#include <limits>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -29,9 +30,12 @@ namespace
 {
 
 constexpr const char* panel_id = "boards";
+/// The vendor of a USB port inside a chip of Espressif.
+constexpr std::uint32_t espressif = 0x303A;
 constexpr std::uint32_t start_baud = 115200;
 /// Studio drops what comes faster than a few views in a second.
 constexpr std::chrono::milliseconds view_pause{300};
+constexpr std::size_t log_lines = 24;
 constexpr std::uint32_t backup_part = std::uint32_t{256} * 1024;
 /// What of the log fits the note of the panel.
 constexpr std::size_t log_shown = max_panel_note_text;
@@ -157,27 +161,68 @@ std::string what_to_do_by_hand(flasher::family family)
            "BOOT.";
 }
 
-/// Why a job failed, in one line, with what to look at.
-std::string explain(const flasher::flash_error& error, const auto& what)
+/// What to look at when a chip stays silent, the likeliest first.
+std::string what_to_check(flasher::family family)
 {
-    std::string out = error.what();
-    if (error.code() == flasher::problem::no_answer)
+    if (family == flasher::family::beken)
+        return "Check, in this order:\n"
+               "1. 3.3 V on the module's own pins, from a supply of its own.\n"
+               "2. TX1 (P11) to RX of the adapter, and RX1 (P10) to TX.\n"
+               "3. One ground for the supply, the adapter and the module.\n"
+               "Each contact has to hold while the power comes back. On a "
+               "CB3S, TX1 is pin 16, RX1 pin 15 and ground pin 9.";
+    return "Check, in this order:\n"
+           "1. The power of the board, and a cable that also carries data.\n"
+           "2. TX of the board to RX of the adapter, and RX to TX.\n"
+           "3. One ground for the board and the adapter.\n"
+           "4. GPIO0, or BOOT, low while the chip starts.";
+}
+
+/// Why a file must not go to the board that was identified, or empty.
+std::string file_trouble(const std::optional<flasher::file_facts>& file,
+                         const flasher::board_info* board)
+{
+    if (!file)
+        return {};
+    if (board != nullptr)
     {
-        out = "The chip did not answer. Check the power, the ground, and that "
-              "TX goes to RX and RX to TX";
-        out += what.family == flasher::family::beken
-                   ? ". Choose Espressif if it is an ESP32."
-                   : ". Try \"By hand\" if the adapter has no reset lines.";
+        if (file->address && *file->address < board->write_from)
+            return "This file replaces the start-up program, which is never "
+                   "written on a " +
+                   board->chip +
+                   ". Choose the file with the program alone, often with _UA_ "
+                   "in its name.";
+        return flasher::why_not(*file, *board);
     }
-    return out;
+    return file->kind == flasher::file_kind::not_raw ||
+                   file->kind == flasher::file_kind::update_package
+               ? file->text
+               : std::string();
+}
+
+/// The last lines of a text.  The note of a panel does not scroll by itself,
+/// so a long one would hide what came last.
+std::string last_lines(std::string text, std::size_t most)
+{
+    std::size_t at = text.size();
+    if (at != 0 && text.back() == '\n')
+        --at;
+    for (std::size_t lines = 0; lines < most; ++lines)
+    {
+        at = at == 0 ? std::string::npos : text.rfind('\n', at - 1);
+        if (at == std::string::npos)
+            return text;
+    }
+    return text.substr(at + 1);
 }
 
 } // namespace
 
 // -- start and end -----------------------------------------------------------
 
-boards_plugin::boards_plugin(host_link::send_function send)
-    : link_(std::move(send))
+boards_plugin::boards_plugin(host_link::send_function send,
+                             std::chrono::milliseconds help_after)
+    : help_after_(help_after), link_(std::move(send))
 {
 }
 
@@ -317,7 +362,11 @@ void boards_plugin::take_event(const panel_event_message& event)
                 const std::string chip = names_.at(identity_of(*device)).chip;
                 if (!chip.empty())
                     family_ = chip.starts_with("BK") ? "beken" : "esp";
+                else if (device->vid == espressif)
+                    family_ = "esp";
             }
+            failed_ = false;
+            status_.clear();
             changed_.notify_all();
         }
         break;
@@ -339,8 +388,11 @@ void boards_plugin::change(const std::string& item, const std::string& value)
     if (item == "family" && one_of({"esp", "beken"}))
     {
         family_ = value;
-        // Where a program goes, unless the user wrote something else.
-        if (address_ == "0x0" && value == "beken")
+        failed_ = false;
+        // Where a program goes, unless the user or the file said it.
+        if (address_chosen_ || (file_ && file_->address))
+            ;
+        else if (address_ == "0x0" && value == "beken")
             address_ = "0x11000";
         else if (address_ == "0x11000" && value == "esp")
             address_ = "0x0";
@@ -353,9 +405,19 @@ void boards_plugin::change(const std::string& item, const std::string& value)
     else if (item == "take_over")
         take_over_ = value == "true";
     else if (item == "image")
+    {
         image_ = value;
+        file_.reset();
+        file_problem_.clear();
+        address_chosen_ = false;
+        if (!value.empty())
+            queue_.push_back([this, value] { look_at(value); });
+    }
     else if (item == "address")
+    {
         address_ = value;
+        address_chosen_ = true;
+    }
     else if (item == "listen")
     {
         listening_ = value == "true";
@@ -398,6 +460,8 @@ void boards_plugin::press(const std::string& item, const std::string& value,
         begin(job_kind::erase);
     else if (item == "restart")
         begin(job_kind::restart);
+    else if (item == "test_adapter")
+        begin(job_kind::test_adapter);
     else if (item == "stop")
         stop_ = true;
     else if (item == "save_log")
@@ -445,7 +509,7 @@ void boards_plugin::begin(job_kind kind, const std::string& file)
     what.family =
         family_ == "beken" ? flasher::family::beken : flasher::family::esp;
     const bool usb_inside = what.family == flasher::family::esp &&
-                            device->vid == 0x303AU && device->pid == 0x1001U;
+                            device->vid == espressif && device->pid == 0x1001U;
     if (reset_ == "hand" ||
         (reset_ == "auto" && what.family == flasher::family::beken))
         what.reset = flasher::reset_kind::by_hand;
@@ -457,7 +521,8 @@ void boards_plugin::begin(job_kind kind, const std::string& file)
         known != identified_.end())
         what.expected = known->second;
     if (kind != job_kind::identify && kind != job_kind::restart &&
-        kind != job_kind::back_up && !what.expected)
+        kind != job_kind::back_up && kind != job_kind::test_adapter &&
+        !what.expected)
         return;
     if (kind == job_kind::write)
     {
@@ -475,6 +540,7 @@ void boards_plugin::begin(job_kind kind, const std::string& file)
         file.empty())
         return;
     busy_ = true;
+    failed_ = false;
     stop_ = false;
     queue_.push_back([this, what] { run(what); });
     changed_.notify_all();
@@ -573,8 +639,23 @@ const listed_device* boards_plugin::chosen() const
     return found == devices_.end() ? nullptr : &*found;
 }
 
+void boards_plugin::help_waiting()
+{
+    const auto port = port_;
+    const bool heard = port != nullptr && port->received() != heard_before_;
+    const std::scoped_lock lock(mutex_);
+    if (!waiting_for_person_ ||
+        clock_type::now() < waiting_since_ + help_after_ ||
+        (waiting_long_ && heard_ == heard))
+        return;
+    waiting_long_ = true;
+    heard_ = heard;
+    dirty_ = true;
+}
+
 void boards_plugin::check_stop()
 {
+    help_waiting();
     show();
     if (stop_ || ending_)
         throw stopped{};
@@ -783,14 +864,19 @@ void boards_plugin::run(const job& what)
 {
     std::string result;
     std::string note;
+    std::string trouble;
     bool done = false;
+    bool was_stopped = false;
     try
     {
         result = perform(what);
         done = true;
+        if (what.kind == job_kind::back_up)
+            note = " It can hold the password of your Wi-Fi.";
     }
     catch (const stopped&)
     {
+        was_stopped = true;
         result = "Stopped.";
         if (what.kind == job_kind::write || what.kind == job_kind::restore ||
             what.kind == job_kind::erase)
@@ -799,7 +885,17 @@ void boards_plugin::run(const job& what)
     }
     catch (const flasher::flash_error& error)
     {
-        result = explain(error, what);
+        result = error.what();
+        if (error.code() == flasher::problem::no_answer)
+        {
+            result = "The chip did not answer.";
+            trouble = what_to_check(what.family);
+            if (what.family == flasher::family::beken)
+                trouble += "\nChoose Espressif if it is an ESP32.";
+            else if (what.reset == flasher::reset_kind::lines)
+                trouble += "\nTry \"By hand\" if the adapter has no reset "
+                           "lines, and choose Beken if it is a BK7231.";
+        }
     }
     catch (const device_lost& error)
     {
@@ -843,6 +939,9 @@ void boards_plugin::run(const job& what)
         waiting_for_person_ = false;
         progress_.reset();
         status_ = result + note;
+        failed_ = !was_stopped &&
+                  (!done || result.starts_with("Nothing was written"));
+        trouble_ = trouble;
         next_refresh_ = {};
     }
     publish();
@@ -869,19 +968,21 @@ flasher::progress boards_plugin::progress(std::string text,
     };
 }
 
-std::vector<std::uint8_t> boards_plugin::read_file(const std::string& path)
+std::pair<std::vector<std::uint8_t>, std::uint64_t>
+boards_plugin::read_start(const std::string& path, std::uint64_t most)
 {
     file_open_message open;
     open.path = path;
     const auto opened = link_.ask_for<file_opened_message>(open, waiting());
+    const std::uint64_t wanted = std::min(opened.size, most);
     std::vector<std::uint8_t> out;
-    while (out.size() < opened.size)
+    while (out.size() < wanted)
     {
         file_read_message body;
         body.file = opened.file;
         body.offset = out.size();
         body.size = static_cast<std::uint32_t>(
-            std::min<std::uint64_t>(opened.size - out.size(), max_file_part));
+            std::min<std::uint64_t>(wanted - out.size(), max_file_part));
         const auto part =
             link_.ask_for<file_data_message>(body, waiting()).data;
         if (part.empty())
@@ -891,10 +992,78 @@ std::vector<std::uint8_t> boards_plugin::read_file(const std::string& path)
     file_close_message close;
     close.file = opened.file;
     link_.ask(close, waiting());
-    if (out.empty() || out.size() != opened.size)
+    if (out.empty() || out.size() != wanted)
         throw not_possible("The file " + file_name(path) +
                            (out.empty() ? " is empty." : " can't be read."));
-    return out;
+    return {std::move(out), opened.size};
+}
+
+std::vector<std::uint8_t> boards_plugin::read_file(const std::string& path)
+{
+    return read_start(path, std::numeric_limits<std::uint64_t>::max()).first;
+}
+
+void boards_plugin::look_at(const std::string& path)
+{
+    flasher::file_facts facts;
+    std::string problem;
+    try
+    {
+        const auto [start, size] = read_start(path, flasher::file_start_size);
+        facts = flasher::look_at_file(start, size, file_name(path));
+    }
+    catch (const stopped&)
+    {
+        throw;
+    }
+    catch (const std::exception& error)
+    {
+        problem = error.what();
+    }
+    {
+        const std::scoped_lock lock(mutex_);
+        if (image_ != path)
+            return;
+        if (problem.empty())
+            file_ = facts;
+        file_problem_ = problem;
+        if (facts.address && !address_chosen_)
+            address_ = hex_text(*facts.address);
+    }
+    publish();
+}
+
+std::string boards_plugin::do_test_adapter(const job& what)
+{
+    device_port& port = *port_;
+    std::vector<std::uint8_t> sent(256);
+    for (std::size_t each = 0; each < sent.size(); ++each)
+        sent[each] = static_cast<std::uint8_t>(each);
+    for (const std::uint32_t speed : {start_baud, what.speed})
+    {
+        port.set_speed(speed);
+        port.discard_input();
+        port.write(sent.data(), sent.size());
+        std::vector<std::uint8_t> back;
+        std::array<std::uint8_t, 512> part{};
+        const auto until = clock_type::now() + 1s;
+        while (back.size() < sent.size() && clock_type::now() < until)
+        {
+            const std::size_t size = port.read(part.data(), part.size(), 100ms);
+            back.insert(back.end(), part.begin(),
+                        part.begin() + static_cast<std::ptrdiff_t>(size));
+        }
+        if (back.empty())
+            throw not_possible(
+                "Nothing came back. If TX and RX of the adapter are joined, "
+                "the adapter, its cable or its driver is at fault.");
+        if (back != sent)
+            throw not_possible("What came back at " + std::to_string(speed) +
+                               " baud was not what was sent. Choose a lower "
+                               "speed, or try another cable or adapter.");
+    }
+    return "The adapter works: all that it sent came back. Now put its wires "
+           "on the board again.";
 }
 
 std::string boards_plugin::perform(const job& what)
@@ -910,6 +1079,11 @@ std::string boards_plugin::perform(const job& what)
                                size_text(image.size()) +
                                ", and the flash memory has " +
                                size_text(what.expected->flash_size) + ".");
+        const std::string wrong = flasher::why_not(
+            flasher::look_at_file(image, image.size(), file_name(what.file)),
+            *what.expected);
+        if (!wrong.empty())
+            throw not_possible("Nothing was written. " + wrong);
     }
 
     const bool held = !what.device.held_by.empty() && port_ == nullptr;
@@ -921,6 +1095,11 @@ std::string boards_plugin::perform(const job& what)
         identity_of(port_device_) != identity_of(what.device))
         open_port(what.device, start_baud, what.take_over);
     device_port& port = *port_;
+    if (what.kind == job_kind::test_adapter)
+    {
+        say("Testing the adapter.");
+        return do_test_adapter(what);
+    }
     if (what.kind == job_kind::restart &&
         what.reset == flasher::reset_kind::lines)
     {
@@ -940,13 +1119,15 @@ std::string boards_plugin::perform(const job& what)
     how.kind = what.family;
     how.reset = what.reset;
     const bool by_hand = what.reset == flasher::reset_kind::by_hand;
+    heard_before_ = port.received();
     how.timeout = by_hand ? 0ms : 10s;
     {
         const std::scoped_lock lock(mutex_);
         waiting_for_person_ = by_hand;
+        waiting_since_ = clock_type::now();
+        waiting_long_ = false;
     }
-    say(by_hand ? what_to_do_by_hand(what.family)
-                : std::string("Connecting to the board."));
+    say(by_hand ? "Waiting for the board." : "Connecting to the board.");
     const auto board = flasher::board::connect(port, how);
     const flasher::board_info info = board->info();
     {
@@ -980,12 +1161,18 @@ std::string boards_plugin::perform(const job& what)
             result = "Found a " + info.chip + " with " +
                      size_text(info.flash_size) + " of flash memory.";
             break;
+        case job_kind::test_adapter: // needs no chip, and is done by now
+            break;
         case job_kind::restart:
             result = "Restarted the " + info.chip + ".";
             break;
         case job_kind::back_up:
+        {
             result = do_back_up(what, *board);
+            const std::scoped_lock lock(mutex_);
+            backed_up_.insert(identity_of(what.device));
             break;
+        }
         case job_kind::write:
         case job_kind::restore:
             result = do_write(what, *board, image);
@@ -1067,7 +1254,7 @@ std::string boards_plugin::do_back_up(const job& what, flasher::board& board)
                              .count();
     return "Saved all " + size_text(size) + " of the " + board.info().chip +
            " in " + file_name(what.file) + " (" + std::to_string(seconds) +
-           " s). It can hold the password of your Wi-Fi.";
+           " s).";
 }
 
 std::string boards_plugin::do_write(const job& what, flasher::board& board,
@@ -1117,6 +1304,79 @@ void boards_plugin::show()
         body.view = to_json(view());
     }
     static_cast<void>(link_.tell(body));
+}
+
+panel_note boards_plugin::card(const listed_device* device,
+                               const flasher::board_info* info) const
+{
+    const flasher::family family =
+        family_ == "beken" ? flasher::family::beken : flasher::family::esp;
+    panel_note out;
+    out.id = "about";
+    out.finding = true;
+    if (waiting_for_person_)
+    {
+        out.label = what_to_do_by_hand(family);
+        if (!waiting_long_)
+            out.text = family == flasher::family::beken
+                           ? "The chip answers only just after it starts. Keep "
+                             "the adapter plugged in.\nIf CEN can be reached, "
+                             "touching it to ground for a second does the same."
+                           : "That starts the chip so that it can be read and "
+                             "written.";
+        else
+        {
+            out.text = "No answer yet. Keep trying.\n";
+            out.text += heard_ ? "Something came in, so TX of the board "
+                                 "probably has a contact. Look at its RX.\n"
+                               : "Nothing at all came in. Look at TX of the "
+                                 "board first.\n";
+            out.text += what_to_check(family);
+        }
+        return out;
+    }
+    if (device == nullptr)
+    {
+        out.label = "No board is chosen";
+        out.text = "Choose a device in the list.";
+        return out;
+    }
+    if (failed_ && !trouble_.empty())
+    {
+        out.label = "The board did not answer";
+        out.text = trouble_;
+        return out;
+    }
+    if (failed_)
+    {
+        // The status, which stands under it, has the reason.
+        out.label = "That did not work";
+        if (info != nullptr)
+            out.text = info->chip + ", " + size_text(info->flash_size) +
+                       " of flash memory.";
+        return out;
+    }
+    if (info == nullptr)
+    {
+        out.label = "Press Identify to see which board this is";
+        out.text = "That restarts the board and writes nothing. Writing is "
+                   "possible after it.";
+        return out;
+    }
+    out.label =
+        info->chip + ", " + size_text(info->flash_size) + " of flash memory";
+    if (info->mac)
+        out.text = "MAC address " + flasher::mac_text(*info->mac) + ".\n";
+    if (info->secured)
+        out.text += "Flash encryption or secure boot is on, so this panel does "
+                    "not write to it.\n";
+    if (info->write_from != 0)
+        out.text += "The first " + size_text(info->write_from) +
+                    " hold its start-up program and are never written.\n";
+    if (!info->boot_known)
+        out.text += "This version of its start-up program is new to the "
+                    "plugin. Make a backup before you write.\n";
+    return out;
 }
 
 panel_view boards_plugin::view() const
@@ -1177,7 +1437,7 @@ panel_view boards_plugin::view() const
     };
 
     // The boards.
-    constexpr const char* boards_group = "Board";
+    constexpr const char* connection_group = "Connection";
     panel_list list;
     list.id = "devices";
     list.label = "Serial devices";
@@ -1203,54 +1463,103 @@ panel_view boards_plugin::view() const
                               fitting(board, max_panel_cell),
                               mine ? std::string("This panel")
                                    : fitting(each.held_by, max_panel_cell)},
-                             false});
+                             mine && waiting_for_person_});
     }
     list.selected = device == nullptr ? std::string() : device->path;
     out.lists.push_back(std::move(list));
 
-    control("family", "Kind of chip", boards_group, panel_control_type::choice,
-            family_, "")
-        .options = {{"esp", "Espressif (ESP32, ESP8266)"},
-                    {"beken", "Beken (BK7231N, BK7231T)"}};
-    control("reset", "Restart the chip", boards_group,
-            panel_control_type::choice, reset_,
-            "How the chip gets ready to be read and written. By itself: "
-            "through the lines of the USB adapter or the chip's own USB port. "
-            "By hand: the panel says what to do and waits.")
-        .options = {{"auto", "As this board usually needs it"},
-                    {"lines", "Through DTR and RTS"},
-                    {"usb", "Through the chip's own USB port"},
-                    {"hand", "By hand"}};
-    control("speed", "Speed for reading and writing", boards_group,
-            panel_control_type::choice, speed_,
-            "Choose a lower one when a long or loose cable gives errors.")
-        .options = {{"115200", "115200 baud"},
-                    {"230400", "230400 baud"},
-                    {"460800", "460800 baud"},
-                    {"921600", "921600 baud"}};
-    control("take_over", "Stop the port that uses it", boards_group,
-            panel_control_type::boolean, take_over_,
-            "When a port of Studio uses the board, stop that port for as long "
-            "as needed and start it again afterwards.");
-    action("identify", "Identify", boards_group, ready).role =
+    // What is done with the chosen board stands under the list.
+    action("identify", "Identify", "", ready).role =
         info == nullptr ? panel_action_role::primary
                         : panel_action_role::standard;
     const bool by_hand =
         reset_ == "hand" || (reset_ == "auto" && family_ == "beken");
-    action("restart", "Restart", boards_group, ready && !by_hand);
+    action("restart", "Restart", "", ready && !by_hand);
     {
-        panel_action& name = action("name", "Name...", boards_group, !busy_);
+        panel_action& name = action("name", "Name...", "", !busy_);
         name.row_list = "devices";
         asks(name, panel_ask_type::text, "Name of this board",
              path_access::read,
              device == nullptr ? std::string()
                                : names_.at(identity_of(*device)).name);
     }
-    action("refresh", "Look again", boards_group, !busy_).role =
-        panel_action_role::quiet;
+    action("stop", "Stop", "", busy_);
+    action("refresh", "Look again", "", !busy_).role = panel_action_role::quiet;
+    out.notes.push_back(card(device, info));
+
+    // How the board is reached.
+    control("family", "Kind of chip", connection_group,
+            panel_control_type::choice, family_, "")
+        .options = {{"esp", "Espressif (ESP32, ESP8266)"},
+                    {"beken", "Beken (BK7231N, BK7231T)"}};
+    control("reset", "Restart the chip", connection_group,
+            panel_control_type::choice, reset_,
+            "Automatic uses the USB adapter or the chip's own USB port. A "
+            "Beken chip is then restarted by hand.")
+        .options = {{"auto", "Automatic"},
+                    {"lines", "Through DTR and RTS"},
+                    {"usb", "Through the chip's own USB port"},
+                    {"hand", "By hand"}};
+    control("speed", "Speed for reading and writing", connection_group,
+            panel_control_type::choice, speed_,
+            "Choose a lower one when a long or loose cable gives errors.")
+        .options = {{"115200", "115200 baud"},
+                    {"230400", "230400 baud"},
+                    {"460800", "460800 baud"},
+                    {"921600", "921600 baud"}};
+    // Only a board that a port of Studio uses needs the question.
+    if (take_over_ || (device != nullptr && !device->held_by.empty()))
+        control("take_over", "Stop the port that uses it", connection_group,
+                panel_control_type::boolean, take_over_,
+                "When a port of Studio uses the board, stop that port for as "
+                "long as needed and start it again afterwards.");
+    action("test_adapter", "Test the adapter...", connection_group, ready)
+        .confirm = "Take the adapter's wires off the board and join its TX and "
+                   "RX. The test sends a few bytes, which should come back.";
 
     // The flash memory.
     constexpr const char* flash_group = "Flash memory";
+    control("image", "Program to write", flash_group, panel_control_type::path,
+            image_, "");
+    const std::string what_is_wrong = file_trouble(file_, info);
+    if (!image_.empty() && (file_ || !file_problem_.empty()))
+    {
+        panel_note file;
+        file.id = "file";
+        file.label = "This file";
+        file.group = flash_group;
+        file.text = !file_problem_.empty()   ? file_problem_
+                    : !what_is_wrong.empty() ? what_is_wrong
+                                             : file_->text;
+        out.notes.push_back(std::move(file));
+    }
+    const auto address = address_of(address_);
+    control("address", "Write at address", flash_group,
+            panel_control_type::text, address_,
+            file_ && file_->address
+                ? "Such a file usually goes there."
+                : (family_ == "beken" ? "A program goes at 0x11000."
+                                      : "A whole image goes at 0x0, and a "
+                                        "program alone usually at 0x10000."))
+        .max_length = 16;
+    if (file_ && file_->address && address != file_->address)
+        out.controls.back().help =
+            "Such a file usually goes at " + hex_text(*file_->address) + ".";
+    const std::string no_backup =
+        device != nullptr && backed_up_.contains(identity_of(*device))
+            ? ""
+            : " No backup was made since the plugin started.";
+    {
+        panel_action& write =
+            action("write", "Write", flash_group,
+                   writable && !image_.empty() && !address_.empty() &&
+                       file_problem_.empty() && what_is_wrong.empty());
+        write.role = panel_action_role::danger;
+        write.confirm = fitting("Write " + file_name(image_).substr(0, 60) +
+                                    " at " + address_ + " of the " + chip +
+                                    "? What is there is replaced." + no_backup,
+                                max_panel_sentence);
+    }
     asks(action("back_up", "Back up...", flash_group, ready),
          panel_ask_type::path, "Save the whole flash memory in",
          path_access::write);
@@ -1269,64 +1578,11 @@ panel_view boards_plugin::view() const
         panel_action& erase =
             action("erase", "Erase everything", flash_group, writable);
         erase.role = panel_action_role::danger;
-        erase.confirm = fitting("Erase the whole flash memory of the " + chip +
-                                    "? Its program and settings are lost.",
-                                max_panel_sentence);
-    }
-    control("image", "Program to write", flash_group, panel_control_type::path,
-            image_,
-            "A .bin file. For an ESP32, a file that holds the whole image "
-            "goes at 0x0, and a program alone usually at 0x10000. For a "
-            "BK7231, a program for updates goes at 0x11000.");
-    control("address", "Write at address", flash_group,
-            panel_control_type::text, address_,
-            "The start of a sector: a multiple of 0x1000.")
-        .max_length = 16;
-    {
-        panel_action& write =
-            action("write", "Write", flash_group,
-                   writable && !image_.empty() && !address_.empty());
-        write.role = panel_action_role::danger;
-        write.confirm =
-            fitting("Write " + file_name(image_) + " at " + address_ +
-                        " of the " + chip + "? What is there is replaced.",
+        erase.confirm =
+            fitting("Erase the whole flash memory of the " + chip +
+                        "? Its program and settings are lost." + no_backup,
                     max_panel_sentence);
     }
-    action("stop", "Stop", flash_group, busy_);
-
-    // The card beside the list.
-    panel_note about;
-    about.id = "about";
-    about.finding = true;
-    if (device == nullptr)
-    {
-        about.label = "No board is chosen";
-        about.text = "Choose a device in the list.";
-    }
-    else if (info == nullptr)
-    {
-        about.label = "Press Identify to see which board this is";
-        about.text = "That restarts the board and writes nothing. Writing is "
-                     "possible after it.";
-    }
-    else
-    {
-        about.label = info->chip + ", " + size_text(info->flash_size) +
-                      " of flash memory";
-        if (info->mac)
-            about.text = "MAC address " + flasher::mac_text(*info->mac) + ".\n";
-        if (info->secured)
-            about.text += "Flash encryption or secure boot is on, so this "
-                          "panel does not write to it.\n";
-        if (info->write_from != 0)
-            about.text += "The first " + size_text(info->write_from) +
-                          " hold its start-up program and are never "
-                          "written.\n";
-        if (!info->boot_known)
-            about.text += "This plugin has not seen this version of its "
-                          "start-up program before.\n";
-    }
-    out.notes.push_back(std::move(about));
 
     // The log.
     constexpr const char* log_group = "Log of the board";
@@ -1357,7 +1613,12 @@ panel_view boards_plugin::view() const
     log.label = "Log";
     log.group = log_group;
     log.mono = true;
-    log.text = log_hex_ ? log_.hex(log_shown) : log_.text(log_shown);
+    log.text = last_lines(log_hex_ ? log_.hex(log_shown) : log_.text(log_shown),
+                          log_lines);
+    if (log.text.empty())
+        log.text = listening_ ? "Nothing came in yet."
+                              : "Turn on \"Read the log\" to see what the "
+                                "board prints.";
     out.notes.push_back(std::move(log));
     return out;
 }
