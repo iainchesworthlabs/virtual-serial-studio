@@ -57,7 +57,7 @@ void device_port::open(const device_open_message& how)
     // not cut short.
     wait.meanwhile = {};
     wait.on_answer = [this](const api_message& message) { opened(message); };
-    link_.ask(how, std::move(wait));
+    link_.ask(how, wait);
     static_cast<void>(session());
 }
 
@@ -180,7 +180,7 @@ void device_port::discard_input()
         dropped = waiting_.size();
         waiting_.clear();
     };
-    link_.ask(body, std::move(wait));
+    link_.ask(body, wait);
     acknowledge(dropped);
 }
 
@@ -234,7 +234,7 @@ void device_port::reopen(milliseconds timeout)
         unacknowledged_ += waiting_.size();
         waiting_.clear();
     };
-    link_.ask(body, std::move(wait));
+    link_.ask(body, wait);
 }
 
 void device_port::take(const device_data_message& data)
