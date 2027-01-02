@@ -832,7 +832,12 @@ void PluginPanel::draw()
         layout->addItem(end);
         layout->setStretch(layout->count() - 1, 1);
         content_layout_->addWidget(holder);
-        groups_.push_back({holder, end, each.lists.empty() ? 1 : 2});
+        const int room = each.lists.empty() ? 1 : 2;
+        // Such as a log, whose lines should not wrap when there is room.
+        const bool long_lines = std::any_of(
+            each.notes.begin(), each.notes.end(),
+            [](const plugin_panel_note* note) { return note->mono; });
+        groups_.push_back({holder, end, room, long_lines ? 2 : room});
     }
     if (strip_ != nullptr && !has_strip_actions)
         strip_->set_actions(nullptr);
@@ -895,7 +900,7 @@ void PluginPanel::arrange_groups(bool force)
     {
         const group_slot& slot = groups_[each];
         content_layout_->setStretch(static_cast<int>(each),
-                                    columns ? slot.weight : 0);
+                                    columns ? slot.share : 0);
         slot.end->changeSize(0, 0, QSizePolicy::Minimum,
                              columns ? QSizePolicy::Expanding
                                      : QSizePolicy::Fixed);
@@ -1105,8 +1110,7 @@ QWidget* PluginPanel::make_list(const plugin_panel_list& list, item& made)
     made.label = make_plain_label({}, box, text_style::body, true);
     layout->addWidget(made.label);
 
-    auto* table =
-        new PanelTable(static_cast<int>(list.columns.size()), box);
+    auto* table = new PanelTable(static_cast<int>(list.columns.size()), box);
     table->setObjectName(QStringLiteral("panelTable"));
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);

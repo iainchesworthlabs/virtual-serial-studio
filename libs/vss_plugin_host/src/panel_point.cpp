@@ -16,6 +16,8 @@
 #include <vss/plugin/protocol.hpp>
 
 #include <boost/asio/post.hpp>
+#include <boost/json/parse.hpp>
+#include <boost/json/value.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -100,8 +102,10 @@ namespace
 
 struct plugin_state
 {
-    plugin_state(extension_context context_in, shared_hub hub_in)
-        : context(std::move(context_in)), hub(std::move(hub_in))
+    plugin_state(extension_context context_in, shared_hub hub_in,
+                 std::shared_ptr<chosen_paths> chosen_in)
+        : context(std::move(context_in)), hub(std::move(hub_in)),
+          chosen(std::move(chosen_in))
     {
     }
 
@@ -133,6 +137,8 @@ struct plugin_state
 
     const extension_context context;
     const shared_hub hub;
+    /// The paths the user gave, for the handler of files.  It can be null.
+    const std::shared_ptr<chosen_paths> chosen;
     bool ready = false;
     bool dead = false;
     std::map<std::string, panel_run> panels;
@@ -205,10 +211,57 @@ void do_close(plugin_state& state, const std::string& panel)
         send_close(state, panel);
 }
 
+/// Remembers a path that the user gave, in a control of the kind `path` or as
+/// the answer to the question of an action.
+void note_path(plugin_state& state, const panel_event_message& event)
+{
+    if (!state.chosen || event.value.empty())
+        return;
+    std::shared_ptr<const panel_view> view;
+    {
+        const std::scoped_lock lock(state.mutex);
+        const auto found = state.last.find(event.panel);
+        if (found == state.last.end())
+            return;
+        view = found->second;
+    }
+    boost::system::error_code ec;
+    const boost::json::value value = boost::json::parse(event.value, ec);
+    if (ec || !value.is_string())
+        return;
+    std::string path(value.get_string());
+    const auto add = [&](path_kind kind, path_access access)
+    {
+        state.chosen->add(path,
+                          access == path_access::write ? file_access::write
+                                                       : file_access::read,
+                          kind == path_kind::directory);
+    };
+    if (event.kind == panel_event_kind::change)
+    {
+        for (const panel_control& control : view->controls)
+        {
+            if (control.id == event.item &&
+                control.type == panel_control_type::path)
+                add(control.kind, control.access);
+        }
+    }
+    else if (event.kind == panel_event_kind::action)
+    {
+        for (const panel_action& action : view->actions)
+        {
+            if (action.id == event.item && action.ask &&
+                action.ask->type == panel_ask_type::path)
+                add(action.ask->kind, action.ask->access);
+        }
+    }
+}
+
 void do_event(plugin_state& state, const panel_event_message& event)
 {
     if (state.dead || !state.declares(event.panel))
         return;
+    note_path(state, event);
     // The program gives the text of a JSON value in any spelling that JSON
     // allows: a number from a field is `0.5`, and the codec writes it `5E-1`.
     // A message is written only in the form it is read in, so the value is put
@@ -416,8 +469,10 @@ void take_instance(plugin_state& state, std::uint64_t id,
 class panel_handler final : public panel_point
 {
 public:
-    panel_handler(const extension_context& context, shared_hub hub)
-        : state_(std::make_shared<plugin_state>(context, std::move(hub))),
+    panel_handler(const extension_context& context, shared_hub hub,
+                  std::shared_ptr<chosen_paths> chosen)
+        : state_(std::make_shared<plugin_state>(context, std::move(hub),
+                                                std::move(chosen))),
           hub_(state_->hub)
     {
         const std::scoped_lock lock(hub_->mutex);
@@ -585,9 +640,10 @@ void panel_hub::set_sink(panel_sink sink)
 }
 
 std::unique_ptr<panel_point>
-panel_hub::make_point(const extension_context& context)
+panel_hub::make_point(const extension_context& context,
+                      std::shared_ptr<chosen_paths> chosen)
 {
-    return std::make_unique<panel_handler>(context, state_);
+    return std::make_unique<panel_handler>(context, state_, std::move(chosen));
 }
 
 bool panel_hub::open(const std::string& plugin_id, const std::string& panel_id)

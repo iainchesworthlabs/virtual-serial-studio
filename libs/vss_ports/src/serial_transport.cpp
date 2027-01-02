@@ -824,6 +824,9 @@ void serial_transport::set_control_line(control_line line, bool state)
         return;
 
     lines_.set(line, state);
+    if (line == control_line::rts)
+        detail::platform_announce_rts(port_->native_handle(),
+                                      lines_.test(control_line::dtr));
 }
 
 control_lines serial_transport::lines() const

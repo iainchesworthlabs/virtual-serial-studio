@@ -1,0 +1,42 @@
+{
+  "manifest_version": 1,
+  "id": "com.iainchesworthlabs.boards",
+  "name": "Boards",
+  "version": "0.1.0",
+  "author": { "name": "Virtual Serial Studio contributors", "url": "https://virtualserialstudio.com" },
+  "summary": "Identify, back up and write ESP32 and Beken boards",
+  "description": "Finds the type of board on a serial port, saves its flash memory in a file, writes a program to it and restores a backup. If a port of Studio uses the board, Studio stops that port during the job and then starts it again. The plugin also shows the log of the board. It supports the ESP32 family, the ESP8266, and the Beken BK7231N and BK7231T.",
+  "license": "GPL-3.0-or-later",
+
+  "requires": {
+    "api": { "min": "1.5", "max": "1.x" },
+    "capabilities": ["device_session", "chosen_files"]
+  },
+
+  "run": {
+    "executable": "bin/vss_plugin_boards@CMAKE_EXECUTABLE_SUFFIX@",
+    "args": [],
+    "platforms": ["@_vss_boards_platform@"]
+  },
+
+  "permissions": [
+    { "name": "serial.devices", "required": true,
+      "reason": "To show the serial devices of this computer, so that you can select the board." },
+    { "name": "serial.session", "required": true,
+      "reason": "To reset the board that you select, and to read and write its flash memory." },
+    { "name": "fs.read", "required": true,
+      "reason": "To read the program or the backup that you select." },
+    { "name": "fs.write", "required": true,
+      "reason": "To save a backup or a log in the file that you select." }
+  ],
+
+  "contributes": {
+    "panels": [
+      {
+        "id": "boards",
+        "title": { "en": "Boards" },
+        "description": { "en": "Identify, back up and write the boards on this computer, and read their logs." }
+      }
+    ]
+  }
+}

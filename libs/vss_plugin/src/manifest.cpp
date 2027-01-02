@@ -429,7 +429,8 @@ constexpr std::array permission_names{
     std::pair{"net.outbound"sv, permission::net_outbound},
     std::pair{"process.spawn"sv, permission::process_spawn},
     std::pair{"bundle.section"sv, permission::bundle_section},
-    std::pair{"licence.read"sv, permission::licence_read}};
+    std::pair{"licence.read"sv, permission::licence_read},
+    std::pair{"serial.session"sv, permission::serial_session}};
 
 constexpr std::array parameter_type_names{
     std::pair{"bool"sv, parameter_type::boolean},

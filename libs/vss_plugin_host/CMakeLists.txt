@@ -16,8 +16,10 @@ add_library(vss_plugin_host
   src/control_relay.cpp
   src/decode_store.cpp
   src/decoder_point.cpp
+  src/device_point.cpp
   src/engine_point.cpp
   src/extension.cpp
+  src/file_point.cpp
   src/fixture_point.cpp
   src/generator_feed.cpp
   src/generator_point.cpp

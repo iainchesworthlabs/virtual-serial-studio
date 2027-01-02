@@ -207,7 +207,8 @@ enum class permission
     net_outbound,
     process_spawn,
     bundle_section,
-    licence_read
+    licence_read,
+    serial_session
 };
 
 /// The name a manifest uses, such as `traffic.tap`.
