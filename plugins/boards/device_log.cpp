@@ -43,7 +43,7 @@ void device_log::mark(std::string_view text)
         line = "\r\n";
     line += "--- ";
     line += text;
-    line += " ---\r\n";
+    line += "\r\n";
     bytes_.insert(bytes_.end(), line.begin(), line.end());
     trim();
 }

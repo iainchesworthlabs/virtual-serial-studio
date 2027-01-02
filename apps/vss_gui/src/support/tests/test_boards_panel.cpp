@@ -277,7 +277,7 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
 
     const QString id = QString::fromLatin1(kPluginId);
     PluginPanel panel(backend, id, QStringLiteral("boards"));
-    panel.resize(1100, 900);
+    panel.resize(1280, 800);
     panel.show();
     backend.open_panel(id, QStringLiteral("boards"));
     panel.set_confirmer([](const QString&, const QString&, bool)
@@ -314,9 +314,12 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
     {
         // For a person who looks at the panel; not part of the test.
         const QString folder = qEnvironmentVariable("VSS_TEST_PICTURES");
-        if (!folder.isEmpty())
-            panel.grab().save(folder + QLatin1Char('/') + QLatin1String(name) +
-                              QStringLiteral(".png"));
+        if (folder.isEmpty())
+            return;
+        // The page is laid out again in the next turns of the event loop.
+        vss_test::wait_until([] { return false; }, 100);
+        panel.grab().save(folder + QLatin1Char('/') + QLatin1String(name) +
+                          QStringLiteral(".png"));
     };
     const auto press = [&](const char* action)
     {
@@ -341,7 +344,7 @@ TEST_CASE("boards panel: a Beken module is identified, backed up and written "
             std::chrono::steady_clock::now() < cycle_until)
         {
             if (panel.status_label()->text().startsWith(
-                    QLatin1String("Take the power off")))
+                    QLatin1String("Waiting for the board")))
             {
                 if (!std::exchange(pictured, true))
                     picture("waiting");

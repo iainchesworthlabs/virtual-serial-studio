@@ -19,6 +19,7 @@
 #include "host_link.hpp"
 
 #include <board_flasher.hpp>
+#include <program_file.hpp>
 #include <vss/plugin/api_device.hpp>
 #include <vss/plugin/api_file.hpp>
 #include <vss/plugin/api_panel.hpp>
@@ -35,8 +36,10 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace boards
@@ -45,7 +48,11 @@ namespace boards
 class boards_plugin
 {
 public:
-    explicit boards_plugin(host_link::send_function send);
+    /// `help_after`: when a person who has to do something, and gets no
+    /// answer from the board, is told what to check.
+    explicit boards_plugin(
+        host_link::send_function send,
+        std::chrono::milliseconds help_after = std::chrono::seconds(20));
     ~boards_plugin();
     boards_plugin(const boards_plugin&) = delete;
     boards_plugin& operator=(const boards_plugin&) = delete;
@@ -63,7 +70,8 @@ private:
         write,
         restore,
         erase,
-        restart
+        restart,
+        test_adapter
     };
 
     /// Everything a job needs, as it was when the user pressed the button.
@@ -97,19 +105,26 @@ private:
     void stop_listening(const std::string& why);
     void run(const job& what);
     std::string perform(const job& what);
+    std::string do_test_adapter(const job& what);
     std::string do_back_up(const job& what, board_flasher::board& board);
     std::string do_write(const job& what, board_flasher::board& board,
                          const std::vector<std::uint8_t>& image);
     void open_port(const vss::plugin::listed_device& device, std::uint32_t baud,
                    bool take_over);
     void close_port();
+    /// The start of it, at most `most` bytes, and how large it is.
+    std::pair<std::vector<std::uint8_t>, std::uint64_t>
+    read_start(const std::string& path, std::uint64_t most);
     std::vector<std::uint8_t> read_file(const std::string& path);
+    void look_at(const std::string& path);
     void drop_file(const vss::plugin::file_close_message& close) noexcept;
     void save_log(const std::string& path);
     board_flasher::progress progress(std::string text, std::uint64_t before,
                                      std::uint64_t total);
     /// Throws when the user pressed Stop or the plugin ends.
     void check_stop();
+    /// Says more when a person has to do something and nothing comes of it.
+    void help_waiting();
     /// Sends the view when it changed and the last one is long enough ago.
     /// The worker calls it all the time, also while it waits.
     void show();
@@ -123,8 +138,11 @@ private:
     /// The panel has to be drawn again.
     void publish();
     vss::plugin::panel_view view() const;
+    vss::plugin::panel_note card(const vss::plugin::listed_device* device,
+                                 const board_flasher::board_info* info) const;
     const vss::plugin::listed_device* chosen() const;
 
+    const std::chrono::milliseconds help_after_;
     host_link link_;
     std::atomic<bool> stop_{false};
     std::atomic<bool> ending_{false};
@@ -136,6 +154,8 @@ private:
     /// The speed of the port while it is used for the log.
     std::uint32_t port_baud_ = 0;
     vss::plugin::listed_device port_device_;
+    /// What the port had received when the wait for a person began.
+    std::uint64_t heard_before_ = 0;
     std::chrono::steady_clock::time_point next_publish_;
 
     /// Everything below.
@@ -147,20 +167,34 @@ private:
     bool panel_open_ = false;
     bool busy_ = false;
     bool waiting_for_person_ = false;
+    std::chrono::steady_clock::time_point waiting_since_;
+    /// Nobody answered for a while; `heard_` says whether anything came in.
+    bool waiting_long_ = false;
+    bool heard_ = false;
+    /// The last job at the chosen board failed, and what to look at.
+    bool failed_ = false;
+    std::string trouble_;
     std::vector<vss::plugin::listed_device> devices_;
     std::string selected_;
     /// The path of the device that `port_` has, or empty.
     std::string holding_;
     std::map<std::string, board_flasher::board_info> identified_;
+    /// The boards that were backed up since the plugin started.
+    std::set<std::string> backed_up_;
     board_names names_;
-    std::string status_ = "Choose a board.";
+    std::string status_;
     std::optional<double> progress_;
     std::string family_ = "esp";
     std::string reset_ = "auto";
     std::string speed_ = "460800";
     bool take_over_ = false;
     std::string image_;
+    /// What `image_` is, once it was looked at, or why it can't be read.
+    std::optional<board_flasher::file_facts> file_;
+    std::string file_problem_;
     std::string address_ = "0x0";
+    /// The user wrote the address after choosing the file.
+    bool address_chosen_ = false;
     bool listening_ = false;
     std::int64_t log_baud_ = 115200;
     bool log_hex_ = false;

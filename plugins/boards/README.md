@@ -20,8 +20,12 @@ board itself, so it says that the plugin may not run there. Studio can run it.
 2. Press **Identify**. The chip restarts. Nothing is written.
 3. Press **Back up** before you write anything. A backup holds everything in the board, and that can be the password of
    your Wi-Fi.
-4. Choose a program and an address, and press **Write**. The plugin writes only to the board it identified, and reads
-   back a checksum of what it wrote.
+4. Choose a program. The panel says what the file is and fills in the address when it can tell. A file for another chip
+   can't be written. Press **Write**. The plugin writes only to the board it identified, and reads back a checksum of
+   what it wrote.
+
+If the chip doesn't answer, the panel says what to check. **Test the adapter** finds out whether the fault is in the
+adapter: take its wires off the board, join its TX and RX, and everything that it sends should come back.
 
 **Read the log** shows what the board prints, and goes on after the board is written.
 

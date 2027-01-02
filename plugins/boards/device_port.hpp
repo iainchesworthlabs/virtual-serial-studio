@@ -64,6 +64,9 @@ public:
     /// error of `set_lines`.
     void may_vanish(bool value) noexcept { may_vanish_ = value; }
 
+    /// How many bytes came in since the port was opened.
+    std::uint64_t received() const;
+
     std::size_t read(std::uint8_t* into, std::size_t size,
                      std::chrono::milliseconds timeout) override;
     void write(const std::uint8_t* data, std::size_t size) override;
@@ -96,6 +99,7 @@ private:
     std::string took_over_;
     std::string lost_;
     std::deque<std::uint8_t> waiting_;
+    std::uint64_t received_ = 0;
     /// Read by the plugin, and not yet told to Studio.
     std::size_t unacknowledged_ = 0;
 };
