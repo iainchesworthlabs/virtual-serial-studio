@@ -1,0 +1,1 @@
+**The page of a plugin names its decoders and says where they run.** "What it adds" called a decoder a link behaviour; it now says "Decoder", or "Analysis" for a tool such as Bus health. "Used in this setup" always said "Not used in this setup."; it now lists each port and link that the plugin works on, and **Show** selects it.

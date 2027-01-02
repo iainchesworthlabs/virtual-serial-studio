@@ -31,6 +31,7 @@
 #include "support/licence_text.hpp"
 #include "support/plugin_panel.hpp"
 #include "support/plugin_parts.hpp"
+#include "support/plugins_dialog.hpp"
 #include "support/running_setup.hpp"
 #include "topology/toolbox.hpp"
 #include "topology/topology_view.hpp"
@@ -57,6 +58,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTimer>
 
 #include <cmath>
 #include <optional>
@@ -2433,4 +2435,71 @@ TEST_CASE("plugin panels: the entries are in the menus of ports and links, "
     settle();
     REQUIRE(!advanced->isChecked());
     REQUIRE(window.panel_menu_entries(false).empty());
+}
+
+TEST_CASE("plugins page: Show closes the page and selects the port that the "
+          "decoder reads")
+{
+    QSettings().clear();
+    FakeStudioBackend backend;
+    capabilities caps;
+    caps.plugins = true;
+    backend.set_capabilities(caps);
+    const auto bus = backend.create_mock_port(QStringLiteral("bus"), {},
+                                              QStringLiteral("x"));
+    REQUIRE(bus.has_value());
+    const auto spare = backend.create_mock_port(QStringLiteral("a-spare"), {},
+                                                QStringLiteral("x"));
+    REQUIRE(spare.has_value());
+    const plugin_view pool =
+        decoders_of("org.example.pool", "Pool",
+                    {decoder_named("aqualink", "AquaLink", "")});
+    FakePluginBackend& host = backend.fake_plugins();
+    host.set_plugins({pool});
+    host.set_place_names({QStringLiteral("a-spare"), QStringLiteral("bus")});
+    host.flush();
+    ShellWindow window(backend);
+    window.show();
+    auto* advanced =
+        window.findChild<QAction*>(QStringLiteral("view.advanced"));
+    if (!advanced->isChecked())
+        advanced->trigger();
+    settle();
+    host.add_instance(pool.id, QStringLiteral("aqualink"),
+                      {{QStringLiteral("place"), QStringLiteral("bus")}});
+    host.flush();
+    settle();
+    auto* ports = window.findChild<PortsPanel*>();
+    REQUIRE(ports != nullptr);
+    ports->select_port(*spare);
+    REQUIRE_EQ(ports->selected_port(), *spare);
+
+    // The page is modal, so what happens on it is arranged before it opens.
+    bool pressed = false;
+    QTimer::singleShot(
+        0, &window,
+        [&]
+        {
+            auto* page =
+                qobject_cast<PluginsDialog*>(QApplication::activeModalWidget());
+            if (page == nullptr)
+                return;
+            page->select(pool.id);
+            settle();
+            auto* show = page->detail()->findChild<QPushButton*>(
+                QStringLiteral("pluginDetailShowUse"));
+            if (show != nullptr)
+            {
+                pressed = true;
+                show->click();
+            }
+            else
+                page->reject();
+        });
+    auto* open = window.findChild<QAction*>(QStringLiteral("tools.plugins"));
+    REQUIRE(open != nullptr);
+    open->trigger();
+    settle();
+    REQUIRE(pressed);
+    REQUIRE_EQ(ports->selected_port(), *bus);
 }

@@ -130,7 +130,8 @@ protected:
 Q_SIGNALS:
     /// "Licence" was pressed.
     void licence_requested();
-    /// "Show" on a use of the plugin: selects it on the canvas.
+    /// "Show" on a use of the plugin: selects the port or link of that name on
+    /// the canvas. The dialog closes itself first, as the canvas is behind it.
     void show_on_canvas(const QString& target_id);
     /// A line for the status bar, such as "<plugin name> is on.".
     void status_message(const QString& text);
