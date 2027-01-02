@@ -73,7 +73,8 @@ target_compile_options(board_flasher_esp PRIVATE
   $<IF:$<C_COMPILER_ID:MSVC>,/w,-w>)
 
 add_library(board_flasher STATIC
-  board_flasher.cpp beken.cpp esp.cpp chips.hpp board_flasher.hpp
+  board_flasher.cpp beken.cpp esp.cpp program_file.cpp
+  chips.hpp board_flasher.hpp program_file.hpp
   $<TARGET_OBJECTS:board_flasher_esp>)
 add_library(board_flasher_simulated STATIC
   simulated_chip.cpp simulated_chip.hpp)
