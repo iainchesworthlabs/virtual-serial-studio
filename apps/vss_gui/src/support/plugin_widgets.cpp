@@ -54,6 +54,27 @@ QLabel* make_fixed_label(const QString& text, QWidget* parent, bool large)
     return label;
 }
 
+// -- WrappedFormLayout --------------------------------------------------------
+
+int WrappedFormLayout::width_to_use(int width) const
+{
+    // One pixel more than the preferred width makes no visible difference and
+    // is remembered apart from it.
+    return width == sizeHint().width() ? width + 1 : width;
+}
+
+int WrappedFormLayout::heightForWidth(int width) const
+{
+    return QFormLayout::heightForWidth(width_to_use(width));
+}
+
+void WrappedFormLayout::setGeometry(const QRect& rect)
+{
+    QRect used = rect;
+    used.setWidth(width_to_use(rect.width()));
+    QFormLayout::setGeometry(used);
+}
+
 // -- ElidedLabel --------------------------------------------------------------
 
 ElidedLabel::ElidedLabel(QWidget* parent) : QLabel(parent)

@@ -1293,7 +1293,7 @@ void PluginsDialog::refresh_detail()
     // then the technical facts, which come after what it may do.
     const auto make_form = []
     {
-        auto* result = new QFormLayout();
+        auto* result = new WrappedFormLayout();
         result->setLabelAlignment(Qt::AlignLeft | Qt::AlignTop);
         result->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         result->setRowWrapPolicy(QFormLayout::WrapLongRows);
