@@ -125,7 +125,7 @@ void add_row(QFormLayout* form, const QString& label, QWidget* value)
 
 QFormLayout* make_form(QWidget* parent)
 {
-    auto* form = new QFormLayout();
+    auto* form = new WrappedFormLayout();
     form->setLabelAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
