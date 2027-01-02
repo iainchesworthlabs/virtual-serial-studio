@@ -31,9 +31,9 @@ constexpr std::string_view kSerialScheme = "serial://";
 std::optional<std::uint32_t> hex_of(std::string_view text)
 {
     std::uint32_t value = 0;
-    const char* const end = text.data() + text.size();
-    const auto [stopped, problem] =
-        std::from_chars(text.data(), end, value, 16);
+    const char* const begin = text.data();
+    const char* const end = begin + text.size();
+    const auto [stopped, problem] = std::from_chars(begin, end, value, 16);
     if (text.empty() || problem != std::errc{} || stopped != end)
         return std::nullopt;
     return value;
