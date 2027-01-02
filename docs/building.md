@@ -50,6 +50,8 @@ The options are:
 - `VSS_BUILD_TOOLS`
 - `VSS_BUILD_PERF`
 - `VSS_BUILD_PLUGINS` (the plugins in `plugins/`; on when the tests are)
+- `VSS_OFFICIAL_PLUGINS` (off; gives the plugins the ids that need the official signature, for a release)
+- `VSS_STUDIO_PLUGINS_DIR` (a folder of finished plugins to put in the packages; empty)
 - `VSS_TRACY`
 - `VSS_COVERAGE`
 - `VSS_INSTALL`

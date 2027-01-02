@@ -204,6 +204,10 @@ and stops.
   Then `vss_cli` runs from any terminal that you open afterwards. The box is not
   ticked. In a silent install, `/S /ADDTOPATH=1` adds the folder. This works for a
   PATH of any length. The uninstaller takes the folder out again.
+- **Plugins.** One page shows the plugins that come with Studio. The box of each
+  plugin is ticked. Clear the box of a plugin that you do not want. An upgrade keeps
+  your selection. In a silent install, `/BOARDS=0` leaves the Boards plugin out and
+  `/BOARDS=1` installs it.
 - **The driver.** Another page, with its box ticked, installs the user-mode virtual
   COM port driver and its helper service. If a Virtual Serial Studio driver is
   already installed, the page says which version. The page offers to update an
