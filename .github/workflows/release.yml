@@ -630,7 +630,7 @@ jobs:
           pre=""
           if [[ "$version" == *-* ]]; then pre="${version#*-}"; fi
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends rpm
+          sudo apt-get install -y --no-install-recommends cpio rpm
           cmake -DVSS_PACKAGE=ON -DVSS_PACKAGE_PRERELEASE="$pre" "build/$PRESET"
           # CPack leaves its staging tree beside the packages, so it works outside dist/.
           cpack --config "build/$PRESET/CPackConfig.cmake" -B "$RUNNER_TEMP/cpack"
